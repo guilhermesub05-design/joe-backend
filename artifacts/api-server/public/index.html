@@ -90,40 +90,40 @@
 
         <div class="flex flex-1 overflow-hidden relative">
             
-            <aside class="w-16 hover:w-60 glass-panel border-r border-brand-border flex flex-col shrink-0 hidden md:flex transition-all duration-300 group overflow-hidden absolute h-full z-20 hover:shadow-2xl bg-[#030712]/90">
+            <aside class="w-60 glass-panel border-r border-brand-border flex flex-col shrink-0 hidden md:flex transition-all duration-300 overflow-hidden relative h-full z-20 bg-[#030712]/90">
                 <nav class="p-3 flex-1 space-y-2 mt-2 overflow-y-auto">
                     <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-white bg-brand-primary/15 border-l-2 border-brand-primary shadow-inner transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-solid fa-chart-line text-brand-primary text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Área Produtividade</span>
+                        <i class="fa-solid fa-chart-line text-brand-primary text-lg w-5 text-center"></i><span>Área Produtividade</span>
                     </button>
                     <button onclick="switchTab('crm')" id="nav-crm" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-solid fa-network-wired text-emerald-400 text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Kanban CRM API</span>
+                        <i class="fa-solid fa-network-wired text-emerald-400 text-lg w-5 text-center"></i><span >Kanban CRM API</span>
                     </button>
                     <button onclick="switchTab('equipe')" id="nav-equipe" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-solid fa-users-gear text-sky-400 text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Equipe & Comissões</span>
+                        <i class="fa-solid fa-users-gear text-sky-400 text-lg w-5 text-center"></i><span >Equipe & Comissões</span>
                     </button>
                     <button onclick="switchTab('chat')" id="nav-chat" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-regular fa-comments text-blue-400 text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Team War Room</span>
+                        <i class="fa-regular fa-comments text-blue-400 text-lg w-5 text-center"></i><span >Team War Room</span>
                     </button>
                     
                     <div class="mt-6 mb-2 border-t border-slate-800 pt-4"></div>
-                    <span class="text-[8px] font-bold text-slate-600 block px-3 mb-2 uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">Inteligência AI</span>
+                    <span class="text-[8px] font-bold text-slate-600 block px-3 mb-2 uppercase tracking-widest">Inteligência AI</span>
                     
                     <button onclick="switchTab('powerbi')" id="nav-powerbi" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-solid fa-chart-pie text-pink-500 text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Power BI Analytics</span>
+                        <i class="fa-solid fa-chart-pie text-pink-500 text-lg w-5 text-center"></i><span >Power BI Analytics</span>
                     </button>
                     <button onclick="switchTab('sorteios')" id="nav-sorteios" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-solid fa-trophy text-amber-500 text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Roleta de Prêmios</span>
+                        <i class="fa-solid fa-trophy text-amber-500 text-lg w-5 text-center"></i><span >Roleta de Prêmios</span>
                     </button>
                     <button onclick="switchTab('automacao')" id="nav-automacao" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-solid fa-brain text-brand-secondary text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Jornada IA (Voice)</span>
+                        <i class="fa-solid fa-brain text-brand-secondary text-lg w-5 text-center"></i><span >Jornada IA (Voice)</span>
                     </button>
                     <button onclick="switchTab('disparo')" id="nav-disparo" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 transition whitespace-nowrap overflow-hidden">
-                        <i class="fa-solid fa-satellite-dish text-indigo-400 text-lg w-5 text-center"></i><span class="opacity-0 group-hover:opacity-100 transition-opacity">Disparo Massivo</span>
+                        <i class="fa-solid fa-satellite-dish text-indigo-400 text-lg w-5 text-center"></i><span >Disparo Massivo</span>
                     </button>
                 </nav>
             </aside>
 
-            <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 md:ml-16 transition-all relative z-0">
+            <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 md:ml-0 transition-all relative z-0">
 
                 <section id="tab-content-dashboard" class="space-y-6 block">
                     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
