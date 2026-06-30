@@ -3,13 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: IALEAD CRM - Inteligência Comercial API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: leads
+    description: Lead management (Kanban CRM)
+  - name: sellers
+    description: Sales team management
+  - name: chat
+    description: Team War Room chat
+  - name: settings
+    description: System settings
+  - name: analytics
+    description: Business intelligence and metrics
+  - name: integrations
+    description: External integrations (HubSpot, WhatsApp)
+  - name: audit
+    description: Audit logs (LGPD)
+
 paths:
   /healthz:
     get:
@@ -24,6 +41,412 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Authenticate user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /leads:
+    get:
+      operationId: listLeads
+      tags: [leads]
+      summary: List all leads
+      parameters:
+        - name: estagio
+          in: query
+          schema:
+            type: string
+            enum: [prospeccao, qualificado, negociacao, ganho]
+        - name: seller_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+    post:
+      operationId: createLead
+      tags: [leads]
+      summary: Create a new lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadInput"
+      responses:
+        "201":
+          description: Lead created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+    delete:
+      operationId: deleteAllLeads
+      tags: [leads]
+      summary: Delete all leads (reset CRM)
+      responses:
+        "200":
+          description: All leads deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /leads/{id}:
+    get:
+      operationId: getLead
+      tags: [leads]
+      summary: Get a lead by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lead found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update a lead (stage, value, etc.)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadUpdate"
+      responses:
+        "200":
+          description: Lead updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteLead
+      tags: [leads]
+      summary: Delete a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Lead deleted
+
+  /sellers:
+    get:
+      operationId: listSellers
+      tags: [sellers]
+      summary: List all sellers
+      responses:
+        "200":
+          description: List of sellers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Seller"
+    post:
+      operationId: createSeller
+      tags: [sellers]
+      summary: Add a new seller to the team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerInput"
+      responses:
+        "201":
+          description: Seller created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seller"
+
+  /sellers/{id}:
+    get:
+      operationId: getSeller
+      tags: [sellers]
+      summary: Get a seller by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Seller found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seller"
+        "404":
+          description: Seller not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateSeller
+      tags: [sellers]
+      summary: Update a seller
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SellerUpdate"
+      responses:
+        "200":
+          description: Seller updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seller"
+        "404":
+          description: Seller not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteSeller
+      tags: [sellers]
+      summary: Remove a seller
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Seller deleted
+
+  /sellers/{id}/venda:
+    post:
+      operationId: addSellerSale
+      tags: [sellers]
+      summary: Add a sale to a seller's revenue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaleInput"
+      responses:
+        "200":
+          description: Sale registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seller"
+        "404":
+          description: Seller not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /chat:
+    get:
+      operationId: listChatMessages
+      tags: [chat]
+      summary: Get all chat messages
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a chat message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get system settings
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    post:
+      operationId: saveSettings
+      tags: [settings]
+      summary: Save system settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Settings saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /analytics:
+    get:
+      operationId: getAnalytics
+      tags: [analytics]
+      summary: Get business intelligence metrics
+      responses:
+        "200":
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analytics"
+
+  /analytics/funnel:
+    get:
+      operationId: getFunnelAnalytics
+      tags: [analytics]
+      summary: Get funnel performance by stage
+      responses:
+        "200":
+          description: Funnel analytics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FunnelStage"
+
+  /integrations/pull:
+    post:
+      operationId: pullHubspotLeads
+      tags: [integrations]
+      summary: Import leads from HubSpot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HubspotPullInput"
+      responses:
+        "200":
+          description: Leads imported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HubspotPullResponse"
+
+  /audit:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      summary: Get LGPD audit logs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLog"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +457,366 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResult:
+      type: object
+      required: [success, user]
+      properties:
+        success:
+          type: boolean
+        user:
+          type: object
+          required: [id, name, email, role]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+            role:
+              type: string
+
+    Lead:
+      type: object
+      required: [id, nome, empresa, valor, score, estagio, data_criacao]
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        empresa:
+          type: string
+        email:
+          type: ["string", "null"]
+        telefone:
+          type: ["string", "null"]
+        valor:
+          type: number
+        score:
+          type: integer
+        estagio:
+          type: string
+          enum: [prospeccao, qualificado, negociacao, ganho]
+        segmento:
+          type: ["string", "null"]
+        faturamento:
+          type: ["string", "null"]
+        decisor:
+          type: ["string", "null"]
+        seller_id:
+          type: ["integer", "null"]
+        data_criacao:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    LeadInput:
+      type: object
+      required: [nome, empresa, valor, estagio, score]
+      properties:
+        nome:
+          type: string
+        empresa:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        valor:
+          type: number
+        score:
+          type: integer
+        estagio:
+          type: string
+          enum: [prospeccao, qualificado, negociacao, ganho]
+        segmento:
+          type: string
+        faturamento:
+          type: string
+        decisor:
+          type: string
+        seller_id:
+          type: integer
+
+    LeadUpdate:
+      type: object
+      properties:
+        nome:
+          type: string
+        empresa:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        valor:
+          type: number
+        score:
+          type: integer
+        estagio:
+          type: string
+          enum: [prospeccao, qualificado, negociacao, ganho]
+        segmento:
+          type: string
+        faturamento:
+          type: string
+        decisor:
+          type: string
+        seller_id:
+          type: integer
+
+    Seller:
+      type: object
+      required: [id, name, role, status, revenue, target]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          type: string
+        email:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [online, busy, offline]
+        revenue:
+          type: number
+        target:
+          type: number
+        commission_rate:
+          type: number
+        disc_profile:
+          type: ["string", "null"]
+        avatar:
+          type: ["string", "null"]
+        created_at:
+          type: string
+          format: date-time
+
+    SellerInput:
+      type: object
+      required: [name, role]
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+          enum: [online, busy, offline]
+        target:
+          type: number
+        commission_rate:
+          type: number
+        disc_profile:
+          type: string
+        avatar:
+          type: string
+
+    SellerUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+          enum: [online, busy, offline]
+        revenue:
+          type: number
+        target:
+          type: number
+        commission_rate:
+          type: number
+        disc_profile:
+          type: string
+        avatar:
+          type: string
+
+    SaleInput:
+      type: object
+      required: [valor]
+      properties:
+        valor:
+          type: number
+
+    ChatMessage:
+      type: object
+      required: [id, user, text, time]
+      properties:
+        id:
+          type: integer
+        user:
+          type: string
+        text:
+          type: string
+        time:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    ChatMessageInput:
+      type: object
+      required: [user, text]
+      properties:
+        user:
+          type: string
+        text:
+          type: string
+
+    SettingsModules:
+      type: object
+      properties:
+        roleta:
+          type: boolean
+        powerbi:
+          type: boolean
+        disparo:
+          type: boolean
+        automacao:
+          type: boolean
+      required: [roleta, powerbi, disparo, automacao]
+
+    Settings:
+      type: object
+      properties:
+        color:
+          type: string
+        photo:
+          type: ["string", "null"]
+        pbi_url:
+          type: ["string", "null"]
+        price_standard:
+          type: integer
+        price_pro:
+          type: integer
+        modules:
+          $ref: "#/components/schemas/SettingsModules"
+
+    SettingsInput:
+      type: object
+      properties:
+        color:
+          type: string
+        photo:
+          type: string
+        pbi_url:
+          type: string
+        price_standard:
+          type: integer
+        price_pro:
+          type: integer
+        modules:
+          $ref: "#/components/schemas/SettingsModules"
+
+    Analytics:
+      type: object
+      required: [total_leads, leads_ganhos, receita_total, ticket_medio, win_rate, cac, ltv, roi, meta_alvo, meta_atual, meta_pct]
+      properties:
+        total_leads:
+          type: integer
+        leads_ganhos:
+          type: integer
+        receita_total:
+          type: number
+        ticket_medio:
+          type: number
+        win_rate:
+          type: number
+        cac:
+          type: number
+        ltv:
+          type: number
+        roi:
+          type: number
+        meta_alvo:
+          type: number
+        meta_atual:
+          type: number
+        meta_pct:
+          type: number
+        calls_necessarias:
+          type: integer
+        demos_necessarias:
+          type: integer
+
+    FunnelStage:
+      type: object
+      required: [estagio, count, valor_total]
+      properties:
+        estagio:
+          type: string
+        count:
+          type: integer
+        valor_total:
+          type: number
+
+    HubspotPullInput:
+      type: object
+      properties:
+        token:
+          type: string
+
+    HubspotPullResponse:
+      type: object
+      required: [success, imported, message]
+      properties:
+        success:
+          type: boolean
+        imported:
+          type: integer
+        message:
+          type: string
+
+    AuditLog:
+      type: object
+      required: [id, timestamp, operador, evento, detalhes]
+      properties:
+        id:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        operador:
+          type: string
+        evento:
+          type: string
+        detalhes:
+          type: string

@@ -1,0 +1,23 @@
+import { pgTable, serial, text, numeric, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const sellerStatusEnum = pgEnum("seller_status", ["online", "busy", "offline"]);
+
+export const sellersTable = pgTable("sellers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  email: text("email"),
+  status: sellerStatusEnum("status").notNull().default("offline"),
+  revenue: numeric("revenue", { precision: 15, scale: 2 }).notNull().default("0"),
+  target: numeric("target", { precision: 15, scale: 2 }).notNull().default("15000"),
+  commissionRate: numeric("commission_rate", { precision: 5, scale: 2 }).notNull().default("5"),
+  discProfile: text("disc_profile"),
+  avatar: text("avatar"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const insertSellerSchema = createInsertSchema(sellersTable).omit({ id: true, createdAt: true });
+export type InsertSeller = z.infer<typeof insertSellerSchema>;
+export type Seller = typeof sellersTable.$inferSelect;

@@ -1,10 +1,10 @@
-# [Project name]
+# IALEAD CRM — Inteligência Comercial
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+API Node.js/Express para o IALEAD CRM — gestão e inteligência comercial B2B com pipeline Kanban, equipe, analytics e integrações.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -22,23 +22,82 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth for all contracts)
+- `lib/db/src/schema/` — Drizzle ORM schemas (leads, sellers, chat, settings, audit, users)
+- `artifacts/api-server/src/routes/` — Express route handlers per domain
+- `artifacts/api-server/src/lib/seed.ts` — DB seed (admin user + demo sellers + settings)
+
+## API Endpoints
+
+Base URL: `/api`
+
+### Auth
+- `POST /login` — autenticar (admin@ialead.com / admin123)
+
+### Leads (Kanban CRM)
+- `GET /leads` — listar todos (query: ?estagio=prospeccao)
+- `POST /leads` — criar lead
+- `GET /leads/:id` — buscar lead
+- `PUT /leads/:id` — atualizar lead (estagio, valor, etc.)
+- `DELETE /leads/:id` — deletar lead
+- `DELETE /leads` — resetar funil completo
+
+### Sellers (Equipe)
+- `GET /sellers` — listar equipe
+- `POST /sellers` — adicionar vendedor
+- `GET /sellers/:id` — buscar vendedor
+- `PUT /sellers/:id` — atualizar vendedor
+- `DELETE /sellers/:id` — remover vendedor
+- `POST /sellers/:id/venda` — computar venda manual
+
+### Chat (Team War Room)
+- `GET /chat` — listar mensagens
+- `POST /chat` — enviar mensagem
+
+### Settings
+- `GET /settings` — buscar configurações do sistema
+- `POST /settings` — salvar configurações
+
+### Analytics (BI)
+- `GET /analytics` — métricas gerais (CAC, LTV, ROI, meta)
+- `GET /analytics/funnel` — performance por estágio do funil
+
+### Integrations
+- `POST /integrations/pull` — importar leads do HubSpot (real ou simulação)
+
+### Audit (LGPD)
+- `GET /audit` — logs de auditoria imutáveis
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Auth simples via comparação de senha em texto (sem JWT/sessão) — adequado para MVP; trocar por bcrypt+JWT em produção.
+- Settings persistidas em tabela singular (upsert); leitura retorna defaults se vazio.
+- Auditoria automática em todas operações críticas (create/update/delete de leads, logins, resets).
+- HubSpot pull usa dados mockados quando token ausente/inválido; com token real chama a API oficial.
+- Seed roda no startup mas é idempotente — não duplica dados existentes.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+IALEAD é um CRM de inteligência comercial B2B que inclui:
+- Pipeline Kanban com 4 estágios (Prospecção → Qualificado → Negociação → WIN)
+- Score neural de qualificação de leads
+- Gestão de equipe com comissionamento e perfil DISC
+- Analytics: CAC, LTV, ROI, Win Rate, cálculo reverso de esforço
+- Team War Room (chat em tempo real)
+- Integração HubSpot (real e simulação)
+- Logs de auditoria LGPD
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Código segue o padrão do projeto IALEAD (frontend HTML existente)
+- API compatível com os endpoints chamados pelo frontend original
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Sempre rodar `pnpm --filter @workspace/api-spec run codegen` após mudar openapi.yaml
+- Após codegen, rodar `pnpm --filter @workspace/db run push` se mudar schemas
+- Nunca nomear schemas OpenAPI como `<OperationIdPascal>Body` — causa TS2308
+- Campos `numeric` do Drizzle retornam string; sempre fazer `parseFloat()` antes de responder
 
 ## Pointers
 

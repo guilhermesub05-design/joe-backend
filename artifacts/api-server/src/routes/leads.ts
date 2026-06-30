@@ -1,0 +1,175 @@
+import { Router, type IRouter } from "express";
+import { eq, desc } from "drizzle-orm";
+import { db, leadsTable, auditLogsTable } from "@workspace/db";
+import { logger } from "../lib/logger";
+
+const router: IRouter = Router();
+
+router.get("/leads", async (req, res): Promise<void> => {
+  const { estagio, seller_id } = req.query;
+
+  let query = db.select().from(leadsTable).$dynamic();
+
+  if (estagio && typeof estagio === "string") {
+    query = query.where(eq(leadsTable.estagio, estagio as "prospeccao" | "qualificado" | "negociacao" | "ganho"));
+  }
+
+  const leads = await query.orderBy(desc(leadsTable.dataCriacao));
+
+  res.json(leads.map((l) => ({
+    ...l,
+    valor: parseFloat(l.valor),
+    data_criacao: l.dataCriacao,
+    updated_at: l.updatedAt,
+    seller_id: l.sellerId,
+  })));
+});
+
+router.post("/leads", async (req, res): Promise<void> => {
+  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id } = req.body;
+
+  if (!nome || !empresa) {
+    res.status(400).json({ error: "nome e empresa são obrigatórios" });
+    return;
+  }
+
+  const [lead] = await db.insert(leadsTable).values({
+    nome,
+    empresa,
+    email: email || null,
+    telefone: telefone || null,
+    valor: String(valor ?? 0),
+    score: score ?? 70,
+    estagio: estagio ?? "prospeccao",
+    segmento: segmento || null,
+    faturamento: faturamento || null,
+    decisor: decisor || null,
+    sellerId: seller_id || null,
+  }).returning();
+
+  await db.insert(auditLogsTable).values({
+    operador: "Sistema",
+    evento: "LEAD_CRIADO",
+    detalhes: `Lead criado: ${empresa} (${nome}) - Estágio: ${lead.estagio}`,
+  });
+
+  res.status(201).json({
+    ...lead,
+    valor: parseFloat(lead.valor),
+    data_criacao: lead.dataCriacao,
+    updated_at: lead.updatedAt,
+    seller_id: lead.sellerId,
+  });
+});
+
+router.get("/leads/:id", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(raw, 10);
+
+  if (isNaN(id)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  const [lead] = await db.select().from(leadsTable).where(eq(leadsTable.id, id));
+
+  if (!lead) {
+    res.status(404).json({ error: "Lead não encontrado" });
+    return;
+  }
+
+  res.json({
+    ...lead,
+    valor: parseFloat(lead.valor),
+    data_criacao: lead.dataCriacao,
+    updated_at: lead.updatedAt,
+    seller_id: lead.sellerId,
+  });
+});
+
+router.put("/leads/:id", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(raw, 10);
+
+  if (isNaN(id)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id } = req.body;
+
+  const updateData: Record<string, unknown> = {};
+  if (nome !== undefined) updateData.nome = nome;
+  if (empresa !== undefined) updateData.empresa = empresa;
+  if (email !== undefined) updateData.email = email;
+  if (telefone !== undefined) updateData.telefone = telefone;
+  if (valor !== undefined) updateData.valor = String(valor);
+  if (score !== undefined) updateData.score = score;
+  if (estagio !== undefined) updateData.estagio = estagio;
+  if (segmento !== undefined) updateData.segmento = segmento;
+  if (faturamento !== undefined) updateData.faturamento = faturamento;
+  if (decisor !== undefined) updateData.decisor = decisor;
+  if (seller_id !== undefined) updateData.sellerId = seller_id;
+
+  const [lead] = await db.update(leadsTable).set(updateData).where(eq(leadsTable.id, id)).returning();
+
+  if (!lead) {
+    res.status(404).json({ error: "Lead não encontrado" });
+    return;
+  }
+
+  if (estagio) {
+    await db.insert(auditLogsTable).values({
+      operador: "Sistema",
+      evento: "LEAD_ATUALIZADO",
+      detalhes: `Lead ID ${id} movido para estágio: ${estagio}`,
+    });
+  }
+
+  res.json({
+    ...lead,
+    valor: parseFloat(lead.valor),
+    data_criacao: lead.dataCriacao,
+    updated_at: lead.updatedAt,
+    seller_id: lead.sellerId,
+  });
+});
+
+router.delete("/leads/:id", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(raw, 10);
+
+  if (isNaN(id)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  const [lead] = await db.delete(leadsTable).where(eq(leadsTable.id, id)).returning();
+
+  if (!lead) {
+    res.status(404).json({ error: "Lead não encontrado" });
+    return;
+  }
+
+  await db.insert(auditLogsTable).values({
+    operador: "Sistema",
+    evento: "LEAD_DELETADO",
+    detalhes: `Lead ${lead.empresa} (ID: ${id}) removido do CRM`,
+  });
+
+  res.sendStatus(204);
+});
+
+router.delete("/leads", async (_req, res): Promise<void> => {
+  await db.delete(leadsTable);
+
+  await db.insert(auditLogsTable).values({
+    operador: "Admin",
+    evento: "FUNIL_RESETADO",
+    detalhes: "Todos os leads foram removidos do CRM (reset completo)",
+  });
+
+  res.json({ success: true, message: "Funil resetado com sucesso" });
+});
+
+export default router;
