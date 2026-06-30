@@ -62,6 +62,56 @@ router.post("/leads", async (req, res): Promise<void> => {
   });
 });
 
+// DELETE /leads/all — reset completo (alias usado pelo frontend)
+router.delete("/leads/all", async (_req, res): Promise<void> => {
+  await db.delete(leadsTable);
+
+  await db.insert(auditLogsTable).values({
+    operador: "Admin",
+    evento: "FUNIL_RESETADO",
+    detalhes: "Todos os leads foram removidos do CRM (reset completo)",
+  });
+
+  res.json({ success: true, message: "Funil resetado com sucesso" });
+});
+
+// POST /leads/sync — importação em massa de leads mock
+router.post("/leads/sync", async (req, res): Promise<void> => {
+  const { mockLeads } = req.body;
+
+  if (!Array.isArray(mockLeads) || mockLeads.length === 0) {
+    res.status(400).json({ error: "mockLeads deve ser um array não vazio" });
+    return;
+  }
+
+  let imported = 0;
+  for (const ml of mockLeads) {
+    if (!ml.nome && !ml.empresa) continue;
+    await db.insert(leadsTable).values({
+      nome: ml.nome || ml.name || "Decisor",
+      empresa: ml.empresa || ml.company || "Empresa",
+      email: ml.email || null,
+      telefone: ml.telefone || ml.phone || null,
+      valor: String(ml.valor ?? ml.value ?? 0),
+      score: ml.score ?? 70,
+      estagio: ml.estagio ?? "prospeccao",
+      segmento: ml.segmento || null,
+      faturamento: ml.faturamento || null,
+      decisor: ml.decisor || null,
+      sellerId: ml.seller_id || null,
+    });
+    imported++;
+  }
+
+  await db.insert(auditLogsTable).values({
+    operador: "Sistema",
+    evento: "LEADS_SINCRONIZADOS",
+    detalhes: `${imported} leads importados via sync`,
+  });
+
+  res.json({ success: true, imported, message: `${imported} leads sincronizados com sucesso` });
+});
+
 router.get("/leads/:id", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
@@ -160,6 +210,7 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
+// DELETE /leads — reset completo
 router.delete("/leads", async (_req, res): Promise<void> => {
   await db.delete(leadsTable);
 
