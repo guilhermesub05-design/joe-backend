@@ -103,4 +103,16 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
   res.json({ success: true, imported, message: `${imported} leads HubSpot importados (modo simulação)!` });
 });
 
+// POST /whatsapp/log — registrar disparo WhatsApp para auditoria
+router.post("/whatsapp/log", async (req, res): Promise<void> => {
+  const { lead_id, empresa, telefone, template, operador } = req.body;
+  await db.insert(auditLogsTable).values({
+    operador: operador || "Sistema",
+    evento: "WHATSAPP_ENVIADO",
+    detalhes: `WhatsApp enviado para ${empresa || "—"} (${telefone || "—"}) — Template: ${template || "custom"}`,
+  });
+  const phone = String(telefone || "").replace(/\D/g, "");
+  res.json({ success: true, whatsapp_url: phone ? `https://wa.me/${phone}` : null });
+});
+
 export default router;
