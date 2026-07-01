@@ -13,6 +13,7 @@ import privateMessagesRouter from "./private_messages";
 import proposalsRouter from "./proposals";
 import meetingsRouter from "./meetings";
 import notificationsRouter from "./notifications";
+import usersRouter from "./users";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(privateMessagesRouter);
 router.use(proposalsRouter);
 router.use(meetingsRouter);
 router.use(notificationsRouter);
+router.use(usersRouter);
 
 export default router;

@@ -169,6 +169,7 @@ textarea.inp{resize:vertical}
       <div style="margin:9px 0 4px;padding:0 3px;font-size:9px;font-weight:700;color:#cbd5e1;letter-spacing:.1em">SISTEMA</div>
       <button id="nav-hubspot" class="nav-btn" onclick="showTab('hubspot')"><i class="fa-solid fa-plug ic" style="color:#7c3aed"></i>Integrações</button>
       <button id="nav-planos" class="nav-btn" onclick="showTab('planos')"><i class="fa-solid fa-crown ic" style="color:#d97706"></i>Planos</button>
+      <button id="nav-users" class="nav-btn" onclick="showTab('users')"><i class="fa-solid fa-user-shield ic" style="color:#0f766e"></i>Usuários & Acessos</button>
       <button id="nav-settings" class="nav-btn" onclick="showTab('settings')"><i class="fa-solid fa-gear ic" style="color:#64748b"></i>Configurações</button>
     </nav>
     <div style="padding:10px;border-top:1px solid #f1f5f9;flex-shrink:0">
@@ -571,6 +572,35 @@ textarea.inp{resize:vertical}
   <p style="text-align:center;color:#94a3b8;font-size:11px;margin-top:22px">✓ Sem fidelidade · ✓ Cancele quando quiser · ✓ Dados exportáveis</p>
 </div>
 
+<!-- ══ USUÁRIOS & ACESSOS ═════════════════════════════════════════ -->
+<div id="tab-users" class="tab-section">
+  <div class="card" style="margin-bottom:13px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+      <div>
+        <p style="color:#0f172a;font-weight:700;font-size:14px;margin:0">Usuários & Níveis de Acesso</p>
+        <p style="color:#64748b;font-size:11px;margin:3px 0 0">Crie logins para sua equipe e defina o que cada perfil pode acessar.</p>
+      </div>
+      <button class="btn-p" onclick="openUserModal()"><i class="fa-solid fa-user-plus" style="margin-right:5px"></i>Novo Usuário</button>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:13px;background:#f8fafc">
+    <p style="color:#0f172a;font-weight:700;font-size:12px;margin:0 0 9px">O que cada perfil acessa</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px">
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px"><p style="margin:0 0 4px;font-weight:700;font-size:12px;color:#0f766e"><i class="fa-solid fa-user-shield" style="margin-right:5px"></i>Administrador</p><p style="margin:0;color:#64748b;font-size:10.5px;line-height:1.5">Acesso total: usuários, configurações, integrações, planos e todas as áreas.</p></div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px"><p style="margin:0 0 4px;font-weight:700;font-size:12px;color:#2563eb"><i class="fa-solid fa-user-tie" style="margin-right:5px"></i>Gestor</p><p style="margin:0;color:#64748b;font-size:10.5px;line-height:1.5">Equipe, Kanban, Agenda, Analytics, Propostas, WhatsApp e Ranking. Sem configurações do sistema.</p></div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px"><p style="margin:0 0 4px;font-weight:700;font-size:12px;color:#ea580c"><i class="fa-solid fa-user" style="margin-right:5px"></i>Vendedor</p><p style="margin:0;color:#64748b;font-size:10.5px;line-height:1.5">Dashboard, Kanban, Agenda, War Room, WhatsApp e Propostas.</p></div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="text-align:left;color:#64748b;border-bottom:1px solid #e2e8f0">
+        <th style="padding:8px 6px;font-weight:700">Nome</th><th style="padding:8px 6px;font-weight:700">E-mail</th><th style="padding:8px 6px;font-weight:700">Perfil</th><th style="padding:8px 6px;font-weight:700;text-align:right">Ações</th>
+      </tr></thead>
+      <tbody id="users-tbody"></tbody>
+    </table></div>
+  </div>
+</div>
+
 <!-- ══ CONFIGURAÇÕES ══════════════════════════════════════════════ -->
 <div id="tab-settings" class="tab-section" style="max-width:600px">
   <div class="card" style="margin-bottom:13px">
@@ -717,6 +747,20 @@ textarea.inp{resize:vertical}
   </div>
 </div>
 
+<!-- ════ MODAL: USUÁRIO ═══════════════════════════════════════════ -->
+<div id="modal-user" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-user')">
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p id="user-modal-title" style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-user-plus" style="color:#0f766e;margin-right:8px"></i>Novo Usuário</p><button onclick="closeModal('modal-user')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <input type="hidden" id="u-id">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div><label class="lbl">Nome completo *</label><input id="u-name" type="text" class="inp"></div>
+    <div><label class="lbl">E-mail (login) *</label><input id="u-email" type="email" class="inp" placeholder="usuario@empresa.com"></div>
+    <div><label class="lbl" id="u-pass-lbl">Senha *</label><input id="u-pass" type="text" class="inp" placeholder="Senha de acesso"></div>
+    <div><label class="lbl">Nível de acesso *</label><select id="u-role" class="inp"><option value="vendedor">Vendedor</option><option value="gestor">Gestor</option><option value="admin">Administrador</option></select></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="saveUser()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-g" onclick="closeModal('modal-user')">Cancelar</button></div>
+  </div>
+</div>
+
 <!-- ════ MODAL: LOCK/UPGRADE ══════════════════════════════════════ -->
 <div id="modal-lock" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-lock')">
   <div class="modal-box" style="max-width:400px;text-align:center"><div style="font-size:48px;margin-bottom:12px">🔒</div><p style="color:#0f172a;font-weight:900;font-size:18px;margin:0 0 8px">Recurso Premium</p><p id="lock-msg" style="color:#64748b;font-size:13px;margin:0 0 22px">Este recurso está disponível nos planos pagos.</p><div style="display:flex;flex-direction:column;gap:9px"><button class="btn-p" style="width:100%;padding:12px;justify-content:center" onclick="closeModal('modal-lock');showTab('planos')"><i class="fa-solid fa-crown" style="margin-right:6px"></i>Ver Planos</button><button class="btn-g" style="width:100%;justify-content:center" onclick="closeModal('modal-lock')">Fechar</button></div></div>
@@ -778,7 +822,29 @@ const PT={dashboard:'Dashboard',kanban:'Kanban CRM',team:'Equipe & Comissões',a
 
 // ── UTILS ─────────────────────────────────────────────────────────
 const fmt=n=>{const v=parseFloat(n)||0;return v>=1000?v.toLocaleString('pt-BR',{maximumFractionDigits:0}):v.toFixed(0)};
-function api(method,url,body){return fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(r=>r.json());}
+function api(method,url,body){const h={'Content-Type':'application/json'};if(currentUser?.email)h['x-user-email']=currentUser.email;return fetch(url,{method,headers:h,body:body?JSON.stringify(body):undefined}).then(r=>r.json());}
+// ── ROLE-BASED ACCESS ─────────────────────────────────────────────
+const ROLE_LABELS={admin:'Administrador',gestor:'Gestor',vendedor:'Vendedor'};
+const PERMS={
+  admin:['dashboard','kanban','team','agenda','chat','analytics','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
+  gestor:['dashboard','kanban','team','agenda','chat','analytics','whatsapp','propostas','contratos','ranking'],
+  vendedor:['dashboard','kanban','agenda','chat','whatsapp','propostas']
+};
+function allowedTabs(){return PERMS[currentUser?.role]||PERMS.vendedor;}
+function canAccess(tab){return allowedTabs().includes(tab);}
+function applyPermissions(){
+  const allow=allowedTabs();
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    const tab=b.id.replace('nav-','');
+    b.style.display=allow.includes(tab)?'':'none';
+  });
+  // Hide sidebar section headers with no visible items below them
+  document.querySelectorAll('#sidebar nav > div').forEach(h=>{
+    let n=h.nextElementSibling,any=false;
+    while(n&&n.classList.contains('nav-btn')){if(n.style.display!=='none'){any=true;break;}n=n.nextElementSibling;}
+    h.style.display=any?'':'none';
+  });
+}
 function toast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.style.background=type==='error'?'#dc2626':type==='info'?'#2563eb':'#16a34a';t.style.color='#fff';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
 function closeModal(id){document.getElementById(id).style.display='none';}
 
@@ -809,10 +875,11 @@ async function doLogin(){
     if(d.success){
       currentUser=d.user;
       document.getElementById('user-name').textContent=currentUser.name;
-      document.getElementById('user-role').textContent=currentUser.role;
+      document.getElementById('user-role').textContent=ROLE_LABELS[currentUser.role]||currentUser.role;
       document.getElementById('user-av').textContent=currentUser.name[0].toUpperCase();
       document.getElementById('login-screen').style.display='none';
       document.getElementById('app').style.display='flex';
+      applyPermissions();
       applyPlan(currentPlan);
       loadSysSettings();
       showTab('dashboard');
@@ -846,6 +913,7 @@ async function loadSysSettings(){
 
 // ── NAVIGATION ────────────────────────────────────────────────────
 function showTab(tab){
+  if(currentUser&&!canAccess(tab)){toast('Você não tem permissão para acessar esta área.','error');tab=allowedTabs()[0]||'dashboard';}
   document.querySelectorAll('.tab-section,.tab-chat-section').forEach(s=>s.classList.remove('active'));
   const sec=document.getElementById('tab-'+tab);if(sec)sec.classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
@@ -854,7 +922,7 @@ function showTab(tab){
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
-  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();},planos:()=>{},settings:loadSettings};
+  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();},planos:()=>{},settings:loadSettings,users:loadUsers};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -1719,6 +1787,65 @@ async function saveSettings(){
   Object.assign(sysSettings,body);
   toast('Configurações salvas!','success');
   showTab('dashboard');
+}
+
+// ── USUÁRIOS & ACESSOS ────────────────────────────────────────────
+let usersList=[];
+async function loadUsers(){
+  const tb=document.getElementById('users-tbody');
+  tb.innerHTML='<tr><td colspan="4" style="padding:14px;text-align:center;color:#94a3b8">Carregando...</td></tr>';
+  const r=await api('GET','/api/users');
+  if(r.error){tb.innerHTML=`<tr><td colspan="4" style="padding:14px;text-align:center;color:#dc2626">${esc(r.error)}</td></tr>`;return;}
+  usersList=r.users||[];
+  if(!usersList.length){tb.innerHTML='<tr><td colspan="4" style="padding:14px;text-align:center;color:#94a3b8">Nenhum usuário cadastrado.</td></tr>';return;}
+  const badge={admin:'#0f766e',gestor:'#2563eb',vendedor:'#ea580c'};
+  tb.innerHTML=usersList.map(u=>{
+    const isMe=u.id===currentUser?.id;
+    return `<tr style="border-bottom:1px solid #f1f5f9">
+      <td style="padding:9px 6px;color:#0f172a;font-weight:600">${esc(u.name)}${isMe?' <span style="color:#94a3b8;font-weight:400">(você)</span>':''}</td>
+      <td style="padding:9px 6px;color:#475569">${esc(u.email)}</td>
+      <td style="padding:9px 6px"><span style="background:${badge[u.role]||'#64748b'}1a;color:${badge[u.role]||'#64748b'};font-weight:700;font-size:10.5px;padding:2px 8px;border-radius:99px">${esc(ROLE_LABELS[u.role]||u.role)}</span></td>
+      <td style="padding:9px 6px;text-align:right;white-space:nowrap">
+        <button class="btn-s" style="background:#eff6ff;color:#2563eb;border:none;margin-right:5px" onclick="openUserModal(${u.id})"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn-s" style="background:#fef2f2;color:#dc2626;border:none${isMe?';opacity:.4;cursor:not-allowed':''}" ${isMe?'disabled':''} onclick="deleteUser(${u.id})"><i class="fa-solid fa-trash"></i></button>
+      </td></tr>`;
+  }).join('');
+}
+function openUserModal(id){
+  const u=id?usersList.find(x=>x.id===id):null;
+  document.getElementById('u-id').value=u?u.id:'';
+  document.getElementById('u-name').value=u?u.name:'';
+  document.getElementById('u-email').value=u?u.email:'';
+  document.getElementById('u-pass').value='';
+  document.getElementById('u-role').value=u?u.role:'vendedor';
+  document.getElementById('user-modal-title').innerHTML=`<i class="fa-solid fa-${u?'user-pen':'user-plus'}" style="color:#0f766e;margin-right:8px"></i>${u?'Editar Usuário':'Novo Usuário'}`;
+  document.getElementById('u-pass-lbl').textContent=u?'Nova senha (deixe em branco para manter)':'Senha *';
+  document.getElementById('u-pass').placeholder=u?'Deixe em branco para não alterar':'Senha de acesso';
+  document.getElementById('modal-user').style.display='flex';
+}
+async function saveUser(){
+  const id=document.getElementById('u-id').value;
+  const name=document.getElementById('u-name').value.trim();
+  const email=document.getElementById('u-email').value.trim();
+  const password=document.getElementById('u-pass').value;
+  const role=document.getElementById('u-role').value;
+  if(!name||!email){toast('Nome e e-mail são obrigatórios.','error');return;}
+  if(!id&&!password){toast('Defina uma senha para o novo usuário.','error');return;}
+  const body={name,email,role};
+  if(password)body.password=password;
+  const r=id?await api('PUT','/api/users/'+id,body):await api('POST','/api/users',body);
+  if(r.error){toast(r.error,'error');return;}
+  closeModal('modal-user');
+  toast(id?'Usuário atualizado!':'Usuário criado!','success');
+  loadUsers();
+}
+async function deleteUser(id){
+  const u=usersList.find(x=>x.id===id);
+  if(!u||!confirm(`Excluir o usuário "${u.name}"? Esta ação não pode ser desfeita.`))return;
+  const r=await api('DELETE','/api/users/'+id);
+  if(r.error){toast(r.error,'error');return;}
+  toast('Usuário excluído.','success');
+  loadUsers();
 }
 </script>
 </body>
