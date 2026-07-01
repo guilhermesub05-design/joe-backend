@@ -4,3 +4,6 @@ export * from "./chat";
 export * from "./settings";
 export * from "./audit";
 export * from "./users";
+export * from "./lead_history";
+export * from "./private_messages";
+export * from "./proposals";

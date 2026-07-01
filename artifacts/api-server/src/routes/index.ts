@@ -8,6 +8,9 @@ import settingsRouter from "./settings";
 import analyticsRouter from "./analytics";
 import integrationsRouter from "./integrations";
 import auditRouter from "./audit";
+import leadHistoryRouter from "./lead_history";
+import privateMessagesRouter from "./private_messages";
+import proposalsRouter from "./proposals";
 
 const router: IRouter = Router();
 
@@ -20,5 +23,8 @@ router.use(settingsRouter);
 router.use(analyticsRouter);
 router.use(integrationsRouter);
 router.use(auditRouter);
+router.use(leadHistoryRouter);
+router.use(privateMessagesRouter);
+router.use(proposalsRouter);
 
 export default router;
