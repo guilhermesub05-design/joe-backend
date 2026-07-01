@@ -1,6 +1,7 @@
 import app from "./app";
 import { isDatabaseConfigured } from "@workspace/db";
 import { logger } from "./lib/logger";
+import { ensureSchema } from "./lib/ensure-schema";
 import { seed } from "./lib/seed";
 
 // PORT is provided by the platform (Replit workflow / Hostinger). Fall back to a
@@ -30,9 +31,10 @@ app.listen(port, async (err) => {
   if (!isDatabaseConfigured) return;
 
   try {
+    await ensureSchema();
     await seed();
     logger.info("Seed completo — B2B APP pronto.");
   } catch (seedErr) {
-    logger.error({ err: seedErr }, "Erro no seed inicial");
+    logger.error({ err: seedErr }, "Erro no setup inicial do banco");
   }
 });
