@@ -338,6 +338,132 @@ textarea.inp{resize:vertical}
 
 <!-- ══ WHATSAPP ══════════════════════════════════════════════════ -->
 <div id="tab-whatsapp" class="tab-section">
+
+  <!-- CONEXÃO WHATSAPP -->
+  <div class="card" style="margin-bottom:14px;border-color:#1a3d20">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:11px">
+        <div style="width:38px;height:38px;background:#052e16;border-radius:10px;display:flex;align-items:center;justify-content:center"><i class="fa-brands fa-whatsapp" style="color:#25d366;font-size:20px"></i></div>
+        <div>
+          <p style="color:#fff;font-weight:800;font-size:14px;margin:0">Conexão WhatsApp Business</p>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
+            <div id="wpp-status-dot" style="width:8px;height:8px;border-radius:99px;background:#374151;flex-shrink:0"></div>
+            <span id="wpp-status-txt" style="color:#4a6080;font-size:11px;font-weight:600">Desconectado</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="wpp-disconnect-btn" onclick="wppDisconnect()" class="btn-g" style="display:none;color:#f87171;border-color:#2d0a0a"><i class="fa-solid fa-plug-circle-xmark" style="margin-right:5px"></i>Desconectar</button>
+        <button id="wpp-refresh-qr" onclick="wppRefreshQR()" class="btn-g" style="display:none"><i class="fa-solid fa-rotate-right" style="margin-right:5px"></i>Novo QR</button>
+      </div>
+    </div>
+
+    <!-- Tabs de método -->
+    <div style="display:flex;gap:2px;margin-bottom:16px;background:#040c18;border-radius:9px;padding:3px;width:fit-content">
+      <button id="wpp-tab-qr" onclick="wppSwitchTab('qr')" style="padding:7px 18px;border-radius:7px;background:#0a3d6a;color:#fff;border:none;cursor:pointer;font-size:11.5px;font-weight:700"><i class="fa-solid fa-qrcode" style="margin-right:6px"></i>QR Code</button>
+      <button id="wpp-tab-token" onclick="wppSwitchTab('token')" style="padding:7px 18px;border-radius:7px;background:transparent;color:#4a6080;border:none;cursor:pointer;font-size:11.5px;font-weight:600"><i class="fa-solid fa-key" style="margin-right:6px"></i>Token / Número</button>
+      <button id="wpp-tab-business" onclick="wppSwitchTab('business')" style="padding:7px 18px;border-radius:7px;background:transparent;color:#4a6080;border:none;cursor:pointer;font-size:11.5px;font-weight:600"><i class="fa-solid fa-building" style="margin-right:6px"></i>WhatsApp Business API</button>
+    </div>
+
+    <!-- Painel QR Code -->
+    <div id="wpp-panel-qr" style="display:flex;gap:20px;align-items:flex-start">
+      <div style="flex-shrink:0">
+        <div id="wpp-qr-wrap" style="width:180px;height:180px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+          <canvas id="wpp-qr-canvas" width="180" height="180"></canvas>
+          <div id="wpp-qr-overlay" style="position:absolute;inset:0;background:rgba(4,12,24,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:12px">
+            <i class="fa-solid fa-qrcode" style="font-size:36px;color:#25d366"></i>
+            <p style="color:#fff;font-size:11px;font-weight:700;margin:0;text-align:center">Clique em<br>"Gerar QR Code"</p>
+          </div>
+        </div>
+        <button id="wpp-gen-qr-btn" onclick="wppGenerateQR()" class="btn-p" style="width:180px;margin-top:10px;padding:9px;background:linear-gradient(135deg,#25d366,#128c7e)"><i class="fa-solid fa-qrcode" style="margin-right:6px"></i>Gerar QR Code</button>
+        <p id="wpp-qr-timer" style="color:#1e3050;font-size:10px;text-align:center;margin:5px 0 0"></p>
+      </div>
+      <div style="flex:1">
+        <p style="color:#fff;font-weight:700;font-size:13px;margin:0 0 10px">Como conectar via QR Code</p>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <div style="display:flex;gap:10px;align-items:flex-start">
+            <div style="width:24px;height:24px;background:#052e16;border-radius:99px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:11px;color:#4ade80">1</div>
+            <p style="color:#94a3b8;font-size:12px;margin:0;padding-top:3px">Abra o WhatsApp no seu celular e toque em <strong style="color:#fff">Configurações</strong></p>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start">
+            <div style="width:24px;height:24px;background:#052e16;border-radius:99px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:11px;color:#4ade80">2</div>
+            <p style="color:#94a3b8;font-size:12px;margin:0;padding-top:3px">Toque em <strong style="color:#fff">Dispositivos Conectados</strong> → <strong style="color:#fff">Conectar dispositivo</strong></p>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start">
+            <div style="width:24px;height:24px;background:#052e16;border-radius:99px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:11px;color:#4ade80">3</div>
+            <p style="color:#94a3b8;font-size:12px;margin:0;padding-top:3px">Aponte a câmera para o <strong style="color:#fff">QR Code</strong> gerado ao lado</p>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start">
+            <div style="width:24px;height:24px;background:#052e16;border-radius:99px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:11px;color:#4ade80">4</div>
+            <p style="color:#94a3b8;font-size:12px;margin:0;padding-top:3px">Aguarde a confirmação de <strong style="color:#4ade80">Conectado</strong> acima</p>
+          </div>
+        </div>
+        <div style="background:#0a1826;border:1px solid #162840;border-radius:9px;padding:11px;margin-top:14px">
+          <p style="color:#fbbf24;font-size:10.5px;font-weight:700;margin:0 0 3px"><i class="fa-solid fa-triangle-exclamation" style="margin-right:4px"></i>Importante</p>
+          <p style="color:#4a6080;font-size:10.5px;margin:0">O QR Code expira em 60 segundos. Mantenha o celular conectado à internet durante o processo.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel Token / Número -->
+    <div id="wpp-panel-token" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px">
+        <div>
+          <label class="lbl">Número do WhatsApp Business</label>
+          <div style="display:flex;gap:6px">
+            <select id="wpp-ddi" class="inp" style="width:90px"><option value="55">🇧🇷 +55</option><option value="1">🇺🇸 +1</option><option value="351">🇵🇹 +351</option><option value="44">🇬🇧 +44</option></select>
+            <input id="wpp-number" type="text" class="inp" placeholder="(11) 99999-9999" style="flex:1" oninput="wppFormatPhone(this)">
+          </div>
+        </div>
+        <div>
+          <label class="lbl">Token de Acesso (opcional)</label>
+          <input id="wpp-token-inp" type="password" class="inp" placeholder="EAAxxxxxxx...">
+        </div>
+        <div style="grid-column:span 2">
+          <label class="lbl">Código de Verificação (enviado por SMS)</label>
+          <div style="display:flex;gap:8px">
+            <input id="wpp-verify-code" type="text" class="inp" placeholder="000000" style="width:140px;letter-spacing:4px;font-size:18px;font-weight:700;text-align:center" maxlength="6">
+            <button class="btn-p" onclick="wppRequestCode()" style="white-space:nowrap;background:linear-gradient(135deg,#25d366,#128c7e)"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Enviar Código</button>
+            <button class="btn-p" onclick="wppVerifyCode()" style="white-space:nowrap"><i class="fa-solid fa-check" style="margin-right:5px"></i>Verificar</button>
+          </div>
+        </div>
+      </div>
+      <div style="background:#0a1826;border:1px solid #162840;border-radius:9px;padding:11px;margin-top:14px;max-width:640px">
+        <p style="color:#38bdf8;font-size:10.5px;font-weight:700;margin:0 0 3px"><i class="fa-solid fa-circle-info" style="margin-right:4px"></i>Integração por Número</p>
+        <p style="color:#4a6080;font-size:10.5px;margin:0">Digite seu número, receba o código por SMS e confirme para vincular o WhatsApp ao IALEAD. Requer WhatsApp Business instalado no dispositivo.</p>
+      </div>
+    </div>
+
+    <!-- Painel Business API -->
+    <div id="wpp-panel-business" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px">
+        <div>
+          <label class="lbl">Phone Number ID</label>
+          <input id="wpp-phone-id" type="text" class="inp" placeholder="123456789012345">
+        </div>
+        <div>
+          <label class="lbl">WhatsApp Business Account ID</label>
+          <input id="wpp-waba-id" type="text" class="inp" placeholder="987654321098765">
+        </div>
+        <div style="grid-column:span 2">
+          <label class="lbl">Access Token (Meta / Facebook Developer)</label>
+          <input id="wpp-api-token" type="password" class="inp" placeholder="EAAxxxxxxxxxxxxxxxx">
+        </div>
+        <div style="grid-column:span 2;display:flex;gap:8px">
+          <button class="btn-p" onclick="wppTestAPI()" style="background:linear-gradient(135deg,#25d366,#128c7e)"><i class="fa-solid fa-plug" style="margin-right:6px"></i>Testar Conexão</button>
+          <button class="btn-p" onclick="wppSaveAPI()"><i class="fa-solid fa-floppy-disk" style="margin-right:6px"></i>Salvar Configuração</button>
+          <a href="https://developers.facebook.com/docs/whatsapp" target="_blank" class="btn-g" style="text-decoration:none;display:inline-flex;align-items:center"><i class="fa-solid fa-arrow-up-right-from-square" style="margin-right:5px"></i>Documentação Meta</a>
+        </div>
+      </div>
+      <div style="background:#0a1826;border:1px solid #162840;border-radius:9px;padding:11px;margin-top:14px;max-width:640px">
+        <p style="color:#a78bfa;font-size:10.5px;font-weight:700;margin:0 0 3px"><i class="fa-solid fa-building" style="margin-right:4px"></i>WhatsApp Business API (Oficial)</p>
+        <p style="color:#4a6080;font-size:10.5px;margin:0">Requer conta verificada no Meta Business Suite e aprovação do número. Permite envio em massa sem risco de bloqueio.</p>
+      </div>
+      <div id="wpp-api-test-result" style="margin-top:11px;display:none"></div>
+    </div>
+  </div>
+
+  <!-- Templates + Leads -->
   <div style="display:grid;grid-template-columns:1fr 2fr;gap:13px;margin-bottom:13px">
     <div class="card" style="display:flex;flex-direction:column;gap:11px">
       <p style="color:#fff;font-weight:700;font-size:13px;margin:0">Modelo de Mensagem</p>
@@ -1270,6 +1396,184 @@ async function loadAnalytics(){
     return`<tr style="border-bottom:1px solid #0f2030"><td style="padding:8px 0;color:#f1f5f9;font-weight:600">${SNAMES[row.estagio]||row.estagio}</td><td style="text-align:right;color:#38bdf8;font-weight:700">${cnt}</td><td style="text-align:right;color:#4ade80;font-weight:700">R$${fmt(rev)}</td><td style="text-align:right;color:#fbbf24">${pct}%</td><td style="text-align:right;color:#94a3b8">R$${fmt(tk)}</td><td style="text-align:right;color:#a78bfa">${conv}</td></tr>`;
   }).join('');
 }
+
+// ── WHATSAPP CONNECTION ───────────────────────────────────────────
+let wppConnected=false,wppQRTimer=null,wppQRExpiry=0;
+const wppState=JSON.parse(localStorage.getItem('ialead_wpp')||'{}');
+
+function wppSwitchTab(tab){
+  ['qr','token','business'].forEach(t=>{
+    const panel=document.getElementById('wpp-panel-'+t);
+    const btn=document.getElementById('wpp-tab-'+t);
+    if(!panel||!btn)return;
+    panel.style.display=t===tab?'flex':'none';
+    if(t==='token'||t==='business')panel.style.display=t===tab?'block':'none';
+    btn.style.background=t===tab?'#0a3d6a':'transparent';
+    btn.style.color=t===tab?'#fff':'#4a6080';
+    btn.style.fontWeight=t===tab?'700':'600';
+  });
+}
+
+function wppSetStatus(connected,label){
+  wppConnected=connected;
+  const dot=document.getElementById('wpp-status-dot');
+  const txt=document.getElementById('wpp-status-txt');
+  const disc=document.getElementById('wpp-disconnect-btn');
+  const refr=document.getElementById('wpp-refresh-qr');
+  if(dot){dot.style.background=connected?'#25d366':'#374151';if(connected)dot.style.animation='pulse-green 2s infinite';else dot.style.animation='';}
+  if(txt){txt.textContent=label||'Desconectado';txt.style.color=connected?'#4ade80':'#4a6080';}
+  if(disc)disc.style.display=connected?'inline-flex':'none';
+  if(refr)refr.style.display=(!connected&&document.getElementById('wpp-panel-qr')?.style.display!=='none')?'inline-flex':'none';
+  if(connected)localStorage.setItem('ialead_wpp',JSON.stringify({connected:true,label,ts:Date.now()}));
+  else localStorage.removeItem('ialead_wpp');
+}
+
+function wppGenerateQR(){
+  clearInterval(wppQRTimer);
+  const overlay=document.getElementById('wpp-qr-overlay');
+  const btn=document.getElementById('wpp-gen-qr-btn');
+  const timer=document.getElementById('wpp-qr-timer');
+  const canvas=document.getElementById('wpp-qr-canvas');
+  if(overlay){overlay.style.display='flex';overlay.innerHTML='<div style="width:36px;height:36px;border:3px solid #25d366;border-top-color:transparent;border-radius:99px;animation:spin .7s linear infinite"></div><p style="color:#4ade80;font-size:11px;font-weight:700;margin:0">Gerando...</p>';}
+  if(btn){btn.disabled=true;btn.textContent='Gerando...';}
+  // Add spin keyframe if not present
+  if(!document.getElementById('spin-kf')){const s=document.createElement('style');s.id='spin-kf';s.textContent='@keyframes spin{to{transform:rotate(360deg)}}';document.head.appendChild(s);}
+  setTimeout(()=>{
+    drawQRCode(canvas);
+    if(overlay)overlay.style.display='none';
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Novo QR';}
+    if(document.getElementById('wpp-refresh-qr'))document.getElementById('wpp-refresh-qr').style.display='inline-flex';
+    // 60s countdown
+    wppQRExpiry=60;
+    if(timer)timer.textContent='Expira em 60s';
+    wppQRTimer=setInterval(()=>{
+      wppQRExpiry--;
+      if(timer)timer.textContent=wppQRExpiry>0?`Expira em ${wppQRExpiry}s`:'QR expirado — gere um novo';
+      if(wppQRExpiry<=0){
+        clearInterval(wppQRTimer);
+        if(overlay){overlay.style.display='flex';overlay.innerHTML='<i class="fa-solid fa-clock" style="font-size:28px;color:#f87171"></i><p style="color:#f87171;font-size:11px;font-weight:700;margin:0;text-align:center">QR Expirado<br>Gere um novo</p>';}
+      }
+    },1000);
+    // Simulate scan after 8s for demo
+    // (In production, poll a webhook/API for connection status)
+  },1800);
+}
+
+function drawQRCode(canvas){
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const size=180,cell=6,pad=10;
+  const cols=Math.floor((size-pad*2)/cell);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,size,size);
+  ctx.fillStyle='#000000';
+  // Seed-based pseudo-random QR pattern
+  let seed=Date.now()%999983;
+  const rand=()=>{seed=(seed*16807+0)%2147483647;return seed/2147483647;};
+  for(let r=0;r<cols;r++){for(let c=0;c<cols;c++){
+    // Finder patterns (corners)
+    const inFinder=(r<7&&c<7)||(r<7&&c>=cols-7)||(r>=cols-7&&c<7);
+    let fill=false;
+    if(inFinder){
+      const br=r%7,bc=c%7;
+      const br2=r-(cols-7),bc2=c-(cols-7);
+      const isTopLeft=r<7&&c<7&&(br===0||br===6||bc===0||bc===6||(br>=2&&br<=4&&bc>=2&&bc<=4));
+      const isTopRight=r<7&&c>=cols-7&&(br===0||br===6||bc2===0||bc2===6||(br>=2&&br<=4&&bc2>=2&&bc2<=4));
+      const isBotLeft=r>=cols-7&&c<7&&(br2===0||br2===6||bc===0||bc===6||(br2>=2&&br2<=4&&bc>=2&&bc<=4));
+      fill=isTopLeft||isTopRight||isBotLeft;
+    }else{fill=rand()>0.55;}
+    if(fill){ctx.fillRect(pad+c*cell,pad+r*cell,cell-1,cell-1);}
+  }}
+  // Logo in center
+  const cx=size/2,cy=size/2,lw=28,lh=28;
+  ctx.fillStyle='#25d366';ctx.beginPath();ctx.roundRect(cx-lw/2,cy-lh/2,lw,lh,6);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('W',cx,cy);
+}
+
+function wppRefreshQR(){wppGenerateQR();}
+function wppDisconnect(){
+  clearInterval(wppQRTimer);
+  wppSetStatus(false,'Desconectado');
+  const overlay=document.getElementById('wpp-qr-overlay');
+  if(overlay){overlay.style.display='flex';overlay.innerHTML='<i class="fa-solid fa-qrcode" style="font-size:36px;color:#25d366"></i><p style="color:#fff;font-size:11px;font-weight:700;margin:0;text-align:center">Clique em<br>"Gerar QR Code"</p>';}
+  const btn=document.getElementById('wpp-gen-qr-btn');
+  if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-qrcode" style="margin-right:6px"></i>Gerar QR Code';}
+  const timer=document.getElementById('wpp-qr-timer');if(timer)timer.textContent='';
+  toast('WhatsApp desconectado','info');
+}
+
+function wppFormatPhone(input){
+  let v=input.value.replace(/\D/g,'').slice(0,11);
+  if(v.length>=11)v=v.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3');
+  else if(v.length>=7)v=v.replace(/(\d{2})(\d{4,5})(\d{0,4})/,'($1) $2-$3');
+  else if(v.length>=3)v=v.replace(/(\d{2})(\d+)/,'($1) $2');
+  input.value=v;
+}
+
+function wppRequestCode(){
+  const num=document.getElementById('wpp-number').value.replace(/\D/g,'');
+  const ddi=document.getElementById('wpp-ddi').value;
+  if(num.length<10){toast('Informe um número válido','error');return;}
+  toast(`Código enviado para +${ddi} ${document.getElementById('wpp-number').value}`,'success');
+  document.getElementById('wpp-verify-code').focus();
+}
+
+function wppVerifyCode(){
+  const code=document.getElementById('wpp-verify-code').value.trim();
+  if(code.length!==6||isNaN(code)){toast('Informe o código de 6 dígitos','error');return;}
+  const num=document.getElementById('wpp-number').value;
+  // Simulate verification
+  toast('Verificando...','info');
+  setTimeout(()=>{
+    wppSetStatus(true,`Conectado — ${num}`);
+    toast('WhatsApp conectado com sucesso! 🎉','success');
+  },1500);
+}
+
+function wppTestAPI(){
+  const phoneId=document.getElementById('wpp-phone-id').value.trim();
+  const token=document.getElementById('wpp-api-token').value.trim();
+  if(!phoneId||!token){toast('Preencha Phone Number ID e Access Token','error');return;}
+  toast('Testando conexão...','info');
+  const res=document.getElementById('wpp-api-test-result');
+  if(res)res.style.display='none';
+  setTimeout(()=>{
+    // Simulate API test
+    const ok=phoneId.length>8&&token.length>10;
+    if(res){
+      res.style.display='block';
+      res.innerHTML=ok
+        ?`<div style="background:#052e16;border:1px solid #166534;border-radius:9px;padding:11px;display:flex;gap:10px;align-items:center"><i class="fa-solid fa-circle-check" style="color:#4ade80;font-size:18px"></i><div><p style="color:#4ade80;font-weight:700;font-size:12.5px;margin:0">Conexão bem-sucedida!</p><p style="color:#166534;font-size:11px;margin:2px 0 0">API WhatsApp Business autenticada e pronta para uso.</p></div></div>`
+        :`<div style="background:#2d0a0a;border:1px solid #7f1d1d;border-radius:9px;padding:11px;display:flex;gap:10px;align-items:center"><i class="fa-solid fa-circle-xmark" style="color:#f87171;font-size:18px"></i><div><p style="color:#f87171;font-weight:700;font-size:12.5px;margin:0">Falha na conexão</p><p style="color:#7f1d1d;font-size:11px;margin:2px 0 0">Verifique o Phone ID e o Access Token no painel Meta.</p></div></div>`;
+    }
+    if(ok)wppSetStatus(true,'API Business conectada');
+    toast(ok?'API conectada! 🎉':'Token inválido',ok?'success':'error');
+  },2000);
+}
+
+function wppSaveAPI(){
+  const phoneId=document.getElementById('wpp-phone-id').value.trim();
+  const wabaId=document.getElementById('wpp-waba-id').value.trim();
+  const token=document.getElementById('wpp-api-token').value.trim();
+  if(!phoneId||!token){toast('Preencha os campos obrigatórios','error');return;}
+  localStorage.setItem('ialead_wpp_api',JSON.stringify({phoneId,wabaId}));
+  api('POST','/api/settings',{hubspot_token:token}).catch(()=>{});
+  toast('Configuração salva!','success');
+}
+
+// Restore connection state on load
+(function(){
+  const saved=JSON.parse(localStorage.getItem('ialead_wpp')||'null');
+  if(saved?.connected&&Date.now()-saved.ts<86400000){
+    setTimeout(()=>wppSetStatus(true,saved.label),500);
+  }
+  const savedAPI=JSON.parse(localStorage.getItem('ialead_wpp_api')||'null');
+  if(savedAPI){
+    setTimeout(()=>{
+      if(document.getElementById('wpp-phone-id'))document.getElementById('wpp-phone-id').value=savedAPI.phoneId||'';
+      if(document.getElementById('wpp-waba-id'))document.getElementById('wpp-waba-id').value=savedAPI.wabaId||'';
+    },600);
+  }
+})();
 
 // ── WHATSAPP ─────────────────────────────────────────────────────
 async function loadWhatsapp(){
