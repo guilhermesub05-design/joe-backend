@@ -1687,9 +1687,9 @@ async function saveProposal(){
 }
 async function updatePropStatus(id,status){await api('PUT',`/api/proposals/${id}`,{status});toast('Status atualizado','success');}
 async function deleteProposal(id){if(!confirm('Excluir?'))return;await api('DELETE',`/api/proposals/${id}`);const p=allProposals.find(x=>x.id===id);allProposals=allProposals.filter(x=>x.id!==id);renderProposals(allProposals.filter(x=>x.tipo===(p?.tipo||'proposta')),p?.tipo||'proposta');}
-function sendViaWhatsApp(){const wpp=document.getElementById('prop-wpp').value.replace(/\D/g,'');if(!wpp){toast('Sem WhatsApp cadastrado','error');return;}const msg=`*${document.getElementById('prop-modal-title').textContent}*\n\n${document.getElementById('prop-conteudo').value}`;window.open(`https://wa.me/55${wpp}?text=${encodeURIComponent(msg)}`,'_blank');}
+async function sendViaWhatsApp(){const wpp=document.getElementById('prop-wpp').value.replace(/\D/g,'');if(!wpp){toast('Sem WhatsApp cadastrado','error');return;}const msg=`*${document.getElementById('prop-modal-title').textContent}*\n\n${document.getElementById('prop-conteudo').value}`;const send=await api('POST','/api/whatsapp/send',{to:wpp,message:msg,withLogo:true,operador:currentUser?.name});if(send&&send.success){toast('Enviado por WhatsApp com a logo!','success');return;}toast('Sessão WhatsApp indisponível — abrindo wa.me','error');const wtel=wpp.length<=11?'55'+wpp:wpp;window.open(`https://wa.me/${wtel}?text=${encodeURIComponent(msg)}`,'_blank');}
 function sendViaEmail(){const to=document.getElementById('prop-contato').value;const subject=encodeURIComponent(document.getElementById('prop-titulo').value);const body2=encodeURIComponent(document.getElementById('prop-conteudo').value);window.open(`mailto:${to}?subject=${subject}&body=${body2}`);}
-function sendPropWA(id){const p=allProposals.find(x=>x.id===id);if(!p||!p.whatsapp)return;const msg=`*${p.titulo}*\n\nOlá! Segue ${p.tipo==='contrato'?'o contrato':'a proposta'} referente a ${p.empresa}.\n\n${p.conteudo||''}`;const tel=p.whatsapp.replace(/\D/g,'');window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`,'_blank');}
+async function sendPropWA(id){const p=allProposals.find(x=>x.id===id);if(!p||!p.whatsapp)return;const msg=`*${p.titulo}*\n\nOlá! Segue ${p.tipo==='contrato'?'o contrato':'a proposta'} referente a ${p.empresa}.\n\n${p.conteudo||''}`;const tel=p.whatsapp.replace(/\D/g,'');const send=await api('POST','/api/whatsapp/send',{to:tel,message:msg,withLogo:true,operador:currentUser?.name});if(send&&send.success){toast(`${p.tipo==='contrato'?'Contrato':'Proposta'} enviado(a) por WhatsApp com a logo!`,'success');return;}toast('Sessão WhatsApp indisponível — abrindo wa.me','error');const wtel=tel.length<=11?'55'+tel:tel;window.open(`https://wa.me/${wtel}?text=${encodeURIComponent(msg)}`,'_blank');}
 function sendPropEmail(id){const p=allProposals.find(x=>x.id===id);if(!p)return;window.open(`mailto:${p.contato||''}?subject=${encodeURIComponent(p.titulo)}&body=${encodeURIComponent(p.conteudo||'')}`);}
 
 // ── RANKING ───────────────────────────────────────────────────────
@@ -1929,7 +1929,7 @@ async function sendAccess(id,channel){
   }
   const tel=(r.phone||'').replace(/\D/g,'');
   if(!tel){toast('Usuário sem WhatsApp cadastrado. Edite o usuário para adicionar.','error');return;}
-  const send=await api('POST','/api/whatsapp/send',{to:tel,message:r.message,operador:currentUser?.name});
+  const send=await api('POST','/api/whatsapp/send',{to:tel,message:r.message,withLogo:true,operador:currentUser?.name});
   if(send&&send.success){toast('Acesso enviado por WhatsApp!','success');return;}
   toast('Sessão WhatsApp indisponível — abrindo wa.me','error');
   const wtel=tel.length<=11?'55'+tel:tel;

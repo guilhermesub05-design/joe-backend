@@ -547,3 +547,21 @@ export async function sendWppText(to: string, message: string): Promise<string> 
   upsertMessage(jid, { id, fromMe: true, text: message, ts: Date.now() });
   return id;
 }
+
+// Sends an image (e.g. the app logo) with the text as caption, so the logo
+// appears ABOVE the content in the recipient's WhatsApp.
+export async function sendWppImage(
+  to: string,
+  imagePath: string,
+  caption: string,
+): Promise<string> {
+  if (!sock || state.status !== "connected") {
+    throw new Error("Sessão WhatsApp Web não está conectada");
+  }
+  const jid = toJid(to);
+  const image = await readFile(imagePath);
+  const result = await sock.sendMessage(jid, { image, caption });
+  const id = result?.key?.id ?? String(Date.now());
+  upsertMessage(jid, { id, fromMe: true, text: caption, ts: Date.now() });
+  return id;
+}

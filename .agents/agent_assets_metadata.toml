@@ -1,5 +1,10 @@
 uploads = []
-generated = []
+
+[[generated]]
+id = "4ejqut-SLmdHcE6G4N9jo"
+uri = "file://artifacts/api-server/public/logo.png"
+type = "image"
+title = "b2b app logo"
 
 [[outputs]]
 id = "u2TAThRrUBhegtGs1gd6X"
@@ -29,4 +34,22 @@ title = "B2B APP — código-fonte atualizado (Hostinger)"
 id = "NY_VKtIOR3Nb0Uu-a-I-4"
 uri = "file://b2b-app-deploy.zip"
 type = "unspecified"
-title = "B2B APP — Deploy Hostinger (pronto)"
+title = "Pacote de Deploy Hostinger (Gemini ativo + logo)"
+
+[[outputs]]
+id = "nATmpdRzyr0XVOLrOftsJ"
+uri = "file://brand/logo.svg"
+type = "image"
+title = "Logomarca — SVG vetorial editável (redes sociais)"
+
+[[outputs]]
+id = "xsVamLcQOn7uZDg7VJhE3"
+uri = "file://brand/logo-transparent.png"
+type = "image"
+title = "Logomarca — PNG fundo transparente (redes sociais)"
+
+[[outputs]]
+id = "lR1Ope214xvxtdilRXpeC"
+uri = "file://artifacts/api-server/public/logo.png"
+type = "image"
+title = "Logomarca — PNG quadrado (perfil / app)"

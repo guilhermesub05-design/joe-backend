@@ -7,13 +7,22 @@ import {
   getWppState,
   isWppConnected,
   sendWppText,
+  sendWppImage,
   getWppChats,
   getWppMessages,
   getWppMediaInfo,
   markWppChatRead,
 } from "../lib/whatsapp";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
+import path from "node:path";
+
+// Resolve the app logo the same way app.ts resolves the public dir, so it works
+// both in dev (cwd = repo root) and in the Hostinger deploy zip (cwd = b2b-app).
+const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"))
+  ? path.resolve(process.cwd(), "../..")
+  : process.cwd();
+const LOGO_PATH = path.resolve(workspaceRoot, "artifacts/api-server/public/logo.png");
 
 const router: IRouter = Router();
 
@@ -159,18 +168,24 @@ router.post("/whatsapp/disconnect", async (req, res): Promise<void> => {
 
 // ── WhatsApp: send message (unified — QR session first, then Cloud API) ──
 router.post("/whatsapp/send", async (req, res): Promise<void> => {
-  const { to, message, lead_id, operador } = req.body as { to?: string; message?: string; lead_id?: number; operador?: string };
+  const { to, message, lead_id, operador, withLogo } = req.body as { to?: string; message?: string; lead_id?: number; operador?: string; withLogo?: boolean };
 
   const phone = String(to ?? "").replace(/\D/g, "");
   if (!phone) { res.status(400).json({ error: "Número de telefone inválido" }); return; }
   if (!message) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
 
+  // When requested (acessos, contratos, propostas), prepend the app logo as an
+  // image with the text as caption so the logo appears above the content.
+  const sendLogo = Boolean(withLogo) && existsSync(LOGO_PATH);
+
   // 1. WhatsApp Web (QR session) has priority when connected.
   let qrError: string | null = null;
   if (isWppConnected()) {
     try {
-      const msgId = await sendWppText(phone, message);
-      await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via sessão QR (msg: ${msgId})` });
+      const msgId = sendLogo
+        ? await sendWppImage(phone, LOGO_PATH, message)
+        : await sendWppText(phone, message);
+      await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via sessão QR${sendLogo ? " (com logo)" : ""} (msg: ${msgId})` });
       res.json({ success: true, channel: "qr", message_id: msgId, to: phone });
       return;
     } catch (err) {

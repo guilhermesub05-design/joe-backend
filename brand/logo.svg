@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="B2B APP">
+  <title>B2B APP</title>
+  <defs>
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="0.55" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+
+  <!-- BADGE: remove this rect for a transparent-background mark -->
+  <rect id="badge" x="16" y="16" width="480" height="480" rx="116" fill="url(#brandGrad)"/>
+
+  <!-- GROWTH CHART LINE -->
+  <polyline id="chart"
+    points="140,340 214,266 276,306 360,214"
+    fill="none" stroke="#ffffff" stroke-width="26"
+    stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- ARROW HEAD -->
+  <path id="arrow" fill="#ffffff"
+    d="M330 196 h72 a10 10 0 0 1 10 10 v72 a10 10 0 0 1 -17 7 l-72 -72 a10 10 0 0 1 7 -17 z"/>
+
+  <!-- HANDSHAKE / PARTNERSHIP BASE -->
+  <g id="handshake" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 372 l70 -34 40 20 40 -20 62 34"/>
+  </g>
+</svg>
