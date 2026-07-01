@@ -8,8 +8,30 @@ const router: IRouter = Router();
 const ROLES = ["admin", "gestor", "vendedor"] as const;
 type Role = (typeof ROLES)[number];
 
+const ROLE_LABELS: Record<Role, string> = {
+  admin: "Administrador",
+  gestor: "Gestor",
+  vendedor: "Vendedor",
+};
+
 function publicUser(u: typeof usersTable.$inferSelect) {
-  return { id: u.id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt };
+  return { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, createdAt: u.createdAt };
+}
+
+function credentialsMessage(u: typeof usersTable.$inferSelect, appUrl: string): string {
+  const roleLabel = ROLE_LABELS[(u.role as Role)] ?? u.role;
+  return [
+    `🔐 *B2B APP — Seus acessos*`,
+    ``,
+    `Olá, ${u.name}! Seu acesso à plataforma foi liberado.`,
+    ``,
+    `🌐 Endereço: ${appUrl}`,
+    `👤 Login: ${u.email}`,
+    `🔑 Senha: ${u.password}`,
+    `🎫 Perfil: ${roleLabel}`,
+    ``,
+    `Recomendamos alterar a senha após o primeiro acesso.`,
+  ].join("\n");
 }
 
 // All user-management endpoints require an authenticated admin.
@@ -24,6 +46,7 @@ router.post("/users", async (req, res): Promise<void> => {
   const name = String(req.body?.name ?? "").trim();
   const email = String(req.body?.email ?? "").trim().toLowerCase();
   const password = String(req.body?.password ?? "");
+  const phone = String(req.body?.phone ?? "").trim() || null;
   const role = String(req.body?.role ?? "vendedor") as Role;
 
   if (!name || !email || !password) {
@@ -40,7 +63,7 @@ router.post("/users", async (req, res): Promise<void> => {
     return;
   }
 
-  const [created] = await db.insert(usersTable).values({ name, email, password, role }).returning();
+  const [created] = await db.insert(usersTable).values({ name, email, password, phone, role }).returning();
   await db.insert(auditLogsTable).values({
     operador: req.authUser!.name,
     evento: "USER_CREATE",
@@ -73,6 +96,7 @@ router.put("/users/:id", async (req, res): Promise<void> => {
     patch.email = email;
   }
   if (req.body?.password) patch.password = String(req.body.password);
+  if (req.body?.phone !== undefined) patch.phone = String(req.body.phone ?? "").trim() || null;
   if (req.body?.role != null) {
     const role = String(req.body.role) as Role;
     if (!ROLES.includes(role)) {
@@ -97,6 +121,30 @@ router.put("/users/:id", async (req, res): Promise<void> => {
     detalhes: `Usuário atualizado: ${updated.email} (${updated.role})`,
   });
   res.json({ user: publicUser(updated) });
+});
+
+// Build the credential message for a user so the admin can deliver it via
+// WhatsApp / e-mail. Returns the plaintext password (MVP auth is plaintext).
+router.get("/users/:id/credentials", async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID inválido." });
+    return;
+  }
+  const [target] = await db.select().from(usersTable).where(eq(usersTable.id, id));
+  if (!target) {
+    res.status(404).json({ error: "Usuário não encontrado." });
+    return;
+  }
+  const hostUrl = `${req.protocol}://${req.get("host") ?? ""}`;
+  const appUrl = String(req.query.appUrl ?? "").trim() || hostUrl;
+  res.json({
+    name: target.name,
+    email: target.email,
+    phone: target.phone,
+    subject: "B2B APP — Seus acessos",
+    message: credentialsMessage(target, appUrl),
+  });
 });
 
 router.delete("/users/:id", async (req, res): Promise<void> => {

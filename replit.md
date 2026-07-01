@@ -42,6 +42,13 @@ Base URL: `/api`
 - `DELETE /leads/:id` — deletar lead
 - `DELETE /leads` — resetar funil completo
 
+### Users & Access (RBAC — admin only)
+- `GET /users` — listar usuários
+- `POST /users` — criar usuário (name, email, password, phone, role)
+- `PUT /users/:id` — atualizar usuário
+- `DELETE /users/:id` — remover usuário (bloqueia auto-exclusão e último admin)
+- `GET /users/:id/credentials?appUrl=` — retorna mensagem de acesso pronta (login+senha) para envio via WhatsApp/e-mail
+
 ### Sellers (Equipe)
 - `GET /sellers` — listar equipe
 - `POST /sellers` — adicionar vendedor

@@ -24,6 +24,7 @@ export interface WppMessage {
   fromMe: boolean;
   text: string;
   ts: number; // epoch ms
+  sender?: string; // display name of the sender (group messages only)
 }
 
 export interface WppChat {
@@ -162,8 +163,22 @@ function extractText(raw: proto.IMessage | null | undefined): string {
 }
 
 function displayNameFromJid(jid: string): string {
+  if (jid.endsWith("@g.us")) return "Grupo";
   const num = jid.split("@")[0]?.split(":")[0] ?? jid;
   return "+" + num;
+}
+
+// A name is a placeholder (not the real contact/group name) if it is empty,
+// a raw phone number, or the generic "Grupo" fallback — safe to override.
+function isPlaceholderName(name: string | null | undefined): boolean {
+  return !name || name.startsWith("+") || name === "Grupo";
+}
+
+// Human-readable sender label for a group participant.
+function senderLabel(participant: string | null | undefined, pushName?: string | null): string {
+  if (pushName) return pushName;
+  if (!participant) return "Participante";
+  return displayNameFromJid(participant);
 }
 
 function upsertMessage(jid: string, msg: WppMessage, opts: { incrementUnread?: boolean; name?: string } = {}) {
@@ -184,7 +199,7 @@ function upsertMessage(jid: string, msg: WppMessage, opts: { incrementUnread?: b
     lastTs: 0,
     unread: 0,
   };
-  if (opts.name && (existing?.name?.startsWith("+") || !existing)) chat.name = opts.name;
+  if (opts.name && (!existing || isPlaceholderName(existing.name))) chat.name = opts.name;
   if (msg.ts >= chat.lastTs) {
     chat.lastTs = msg.ts;
     chat.lastMessage = msg.text || (msg.fromMe ? "Você:" : "");
@@ -213,12 +228,41 @@ function ingestWAMessage(waMsg: proto.IWebMessageInfo, opts: { incrementUnread?:
     ? rawTs.toNumber()
     : Number(rawTs ?? 0);
   const ts = tsSec > 0 ? tsSec * 1000 : Date.now();
-  const name = !fromMe ? (waMsg.pushName ?? undefined) : undefined;
-  upsertMessage(jid, { id, fromMe, text, ts }, { incrementUnread: opts.incrementUnread, name });
+  const isGroup = jid.endsWith("@g.us");
+  // pushName is the chat name only for 1:1 chats. In groups it's the sender's
+  // name, so it must NOT be used as the group's name — only as the message sender.
+  const name = !fromMe && !isGroup ? (waMsg.pushName ?? undefined) : undefined;
+  const sender = isGroup && !fromMe ? senderLabel(waMsg.key?.participant, waMsg.pushName) : undefined;
+  upsertMessage(jid, { id, fromMe, text, ts, sender }, { incrementUnread: opts.incrementUnread, name });
+}
+
+// ── Group name resolution ──────────────────────────────────────────
+const resolvingGroups = new Set<string>();
+async function resolveGroupName(jid: string): Promise<void> {
+  if (!sock || !jid.endsWith("@g.us")) return;
+  const chat = chats.get(jid);
+  if (!chat || !isPlaceholderName(chat.name)) return;
+  if (resolvingGroups.has(jid)) return;
+  resolvingGroups.add(jid);
+  try {
+    const meta = await sock.groupMetadata(jid);
+    if (meta?.subject) {
+      const c = chats.get(jid);
+      if (c) { c.name = meta.subject; scheduleSave(); }
+    }
+  } catch {
+    // Group not accessible / not connected — ignore.
+  } finally {
+    resolvingGroups.delete(jid);
+  }
 }
 
 // ── Public store accessors ─────────────────────────────────────────
 export function getWppChats(): WppChat[] {
+  // Lazily fetch real subjects for any group still showing a placeholder name.
+  for (const c of chats.values()) {
+    if (c.isGroup && isPlaceholderName(c.name)) void resolveGroupName(c.jid);
+  }
   return Array.from(chats.values()).sort((a, b) => b.lastTs - a.lastTs);
 }
 
@@ -315,11 +359,22 @@ export async function startWppSession(): Promise<WppState> {
         const nm = c.name || c.notify;
         if (!nm) continue;
         const chat = chats.get(c.id);
-        if (chat && chat.name.startsWith("+")) { chat.name = nm; scheduleSave(); }
+        if (chat && isPlaceholderName(chat.name)) { chat.name = nm; scheduleSave(); }
       }
     };
     currentSock.ev.on("contacts.upsert", (c) => { if (myGen === generation) applyContacts(c); });
     currentSock.ev.on("contacts.update", (c) => { if (myGen === generation) applyContacts(c as any); });
+
+    // Group subjects (names).
+    const applyGroups = (groups: Array<{ id?: string | null; subject?: string | null }>) => {
+      for (const g of groups) {
+        if (!g?.id || !g.subject) continue;
+        const chat = chats.get(g.id);
+        if (chat) { chat.name = g.subject; scheduleSave(); }
+      }
+    };
+    currentSock.ev.on("groups.upsert", (g) => { if (myGen === generation) applyGroups(g); });
+    currentSock.ev.on("groups.update", (g) => { if (myGen === generation) applyGroups(g as any); });
 
     // Initial history sync (previous chats/messages).
     currentSock.ev.on("messaging-history.set", (ev) => {
@@ -338,7 +393,7 @@ export async function startWppSession(): Promise<WppState> {
       // Apply resolved names.
       for (const [jid, nm] of nameByJid) {
         const chat = chats.get(jid);
-        if (chat && chat.name.startsWith("+")) chat.name = nm;
+        if (chat && isPlaceholderName(chat.name)) chat.name = nm;
       }
       scheduleSave();
     });

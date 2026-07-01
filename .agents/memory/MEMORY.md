@@ -1,5 +1,7 @@
 - [OpenAPI naming collision](openapi-naming.md) — never name a schema `<OperationIdPascal>Response` (e.g. `LoginResponse`) — Orval auto-generates that name and causes TS2308.
 - [Numeric Drizzle fields](drizzle-numeric.md) — `numeric()` columns return strings from DB; always `parseFloat()` before sending JSON responses.
+- [WhatsApp session secrets](wpp-session-secrets.md) — `.wpp-session/` holds Baileys identity keys; keep gitignored and out of distribution zips.
+- [WhatsApp group naming](whatsapp-group-naming.md) — `pushName` is the sender, not the group title; resolve group subjects via events / `groupMetadata`; use `isPlaceholderName()`.
 - [WhatsApp message extraction](whatsapp-message-extraction.md) — unwrap Baileys container messages (ephemeral/viewOnce/deviceSent/edited) before text extraction or they get silently dropped from the inbox.
 - [Frontend api() helper](frontend-api-helper.md) — the index.html `api()` wrapper never throws on HTTP 4xx/5xx; branch on `r.error`, don't rely on try/catch.
 - [Baileys WhatsApp Web](baileys-whatsapp.md) — QR session needs a persistent Node process; externalize baileys/jimp/link-preview-js in esbuild; guard the singleton with a generation token.

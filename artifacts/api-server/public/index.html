@@ -754,6 +754,7 @@ textarea.inp{resize:vertical}
   <div style="display:flex;flex-direction:column;gap:10px">
     <div><label class="lbl">Nome completo *</label><input id="u-name" type="text" class="inp"></div>
     <div><label class="lbl">E-mail (login) *</label><input id="u-email" type="email" class="inp" placeholder="usuario@empresa.com"></div>
+    <div><label class="lbl">WhatsApp (com DDD)</label><input id="u-phone" type="tel" class="inp" placeholder="11 99999-9999"></div>
     <div><label class="lbl" id="u-pass-lbl">Senha *</label><input id="u-pass" type="text" class="inp" placeholder="Senha de acesso"></div>
     <div><label class="lbl">Nível de acesso *</label><select id="u-role" class="inp"><option value="vendedor">Vendedor</option><option value="gestor">Gestor</option><option value="admin">Administrador</option></select></div>
   </div>
@@ -1399,9 +1400,12 @@ async function openConv(jid,keepScroll){
   }
   let msgs=[];
   try{const r=await api('GET','/api/whatsapp/chats/messages?jid='+encodeURIComponent(jid));msgs=r.messages||[];}catch{}
+  const isGroup=chat?.isGroup;
+  const senderColor=s=>{let h=0;for(let i=0;i<s.length;i++)h=s.charCodeAt(i)+((h<<5)-h);return`hsl(${Math.abs(h)%360},65%,42%)`;};
   thread.innerHTML=msgs.length?msgs.map(m=>{
     const time=new Date(m.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-    return `<div style="display:flex;justify-content:${m.fromMe?'flex-end':'flex-start'}"><div style="max-width:72%;background:${m.fromMe?'#dcfce7':'#fff'};border:1px solid ${m.fromMe?'#bbf7d0':'#e2e8f0'};border-radius:11px;padding:7px 11px"><p style="color:#0f172a;font-size:12px;margin:0;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</p><p style="color:#94a3b8;font-size:8.5px;margin:3px 0 0;text-align:right">${time}</p></div></div>`;
+    const senderTag=(!m.fromMe&&isGroup&&m.sender)?`<p style="color:${senderColor(m.sender)};font-size:9.5px;font-weight:800;margin:0 0 2px">${esc(m.sender)}</p>`:'';
+    return `<div style="display:flex;justify-content:${m.fromMe?'flex-end':'flex-start'}"><div style="max-width:72%;background:${m.fromMe?'#dcfce7':'#fff'};border:1px solid ${m.fromMe?'#bbf7d0':'#e2e8f0'};border-radius:11px;padding:7px 11px">${senderTag}<p style="color:#0f172a;font-size:12px;margin:0;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</p><p style="color:#94a3b8;font-size:8.5px;margin:3px 0 0;text-align:right">${time}</p></div></div>`;
   }).join(''):'<div style="margin:auto;color:#94a3b8;font-size:12px">Nenhuma mensagem nesta conversa.</div>';
   if(keepScroll&&!atBottom){thread.scrollTop=prevScroll;}else{thread.scrollTop=thread.scrollHeight;}
 }
@@ -1806,8 +1810,10 @@ async function loadUsers(){
       <td style="padding:9px 6px;color:#475569">${esc(u.email)}</td>
       <td style="padding:9px 6px"><span style="background:${badge[u.role]||'#64748b'}1a;color:${badge[u.role]||'#64748b'};font-weight:700;font-size:10.5px;padding:2px 8px;border-radius:99px">${esc(ROLE_LABELS[u.role]||u.role)}</span></td>
       <td style="padding:9px 6px;text-align:right;white-space:nowrap">
-        <button class="btn-s" style="background:#eff6ff;color:#2563eb;border:none;margin-right:5px" onclick="openUserModal(${u.id})"><i class="fa-solid fa-pen"></i></button>
-        <button class="btn-s" style="background:#fef2f2;color:#dc2626;border:none${isMe?';opacity:.4;cursor:not-allowed':''}" ${isMe?'disabled':''} onclick="deleteUser(${u.id})"><i class="fa-solid fa-trash"></i></button>
+        <button class="btn-s" title="Enviar acesso por WhatsApp" style="background:#dcfce7;color:#15803d;border:none;margin-right:5px" onclick="sendAccess(${u.id},'whatsapp')"><i class="fa-brands fa-whatsapp"></i></button>
+        <button class="btn-s" title="Enviar acesso por e-mail" style="background:#f5f3ff;color:#7c3aed;border:none;margin-right:5px" onclick="sendAccess(${u.id},'email')"><i class="fa-solid fa-envelope"></i></button>
+        <button class="btn-s" title="Editar" style="background:#eff6ff;color:#2563eb;border:none;margin-right:5px" onclick="openUserModal(${u.id})"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn-s" title="Excluir" style="background:#fef2f2;color:#dc2626;border:none${isMe?';opacity:.4;cursor:not-allowed':''}" ${isMe?'disabled':''} onclick="deleteUser(${u.id})"><i class="fa-solid fa-trash"></i></button>
       </td></tr>`;
   }).join('');
 }
@@ -1816,6 +1822,7 @@ function openUserModal(id){
   document.getElementById('u-id').value=u?u.id:'';
   document.getElementById('u-name').value=u?u.name:'';
   document.getElementById('u-email').value=u?u.email:'';
+  document.getElementById('u-phone').value=u&&u.phone?u.phone:'';
   document.getElementById('u-pass').value='';
   document.getElementById('u-role').value=u?u.role:'vendedor';
   document.getElementById('user-modal-title').innerHTML=`<i class="fa-solid fa-${u?'user-pen':'user-plus'}" style="color:#0f766e;margin-right:8px"></i>${u?'Editar Usuário':'Novo Usuário'}`;
@@ -1827,17 +1834,35 @@ async function saveUser(){
   const id=document.getElementById('u-id').value;
   const name=document.getElementById('u-name').value.trim();
   const email=document.getElementById('u-email').value.trim();
+  const phone=document.getElementById('u-phone').value.trim();
   const password=document.getElementById('u-pass').value;
   const role=document.getElementById('u-role').value;
   if(!name||!email){toast('Nome e e-mail são obrigatórios.','error');return;}
   if(!id&&!password){toast('Defina uma senha para o novo usuário.','error');return;}
-  const body={name,email,role};
+  const body={name,email,phone,role};
   if(password)body.password=password;
   const r=id?await api('PUT','/api/users/'+id,body):await api('POST','/api/users',body);
   if(r.error){toast(r.error,'error');return;}
   closeModal('modal-user');
   toast(id?'Usuário atualizado!':'Usuário criado!','success');
   loadUsers();
+}
+async function sendAccess(id,channel){
+  const u=usersList.find(x=>x.id===id);if(!u)return;
+  const r=await api('GET','/api/users/'+id+'/credentials?appUrl='+encodeURIComponent(location.origin));
+  if(r.error){toast(r.error,'error');return;}
+  if(channel==='email'){
+    if(!r.email){toast('Usuário sem e-mail cadastrado.','error');return;}
+    window.open(`mailto:${r.email}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.message)}`);
+    toast('Abrindo e-mail com os acessos...','success');return;
+  }
+  const tel=(r.phone||'').replace(/\D/g,'');
+  if(!tel){toast('Usuário sem WhatsApp cadastrado. Edite o usuário para adicionar.','error');return;}
+  const send=await api('POST','/api/whatsapp/send',{to:tel,message:r.message,operador:currentUser?.name});
+  if(send&&send.success){toast('Acesso enviado por WhatsApp!','success');return;}
+  toast('Sessão WhatsApp indisponível — abrindo wa.me','error');
+  const wtel=tel.length<=11?'55'+tel:tel;
+  window.open(`https://wa.me/${wtel}?text=${encodeURIComponent(r.message)}`,'_blank');
 }
 async function deleteUser(id){
   const u=usersList.find(x=>x.id===id);
