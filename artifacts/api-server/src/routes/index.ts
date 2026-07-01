@@ -14,6 +14,8 @@ import proposalsRouter from "./proposals";
 import meetingsRouter from "./meetings";
 import notificationsRouter from "./notifications";
 import usersRouter from "./users";
+import aiRouter from "./ai";
+import geminiRouter from "./gemini";
 
 const router: IRouter = Router();
 
@@ -32,5 +34,7 @@ router.use(proposalsRouter);
 router.use(meetingsRouter);
 router.use(notificationsRouter);
 router.use(usersRouter);
+router.use(aiRouter);
+router.use(geminiRouter);
 
 export default router;

@@ -6,6 +6,7 @@
 <title>B2B APP — Plataforma Comercial</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#0f172a}
@@ -111,6 +112,33 @@ textarea.inp{resize:vertical}
   #tab-dashboard>div[style*="grid-template-columns:repeat(4,1fr)"]{grid-template-columns:1fr!important}
   .kpi-num{font-size:22px}
 }
+/* AI Assistant */
+#ai-fab{position:fixed;bottom:22px;right:22px;width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:20px;box-shadow:0 8px 28px rgba(37,99,235,.4);z-index:180;align-items:center;justify-content:center;transition:transform .15s}
+#ai-fab:hover{transform:scale(1.07)}
+#ai-panel{position:fixed;bottom:88px;right:22px;width:384px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 130px);background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 20px 60px rgba(15,23,42,.22);z-index:181;flex-direction:column;overflow:hidden}
+.ai-head{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;padding:13px 15px;display:flex;align-items:center;justify-content:space-between}
+.ai-logo{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:15px}
+.ai-x{background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px}
+.ai-x:hover{background:rgba(255,255,255,.28)}
+.ai-msgs{flex:1;overflow-y:auto;padding:14px;background:#f8fafc}
+.ai-bubble{max-width:85%;padding:9px 12px;border-radius:13px;font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
+.ai-user{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-bottom-right-radius:4px}
+.ai-bot{background:#fff;border:1px solid #e2e8f0;color:#0f172a;border-bottom-left-radius:4px}
+.ai-bot p{margin:0 0 8px}.ai-bot p:last-child{margin:0}.ai-bot ul,.ai-bot ol{margin:4px 0;padding-left:18px}.ai-bot li{margin:2px 0}
+.ai-bot code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:11px}
+.ai-bot pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow-x:auto;font-size:11px}.ai-bot pre code{background:none;color:inherit;padding:0}
+.ai-bot h1,.ai-bot h2,.ai-bot h3{font-size:13px;margin:6px 0 4px}.ai-bot strong{font-weight:700}
+.ai-typing{color:#94a3b8;letter-spacing:3px}
+.ai-suggest{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px;background:#f8fafc}
+.ai-chip{font-size:10.5px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:99px;padding:5px 10px;cursor:pointer;transition:all .13s}
+.ai-chip:hover{background:#dbeafe}
+.ai-inbar{display:flex;gap:8px;padding:10px;border-top:1px solid #e2e8f0;background:#fff;align-items:flex-end}
+.ai-ta{flex:1;resize:none;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:12.5px;font-family:inherit;outline:none;max-height:90px;background:#f8fafc}
+.ai-ta:focus{border-color:#2563eb;background:#fff}
+.ai-send{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:14px;flex-shrink:0}
+.ai-send:hover{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.ai-send:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:480px){#ai-panel{width:calc(100vw - 20px);height:calc(100vh - 110px);bottom:80px;right:10px}#ai-fab{bottom:16px;right:16px}}
 </style>
 </head>
 <body>
@@ -906,6 +934,7 @@ async function doLogin(){
       showTab('dashboard');
       pollDMUnread();
       pollNotif();notifTimer=setInterval(pollNotif,30000);
+      document.getElementById('ai-fab').style.display='flex';
     }else toast('Credenciais inválidas','error');
   }catch{toast('Erro de conexão','error');}
 }
@@ -917,6 +946,9 @@ function logout(){
   chFunnel=chSellers=chDashSellers=null;
   document.getElementById('app').style.display='none';
   document.getElementById('login-screen').style.display='flex';
+  document.getElementById('ai-fab').style.display='none';
+  document.getElementById('ai-panel').style.display='none';
+  aiMessages=[];aiStreaming=false;
 }
 async function loadSysSettings(){
   try{
@@ -1911,6 +1943,84 @@ async function deleteUser(id){
   toast('Usuário excluído.','success');
   loadUsers();
 }
+</script>
+<!-- ══ ASSISTENTE DE IA ═══════════════════════════════════════════ -->
+<button id="ai-fab" onclick="aiToggle()" style="display:none" title="Assistente de IA"><i class="fa-solid fa-robot"></i></button>
+<div id="ai-panel" style="display:none">
+  <div class="ai-head">
+    <div style="display:flex;align-items:center;gap:9px">
+      <div class="ai-logo"><i class="fa-solid fa-robot"></i></div>
+      <div><div style="font-weight:800;font-size:13px;line-height:1.1">Assistente IA</div><div style="font-size:10px;opacity:.85">Gemini • apoio comercial</div></div>
+    </div>
+    <button class="ai-x" onclick="aiToggle()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div id="ai-msgs" class="ai-msgs"></div>
+  <div id="ai-suggest" class="ai-suggest"></div>
+  <div class="ai-inbar">
+    <textarea id="ai-input" class="ai-ta" rows="1" placeholder="Pergunte sobre leads, funil, métricas..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend();}"></textarea>
+    <button id="ai-send-btn" class="ai-send" onclick="aiSend()" title="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
+  </div>
+</div>
+<script>
+let aiMessages=[],aiStreaming=false;
+function aiEsc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+function aiToggle(){
+  const p=document.getElementById('ai-panel');
+  const open=p.style.display!=='flex';
+  p.style.display=open?'flex':'none';
+  if(open){aiRender();aiRenderSuggest();setTimeout(()=>{const i=document.getElementById('ai-input');if(i)i.focus();},60);}
+}
+function aiRenderSuggest(){
+  const s=document.getElementById('ai-suggest');if(!s)return;
+  if(aiMessages.length>0){s.style.display='none';s.innerHTML='';return;}
+  s.style.display='flex';
+  const chips=['Quais leads priorizar hoje?','Analise meu funil','Escreva um follow-up','Como melhorar meu win rate?'];
+  s.innerHTML=chips.map(c=>'<button class="ai-chip" onclick="aiChip(this)">'+aiEsc(c)+'</button>').join('');
+}
+function aiChip(b){document.getElementById('ai-input').value=b.textContent;aiSend();}
+function aiRender(){
+  const box=document.getElementById('ai-msgs');if(!box)return;
+  if(aiMessages.length===0){box.innerHTML='<div style="color:#94a3b8;font-size:12px;text-align:center;padding:24px 10px;line-height:1.6">Olá! Sou seu assistente comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div>';return;}
+  box.innerHTML=aiMessages.map(m=>{
+    if(m.role==='user')return '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="ai-bubble ai-user">'+aiEsc(m.content)+'</div></div>';
+    const body=m.content?(window.marked?marked.parse(m.content):aiEsc(m.content)):'<span class="ai-typing">•••</span>';
+    return '<div style="display:flex;justify-content:flex-start;margin-bottom:10px"><div class="ai-bubble ai-bot">'+body+'</div></div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+async function aiSend(){
+  const inp=document.getElementById('ai-input');if(!inp)return;
+  const text=inp.value.trim();
+  if(!text||aiStreaming)return;
+  inp.value='';inp.style.height='auto';
+  aiMessages.push({role:'user',content:text});
+  aiRenderSuggest();
+  const idx=aiMessages.push({role:'assistant',content:''})-1;
+  aiStreaming=true;
+  const btn=document.getElementById('ai-send-btn');if(btn)btn.disabled=true;
+  aiRender();
+  try{
+    const resp=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiMessages.slice(0,idx)})});
+    if(!resp.ok||!resp.body){let msg='Não foi possível contatar o assistente.';try{const e=await resp.json();if(e&&e.error)msg=e.error;}catch{}aiMessages[idx].content=msg;aiRender();return;}
+    const reader=resp.body.getReader();const dec=new TextDecoder();let buf='';
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const parts=buf.split('\n\n');buf=parts.pop();
+      for(const p of parts){
+        const line=p.trim();if(!line.startsWith('data:'))continue;
+        try{const obj=JSON.parse(line.slice(5).trim());
+          if(obj.content){aiMessages[idx].content+=obj.content;aiRender();}
+          if(obj.error){aiMessages[idx].content=obj.error;aiRender();}
+        }catch{}
+      }
+    }
+    if(!aiMessages[idx].content)aiMessages[idx].content='(sem resposta)';
+  }catch{aiMessages[idx].content='Erro de conexão com o assistente.';}
+  finally{aiStreaming=false;const b=document.getElementById('ai-send-btn');if(b)b.disabled=false;aiRender();}
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='ai-input'){e.target.style.height='auto';e.target.style.height=Math.min(90,e.target.scrollHeight)+'px';}});
 </script>
 </body>
 </html>
