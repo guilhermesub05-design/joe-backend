@@ -6,3 +6,9 @@ id = "u2TAThRrUBhegtGs1gd6X"
 uri = "file://artifacts/api-server/public/ialead_api_codigo.txt"
 type = "text"
 title = "IALEAD CRM — Código Completo da API"
+
+[[outputs]]
+id = "QdPDBkWM0BYi_Dg_c54AL"
+uri = "file://IALEAD-CRM-v3.zip"
+type = "unspecified"
+title = "IALEAD CRM v3 — Código para Hostinger"
