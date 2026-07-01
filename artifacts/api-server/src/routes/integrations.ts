@@ -9,8 +9,11 @@ import {
   sendWppText,
   getWppChats,
   getWppMessages,
+  getWppMediaInfo,
   markWppChatRead,
 } from "../lib/whatsapp";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 
 const router: IRouter = Router();
 
@@ -227,6 +230,24 @@ router.get("/whatsapp/chats/messages", async (req, res): Promise<void> => {
   if (!jid) { res.status(400).json({ error: "jid obrigatório" }); return; }
   markWppChatRead(jid);
   res.json({ messages: getWppMessages(jid) });
+});
+
+// ── WhatsApp Inbox: stream inline media (images / stickers) ───────
+router.get("/whatsapp/media", async (req, res): Promise<void> => {
+  const jid = String(req.query.jid ?? "");
+  const id = String(req.query.id ?? "");
+  if (!jid || !id) { res.status(400).json({ error: "jid e id obrigatórios" }); return; }
+  const info = getWppMediaInfo(jid, id);
+  if (!info) { res.status(404).json({ error: "Mídia não encontrada" }); return; }
+  try {
+    await stat(info.path);
+  } catch {
+    res.status(404).json({ error: "Mídia ainda não baixada" });
+    return;
+  }
+  res.setHeader("Content-Type", info.mime);
+  res.setHeader("Cache-Control", "private, max-age=86400");
+  createReadStream(info.path).on("error", () => { if (!res.headersSent) res.status(500).end(); }).pipe(res);
 });
 
 // ── WhatsApp Inbox: reply within a conversation ───────────────────

@@ -112,11 +112,17 @@ textarea.inp{resize:vertical}
 <div id="login-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(135deg,#eff6ff 0%,#f1f5f9 60%)">
   <div style="width:100%;max-width:360px">
     <div style="text-align:center;margin-bottom:28px">
-      <div style="width:64px;height:64px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 8px 32px rgba(37,99,235,.3)">
-        <i class="fa-solid fa-diagram-project" style="color:#fff;font-size:27px"></i>
+      <div style="width:66px;height:66px;background:linear-gradient(135deg,#0f2557 0%,#1d4ed8 55%,#3b82f6 100%);border-radius:19px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 10px 34px rgba(29,78,216,.35),inset 0 1px 0 rgba(255,255,255,.18)">
+        <svg width="36" height="36" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5.5" y="17" width="5" height="9.5" rx="1.6" fill="#fff" fill-opacity=".55"/>
+          <rect x="13.5" y="11" width="5" height="15.5" rx="1.6" fill="#fff" fill-opacity=".8"/>
+          <rect x="21.5" y="5" width="5" height="21.5" rx="1.6" fill="#fff"/>
+          <path d="M6 12.5 15 8l6 2.4 5.5-3.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".95"/>
+          <circle cx="26.2" cy="7" r="1.9" fill="#fff"/>
+        </svg>
       </div>
-      <h1 style="font-size:24px;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.5px">B2B APP</h1>
-      <p style="color:#64748b;font-size:12px;margin:3px 0 0">Plataforma Comercial B2B</p>
+      <h1 style="font-size:24px;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.5px">B2B <span style="color:#1d4ed8">APP</span></h1>
+      <p style="color:#64748b;font-size:11px;margin:4px 0 0;letter-spacing:2.5px;text-transform:uppercase;font-weight:600">Plataforma Comercial B2B</p>
     </div>
     <div class="card" style="padding:24px;display:flex;flex-direction:column;gap:14px">
       <div><label class="lbl">E-mail</label><input id="login-email" type="email" value="admin@b2bapp.com" class="inp"></div>
@@ -145,11 +151,17 @@ textarea.inp{resize:vertical}
   <div id="sidebar">
     <div style="padding:14px 12px 12px;border-bottom:1px solid #f1f5f9;flex-shrink:0">
       <div style="display:flex;align-items:center;gap:9px">
-        <div style="width:32px;height:32px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(37,99,235,.3)">
-          <i class="fa-solid fa-diagram-project" style="color:#fff;font-size:13px"></i>
+        <div style="width:34px;height:34px;background:linear-gradient(135deg,#0f2557 0%,#1d4ed8 55%,#3b82f6 100%);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 10px rgba(29,78,216,.32),inset 0 1px 0 rgba(255,255,255,.18)">
+          <svg width="19" height="19" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="5.5" y="17" width="5" height="9.5" rx="1.6" fill="#fff" fill-opacity=".55"/>
+            <rect x="13.5" y="11" width="5" height="15.5" rx="1.6" fill="#fff" fill-opacity=".8"/>
+            <rect x="21.5" y="5" width="5" height="21.5" rx="1.6" fill="#fff"/>
+            <path d="M6 12.5 15 8l6 2.4 5.5-3.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".95"/>
+            <circle cx="26.2" cy="7" r="1.9" fill="#fff"/>
+          </svg>
         </div>
         <div>
-          <p style="color:#0f172a;font-weight:900;font-size:13px;margin:0;letter-spacing:-.3px">B2B APP</p>
+          <p style="color:#0f172a;font-weight:900;font-size:13px;margin:0;letter-spacing:-.3px">B2B <span style="color:#1d4ed8">APP</span></p>
           <p id="plan-label" style="color:#2563eb;font-size:9.5px;margin:0;font-weight:700">Plano Gratuito</p>
         </div>
       </div>
@@ -1405,7 +1417,17 @@ async function openConv(jid,keepScroll){
   thread.innerHTML=msgs.length?msgs.map(m=>{
     const time=new Date(m.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     const senderTag=(!m.fromMe&&isGroup&&m.sender)?`<p style="color:${senderColor(m.sender)};font-size:9.5px;font-weight:800;margin:0 0 2px">${esc(m.sender)}</p>`:'';
-    return `<div style="display:flex;justify-content:${m.fromMe?'flex-end':'flex-start'}"><div style="max-width:72%;background:${m.fromMe?'#dcfce7':'#fff'};border:1px solid ${m.fromMe?'#bbf7d0':'#e2e8f0'};border-radius:11px;padding:7px 11px">${senderTag}<p style="color:#0f172a;font-size:12px;margin:0;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</p><p style="color:#94a3b8;font-size:8.5px;margin:3px 0 0;text-align:right">${time}</p></div></div>`;
+    let media='',body='';
+    if(m.mediaType==='image'||m.mediaType==='sticker'){
+      const src=`/api/whatsapp/media?jid=${encodeURIComponent(jid)}&id=${encodeURIComponent(m.id)}`;
+      const sz=m.mediaType==='sticker'?'max-width:120px':'max-width:240px';
+      media=`<img src="${src}" loading="lazy" style="${sz};width:100%;border-radius:8px;display:block;cursor:pointer" onclick="window.open(this.src,'_blank')" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\'color:#94a3b8;font-size:11px\\'>🖼️ Imagem indisponível</span>')">`;
+      const cap=(m.text||'').replace(/^🖼️ ?/,'').replace(/^🌟 ?/,'').trim();
+      if(cap&&cap!=='Imagem'&&cap!=='Figurinha')body=`<p style="color:#0f172a;font-size:12px;margin:5px 0 0;white-space:pre-wrap;word-break:break-word">${esc(cap)}</p>`;
+    }else{
+      body=`<p style="color:#0f172a;font-size:12px;margin:0;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</p>`;
+    }
+    return `<div style="display:flex;justify-content:${m.fromMe?'flex-end':'flex-start'}"><div style="max-width:72%;background:${m.fromMe?'#dcfce7':'#fff'};border:1px solid ${m.fromMe?'#bbf7d0':'#e2e8f0'};border-radius:11px;padding:7px 11px">${senderTag}${media}${body}<p style="color:#94a3b8;font-size:8.5px;margin:3px 0 0;text-align:right">${time}</p></div></div>`;
   }).join(''):'<div style="margin:auto;color:#94a3b8;font-size:12px">Nenhuma mensagem nesta conversa.</div>';
   if(keepScroll&&!atBottom){thread.scrollTop=prevScroll;}else{thread.scrollTop=thread.scrollHeight;}
 }

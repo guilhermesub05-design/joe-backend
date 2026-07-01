@@ -3,6 +3,7 @@ import { rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
+  downloadMediaMessage,
   jidNormalizedUser,
   type WASocket,
   type proto,
@@ -25,6 +26,9 @@ export interface WppMessage {
   text: string;
   ts: number; // epoch ms
   sender?: string; // display name of the sender (group messages only)
+  mediaType?: "image" | "sticker"; // downloadable media rendered inline
+  mediaExt?: string; // file extension of the downloaded media
+  mediaMime?: string; // content-type of the downloaded media
 }
 
 export interface WppChat {
@@ -38,6 +42,7 @@ export interface WppChat {
 
 const SESSION_DIR = path.join(process.cwd(), ".wpp-session");
 const STORE_FILE = path.join(SESSION_DIR, "chats.json");
+const MEDIA_DIR = path.join(SESSION_DIR, "media");
 const MAX_MSGS_PER_CHAT = 80;
 const MAX_CHATS = 300;
 
@@ -181,6 +186,54 @@ function senderLabel(participant: string | null | undefined, pushName?: string |
   return displayNameFromJid(participant);
 }
 
+function extFromMime(mime: string | null | undefined, fallback: string): string {
+  const map: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+  };
+  return map[(mime ?? "").split(";")[0].trim().toLowerCase()] ?? fallback;
+}
+
+// Strip anything that isn't a safe filename char — prevents path traversal and
+// keeps media namespaced per chat so IDs can't collide across conversations.
+function safeKey(s: string): string {
+  return s.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+function mediaFilePath(jid: string, id: string, ext: string): string {
+  return path.join(MEDIA_DIR, `${safeKey(jid)}__${safeKey(id)}.${safeKey(ext)}`);
+}
+
+// Download image/sticker media to disk so it can be served inline. Guarded so
+// history sync doesn't fire duplicate downloads for the same message.
+const downloadingMedia = new Set<string>();
+async function downloadMedia(waMsg: proto.IWebMessageInfo, jid: string, id: string, ext: string): Promise<void> {
+  const lockKey = `${jid}:${id}`;
+  if (!sock || downloadingMedia.has(lockKey)) return;
+  const file = mediaFilePath(jid, id, ext);
+  try {
+    await readFile(file);
+    return; // already downloaded
+  } catch { /* not on disk yet */ }
+  downloadingMedia.add(lockKey);
+  try {
+    await mkdir(MEDIA_DIR, { recursive: true });
+    const buf = (await downloadMediaMessage(
+      waMsg as Parameters<typeof downloadMediaMessage>[0],
+      "buffer",
+      {},
+      { logger: silentLogger, reuploadRequest: sock.updateMediaMessage.bind(sock) },
+    )) as Buffer;
+    await writeFile(file, buf);
+  } catch {
+    // Media may be expired/unavailable (common for old history) — ignore.
+  } finally {
+    downloadingMedia.delete(lockKey);
+  }
+}
+
 function upsertMessage(jid: string, msg: WppMessage, opts: { incrementUnread?: boolean; name?: string } = {}) {
   const isGroup = jid.endsWith("@g.us");
   let arr = messages.get(jid);
@@ -233,7 +286,25 @@ function ingestWAMessage(waMsg: proto.IWebMessageInfo, opts: { incrementUnread?:
   // name, so it must NOT be used as the group's name — only as the message sender.
   const name = !fromMe && !isGroup ? (waMsg.pushName ?? undefined) : undefined;
   const sender = isGroup && !fromMe ? senderLabel(waMsg.key?.participant, waMsg.pushName) : undefined;
-  upsertMessage(jid, { id, fromMe, text, ts, sender }, { incrementUnread: opts.incrementUnread, name });
+
+  // Detect inline media (images / stickers) and download it in the background.
+  const um = unwrapMessage(waMsg.message);
+  let mediaType: WppMessage["mediaType"];
+  let mediaExt: string | undefined;
+  let mediaMime: string | undefined;
+  if (um?.imageMessage) {
+    mediaType = "image";
+    mediaMime = um.imageMessage.mimetype ?? "image/jpeg";
+    mediaExt = extFromMime(mediaMime, "jpg");
+  } else if (um?.stickerMessage) {
+    mediaType = "sticker";
+    mediaMime = um.stickerMessage.mimetype ?? "image/webp";
+    mediaExt = extFromMime(mediaMime, "webp");
+  }
+
+  upsertMessage(jid, { id, fromMe, text, ts, sender, mediaType, mediaExt, mediaMime }, { incrementUnread: opts.incrementUnread, name });
+
+  if (mediaType && mediaExt) void downloadMedia(waMsg, jid, id, mediaExt);
 }
 
 // ── Group name resolution ──────────────────────────────────────────
@@ -273,6 +344,15 @@ export function getWppMessages(jid: string): WppMessage[] {
 export function markWppChatRead(jid: string): void {
   const chat = chats.get(jid);
   if (chat && chat.unread) { chat.unread = 0; scheduleSave(); }
+}
+
+// Resolve the on-disk media file for a stored message, so a route can stream it.
+export function getWppMediaInfo(jid: string, id: string): { path: string; mime: string } | null {
+  const arr = messages.get(jid);
+  if (!arr) return null;
+  const m = arr.find((x) => x.id === id);
+  if (!m || !m.mediaExt) return null;
+  return { path: mediaFilePath(jid, id, m.mediaExt), mime: m.mediaMime ?? "application/octet-stream" };
 }
 
 // ── Session lifecycle ──────────────────────────────────────────────
