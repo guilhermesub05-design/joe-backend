@@ -4,35 +4,42 @@ import { or, and, eq, desc } from "drizzle-orm";
 
 const router: IRouter = Router();
 
-// GET /dm?from=X&to=Y — conversa entre dois usuários
+// GET /dm?me=X&with=Y — conversa entre dois usuários (também aceita from/to)
 router.get("/dm", async (req, res): Promise<void> => {
-  const { from, to } = req.query as { from: string; to: string };
-  if (!from || !to) { res.status(400).json({ error: "from e to obrigatórios" }); return; }
+  const me = String(req.query.me ?? req.query.from ?? "");
+  const other = String(req.query.with ?? req.query.to ?? "");
+  if (!me || !other) { res.status(400).json({ error: "me e with obrigatórios" }); return; }
   const msgs = await db.select().from(privateMessagesTable).where(
     or(
-      and(eq(privateMessagesTable.fromUser, from), eq(privateMessagesTable.toUser, to)),
-      and(eq(privateMessagesTable.fromUser, to), eq(privateMessagesTable.toUser, from))
+      and(eq(privateMessagesTable.fromUser, me), eq(privateMessagesTable.toUser, other)),
+      and(eq(privateMessagesTable.fromUser, other), eq(privateMessagesTable.toUser, me))
     )
   ).orderBy(desc(privateMessagesTable.createdAt)).limit(100);
-  res.json(msgs.reverse());
+  // Mark the other party's messages to me as read when the conversation is opened.
+  await db.update(privateMessagesTable).set({ lida: true }).where(
+    and(eq(privateMessagesTable.fromUser, other), eq(privateMessagesTable.toUser, me), eq(privateMessagesTable.lida, false))
+  );
+  res.json(msgs.reverse().map((m) => ({ ...m, created_at: m.createdAt, author: m.fromUser, content: m.text })));
 });
 
-// POST /dm — enviar mensagem privada
+// POST /dm — enviar mensagem privada. Aceita {me,with,content} ou {fromUser,toUser,text}
 router.post("/dm", async (req, res): Promise<void> => {
-  const { fromUser, toUser, text } = req.body;
-  if (!fromUser || !toUser || !text) { res.status(400).json({ error: "fromUser, toUser, text obrigatórios" }); return; }
-  const [row] = await db.insert(privateMessagesTable).values({ fromUser, toUser, text, lida: false }).returning();
-  res.json(row);
+  const fromUser = req.body.me ?? req.body.fromUser ?? req.body.author;
+  const toUser = req.body.with ?? req.body.toUser ?? req.body.to;
+  const text = req.body.content ?? req.body.text;
+  if (!fromUser || !toUser || !text) { res.status(400).json({ error: "me, with e content obrigatórios" }); return; }
+  const [row] = await db.insert(privateMessagesTable).values({ fromUser: String(fromUser), toUser: String(toUser), text, lida: false }).returning();
+  res.json({ ...row, created_at: row.createdAt, author: row.fromUser, content: row.text });
 });
 
-// GET /dm/unread?user=X — contagem de não lidas por remetente
+// GET /dm/unread?me=X — total de não lidas (e detalhamento por remetente)
 router.get("/dm/unread", async (req, res): Promise<void> => {
-  const { user } = req.query as { user: string };
-  if (!user) { res.json({}); return; }
-  const msgs = await db.select().from(privateMessagesTable).where(and(eq(privateMessagesTable.toUser, user), eq(privateMessagesTable.lida, false)));
-  const counts: Record<string, number> = {};
-  msgs.forEach(m => { counts[m.fromUser] = (counts[m.fromUser] || 0) + 1; });
-  res.json(counts);
+  const me = String(req.query.me ?? req.query.user ?? "");
+  if (!me) { res.json({ count: 0, byUser: {} }); return; }
+  const msgs = await db.select().from(privateMessagesTable).where(and(eq(privateMessagesTable.toUser, me), eq(privateMessagesTable.lida, false)));
+  const byUser: Record<string, number> = {};
+  msgs.forEach(m => { byUser[m.fromUser] = (byUser[m.fromUser] || 0) + 1; });
+  res.json({ count: msgs.length, byUser });
 });
 
 // PUT /dm/read?from=X&to=Y — marcar como lidas

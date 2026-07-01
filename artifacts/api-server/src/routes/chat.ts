@@ -10,14 +10,19 @@ router.get("/chat", async (_req, res): Promise<void> => {
   res.json(messages.reverse().map((m) => ({
     ...m,
     created_at: m.createdAt,
+    // Aliases consumed by the War Room frontend.
+    author: m.user,
+    content: m.text,
   })));
 });
 
 router.post("/chat", async (req, res): Promise<void> => {
-  const { user, text } = req.body;
+  // Accept both the DB-native names (user/text) and the frontend names (author/content).
+  const user = req.body.user ?? req.body.author;
+  const text = req.body.text ?? req.body.content;
 
   if (!user || !text) {
-    res.status(400).json({ error: "user e text são obrigatórios" });
+    res.status(400).json({ error: "author e content são obrigatórios" });
     return;
   }
 
@@ -33,6 +38,8 @@ router.post("/chat", async (req, res): Promise<void> => {
   res.status(201).json({
     ...message,
     created_at: message.createdAt,
+    author: message.user,
+    content: message.text,
   });
 });
 

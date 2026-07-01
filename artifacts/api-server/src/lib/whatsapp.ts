@@ -38,6 +38,8 @@ export interface WppChat {
   lastMessage: string;
   lastTs: number;
   unread: number;
+  // Contact/group profile photo URL. undefined = not resolved yet, "" = none.
+  avatar?: string;
 }
 
 const SESSION_DIR = path.join(process.cwd(), ".wpp-session");
@@ -328,11 +330,34 @@ async function resolveGroupName(jid: string): Promise<void> {
   }
 }
 
+// ── Profile photo resolution ───────────────────────────────────────
+const resolvingAvatars = new Set<string>();
+async function resolveAvatar(jid: string): Promise<void> {
+  if (!sock) return;
+  const chat = chats.get(jid);
+  if (!chat || chat.avatar !== undefined) return; // undefined = not tried yet
+  if (resolvingAvatars.has(jid)) return;
+  resolvingAvatars.add(jid);
+  try {
+    const url = await sock.profilePictureUrl(jid, "image");
+    const c = chats.get(jid);
+    if (c) { c.avatar = url ?? ""; scheduleSave(); }
+  } catch {
+    // No picture / private / not accessible — mark as resolved-empty so we don't retry endlessly.
+    const c = chats.get(jid);
+    if (c) { c.avatar = ""; scheduleSave(); }
+  } finally {
+    resolvingAvatars.delete(jid);
+  }
+}
+
 // ── Public store accessors ─────────────────────────────────────────
 export function getWppChats(): WppChat[] {
-  // Lazily fetch real subjects for any group still showing a placeholder name.
+  // Lazily fetch real subjects for any group still showing a placeholder name,
+  // and profile photos for any chat not yet resolved.
   for (const c of chats.values()) {
     if (c.isGroup && isPlaceholderName(c.name)) void resolveGroupName(c.jid);
+    if (c.avatar === undefined) void resolveAvatar(c.jid);
   }
   return Array.from(chats.values()).sort((a, b) => b.lastTs - a.lastTs);
 }

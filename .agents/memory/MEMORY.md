@@ -1,5 +1,7 @@
 - [OpenAPI naming collision](openapi-naming.md) — never name a schema `<OperationIdPascal>Response` (e.g. `LoginResponse`) — Orval auto-generates that name and causes TS2308.
 - [Numeric Drizzle fields](drizzle-numeric.md) — `numeric()` columns return strings from DB; always `parseFloat()` before sending JSON responses.
+- [Boot resilience for deploys](boot-resilience.md) — never throw at import for missing DATABASE_URL/PORT; the HTTP server must listen or Hostinger's deploy health check fails.
+- [War Room / DM chat contract](chat-dm-contract.md) — frontend uses author/content + DM me/with; backend must accept/return those aliases or chat silently breaks.
 - [WhatsApp inbound media](whatsapp-inbound-media.md) — live images/stickers download to disk & serve inline; history-sync media keys expire so downloads often fail (handle gracefully).
 - [WhatsApp session secrets](wpp-session-secrets.md) — `.wpp-session/` holds Baileys identity keys; keep gitignored and out of distribution zips.
 - [WhatsApp group naming](whatsapp-group-naming.md) — `pushName` is the sender, not the group title; resolve group subjects via events / `groupMetadata`; use `isPlaceholderName()`.

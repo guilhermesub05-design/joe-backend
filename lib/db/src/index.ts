@@ -4,13 +4,14 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
-}
+const connectionString = process.env.DATABASE_URL;
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Intentionally do NOT throw at import time when DATABASE_URL is missing.
+// The HTTP server must always boot so platform deploy/health checks pass;
+// database queries will fail with a clear runtime error if it is unset.
+export const isDatabaseConfigured = Boolean(connectionString);
+
+export const pool = new Pool(connectionString ? { connectionString } : {});
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";

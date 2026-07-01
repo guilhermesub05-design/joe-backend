@@ -1274,33 +1274,37 @@ async function computeSale(id){const val=prompt('Valor da venda (R$):');if(!val)
 // ── CHAT ──────────────────────────────────────────────────────────
 async function loadChat(){
   try{
+    const sr=await fetch('/api/sellers').then(r=>r.json());sellers=sr;
+    const avatarByName={};sr.forEach(s=>{if(s.avatar)avatarByName[s.name]=s.avatar;});
+    const me=currentUser?.name||'Admin';
+    const circle=(name,size)=>{const av=avatarByName[name];const init=esc(name?.[0]||'?');return `<div style="width:${size}px;height:${size}px;border-radius:99px;overflow:hidden;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#2563eb;flex-shrink:0">${av?`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:init}</div>`;};
     let msgs;
-    if(currentDMTarget){const r=await fetch(`/api/dm?with=${currentDMTarget}`);msgs=await r.json();}
+    if(currentDMTarget){const other=sr.find(s=>s.id===currentDMTarget)?.name||'';const r=await fetch(`/api/dm?me=${encodeURIComponent(me)}&with=${encodeURIComponent(other)}`);msgs=await r.json();}
     else{const r=await fetch('/api/chat');msgs=await r.json();}
     const box=document.getElementById('chat-box');if(!box)return;
     const wasBottom=box.scrollHeight-box.clientHeight<=box.scrollTop+50;
     box.innerHTML=(msgs||[]).map(m=>{
-      const isMe=m.author===currentUser?.name;
+      const isMe=m.author===me;
       return`<div style="display:flex;${isMe?'justify-content:flex-end':''};gap:8px">
-        ${!isMe?`<div style="width:28px;height:28px;border-radius:99px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#2563eb;flex-shrink:0">${m.author?.[0]||'?'}</div>`:''}
+        ${!isMe?circle(m.author,28):''}
         <div class="${isMe?'bubble-me':'bubble-ot'}" style="max-width:70%;padding:9px 13px">
-          ${!isMe?`<p style="color:#2563eb;font-size:10px;font-weight:700;margin:0 0 3px">${m.author}</p>`:''}
-          <p style="font-size:12px;margin:0;color:${isMe?'#1e40af':'#0f172a'};white-space:pre-wrap">${m.content}</p>
+          ${!isMe?`<p style="color:#2563eb;font-size:10px;font-weight:700;margin:0 0 3px">${esc(m.author)}</p>`:''}
+          <p style="font-size:12px;margin:0;color:${isMe?'#1e40af':'#0f172a'};white-space:pre-wrap;word-break:break-word">${esc(m.content)}</p>
           <p style="font-size:9px;color:${isMe?'#93c5fd':'#94a3b8'};margin:3px 0 0;text-align:right">${new Date(m.createdAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</p>
         </div>
       </div>`;
     }).join('')||`<p style="color:#94a3b8;font-size:12px;text-align:center;margin-top:20px">Sem mensagens no ${currentDMTarget?'DM':'canal'}.</p>`;
     if(wasBottom)box.scrollTop=box.scrollHeight;
-    // DM list
-    const sr=await fetch('/api/sellers').then(r=>r.json());
-    document.getElementById('dm-seller-list').innerHTML=sr.map(s=>`<button onclick="switchChannel('dm',${s.id})" style="width:100%;display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:7px;background:${currentDMTarget===s.id?'#eff6ff':'transparent'};border:none;cursor:pointer;text-align:left" id="dm-${s.id}"><div style="width:7px;height:7px;border-radius:99px;background:#16a34a;flex-shrink:0"></div><span style="font-size:11px;color:#0f172a;font-weight:600">${s.name.split(' ')[0]}</span></button>`).join('');
+    // DM list (com foto do vendedor)
+    document.getElementById('dm-seller-list').innerHTML=sr.map(s=>{const av=s.avatar?`<img src="${esc(s.avatar)}" alt="" style="width:22px;height:22px;border-radius:99px;object-fit:cover;flex-shrink:0" onerror="this.outerHTML='<div style=&quot;width:7px;height:7px;border-radius:99px;background:#16a34a;flex-shrink:0&quot;></div>'">`:`<div style="width:7px;height:7px;border-radius:99px;background:#16a34a;flex-shrink:0"></div>`;return `<button onclick="switchChannel('dm',${s.id})" style="width:100%;display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:7px;background:${currentDMTarget===s.id?'#eff6ff':'transparent'};border:none;cursor:pointer;text-align:left" id="dm-${s.id}">${av}<span style="font-size:11px;color:#0f172a;font-weight:600">${esc(s.name.split(' ')[0])}</span></button>`;}).join('');
     document.getElementById('chat-part').textContent=`${(msgs||[]).length} mensagens`;
   }catch{}
 }
 async function sendMsg(){
   const inp=document.getElementById('chat-input');const msg=inp.value.trim();if(!msg)return;
-  if(currentDMTarget){await api('POST','/api/dm',{content:msg,to:currentDMTarget,author:currentUser?.name||'Admin'});}
-  else{await api('POST','/api/chat',{content:msg,author:currentUser?.name||'Admin',channel:'geral'});}
+  const me=currentUser?.name||'Admin';
+  if(currentDMTarget){const other=sellers.find(s=>s.id===currentDMTarget)?.name||'';await api('POST','/api/dm',{content:msg,with:other,me});}
+  else{await api('POST','/api/chat',{content:msg,author:me,channel:'geral'});}
   inp.value='';loadChat();
 }
 function switchChannel(ch,dmId){
@@ -1311,7 +1315,7 @@ function switchChannel(ch,dmId){
   loadChat();
 }
 async function pollDMUnread(){
-  setInterval(async()=>{try{const r=await fetch('/api/dm/unread').then(r=>r.json());const b=document.getElementById('dm-badge');if(b){b.textContent=r.count||0;b.style.display=r.count>0?'inline':'none';}}catch{}},10000);
+  setInterval(async()=>{try{const me=encodeURIComponent(currentUser?.name||'Admin');const r=await fetch('/api/dm/unread?me='+me).then(r=>r.json());const b=document.getElementById('dm-badge');if(b){b.textContent=r.count||0;b.style.display=r.count>0?'inline':'none';}}catch{}},10000);
 }
 
 // ── ANALYTICS ─────────────────────────────────────────────────────
@@ -1396,8 +1400,10 @@ function renderConvList(){
     const active=c.jid===wppActiveJid;
     const initials=(c.name||'?').replace('+','').slice(0,2).toUpperCase();
     const time=c.lastTs?new Date(c.lastTs).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+    const fallback=c.isGroup?'<i class="fa-solid fa-users" style="font-size:13px"></i>':initials;
+    const avatarInner=c.avatar?`<img src="${esc(c.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:fallback;
     return `<div data-jid="${esc(c.jid)}" onclick="openConv(this.dataset.jid)" style="display:flex;gap:10px;padding:10px 12px;cursor:pointer;border-bottom:1px solid #f8fafc;background:${active?'#f0fdf4':'#fff'};border-left:3px solid ${active?'#16a34a':'transparent'}">
-      <div style="width:38px;height:38px;border-radius:99px;background:${c.isGroup?'#e0e7ff':'#dcfce7'};display:flex;align-items:center;justify-content:center;color:${c.isGroup?'#4f46e5':'#16a34a'};font-weight:800;font-size:12px;flex-shrink:0">${c.isGroup?'<i class="fa-solid fa-users" style="font-size:13px"></i>':initials}</div>
+      <div style="width:38px;height:38px;border-radius:99px;overflow:hidden;background:${c.isGroup?'#e0e7ff':'#dcfce7'};display:flex;align-items:center;justify-content:center;color:${c.isGroup?'#4f46e5':'#16a34a'};font-weight:800;font-size:12px;flex-shrink:0">${avatarInner}</div>
       <div style="flex:1;min-width:0">
         <div style="display:flex;justify-content:space-between;gap:6px"><p style="color:#0f172a;font-weight:700;font-size:12px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</p><span style="color:#94a3b8;font-size:9px;flex-shrink:0">${time}</span></div>
         <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:2px"><p style="color:#64748b;font-size:10.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">${esc(c.lastMessage||'')}</p>${c.unread?`<span style="background:#16a34a;color:#fff;font-size:9px;font-weight:800;min-width:17px;height:17px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 4px;flex-shrink:0">${c.unread}</span>`:''}</div>
@@ -1415,7 +1421,10 @@ async function openConv(jid,keepScroll){
   if(chat){
     document.getElementById('wpp-thread-name').textContent=chat.name;
     document.getElementById('wpp-thread-sub').textContent=chat.isGroup?'Grupo':chat.jid.split('@')[0].replace(/^(\d{2})(\d+)/,'+$1 $2');
-    document.getElementById('wpp-thread-avatar').innerHTML=chat.isGroup?'<i class="fa-solid fa-users"></i>':(chat.name||'?').replace('+','').slice(0,2).toUpperCase();
+    const hdrFallback=chat.isGroup?'<i class="fa-solid fa-users"></i>':(chat.name||'?').replace('+','').slice(0,2).toUpperCase();
+    const hdrAv=document.getElementById('wpp-thread-avatar');
+    hdrAv.style.overflow='hidden';
+    hdrAv.innerHTML=chat.avatar?`<img src="${esc(chat.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:hdrFallback;
     if(chat.unread){chat.unread=0;renderConvList();}
   }
   let msgs=[];
