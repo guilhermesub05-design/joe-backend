@@ -1,62 +1,54 @@
 import { Router, type IRouter } from "express";
-import { db, leadsTable, auditLogsTable } from "@workspace/db";
+import { db, leadsTable, auditLogsTable, settingsTable } from "@workspace/db";
+import { desc } from "drizzle-orm";
 
 const router: IRouter = Router();
 
+// ── Helper: get current settings ─────────────────────────────────
+async function getSettings() {
+  const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
+  return rows[0] ?? null;
+}
+
+// ── HubSpot: import leads ─────────────────────────────────────────
 const MOCK_HUBSPOT_LEADS = [
-  { nome: "Carlos Mendes [HubSpot API]", empresa: "TechBrasil Corp System", email: "carlos@techbrasil.com", valor: 28000, score: 90, estagio: "qualificado" as const },
-  { nome: "Ana Ferreira [HubSpot API]", empresa: "Inova Soluções HubSpot", email: "ana@inova.com", valor: 14500, score: 75, estagio: "qualificado" as const },
-  { nome: "Roberto Lima [HubSpot API]", empresa: "Grupo Nexus HubSpot", email: "roberto@nexus.com", valor: 42000, score: 95, estagio: "negociacao" as const },
-  { nome: "Mariana Costa [HubSpot API]", empresa: "Digital Corp System", email: "mariana@digital.com", valor: 9800, score: 65, estagio: "prospeccao" as const },
-  { nome: "Paulo Silva [HubSpot API]", empresa: "Inovatech Hub", email: "paulo@inovatech.com", valor: 18200, score: 80, estagio: "qualificado" as const },
+  { nome: "Carlos Mendes", empresa: "TechBrasil Corp", email: "carlos@techbrasil.com", valor: 28000, score: 90, estagio: "qualificado" as const },
+  { nome: "Ana Ferreira", empresa: "Inova Soluções", email: "ana@inova.com", valor: 14500, score: 75, estagio: "qualificado" as const },
+  { nome: "Roberto Lima", empresa: "Grupo Nexus", email: "roberto@nexus.com", valor: 42000, score: 95, estagio: "negociacao" as const },
+  { nome: "Mariana Costa", empresa: "Digital Corp", email: "mariana@digital.com", valor: 9800, score: 65, estagio: "prospeccao" as const },
+  { nome: "Paulo Silva", empresa: "Inovatech", email: "paulo@inovatech.com", valor: 18200, score: 80, estagio: "qualificado" as const },
 ];
 
 router.post("/integrations/pull", async (req, res): Promise<void> => {
-  const { token } = req.body;
-
-  let importedLeads = MOCK_HUBSPOT_LEADS;
+  const settings = await getSettings();
+  const token = (req.body as { token?: string }).token || settings?.hubspotToken;
   let imported = 0;
 
   if (token && token.length > 10) {
     try {
-      const response = await fetch("https://api.hubapi.com/crm/v3/objects/deals?limit=20&properties=dealname,amount,dealstage,closedate", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+      const response = await fetch("https://api.hubapi.com/crm/v3/objects/deals?limit=20&properties=dealname,amount,dealstage,closedate,hs_deal_stage_probability", {
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       });
 
       if (response.ok) {
         const data = await response.json() as {
-          results?: Array<{
-            properties?: {
-              dealname?: string;
-              amount?: string;
-              dealstage?: string;
-            };
-          }>;
+          results?: Array<{ properties?: { dealname?: string; amount?: string; dealstage?: string } }>;
         };
 
         if (data.results && data.results.length > 0) {
+          const estagioMap: Record<string, "prospeccao" | "qualificado" | "negociacao" | "ganho"> = {
+            appointmentscheduled: "qualificado", qualifiedtobuy: "qualificado",
+            presentationscheduled: "negociacao", decisionmakerboughtin: "negociacao",
+            contractsent: "negociacao", closedwon: "ganho", closedlost: "prospeccao",
+          };
+
           for (const deal of data.results.slice(0, 20)) {
             const props = deal.properties;
             if (!props) continue;
-
-            const estagioMap: Record<string, "prospeccao" | "qualificado" | "negociacao" | "ganho"> = {
-              "appointmentscheduled": "qualificado",
-              "qualifiedtobuy": "qualificado",
-              "presentationscheduled": "negociacao",
-              "decisionmakerboughtin": "negociacao",
-              "contractsent": "negociacao",
-              "closedwon": "ganho",
-              "closedlost": "prospeccao",
-            };
-
             const estagio = estagioMap[props.dealstage ?? ""] ?? "prospeccao";
-
             await db.insert(leadsTable).values({
-              nome: `${props.dealname ?? "Lead"} [HubSpot API]`,
-              empresa: `${props.dealname ?? "Empresa"} HubSpot`,
+              nome: props.dealname ?? "Lead HubSpot",
+              empresa: `${props.dealname ?? "Empresa"} [HubSpot]`,
               email: null,
               valor: String(parseFloat(props.amount ?? "0") || 5000),
               score: estagio === "ganho" ? 95 : estagio === "negociacao" ? 80 : 70,
@@ -66,52 +58,152 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
             imported++;
           }
 
-          await db.insert(auditLogsTable).values({
-            operador: "Sistema",
-            evento: "HUBSPOT_SYNC",
-            detalhes: `${imported} negócios importados da API real do HubSpot`,
-          });
-
-          res.json({ success: true, imported, message: `${imported} negócios importados do HubSpot com sucesso!` });
+          await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SYNC", detalhes: `${imported} negócios importados da API real HubSpot` });
+          res.json({ success: true, imported, message: `${imported} negócios importados do HubSpot!`, source: "hubspot_api" });
           return;
         }
       }
-    } catch {
-      // Fall through to mock data
-    }
+    } catch { /* fall through */ }
   }
 
-  for (const lead of importedLeads) {
-    await db.insert(leadsTable).values({
-      nome: lead.nome,
-      empresa: lead.empresa,
-      email: lead.email,
-      valor: String(lead.valor),
-      score: lead.score,
-      estagio: lead.estagio,
-      segmento: "Tecnologia",
-    });
+  for (const lead of MOCK_HUBSPOT_LEADS) {
+    await db.insert(leadsTable).values({ ...lead, valor: String(lead.valor), segmento: "Tecnologia" });
     imported++;
   }
 
-  await db.insert(auditLogsTable).values({
-    operador: "Sistema",
-    evento: "HUBSPOT_SIMULACAO",
-    detalhes: `${imported} leads simulados injetados via integração HubSpot`,
-  });
-
-  res.json({ success: true, imported, message: `${imported} leads HubSpot importados (modo simulação)!` });
+  await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SIMULACAO", detalhes: `${imported} leads demo importados` });
+  res.json({ success: true, imported, message: `${imported} leads importados (modo demo — insira seu token HubSpot nas Configurações para dados reais)`, source: "demo" });
 });
 
-// POST /whatsapp/log — registrar disparo WhatsApp para auditoria
+// ── HubSpot: push single contact ──────────────────────────────────
+router.post("/integrations/hubspot/push", async (req, res): Promise<void> => {
+  const settings = await getSettings();
+  const token = settings?.hubspotToken;
+  const { nome, empresa, email, valor } = req.body as { nome?: string; empresa?: string; email?: string; valor?: number };
+
+  if (!token) { res.status(400).json({ error: "Token HubSpot não configurado. Adicione-o nas Configurações." }); return; }
+
+  try {
+    const r = await fetch("https://api.hubapi.com/crm/v3/objects/contacts", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ properties: { firstname: nome ?? "", company: empresa ?? "", email: email ?? "", amount: String(valor ?? 0) } }),
+    });
+
+    if (r.ok) {
+      const d = await r.json() as { id?: string };
+      await db.insert(auditLogsTable).values({ operador: "Admin", evento: "HUBSPOT_PUSH", detalhes: `Contato ${nome} enviado ao HubSpot (ID: ${d.id ?? "?"})` });
+      res.json({ success: true, hubspot_id: d.id });
+    } else {
+      const err = await r.json() as { message?: string };
+      res.status(r.status).json({ error: err.message ?? "Erro HubSpot" });
+    }
+  } catch (e) {
+    res.status(500).json({ error: "Falha de conexão com HubSpot" });
+  }
+});
+
+// ── HubSpot: check connection status ─────────────────────────────
+router.get("/integrations/hubspot/status", async (_req, res): Promise<void> => {
+  const settings = await getSettings();
+  const token = settings?.hubspotToken;
+
+  if (!token) { res.json({ connected: false, reason: "no_token" }); return; }
+
+  try {
+    const r = await fetch("https://api.hubapi.com/oauth/v1/access-tokens/" + token, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (r.ok) {
+      const d = await r.json() as { hub_id?: number; hub_domain?: string };
+      res.json({ connected: true, hub_id: d.hub_id, hub_domain: d.hub_domain });
+    } else {
+      res.json({ connected: false, reason: "invalid_token" });
+    }
+  } catch {
+    res.json({ connected: false, reason: "connection_error" });
+  }
+});
+
+// ── WhatsApp Business Cloud API: send message ─────────────────────
+router.post("/whatsapp/send", async (req, res): Promise<void> => {
+  const settings = await getSettings();
+  const token = settings?.wppToken;
+  const phoneId = settings?.wppPhoneId;
+
+  const { to, message, lead_id, operador } = req.body as { to?: string; message?: string; lead_id?: number; operador?: string };
+
+  if (!token || !phoneId) {
+    res.status(400).json({ error: "Credenciais WhatsApp Business não configuradas. Adicione-as nas Configurações ou na aba WhatsApp." });
+    return;
+  }
+
+  const phone = String(to ?? "").replace(/\D/g, "");
+  if (!phone) { res.status(400).json({ error: "Número de telefone inválido" }); return; }
+  if (!message) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
+
+  try {
+    const r = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: phone,
+        type: "text",
+        text: { preview_url: false, body: message },
+      }),
+    });
+
+    const d = await r.json() as { messages?: Array<{ id: string }>; error?: { message: string } };
+
+    if (r.ok && d.messages?.[0]) {
+      await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via Business API (msg: ${d.messages[0].id})` });
+      res.json({ success: true, message_id: d.messages[0].id, to: phone });
+    } else {
+      res.status(r.status).json({ error: d.error?.message ?? "Erro ao enviar mensagem" });
+    }
+  } catch {
+    res.status(500).json({ error: "Falha de conexão com a API do WhatsApp" });
+  }
+});
+
+// ── WhatsApp: test credentials ────────────────────────────────────
+router.post("/whatsapp/test", async (req, res): Promise<void> => {
+  const { token, phone_id } = req.body as { token?: string; phone_id?: string };
+
+  const t = token;
+  const pid = phone_id;
+
+  if (!t || !pid) { res.status(400).json({ error: "Token e Phone ID são obrigatórios" }); return; }
+
+  try {
+    const r = await fetch(`https://graph.facebook.com/v20.0/${pid}`, {
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    const d = await r.json() as { display_phone_number?: string; verified_name?: string; error?: { message: string } };
+
+    if (r.ok) {
+      res.json({ success: true, phone_number: d.display_phone_number, name: d.verified_name });
+    } else {
+      res.json({ success: false, error: d.error?.message ?? "Credenciais inválidas" });
+    }
+  } catch {
+    res.status(500).json({ error: "Erro de conexão com Meta API" });
+  }
+});
+
+// ── WhatsApp: log manual dispatch ─────────────────────────────────
 router.post("/whatsapp/log", async (req, res): Promise<void> => {
-  const { lead_id, empresa, telefone, template, operador } = req.body;
+  const { lead_id, empresa, telefone, template, operador, mensagem } = req.body as {
+    lead_id?: number; empresa?: string; telefone?: string; template?: string; operador?: string; mensagem?: string;
+  };
   await db.insert(auditLogsTable).values({
-    operador: operador || "Sistema",
+    operador: operador ?? "Sistema",
     evento: "WHATSAPP_ENVIADO",
-    detalhes: `WhatsApp enviado para ${empresa || "—"} (${telefone || "—"}) — Template: ${template || "custom"}`,
+    detalhes: `WhatsApp para ${empresa ?? "—"} (${telefone ?? "—"}) — Template: ${template ?? "custom"}`,
   });
-  const phone = String(telefone || "").replace(/\D/g, "");
+  const phone = String(telefone ?? "").replace(/\D/g, "");
   res.json({ success: true, whatsapp_url: phone ? `https://wa.me/${phone}` : null });
 });
 

@@ -12,3 +12,9 @@ id = "QdPDBkWM0BYi_Dg_c54AL"
 uri = "file://IALEAD-CRM-v3.zip"
 type = "unspecified"
 title = "IALEAD CRM v3 — com painel WhatsApp atualizado"
+
+[[outputs]]
+id = "CuRZRRFaTIHSQBq6h9Hdy"
+uri = "file://b2bapp-hostinger.tar.gz"
+type = "unspecified"
+title = "B2B APP — Código-fonte para Hostinger (.tar.gz)"

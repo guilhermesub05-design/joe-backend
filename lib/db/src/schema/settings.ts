@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 
 export const settingsTable = pgTable("settings", {
   id: serial("id").primaryKey(),
-  color: text("color").notNull().default("#0ea5e9"),
+  color: text("color").notNull().default("#2563eb"),
   photo: text("photo"),
   pbiUrl: text("pbi_url"),
   priceStandard: integer("price_standard").notNull().default(199),
@@ -13,6 +13,11 @@ export const settingsTable = pgTable("settings", {
   modulesPowerbi: boolean("modules_powerbi").notNull().default(true),
   modulesDisparo: boolean("modules_disparo").notNull().default(true),
   modulesAutomacao: boolean("modules_automacao").notNull().default(true),
+  wppToken: text("wpp_token"),
+  wppPhoneId: text("wpp_phone_id"),
+  wppWabaId: text("wpp_waba_id"),
+  hubspotToken: text("hubspot_token"),
+  metaMensal: integer("meta_mensal").notNull().default(50000),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
