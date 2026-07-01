@@ -7,6 +7,9 @@ import {
   getWppState,
   isWppConnected,
   sendWppText,
+  getWppChats,
+  getWppMessages,
+  markWppChatRead,
 } from "../lib/whatsapp";
 
 const router: IRouter = Router();
@@ -210,6 +213,42 @@ router.post("/whatsapp/send", async (req, res): Promise<void> => {
   } catch {
     res.status(500).json({ error: "Falha de conexão com a API do WhatsApp" });
   }
+});
+
+// ── WhatsApp Inbox: list conversations ────────────────────────────
+router.get("/whatsapp/chats", async (_req, res): Promise<void> => {
+  if (!isWppConnected()) { res.status(400).json({ error: "Sessão WhatsApp não conectada", chats: [] }); return; }
+  res.json({ chats: getWppChats() });
+});
+
+// ── WhatsApp Inbox: messages of one conversation ──────────────────
+router.get("/whatsapp/chats/messages", async (req, res): Promise<void> => {
+  const jid = String(req.query.jid ?? "");
+  if (!jid) { res.status(400).json({ error: "jid obrigatório" }); return; }
+  markWppChatRead(jid);
+  res.json({ messages: getWppMessages(jid) });
+});
+
+// ── WhatsApp Inbox: reply within a conversation ───────────────────
+router.post("/whatsapp/chats/send", async (req, res): Promise<void> => {
+  const { jid, message, operador } = req.body as { jid?: string; message?: string; operador?: string };
+  if (!jid) { res.status(400).json({ error: "jid obrigatório" }); return; }
+  if (!message) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
+  if (!isWppConnected()) { res.status(400).json({ error: "Sessão WhatsApp não conectada" }); return; }
+  try {
+    const msgId = await sendWppText(jid, message);
+    await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `Resposta enviada no inbox para ${jid} (msg: ${msgId})` });
+    res.json({ success: true, message_id: msgId });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+// ── WhatsApp Inbox: mark conversation as read ─────────────────────
+router.post("/whatsapp/chats/read", async (req, res): Promise<void> => {
+  const { jid } = req.body as { jid?: string };
+  if (jid) markWppChatRead(jid);
+  res.json({ success: true });
 });
 
 // ── WhatsApp: test credentials ────────────────────────────────────

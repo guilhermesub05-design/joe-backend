@@ -11,6 +11,8 @@ import auditRouter from "./audit";
 import leadHistoryRouter from "./lead_history";
 import privateMessagesRouter from "./private_messages";
 import proposalsRouter from "./proposals";
+import meetingsRouter from "./meetings";
+import notificationsRouter from "./notifications";
 
 const router: IRouter = Router();
 
@@ -26,5 +28,7 @@ router.use(auditRouter);
 router.use(leadHistoryRouter);
 router.use(privateMessagesRouter);
 router.use(proposalsRouter);
+router.use(meetingsRouter);
+router.use(notificationsRouter);
 
 export default router;

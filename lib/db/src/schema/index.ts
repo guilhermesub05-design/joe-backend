@@ -7,3 +7,5 @@ export * from "./users";
 export * from "./lead_history";
 export * from "./private_messages";
 export * from "./proposals";
+export * from "./meetings";
+export * from "./notifications";

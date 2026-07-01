@@ -1,9 +1,11 @@
 import path from "node:path";
-import { rm } from "node:fs/promises";
+import { rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
+  jidNormalizedUser,
   type WASocket,
+  type proto,
 } from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
 import { logger } from "./logger";
@@ -17,12 +19,35 @@ interface WppState {
   name: string | null;
 }
 
+export interface WppMessage {
+  id: string;
+  fromMe: boolean;
+  text: string;
+  ts: number; // epoch ms
+}
+
+export interface WppChat {
+  jid: string;
+  name: string;
+  isGroup: boolean;
+  lastMessage: string;
+  lastTs: number;
+  unread: number;
+}
+
 const SESSION_DIR = path.join(process.cwd(), ".wpp-session");
+const STORE_FILE = path.join(SESSION_DIR, "chats.json");
+const MAX_MSGS_PER_CHAT = 80;
+const MAX_CHATS = 300;
 
 let sock: WASocket | null = null;
 let starting = false;
 let generation = 0; // bumped on every start/disconnect to invalidate stale async events
 const state: WppState = { status: "disconnected", qr: null, number: null, name: null };
+
+// In-memory conversation store (persisted to disk).
+const chats = new Map<string, WppChat>();
+const messages = new Map<string, WppMessage[]>();
 
 // Baileys expects a pino-like logger; a silent object satisfies it at runtime.
 const silentLogger: any = {
@@ -47,6 +72,166 @@ export function isWppConnected(): boolean {
   return state.status === "connected" && sock !== null;
 }
 
+// ── Store persistence ──────────────────────────────────────────────
+let saveTimer: NodeJS.Timeout | null = null;
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    void persistStore();
+  }, 1500);
+}
+
+async function persistStore() {
+  try {
+    await mkdir(SESSION_DIR, { recursive: true });
+    const data = {
+      chats: Array.from(chats.values()),
+      messages: Array.from(messages.entries()),
+    };
+    await writeFile(STORE_FILE, JSON.stringify(data), "utf8");
+  } catch (err) {
+    logger.error({ err }, "Falha ao persistir conversas WhatsApp");
+  }
+}
+
+async function loadStore() {
+  try {
+    const raw = await readFile(STORE_FILE, "utf8");
+    const data = JSON.parse(raw) as { chats: WppChat[]; messages: [string, WppMessage[]][] };
+    chats.clear();
+    messages.clear();
+    for (const c of data.chats ?? []) chats.set(c.jid, c);
+    for (const [jid, msgs] of data.messages ?? []) messages.set(jid, msgs);
+  } catch {
+    // No store yet — fine.
+  }
+}
+
+function clearStore() {
+  chats.clear();
+  messages.clear();
+}
+
+// ── Message helpers ────────────────────────────────────────────────
+// WhatsApp wraps many messages in container types (disappearing messages,
+// view-once, documents with caption, multi-device echoes). We must unwrap
+// them before extracting text, otherwise these messages are dropped.
+function unwrapMessage(m: proto.IMessage | null | undefined): proto.IMessage | null | undefined {
+  let cur: any = m;
+  for (let i = 0; i < 5 && cur; i++) {
+    const inner =
+      cur.ephemeralMessage?.message ??
+      cur.viewOnceMessage?.message ??
+      cur.viewOnceMessageV2?.message ??
+      cur.viewOnceMessageV2Extension?.message ??
+      cur.documentWithCaptionMessage?.message ??
+      cur.deviceSentMessage?.message ??
+      cur.editedMessage?.message ??
+      cur.protocolMessage?.editedMessage;
+    if (!inner) break;
+    cur = inner;
+  }
+  return cur;
+}
+
+function extractText(raw: proto.IMessage | null | undefined): string {
+  const m = unwrapMessage(raw);
+  if (!m) return "";
+  if (m.conversation) return m.conversation;
+  if (m.extendedTextMessage?.text) return m.extendedTextMessage.text;
+  if (m.imageMessage) return m.imageMessage.caption ? `🖼️ ${m.imageMessage.caption}` : "🖼️ Imagem";
+  if (m.videoMessage) return m.videoMessage.caption ? `🎬 ${m.videoMessage.caption}` : "🎬 Vídeo";
+  if (m.audioMessage) return m.audioMessage.ptt ? "🎤 Mensagem de voz" : "🎧 Áudio";
+  if (m.documentMessage) {
+    const cap = m.documentMessage.caption;
+    return `📎 ${m.documentMessage.fileName ?? "Documento"}${cap ? " — " + cap : ""}`;
+  }
+  if (m.stickerMessage) return "🌟 Figurinha";
+  if (m.locationMessage || m.liveLocationMessage) return "📍 Localização";
+  if (m.contactMessage) return `👤 ${m.contactMessage.displayName ?? "Contato"}`;
+  if (m.contactsArrayMessage) return "👤 Contatos";
+  if (m.pollCreationMessage?.name) return `📊 Enquete: ${m.pollCreationMessage.name}`;
+  if ((m as any).pollCreationMessageV3?.name) return `📊 Enquete: ${(m as any).pollCreationMessageV3.name}`;
+  // Interactive replies carry their text in nested fields.
+  if (m.buttonsResponseMessage?.selectedDisplayText) return m.buttonsResponseMessage.selectedDisplayText;
+  if (m.listResponseMessage?.title) return m.listResponseMessage.title;
+  if (m.templateButtonReplyMessage?.selectedDisplayText) return m.templateButtonReplyMessage.selectedDisplayText;
+  if (m.reactionMessage) return "";
+  return "";
+}
+
+function displayNameFromJid(jid: string): string {
+  const num = jid.split("@")[0]?.split(":")[0] ?? jid;
+  return "+" + num;
+}
+
+function upsertMessage(jid: string, msg: WppMessage, opts: { incrementUnread?: boolean; name?: string } = {}) {
+  const isGroup = jid.endsWith("@g.us");
+  let arr = messages.get(jid);
+  if (!arr) { arr = []; messages.set(jid, arr); }
+  if (arr.some((m) => m.id === msg.id)) return; // dedupe
+  arr.push(msg);
+  arr.sort((a, b) => a.ts - b.ts);
+  if (arr.length > MAX_MSGS_PER_CHAT) arr.splice(0, arr.length - MAX_MSGS_PER_CHAT);
+
+  const existing = chats.get(jid);
+  const chat: WppChat = existing ?? {
+    jid,
+    name: opts.name || displayNameFromJid(jid),
+    isGroup,
+    lastMessage: "",
+    lastTs: 0,
+    unread: 0,
+  };
+  if (opts.name && (existing?.name?.startsWith("+") || !existing)) chat.name = opts.name;
+  if (msg.ts >= chat.lastTs) {
+    chat.lastTs = msg.ts;
+    chat.lastMessage = msg.text || (msg.fromMe ? "Você:" : "");
+  }
+  if (opts.incrementUnread && !msg.fromMe) chat.unread = (chat.unread ?? 0) + 1;
+  chats.set(jid, chat);
+
+  // Trim to most recent chats.
+  if (chats.size > MAX_CHATS) {
+    const sorted = Array.from(chats.values()).sort((a, b) => b.lastTs - a.lastTs);
+    for (const c of sorted.slice(MAX_CHATS)) { chats.delete(c.jid); messages.delete(c.jid); }
+  }
+  scheduleSave();
+}
+
+function ingestWAMessage(waMsg: proto.IWebMessageInfo, opts: { incrementUnread?: boolean } = {}) {
+  const jid = waMsg.key?.remoteJid;
+  if (!jid || jid === "status@broadcast") return;
+  const text = extractText(waMsg.message);
+  if (!text) return; // skip protocol/empty messages
+  const id = waMsg.key?.id ?? String(Date.now());
+  const fromMe = !!waMsg.key?.fromMe;
+  const rawTs: any = waMsg.messageTimestamp;
+  // messageTimestamp is a number for live events but a Long-like object in history sync.
+  const tsSec = typeof rawTs === "object" && rawTs !== null && typeof rawTs.toNumber === "function"
+    ? rawTs.toNumber()
+    : Number(rawTs ?? 0);
+  const ts = tsSec > 0 ? tsSec * 1000 : Date.now();
+  const name = !fromMe ? (waMsg.pushName ?? undefined) : undefined;
+  upsertMessage(jid, { id, fromMe, text, ts }, { incrementUnread: opts.incrementUnread, name });
+}
+
+// ── Public store accessors ─────────────────────────────────────────
+export function getWppChats(): WppChat[] {
+  return Array.from(chats.values()).sort((a, b) => b.lastTs - a.lastTs);
+}
+
+export function getWppMessages(jid: string): WppMessage[] {
+  return (messages.get(jid) ?? []).slice();
+}
+
+export function markWppChatRead(jid: string): void {
+  const chat = chats.get(jid);
+  if (chat && chat.unread) { chat.unread = 0; scheduleSave(); }
+}
+
+// ── Session lifecycle ──────────────────────────────────────────────
 export async function startWppSession(): Promise<WppState> {
   if (state.status === "connected") return getWppState();
   if (starting || state.status === "connecting" || state.status === "qr") return getWppState();
@@ -58,6 +243,7 @@ export async function startWppSession(): Promise<WppState> {
   const myGen = ++generation;
 
   try {
+    await loadStore();
     const { state: authState, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
 
     // A disconnect/newer start may have happened while awaiting auth state.
@@ -68,6 +254,7 @@ export async function startWppSession(): Promise<WppState> {
       logger: silentLogger,
       browser: ["B2B APP", "Chrome", "1.0"],
       markOnlineOnConnect: false,
+      syncFullHistory: true,
     });
     sock = currentSock;
 
@@ -101,6 +288,7 @@ export async function startWppSession(): Promise<WppState> {
         if (loggedOut) {
           logger.info("WhatsApp Web deslogado (loggedOut) — limpando sessão");
           rm(SESSION_DIR, { recursive: true, force: true }).catch(() => {});
+          clearStore();
           reset();
         } else {
           logger.warn({ statusCode }, "WhatsApp Web caiu — reconectando");
@@ -109,6 +297,50 @@ export async function startWppSession(): Promise<WppState> {
           startWppSession().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
         }
       }
+    });
+
+    // Live incoming/outgoing messages.
+    currentSock.ev.on("messages.upsert", (ev) => {
+      if (myGen !== generation || sock !== currentSock) return;
+      const notify = ev.type === "notify";
+      for (const m of ev.messages) {
+        ingestWAMessage(m, { incrementUnread: notify });
+      }
+    });
+
+    // Contact names.
+    const applyContacts = (contacts: Array<{ id?: string | null; name?: string | null; notify?: string | null }>) => {
+      for (const c of contacts) {
+        if (!c.id) continue;
+        const nm = c.name || c.notify;
+        if (!nm) continue;
+        const chat = chats.get(c.id);
+        if (chat && chat.name.startsWith("+")) { chat.name = nm; scheduleSave(); }
+      }
+    };
+    currentSock.ev.on("contacts.upsert", (c) => { if (myGen === generation) applyContacts(c); });
+    currentSock.ev.on("contacts.update", (c) => { if (myGen === generation) applyContacts(c as any); });
+
+    // Initial history sync (previous chats/messages).
+    currentSock.ev.on("messaging-history.set", (ev) => {
+      if (myGen !== generation || sock !== currentSock) return;
+      const { chats: histChats, contacts, messages: histMsgs } = ev as any;
+      const nameByJid = new Map<string, string>();
+      for (const c of contacts ?? []) {
+        if (c?.id && (c.name || c.notify)) nameByJid.set(c.id, c.name || c.notify);
+      }
+      for (const c of histChats ?? []) {
+        if (c?.id && c.name) nameByJid.set(c.id, c.name);
+      }
+      for (const m of histMsgs ?? []) {
+        ingestWAMessage(m, { incrementUnread: false });
+      }
+      // Apply resolved names.
+      for (const [jid, nm] of nameByJid) {
+        const chat = chats.get(jid);
+        if (chat && chat.name.startsWith("+")) chat.name = nm;
+      }
+      scheduleSave();
     });
   } catch (err) {
     logger.error({ err }, "Erro ao iniciar sessão WhatsApp Web");
@@ -130,11 +362,14 @@ export async function disconnectWppSession(): Promise<void> {
     }
   } finally {
     await rm(SESSION_DIR, { recursive: true, force: true }).catch(() => {});
+    clearStore();
     reset();
   }
 }
 
-function normalizeJid(to: string): string {
+// ── Sending ────────────────────────────────────────────────────────
+function toJid(to: string): string {
+  if (to.includes("@")) return jidNormalizedUser(to);
   let digits = String(to).replace(/\D/g, "");
   // Assume Brazil (+55) when no country code is present.
   if (digits.length <= 11) digits = "55" + digits;
@@ -145,7 +380,10 @@ export async function sendWppText(to: string, message: string): Promise<string> 
   if (!sock || state.status !== "connected") {
     throw new Error("Sessão WhatsApp Web não está conectada");
   }
-  const jid = normalizeJid(to);
+  const jid = toJid(to);
   const result = await sock.sendMessage(jid, { text: message });
-  return result?.key?.id ?? "";
+  const id = result?.key?.id ?? String(Date.now());
+  // Record locally so it shows immediately in the inbox.
+  upsertMessage(jid, { id, fromMe: true, text: message, ts: Date.now() });
+  return id;
 }
