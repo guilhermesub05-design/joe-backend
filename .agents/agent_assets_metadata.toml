@@ -34,7 +34,7 @@ title = "B2B APP — código-fonte atualizado (Hostinger)"
 id = "NY_VKtIOR3Nb0Uu-a-I-4"
 uri = "file://b2b-app-deploy.zip"
 type = "unspecified"
-title = "Pacote de Deploy Hostinger — B2B APP (corrigido: SDK Gemini incluso)"
+title = "Pacote de Deploy Hostinger — B2B APP (engines >=18 + SDK Gemini)"
 
 [[outputs]]
 id = "nATmpdRzyr0XVOLrOftsJ"
