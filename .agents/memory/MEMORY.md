@@ -1,2 +1,3 @@
 - [OpenAPI naming collision](openapi-naming.md) — never name a schema `<OperationIdPascal>Response` (e.g. `LoginResponse`) — Orval auto-generates that name and causes TS2308.
 - [Numeric Drizzle fields](drizzle-numeric.md) — `numeric()` columns return strings from DB; always `parseFloat()` before sending JSON responses.
+- [Baileys WhatsApp Web](baileys-whatsapp.md) — QR session needs a persistent Node process; externalize baileys/jimp/link-preview-js in esbuild; guard the singleton with a generation token.

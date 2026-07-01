@@ -1,6 +1,13 @@
 import { Router, type IRouter } from "express";
 import { db, leadsTable, auditLogsTable, settingsTable } from "@workspace/db";
 import { desc } from "drizzle-orm";
+import {
+  startWppSession,
+  disconnectWppSession,
+  getWppState,
+  isWppConnected,
+  sendWppText,
+} from "../lib/whatsapp";
 
 const router: IRouter = Router();
 
@@ -125,22 +132,59 @@ router.get("/integrations/hubspot/status", async (_req, res): Promise<void> => {
   }
 });
 
-// ── WhatsApp Business Cloud API: send message ─────────────────────
+// ── WhatsApp Web (QR / Baileys): start session & get QR ───────────
+router.post("/whatsapp/connect", async (_req, res): Promise<void> => {
+  const state = await startWppSession();
+  res.json(state);
+});
+
+// ── WhatsApp Web: connection status (poll target) ─────────────────
+router.get("/whatsapp/status", async (_req, res): Promise<void> => {
+  res.json(getWppState());
+});
+
+// ── WhatsApp Web: disconnect / logout ─────────────────────────────
+router.post("/whatsapp/disconnect", async (req, res): Promise<void> => {
+  const { operador } = req.body as { operador?: string };
+  await disconnectWppSession();
+  await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_DESCONECTADO", detalhes: "Sessão WhatsApp Web (QR) encerrada" });
+  res.json({ success: true });
+});
+
+// ── WhatsApp: send message (unified — QR session first, then Cloud API) ──
 router.post("/whatsapp/send", async (req, res): Promise<void> => {
-  const settings = await getSettings();
-  const token = settings?.wppToken;
-  const phoneId = settings?.wppPhoneId;
-
   const { to, message, lead_id, operador } = req.body as { to?: string; message?: string; lead_id?: number; operador?: string };
-
-  if (!token || !phoneId) {
-    res.status(400).json({ error: "Credenciais WhatsApp Business não configuradas. Adicione-as nas Configurações ou na aba WhatsApp." });
-    return;
-  }
 
   const phone = String(to ?? "").replace(/\D/g, "");
   if (!phone) { res.status(400).json({ error: "Número de telefone inválido" }); return; }
   if (!message) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
+
+  // 1. WhatsApp Web (QR session) has priority when connected.
+  let qrError: string | null = null;
+  if (isWppConnected()) {
+    try {
+      const msgId = await sendWppText(phone, message);
+      await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via sessão QR (msg: ${msgId})` });
+      res.json({ success: true, channel: "qr", message_id: msgId, to: phone });
+      return;
+    } catch (err) {
+      // Do not fail hard — fall through to the Cloud API when available.
+      qrError = (err as Error).message;
+    }
+  }
+
+  // 2. Fallback to WhatsApp Business Cloud API when credentials are set.
+  const settings = await getSettings();
+  const token = settings?.wppToken;
+  const phoneId = settings?.wppPhoneId;
+
+  if (!token || !phoneId) {
+    const reason = qrError
+      ? `Falha ao enviar pela sessão QR (${qrError}) e nenhuma Business API configurada.`
+      : "Nenhum canal WhatsApp ativo. Conecte via QR Code ou configure a Business API.";
+    res.status(400).json({ error: reason });
+    return;
+  }
 
   try {
     const r = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
@@ -159,7 +203,7 @@ router.post("/whatsapp/send", async (req, res): Promise<void> => {
 
     if (r.ok && d.messages?.[0]) {
       await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via Business API (msg: ${d.messages[0].id})` });
-      res.json({ success: true, message_id: d.messages[0].id, to: phone });
+      res.json({ success: true, channel: "api", message_id: d.messages[0].id, to: phone });
     } else {
       res.status(r.status).json({ error: d.error?.message ?? "Erro ao enviar mensagem" });
     }

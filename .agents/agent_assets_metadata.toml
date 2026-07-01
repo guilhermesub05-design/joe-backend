@@ -18,3 +18,9 @@ id = "CuRZRRFaTIHSQBq6h9Hdy"
 uri = "file://b2bapp-hostinger.tar.gz"
 type = "unspecified"
 title = "B2B APP — Código-fonte para Hostinger (.tar.gz)"
+
+[[outputs]]
+id = "Jle-81qojb7IaLweYWfdx"
+uri = "file://b2b-app-source.zip"
+type = "unspecified"
+title = "B2B APP — código-fonte completo (.zip)"

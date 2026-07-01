@@ -630,7 +630,7 @@ let hallOfFame=JSON.parse(localStorage.getItem('b2b_hof')||'[]');
 let currentPlan=localStorage.getItem('b2b_plan')||'free';
 let raffleExcluded=new Set();
 let raffleLastWinner=null;
-let wppConnected=false,wppQRTimer=null,wppQRExpiry=0;
+let wppConnected=false,wppQRTimer=null,wppQRExpiry=0,wppStatusTimer=null;
 let sysSettings={};
 
 const STAGES=['prospeccao','qualificado','negociacao','ganho'];
@@ -1040,6 +1040,10 @@ async function loadWhatsapp(){
   if(sysSettings.wpp_phone_id)document.getElementById('wpp-phone-id').value=sysSettings.wpp_phone_id;
   if(sysSettings.wpp_token){document.getElementById('wpp-api-token').value='••••••••';wppSetStatus(true,'Business API ativa');}
   if(sysSettings.wpp_waba_id)document.getElementById('wpp-waba-id').value=sysSettings.wpp_waba_id;
+  // Reflect live WhatsApp Web (QR) session state
+  try{const s=await api('GET','/api/whatsapp/status');
+    if(s.status==='connected'){wppSetStatus(true,'WhatsApp Web: '+(s.number||'conectado'));const ov=document.getElementById('wpp-qr-overlay');if(ov){ov.style.display='flex';ov.innerHTML='<i class="fa-solid fa-circle-check" style="font-size:40px;color:#16a34a"></i><p style="color:#16a34a;font-size:12px;font-weight:800;margin:0;text-align:center">Conectado!</p>';}const b=document.getElementById('wpp-gen-qr-btn');if(b)b.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Reconectar';}
+  }catch{}
   try{const au=await fetch('/api/audit').then(r=>r.json());
     document.getElementById('wpp-history').innerHTML=(au||[]).filter(l=>l.evento==='WHATSAPP_ENVIADO').slice(0,10).map(l=>`<div style="padding:5px 0;border-bottom:1px solid #f1f5f9"><p style="color:#0f172a;font-size:11px;margin:0">${l.detalhes}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">${new Date(l.timestamp).toLocaleString('pt-BR')}</p></div>`).join('')||'<p style="color:#94a3b8">Nenhum disparo registrado.</p>';
   }catch{}
@@ -1060,7 +1064,16 @@ function wppSetStatus(connected,label){
   if(txt){txt.textContent=label||(connected?'Conectado':'Não configurado');txt.style.color=connected?'#16a34a':'#94a3b8';}
   if(disc)disc.style.display=connected?'inline-flex':'none';
 }
-function wppDisconnect(){wppSetStatus(false,'Não configurado');toast('WhatsApp desconectado','info');}
+async function wppDisconnect(){
+  clearInterval(wppQRTimer);clearInterval(wppStatusTimer);
+  try{await api('POST','/api/whatsapp/disconnect',{operador:currentUser?.name});}catch{}
+  wppSetStatus(false,'Não configurado');
+  const overlay=document.getElementById('wpp-qr-overlay'),btn=document.getElementById('wpp-gen-qr-btn'),timer=document.getElementById('wpp-qr-timer');
+  if(overlay){overlay.style.display='flex';overlay.innerHTML='<i class="fa-solid fa-qrcode" style="font-size:36px;color:#16a34a"></i><p style="color:#475569;font-size:11px;font-weight:700;margin:0;text-align:center">Clique em<br>"Gerar QR Code"</p>';}
+  if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-qrcode" style="margin-right:6px"></i>Gerar QR Code';}
+  if(timer)timer.textContent='';
+  toast('WhatsApp desconectado','info');
+}
 async function wppTestAPI(){
   const phoneId=document.getElementById('wpp-phone-id').value.trim();
   const token=document.getElementById('wpp-api-token').value.trim();
@@ -1094,49 +1107,59 @@ async function wppLead(id){
   const l=wppAllLeads.find(x=>x.id===id)||leads.find(x=>x.id===id);if(!l||!l.telefone)return;
   const msg=(document.getElementById('wpp-msg')?.value||WPP_TPLS.followup).replace('{nome}',l.nome).replace('{empresa}',l.empresa||l.nome);
   const tel=l.telefone.replace(/\D/g,'');
-  // Try Business API first if configured
-  if(sysSettings.wpp_token&&sysSettings.wpp_phone_id){
+  // Try server-side send if any channel is active (QR session or Business API)
+  if(wppConnected||(sysSettings.wpp_token&&sysSettings.wpp_phone_id)){
     try{
       const r=await api('POST','/api/whatsapp/send',{to:tel,message:msg,lead_id:id,operador:currentUser?.name});
-      if(r.success){toast('Mensagem enviada via Business API! ✓','success');loadWhatsapp();return;}
-      else{toast('Falha API: '+r.error+' — Abrindo wa.me','error');}
+      if(r.success){toast('Mensagem enviada via '+(r.channel==='qr'?'WhatsApp Web':'Business API')+'! ✓','success');loadWhatsapp();return;}
+      else{toast('Falha: '+r.error+' — Abrindo wa.me','error');}
     }catch{}
   }
   window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`,'_blank');
   api('POST','/api/whatsapp/log',{lead_id:id,empresa:l.empresa,telefone:tel,template:document.getElementById('wpp-tpl')?.value,operador:currentUser?.name}).catch(()=>{});
   toast('WhatsApp aberto!','success');
 }
-// QR Code functions
-function wppGenerateQR(){
-  clearInterval(wppQRTimer);
-  const overlay=document.getElementById('wpp-qr-overlay'),btn=document.getElementById('wpp-gen-qr-btn'),timer=document.getElementById('wpp-qr-timer'),canvas=document.getElementById('wpp-qr-canvas');
-  if(overlay){overlay.style.display='flex';overlay.innerHTML='<div style="width:36px;height:36px;border:3px solid #16a34a;border-top-color:transparent;border-radius:99px;animation:spin .7s linear infinite"></div><p style="color:#475569;font-size:11px;font-weight:700;margin:0">Gerando...</p>';}
-  if(btn){btn.disabled=true;btn.textContent='Gerando...';}
-  setTimeout(()=>{
-    drawQRCode(canvas);
-    if(overlay)overlay.style.display='none';
-    if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Novo QR';}
-    wppQRExpiry=60;if(timer)timer.textContent='Expira em 60s';
-    wppQRTimer=setInterval(()=>{wppQRExpiry--;if(timer)timer.textContent=wppQRExpiry>0?`Expira em ${wppQRExpiry}s`:'QR expirado';if(wppQRExpiry<=0){clearInterval(wppQRTimer);if(overlay){overlay.style.display='flex';overlay.innerHTML='<i class="fa-solid fa-clock" style="font-size:28px;color:#dc2626"></i><p style="color:#dc2626;font-size:11px;font-weight:700;margin:0;text-align:center">Expirado<br>Gere um novo</p>';}}},1000);
-  },1800);
-}
-function drawQRCode(canvas){
+// QR Code functions — real WhatsApp Web (Baileys) session
+function wppRenderQR(dataUrl){
+  const canvas=document.getElementById('wpp-qr-canvas'),overlay=document.getElementById('wpp-qr-overlay');
   if(!canvas)return;
-  const ctx=canvas.getContext('2d'),size=180,cell=6,pad=10,cols=Math.floor((size-pad*2)/cell);
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#0f172a';
-  let seed=Date.now()%999983;const rand=()=>{seed=(seed*16807+0)%2147483647;return seed/2147483647;};
-  for(let r=0;r<cols;r++){for(let c=0;c<cols;c++){
-    const inFinder=(r<7&&c<7)||(r<7&&c>=cols-7)||(r>=cols-7&&c<7);let fill=false;
-    if(inFinder){const br=r%7,bc=c%7,br2=r-(cols-7),bc2=c-(cols-7);
-      const isA=r<7&&c<7&&(br===0||br===6||bc===0||bc===6||(br>=2&&br<=4&&bc>=2&&bc<=4));
-      const isB=r<7&&c>=cols-7&&(br===0||br===6||bc2===0||bc2===6||(br>=2&&br<=4&&bc2>=2&&bc2<=4));
-      const isC=r>=cols-7&&c<7&&(br2===0||br2===6||bc===0||bc===6||(br2>=2&&br2<=4&&bc>=2&&bc<=4));
-      fill=isA||isB||isC;
-    }else fill=rand()>0.55;
-    if(fill)ctx.fillRect(pad+c*cell,pad+r*cell,cell-1,cell-1);
-  }}
-  ctx.fillStyle='#2563eb';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(size/2-14,size/2-14,28,28,6);else ctx.rect(size/2-14,size/2-14,28,28);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('B',size/2,size/2);
+  const ctx=canvas.getContext('2d');const img=new Image();
+  img.onload=()=>{ctx.clearRect(0,0,180,180);ctx.fillStyle='#fff';ctx.fillRect(0,0,180,180);ctx.drawImage(img,0,0,180,180);if(overlay)overlay.style.display='none';};
+  img.src=dataUrl;
+}
+async function wppGenerateQR(){
+  clearInterval(wppQRTimer);clearInterval(wppStatusTimer);
+  const overlay=document.getElementById('wpp-qr-overlay'),btn=document.getElementById('wpp-gen-qr-btn'),timer=document.getElementById('wpp-qr-timer');
+  if(overlay){overlay.style.display='flex';overlay.innerHTML='<div style="width:36px;height:36px;border:3px solid #16a34a;border-top-color:transparent;border-radius:99px;animation:spin .7s linear infinite"></div><p style="color:#475569;font-size:11px;font-weight:700;margin:0">Gerando...</p>';}
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px"></i>Gerando...';}
+  if(timer)timer.textContent='Iniciando sessão...';
+  try{
+    await api('POST','/api/whatsapp/connect',{});
+  }catch{ if(timer)timer.textContent='Falha ao iniciar sessão'; }
+  wppStartPolling();
+}
+function wppStartPolling(){
+  clearInterval(wppStatusTimer);
+  const btn=document.getElementById('wpp-gen-qr-btn'),timer=document.getElementById('wpp-qr-timer'),overlay=document.getElementById('wpp-qr-overlay');
+  let shownQR=false;
+  wppStatusTimer=setInterval(async()=>{
+    let s;try{s=await api('GET','/api/whatsapp/status');}catch{return;}
+    if(s.status==='connected'){
+      clearInterval(wppStatusTimer);
+      wppSetStatus(true,'WhatsApp Web: '+(s.number||'conectado'));
+      if(overlay){overlay.style.display='flex';overlay.innerHTML='<i class="fa-solid fa-circle-check" style="font-size:40px;color:#16a34a"></i><p style="color:#16a34a;font-size:12px;font-weight:800;margin:0;text-align:center">Conectado!</p>';}
+      if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Reconectar';}
+      if(timer)timer.textContent=s.number?('+' + s.number):'';
+      toast('WhatsApp conectado com sucesso! ✓','success');
+    }else if(s.status==='qr'&&s.qr){
+      shownQR=true;
+      wppRenderQR(s.qr);
+      if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Novo QR';}
+      if(timer)timer.textContent='Escaneie o QR com seu WhatsApp';
+    }else if((s.status==='connecting'||s.status==='disconnected')&&!shownQR){
+      if(timer)timer.textContent='Gerando QR...';
+    }
+  },2000);
 }
 
 // ── PROPOSALS & CONTRACTS ─────────────────────────────────────────
