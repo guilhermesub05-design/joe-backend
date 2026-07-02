@@ -17,6 +17,7 @@ import usersRouter from "./users";
 import aiRouter from "./ai";
 import geminiRouter from "./gemini";
 import b2bAiRouter from "./b2b_ai";
+import b2bGestorRouter from "./b2b_gestor";
 
 const router: IRouter = Router();
 
@@ -38,5 +39,6 @@ router.use(usersRouter);
 router.use(aiRouter);
 router.use(geminiRouter);
 router.use(b2bAiRouter);
+router.use(b2bGestorRouter);
 
 export default router;

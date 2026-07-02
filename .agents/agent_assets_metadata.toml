@@ -34,7 +34,7 @@ title = "B2B APP — código-fonte atualizado (Hostinger)"
 id = "NY_VKtIOR3Nb0Uu-a-I-4"
 uri = "file://b2b-app-deploy.zip"
 type = "unspecified"
-title = "B2B APP — Deploy Hostinger (com módulo b2b.ai)"
+title = "B2B APP — Deploy Hostinger (com módulo b2b.ai Gestor)"
 
 [[outputs]]
 id = "nATmpdRzyr0XVOLrOftsJ"

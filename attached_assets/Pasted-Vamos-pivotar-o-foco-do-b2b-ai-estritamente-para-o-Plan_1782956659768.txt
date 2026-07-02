@@ -1,0 +1,33 @@
+Vamos pivotar o foco do b2b.ai estritamente para o Planejamento e Gestão Comercial, criando ferramentas exclusivas para facilitar a vida do Gestor de Vendas (ideal para o meu Plano Pro).
+
+Por favor, crie um novo conjunto de rotas no Express, utilizando @google/generative-ai (modelo gemini-1.5-flash), focadas na visão do gestor. Agrupe-as no prefixo /api/b2b/gestor/:
+
+1. Rota POST /api/b2b/gestor/forecast (Previsão de Metas e Riscos):
+
+    O que recebe: JSON contendo a meta financeira do mês e um array com os negócios em andamento (valor, dias na mesma etapa, temperatura atual).
+
+    O que faz: O Gemini analisa os dados como um Diretor de Vendas experiente, identifica gargalos e calcula a viabilidade da meta.
+
+    O que retorna (Obrigatório JSON): { "status_da_meta": "Em risco/No caminho", "faturamento_projetado": "valor", "alertas_de_risco": ["Negócio X parado..."], "acao_imediata_sugerida": "..." }
+
+2. Rota POST /api/b2b/gestor/auditoria-vendedor (Coach de Vendas):
+
+    O que recebe: JSON com o nome do vendedor e um histórico recente de mensagens de vendas (transcrições ou chats de negócios perdidos).
+
+    O que faz: Avalia a performance do vendedor na condução do fechamento, tratamento de objeções e persuasão.
+
+    O que retorna (Obrigatório JSON): { "pontos_fortes": [], "pontos_fracos_identificados": [], "motivo_principal_das_perdas": "...", "feedback_para_o_gestor_passar": "..." }
+
+3. Rota POST /api/b2b/gestor/planejamento-sprint (Estrategista Tático):
+
+    O que recebe: JSON com o objetivo do mês (ex: "Aumentar vendas no setor X", "Focar no produto Y").
+
+    O que faz: Cria um plano de ataque estruturado para a equipe comercial executar durante o mês.
+
+    O que retorna (Obrigatório JSON): { "argumento_principal_de_venda": "...", "top_3_objecoes_esperadas": [], "kpis_para_acompanhar_semanalmente": [], "roteiro_de_kickoff_da_equipe": "..." }
+
+Diretrizes Técnicas:
+
+    Mantenha os blocos try/catch para segurança e garanta que o retorno seja sempre um JSON válido e limpo, pois esses dados vão alimentar os dashboards gráficos do gestor no front-end.
+
+    Não altere a configuração do meu banco PostgreSQL nem os setups de deploy atuais."
