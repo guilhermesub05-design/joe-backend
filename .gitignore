@@ -51,3 +51,4 @@ Thumbs.db
 # WhatsApp Web session secrets (Baileys) — never distribute
 .wpp-session/
 **/.wpp-session/
+artifacts/api-server/.wpp-session/
