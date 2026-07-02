@@ -26,7 +26,7 @@ export interface WppMessage {
   text: string;
   ts: number; // epoch ms
   sender?: string; // display name of the sender (group messages only)
-  mediaType?: "image" | "sticker"; // downloadable media rendered inline
+  mediaType?: "image" | "sticker" | "video"; // downloadable media rendered inline
   mediaExt?: string; // file extension of the downloaded media
   mediaMime?: string; // content-type of the downloaded media
 }
@@ -196,6 +196,10 @@ function extFromMime(mime: string | null | undefined, fallback: string): string 
     "image/png": "png",
     "image/webp": "webp",
     "image/gif": "gif",
+    "video/mp4": "mp4",
+    "video/3gpp": "3gp",
+    "video/quicktime": "mov",
+    "video/webm": "webm",
   };
   return map[(mime ?? "").split(";")[0].trim().toLowerCase()] ?? fallback;
 }
@@ -303,6 +307,10 @@ function ingestWAMessage(waMsg: proto.IWebMessageInfo, opts: { incrementUnread?:
     mediaType = "sticker";
     mediaMime = um.stickerMessage.mimetype ?? "image/webp";
     mediaExt = extFromMime(mediaMime, "webp");
+  } else if (um?.videoMessage) {
+    mediaType = "video";
+    mediaMime = um.videoMessage.mimetype ?? "video/mp4";
+    mediaExt = extFromMime(mediaMime, "mp4");
   }
 
   upsertMessage(jid, { id, fromMe, text, ts, sender, mediaType, mediaExt, mediaMime }, { incrementUnread: opts.incrementUnread, name });

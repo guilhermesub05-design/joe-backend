@@ -160,11 +160,20 @@ textarea.inp{resize:vertical}
       <h1 style="font-size:24px;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.5px">B2B <span style="color:#1d4ed8">APP</span></h1>
       <p style="color:#64748b;font-size:11px;margin:4px 0 0;letter-spacing:2.5px;text-transform:uppercase;font-weight:600">Plataforma Comercial B2B</p>
     </div>
-    <div class="card" style="padding:24px;display:flex;flex-direction:column;gap:14px">
-      <div><label class="lbl">E-mail</label><input id="login-email" type="email" value="admin@b2bapp.com" class="inp"></div>
-      <div><label class="lbl">Senha</label><input id="login-pass" type="password" value="admin123" class="inp" onkeydown="if(event.key==='Enter')doLogin()"></div>
-      <button class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center" onclick="doLogin()"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
-      <p style="text-align:center;font-size:10px;color:#94a3b8;margin:0">admin@b2bapp.com • admin123</p>
+    <div class="card" style="padding:24px">
+      <div id="login-form" style="display:flex;flex-direction:column;gap:14px">
+        <div><label class="lbl">E-mail</label><input id="login-email" type="email" value="admin@b2bapp.com" class="inp"></div>
+        <div><label class="lbl">Senha</label><input id="login-pass" type="password" value="admin123" class="inp" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center" onclick="doLogin()"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
+        <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Criar conta</a></p>
+      </div>
+      <div id="signup-form" style="display:none;flex-direction:column;gap:14px">
+        <div><label class="lbl">Nome completo</label><input id="signup-name" type="text" placeholder="Seu nome" class="inp"></div>
+        <div><label class="lbl">E-mail</label><input id="signup-email" type="email" placeholder="voce@empresa.com" class="inp"></div>
+        <div><label class="lbl">Senha</label><input id="signup-pass" type="password" placeholder="Mínimo 6 caracteres" class="inp" onkeydown="if(event.key==='Enter')doSignup()"></div>
+        <button class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center" onclick="doSignup()"><i class="fa-solid fa-user-plus" style="margin-right:6px"></i>Criar Conta</button>
+        <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Já tem conta? <a href="#" onclick="showSignup(false);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Fazer login</a></p>
+      </div>
     </div>
     <div style="margin-top:18px;display:flex;gap:8px">
       <div style="flex:1;text-align:center;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff">
@@ -222,8 +231,8 @@ textarea.inp{resize:vertical}
     </nav>
     <div style="padding:10px;border-top:1px solid #f1f5f9;flex-shrink:0">
       <div style="display:flex;align-items:center;gap:9px">
-        <div id="user-av" style="width:32px;height:32px;background:#dbeafe;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2563eb;font-size:13px;flex-shrink:0">A</div>
-        <div style="flex:1;min-width:0">
+        <div id="user-av" onclick="openProfileModal()" title="Meu perfil" style="width:32px;height:32px;background:#dbeafe;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2563eb;font-size:13px;flex-shrink:0;cursor:pointer;background-size:cover;background-position:center">A</div>
+        <div onclick="openProfileModal()" title="Meu perfil" style="flex:1;min-width:0;cursor:pointer">
           <p id="user-name" style="color:#0f172a;font-weight:700;font-size:11.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Admin</p>
           <p id="user-role" style="color:#94a3b8;font-size:10px;margin:0">Administrador</p>
         </div>
@@ -524,6 +533,15 @@ textarea.inp{resize:vertical}
         <p style="color:#64748b;font-size:11px;margin:2px 0 0">Selecione os participantes e sorteie um vencedor</p>
       </div>
     </div>
+    <div style="margin-bottom:14px">
+      <p style="font-size:10px;font-weight:700;color:#94a3b8;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em">Categoria de meta</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <div id="rcat-all" class="raffle-chip" onclick="setRaffleCategory('all')">Todos</div>
+        <div id="rcat-hit" class="raffle-chip excluded" onclick="setRaffleCategory('hit')">🎯 Bateu a meta (100%+)</div>
+        <div id="rcat-close" class="raffle-chip excluded" onclick="setRaffleCategory('close')">🔥 Quase lá (70–99%)</div>
+        <div id="rcat-far" class="raffle-chip excluded" onclick="setRaffleCategory('far')">📉 Longe (&lt;70%)</div>
+      </div>
+    </div>
     <div style="display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start">
       <!-- Participantes -->
       <div style="min-width:220px">
@@ -575,12 +593,13 @@ textarea.inp{resize:vertical}
       <div style="margin-bottom:11px"><label class="lbl">Token HubSpot (Private App)</label><input id="hs-token" type="password" class="inp" placeholder="pat-na1-xxxxxxxx..."></div>
       <div style="display:flex;gap:7px">
         <button class="btn-p" onclick="saveHubspotToken()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar Token</button>
-        <button class="btn-g" onclick="runHubspot()"><i class="fa-solid fa-cloud-arrow-down" style="margin-right:5px"></i>Importar Leads</button>
+        <button class="btn-g" onclick="runHubspot()"><i class="fa-solid fa-cloud-arrow-down" style="margin-right:5px"></i>Importar Negócios</button>
+        <button class="btn-g" onclick="runHubspotContacts()"><i class="fa-solid fa-address-book" style="margin-right:5px"></i>Importar Contatos</button>
       </div>
       <p id="hs-status" style="font-size:11px;color:#94a3b8;margin:8px 0 0"></p>
       <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:9px;margin-top:11px">
         <p style="color:#c2410c;font-size:10px;font-weight:700;margin:0 0 2px">Como obter o token</p>
-        <p style="color:#9a3412;font-size:10px;margin:0">HubSpot → Configurações → Integrações → Private Apps → Criar app privado. Escopos: crm.objects.deals.read + contacts.write</p>
+        <p style="color:#9a3412;font-size:10px;margin:0">HubSpot → Configurações → Integrações → Private Apps → Criar app privado. Escopos: crm.objects.deals.read + crm.objects.contacts.read + crm.objects.contacts.write</p>
       </div>
     </div>
     <!-- Power BI -->
@@ -815,6 +834,21 @@ textarea.inp{resize:vertical}
   <div class="modal-box" style="max-width:400px;text-align:center"><div style="font-size:48px;margin-bottom:12px">🔒</div><p style="color:#0f172a;font-weight:900;font-size:18px;margin:0 0 8px">Recurso Premium</p><p id="lock-msg" style="color:#64748b;font-size:13px;margin:0 0 22px">Este recurso está disponível nos planos pagos.</p><div style="display:flex;flex-direction:column;gap:9px"><button class="btn-p" style="width:100%;padding:12px;justify-content:center" onclick="closeModal('modal-lock');showTab('planos')"><i class="fa-solid fa-crown" style="margin-right:6px"></i>Ver Planos</button><button class="btn-g" style="width:100%;justify-content:center" onclick="closeModal('modal-lock')">Fechar</button></div></div>
 </div>
 
+<!-- ════ MODAL: MEU PERFIL ════════════════════════════════════════ -->
+<div id="modal-profile" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-profile')">
+  <div class="modal-box" style="max-width:320px;text-align:center">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-id-badge" style="color:#2563eb;margin-right:8px"></i>Meu Perfil</p><button onclick="closeModal('modal-profile')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+    <div id="profile-av" style="width:96px;height:96px;border-radius:99px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2563eb;font-size:34px;margin:0 auto;background-size:cover;background-position:center"></div>
+    <p id="profile-name" style="font-weight:700;color:#0f172a;margin:12px 0 0;font-size:14px"></p>
+    <p id="profile-role" style="color:#94a3b8;font-size:11px;margin:2px 0 16px"></p>
+    <input id="profile-file" type="file" accept="image/*" style="display:none" onchange="onProfilePhotoPicked(event)">
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn-p" style="font-size:12px;padding:8px 16px;justify-content:center" onclick="document.getElementById('profile-file').click()"><i class="fa-solid fa-camera" style="margin-right:6px"></i>Trocar foto</button>
+      <button id="profile-remove-btn" class="btn-g" style="font-size:12px;padding:8px 16px" onclick="removeProfilePhoto()"><i class="fa-solid fa-trash" style="margin-right:6px"></i>Remover</button>
+    </div>
+  </div>
+</div>
+
 <!-- ════ MODAL: PREMIAR ═══════════════════════════════════════════ -->
 <div id="modal-award" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-award')">
   <div class="modal-box" style="max-width:420px;text-align:center">
@@ -855,6 +889,8 @@ let hallOfFame=JSON.parse(localStorage.getItem('b2b_hof')||'[]');
 let currentPlan=localStorage.getItem('b2b_plan')||'free';
 let raffleExcluded=new Set();
 let raffleLastWinner=null;
+let raffleCategory='all';
+let raffleLastPrize=null;
 let wppConnected=false,wppQRTimer=null,wppQRExpiry=0,wppStatusTimer=null;
 let sysSettings={};
 
@@ -934,7 +970,7 @@ function enterApp(user){
   currentUser=user;
   document.getElementById('user-name').textContent=currentUser.name;
   document.getElementById('user-role').textContent=ROLE_LABELS[currentUser.role]||currentUser.role;
-  document.getElementById('user-av').textContent=currentUser.name[0].toUpperCase();
+  renderUserAvatar();
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app').style.display='flex';
   applyPermissions();
@@ -944,6 +980,76 @@ function enterApp(user){
   pollDMUnread();
   pollNotif();notifTimer=setInterval(pollNotif,30000);
   document.getElementById('ai-fab').style.display='flex';
+}
+function renderUserAvatar(){
+  const el=document.getElementById('user-av');
+  if(!el)return;
+  if(currentUser&&currentUser.photoUrl){el.style.backgroundImage="url('"+currentUser.photoUrl+"')";el.textContent='';}
+  else{el.style.backgroundImage='';el.textContent=((currentUser&&currentUser.name)||'?')[0].toUpperCase();}
+}
+function openProfileModal(){
+  if(!currentUser)return;
+  document.getElementById('profile-name').textContent=currentUser.name||'';
+  document.getElementById('profile-role').textContent=ROLE_LABELS[currentUser.role]||currentUser.role||'';
+  const av=document.getElementById('profile-av');
+  if(currentUser.photoUrl){av.style.backgroundImage="url('"+currentUser.photoUrl+"')";av.textContent='';}
+  else{av.style.backgroundImage='';av.textContent=(currentUser.name||'?')[0].toUpperCase();}
+  document.getElementById('profile-remove-btn').style.display=currentUser.photoUrl?'':'none';
+  document.getElementById('modal-profile').style.display='flex';
+}
+function onProfilePhotoPicked(e){
+  const file=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  if(!file.type.startsWith('image/')){toast('Selecione um arquivo de imagem','error');return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=400;let w=img.width,h=img.height;
+      if(w>h){if(w>max){h=Math.round(h*max/w);w=max;}}else{if(h>max){w=Math.round(w*max/h);h=max;}}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      saveProfilePhoto(cv.toDataURL('image/jpeg',0.85));
+    };
+    img.onerror=()=>toast('Não foi possível ler a imagem','error');
+    img.src=reader.result;
+  };
+  reader.onerror=()=>toast('Não foi possível ler o arquivo','error');
+  reader.readAsDataURL(file);
+}
+async function saveProfilePhoto(dataUrl){
+  try{
+    const r=await fetch('/api/me/photo',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:dataUrl})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.user){currentUser=Object.assign({},currentUser,{photoUrl:d.user.photoUrl});renderUserAvatar();openProfileModal();toast('Foto atualizada!','success');}
+    else toast(d.error||'Não foi possível salvar a foto','error');
+  }catch{toast('Falha de conexão ao salvar a foto','error');}
+}
+async function removeProfilePhoto(){
+  try{
+    const r=await fetch('/api/me/photo',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:null})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.user){currentUser=Object.assign({},currentUser,{photoUrl:d.user.photoUrl});renderUserAvatar();openProfileModal();toast('Foto removida','success');}
+    else toast(d.error||'Não foi possível remover a foto','error');
+  }catch{toast('Falha de conexão','error');}
+}
+function showSignup(on){
+  document.getElementById('login-form').style.display=on?'none':'flex';
+  document.getElementById('signup-form').style.display=on?'flex':'none';
+}
+async function doSignup(){
+  const name=document.getElementById('signup-name').value.trim();
+  const email=document.getElementById('signup-email').value.trim();
+  const pass=document.getElementById('signup-pass').value;
+  if(!name||!email||!pass){toast('Preencha nome, e-mail e senha','error');return;}
+  if(pass.length<6){toast('A senha deve ter pelo menos 6 caracteres','error');return;}
+  try{
+    const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
+    let d={};try{d=await r.json();}catch{d={};}
+    if(d.success){authToken=d.token;localStorage.setItem('b2b_token',d.token);toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
+    else toast(d.error||'Não foi possível criar a conta','error');
+  }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
 async function doLogin(){
   const email=document.getElementById('login-email').value.trim();
@@ -1517,6 +1623,11 @@ async function openConv(jid,keepScroll){
       media=`<img src="${src}" loading="lazy" style="${sz};width:100%;border-radius:8px;display:block;cursor:pointer" onclick="window.open(this.src,'_blank')" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\'color:#94a3b8;font-size:11px\\'>🖼️ Imagem indisponível</span>')">`;
       const cap=(m.text||'').replace(/^🖼️ ?/,'').replace(/^🌟 ?/,'').trim();
       if(cap&&cap!=='Imagem'&&cap!=='Figurinha')body=`<p style="color:#0f172a;font-size:12px;margin:5px 0 0;white-space:pre-wrap;word-break:break-word">${esc(cap)}</p>`;
+    }else if(m.mediaType==='video'){
+      const src=`/api/whatsapp/media?jid=${encodeURIComponent(jid)}&id=${encodeURIComponent(m.id)}`;
+      media=`<video src="${src}" controls preload="metadata" style="max-width:240px;width:100%;border-radius:8px;display:block" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\'color:#94a3b8;font-size:11px\\'>🎬 Vídeo indisponível</span>')"></video>`;
+      const cap=(m.text||'').replace(/^🎬 ?/,'').trim();
+      if(cap&&cap!=='Vídeo')body=`<p style="color:#0f172a;font-size:12px;margin:5px 0 0;white-space:pre-wrap;word-break:break-word">${esc(cap)}</p>`;
     }else{
       body=`<p style="color:#0f172a;font-size:12px;margin:0;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</p>`;
     }
@@ -1759,10 +1870,22 @@ async function loadRanking(){
   // Hall of Fame
   document.getElementById('hof-list').innerHTML=hallOfFame.slice(-12).reverse().map(h=>`<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;font-size:11px"><p style="font-weight:700;color:#0f172a;margin:0">${h.prize} → ${h.winner}</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">${h.date}</p></div>`).join('')||'<p style="color:#94a3b8;font-size:12px">O hall da fama é atualizado ao premiar um vendedor.</p>';
   // Raffle chips
-  renderRaffleChips(sr);
+  setRaffleCategory(raffleCategory);
 }
-function renderRaffleChips(sr){
-  document.getElementById('raffle-chips').innerHTML=(sr||sellers).map(v=>`<div id="chip-${v.id}" class="raffle-chip${raffleExcluded.has(v.id)?'  excluded':''}" onclick="toggleRaffleChip(${v.id},'${v.name}')">${v.name.split(' ')[0]}</div>`).join('')||'<p style="color:#94a3b8;font-size:12px">Nenhum vendedor disponível.</p>';
+function sellerMetaPct(s){const rev=parseFloat(s.revenue)||0,tgt=parseFloat(s.target)||0;return tgt>0?(rev/tgt*100):0;}
+function inRaffleCategory(s){const p=sellerMetaPct(s);if(raffleCategory==='hit')return p>=100;if(raffleCategory==='close')return p>=70&&p<100;if(raffleCategory==='far')return p<70;return true;}
+function eligibleRaffleSellers(){return sellers.filter(inRaffleCategory);}
+function raffleParticipants(){return eligibleRaffleSellers().filter(s=>!raffleExcluded.has(s.id));}
+function setRaffleCategory(cat){
+  raffleCategory=cat;
+  ['all','hit','close','far'].forEach(c=>{const el=document.getElementById('rcat-'+c);if(el)el.className='raffle-chip'+(c===cat?'':' excluded');});
+  raffleExcluded.clear();
+  const res=document.getElementById('raffle-result');if(res)res.style.display='none';
+  renderRaffleChips();
+}
+function renderRaffleChips(){
+  const list=eligibleRaffleSellers();
+  document.getElementById('raffle-chips').innerHTML=list.map(v=>`<div id="chip-${v.id}" class="raffle-chip${raffleExcluded.has(v.id)?' excluded':''}" onclick="toggleRaffleChip(${v.id},'${v.name}')">${v.name.split(' ')[0]} · ${Math.round(sellerMetaPct(v))}%</div>`).join('')||'<p style="color:#94a3b8;font-size:12px">Nenhum vendedor nesta categoria.</p>';
   updateRaffleDisplay();
 }
 function toggleRaffleChip(id,name){
@@ -1771,12 +1894,12 @@ function toggleRaffleChip(id,name){
   updateRaffleDisplay();
 }
 function toggleAllRaffle(){
-  const all=sellers.map(s=>s.id);
+  const all=eligibleRaffleSellers().map(s=>s.id);
   if(raffleExcluded.size===0){all.forEach(id=>raffleExcluded.add(id));}else{raffleExcluded.clear();}
-  renderRaffleChips(sellers);
+  renderRaffleChips();
 }
 function updateRaffleDisplay(){
-  const participants=sellers.filter(s=>!raffleExcluded.has(s.id));
+  const participants=raffleParticipants();
   const disp=document.getElementById('raffle-display');
   if(!disp)return;
   if(participants.length===0)disp.textContent='Selecione participantes';
@@ -1784,22 +1907,23 @@ function updateRaffleDisplay(){
   else disp.textContent=`${participants.length} participantes`;
 }
 function startRaffle(){
-  const participants=sellers.filter(s=>!raffleExcluded.has(s.id));
-  if(participants.length<2){toast('Selecione ao menos 2 participantes','error');return;}
+  const participants=raffleParticipants();
+  if(participants.length<1){toast('Nenhum participante nesta categoria','error');return;}
   const disp=document.getElementById('raffle-display');
   const result=document.getElementById('raffle-result');
   const btn=document.getElementById('raffle-btn');
   if(result)result.style.display='none';
   if(btn){btn.disabled=true;btn.textContent='Sorteando...';}
-  let count=0,speed=80,totalDuration=3000,elapsed=0;
+  let count=0,speed=80,totalDuration=participants.length===1?700:3000,elapsed=0;
   const winner=participants[Math.floor(Math.random()*participants.length)];
+  const prize=PRIZES[Math.floor(Math.random()*PRIZES.length)];
   const tick=()=>{
     if(elapsed>=totalDuration){
-      // Show winner
+      // Show winner + sorted prize
       if(disp){disp.textContent=winner.name;disp.style.background='linear-gradient(135deg,#fef3c7,#fef9c3)';disp.style.borderColor='#d97706';disp.style.color='#b45309';disp.style.animation='winner-glow 1s ease 3';}
-      if(result){result.style.display='block';document.getElementById('raffle-winner-name').textContent=winner.name;document.getElementById('raffle-winner-sub').textContent=`${winner.role||'Vendedor'} · R$${fmt(parseFloat(winner.revenue)||0)} em receita`;}
+      if(result){result.style.display='block';document.getElementById('raffle-winner-name').textContent=winner.name;document.getElementById('raffle-winner-sub').innerHTML=`${ROLE_LABELS[winner.role]||winner.role||'Vendedor'} · ${Math.round(sellerMetaPct(winner))}% da meta<br><b style="color:#b45309">Prêmio sorteado: ${prize.emoji} ${prize.name}</b>`;}
       if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-dice" style="margin-right:8px"></i>Sortear Novamente';}
-      raffleLastWinner=winner;return;
+      raffleLastWinner=winner;raffleLastPrize=prize;return;
     }
     const rnd=participants[Math.floor(Math.random()*participants.length)];
     if(disp){disp.textContent=rnd.name;disp.style.background='linear-gradient(135deg,#eff6ff,#f0f9ff)';disp.style.borderColor='#bfdbfe';disp.style.color='#2563eb';}
@@ -1810,21 +1934,21 @@ function startRaffle(){
 }
 function awardRaffleWinner(){
   if(!raffleLastWinner)return;
-  openAwardModal(raffleLastWinner.name);
+  const idx=raffleLastPrize?PRIZES.indexOf(raffleLastPrize):0;
+  openAwardModal(raffleLastWinner.name,idx>=0?idx:0);
 }
-function openAwardModal(sellerName){
+function openAwardModal(sellerName,prizeIdx){
   const name=sellerName||sellers[0]?.name||'Vendedor';
   document.getElementById('award-winner').textContent=name;
-  document.getElementById('award-emoji').textContent='🏆';
-  document.getElementById('award-prize').textContent='Selecione o prêmio';
-  document.getElementById('award-desc').textContent='';
   const sel=document.getElementById('award-prize-sel');
   sel.innerHTML=PRIZES.map((p,i)=>`<option value="${i}">${p.emoji} ${p.name}</option>`).join('');
   sel.onchange=()=>{const p=PRIZES[parseInt(sel.value)];document.getElementById('award-emoji').textContent=p.emoji;document.getElementById('award-prize').textContent=p.name;document.getElementById('award-desc').textContent=p.desc;};
-  const first=PRIZES[0];document.getElementById('award-emoji').textContent=first.emoji;document.getElementById('award-prize').textContent=first.name;document.getElementById('award-desc').textContent=first.desc;
+  const pick=Number.isInteger(prizeIdx)&&prizeIdx>=0?prizeIdx:0;
+  sel.value=String(pick);
+  const p=PRIZES[pick];document.getElementById('award-emoji').textContent=p.emoji;document.getElementById('award-prize').textContent=p.name;document.getElementById('award-desc').textContent=p.desc;
   document.getElementById('modal-award').style.display='flex';
 }
-function selectPrize(i){openAwardModal(sellers[0]?.name||'Vendedor');}
+function selectPrize(i){openAwardModal(sellers[0]?.name||'Vendedor',i);}
 function confirmAward(){
   const winner=document.getElementById('award-winner').textContent;
   const prizeIdx=parseInt(document.getElementById('award-prize-sel').value)||0;
@@ -1866,6 +1990,14 @@ async function runHubspot(){
   const r=await api('POST','/api/integrations/pull',{token:token&&token!=='••••••••'?token:''});
   if(st)st.textContent=r.message||'Concluído';
   toast(r.message||'Importado!',r.success?'success':'error');
+  if(r.success&&currentTab==='kanban')loadKanban();
+}
+async function runHubspotContacts(){
+  const token=document.getElementById('hs-token').value;
+  const st=document.getElementById('hs-status');if(st)st.textContent='Importando contatos...';
+  const r=await api('POST','/api/integrations/hubspot/contacts',{token:token&&token!=='••••••••'?token:''});
+  if(st)st.textContent=r.message||r.error||'Concluído';
+  toast(r.message||r.error||'Importado!',r.success?'success':'error');
   if(r.success&&currentTab==='kanban')loadKanban();
 }
 function savePBIUrl(){

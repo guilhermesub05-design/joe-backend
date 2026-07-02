@@ -147,6 +147,100 @@ router.get("/integrations/hubspot/status", async (_req, res): Promise<void> => {
   }
 });
 
+// ── HubSpot: import the existing CONTACTS database and auto-save as leads ──
+router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> => {
+  const settings = await getSettings();
+  const token = (req.body as { token?: string }).token || settings?.hubspotToken;
+  if (!token || token.length < 10) {
+    res.status(400).json({ error: "Token HubSpot não configurado. Adicione-o nas Configurações." });
+    return;
+  }
+
+  const MAX_CONTACTS = 1000;
+  const props = "firstname,lastname,email,phone,company,jobtitle,lifecyclestage";
+  const lifecycleMap: Record<string, "prospeccao" | "qualificado" | "negociacao" | "ganho"> = {
+    subscriber: "prospeccao", lead: "prospeccao",
+    marketingqualifiedlead: "qualificado", salesqualifiedlead: "qualificado",
+    opportunity: "negociacao", customer: "ganho",
+  };
+
+  try {
+    // Snapshot existing emails so contacts already in the funnel aren't duplicated.
+    const existingRows = await db.select({ email: leadsTable.email }).from(leadsTable);
+    const seen = new Set(
+      existingRows.map((r) => (r.email ?? "").trim().toLowerCase()).filter(Boolean),
+    );
+
+    let imported = 0, skipped = 0, fetched = 0;
+    let after: string | undefined;
+
+    do {
+      const url = new URL("https://api.hubapi.com/crm/v3/objects/contacts");
+      url.searchParams.set("limit", "100");
+      url.searchParams.set("properties", props);
+      if (after) url.searchParams.set("after", after);
+
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      });
+      if (!response.ok) {
+        const err = (await response.json().catch(() => ({}))) as { message?: string };
+        res.status(response.status).json({ error: err.message ?? "Erro ao consultar contatos no HubSpot" });
+        return;
+      }
+
+      const data = (await response.json()) as {
+        results?: Array<{ properties?: Record<string, string | null> }>;
+        paging?: { next?: { after?: string } };
+      };
+      const results = data.results ?? [];
+      fetched += results.length;
+
+      for (const c of results) {
+        const p = c.properties ?? {};
+        const email = (p.email ?? "").trim();
+        const emailKey = email.toLowerCase();
+        if (email && seen.has(emailKey)) { skipped++; continue; }
+        if (email) seen.add(emailKey);
+
+        const nome = [p.firstname ?? "", p.lastname ?? ""].map((x) => x.trim()).filter(Boolean).join(" ")
+          || email || "Contato HubSpot";
+        const estagio = lifecycleMap[(p.lifecyclestage ?? "").toLowerCase()] ?? "prospeccao";
+        await db.insert(leadsTable).values({
+          nome,
+          empresa: (p.company ?? "").trim() || "—",
+          email: email || null,
+          telefone: (p.phone ?? "").trim() || null,
+          valor: "0",
+          score: estagio === "ganho" ? 90 : estagio === "negociacao" ? 80 : 70,
+          estagio,
+          segmento: (p.jobtitle ?? "").trim() || null,
+        });
+        imported++;
+      }
+
+      after = data.paging?.next?.after;
+    } while (after && imported + skipped < MAX_CONTACTS);
+
+    await db.insert(auditLogsTable).values({
+      operador: "Sistema",
+      evento: "HUBSPOT_CONTACTS_SYNC",
+      detalhes: `${imported} contatos importados do HubSpot (${skipped} já existentes ignorados, ${fetched} avaliados)`,
+    });
+
+    res.json({
+      success: true,
+      imported,
+      skipped,
+      fetched,
+      message: `${imported} contatos importados do HubSpot${skipped ? ` · ${skipped} já existiam` : ""}.`,
+      source: "hubspot_api",
+    });
+  } catch {
+    res.status(500).json({ error: "Falha de conexão com HubSpot" });
+  }
+});
+
 // ── WhatsApp Web (QR / Baileys): start session & get QR ───────────
 router.post("/whatsapp/connect", async (_req, res): Promise<void> => {
   const state = await startWppSession();
