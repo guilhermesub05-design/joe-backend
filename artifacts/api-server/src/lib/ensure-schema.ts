@@ -143,7 +143,8 @@ CREATE TABLE IF NOT EXISTS "sessions" (
         "role" text NOT NULL,
         "created_at" timestamp with time zone DEFAULT now() NOT NULL,
         "expires_at" timestamp with time zone NOT NULL
-);`;
+);--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "photo_url" text;`;
 
 // Postgres error codes safe to ignore on re-runs:
 // 42P07 duplicate_table, 42710 duplicate_object (enum type), 42P06 duplicate_schema.

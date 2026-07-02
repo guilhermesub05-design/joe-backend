@@ -15,7 +15,7 @@ const ROLE_LABELS: Record<Role, string> = {
 };
 
 function publicUser(u: typeof usersTable.$inferSelect) {
-  return { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, createdAt: u.createdAt };
+  return { id: u.id, name: u.name, email: u.email, phone: u.phone, photoUrl: u.photoUrl, role: u.role, createdAt: u.createdAt };
 }
 
 function credentialsMessage(u: typeof usersTable.$inferSelect, appUrl: string): string {
