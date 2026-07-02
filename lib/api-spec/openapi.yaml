@@ -487,10 +487,12 @@ components:
 
     AuthResult:
       type: object
-      required: [success, user]
+      required: [success, user, token]
       properties:
         success:
           type: boolean
+        token:
+          type: string
         user:
           type: object
           required: [id, name, email, role]

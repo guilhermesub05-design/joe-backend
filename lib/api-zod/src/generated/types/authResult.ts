@@ -9,5 +9,6 @@ import type { AuthResultUser } from './authResultUser';
 
 export interface AuthResult {
   success: boolean;
+  token: string;
   user: AuthResultUser;
 }

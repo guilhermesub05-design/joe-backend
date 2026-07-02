@@ -27,6 +27,7 @@ export const LoginBody = zod.object({
 
 export const LoginResponse = zod.object({
   "success": zod.boolean(),
+  "token": zod.string(),
   "user": zod.object({
   "id": zod.number(),
   "name": zod.string(),

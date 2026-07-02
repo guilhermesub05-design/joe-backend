@@ -32,6 +32,7 @@ export type AuthResultUser = {
 
 export interface AuthResult {
   success: boolean;
+  token: string;
   user: AuthResultUser;
 }
 

@@ -18,11 +18,17 @@ import aiRouter from "./ai";
 import geminiRouter from "./gemini";
 import b2bAiRouter from "./b2b_ai";
 import b2bGestorRouter from "./b2b_gestor";
+import { requireAuth } from "../middlewares/require-auth";
 
 const router: IRouter = Router();
 
+// Public routes (no authentication required).
 router.use(healthRouter);
 router.use(authRouter);
+
+// Everything below requires a valid session token.
+router.use(requireAuth);
+
 router.use(leadsRouter);
 router.use(sellersRouter);
 router.use(chatRouter);

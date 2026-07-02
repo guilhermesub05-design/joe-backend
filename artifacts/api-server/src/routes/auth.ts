@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable, auditLogsTable } from "@workspace/db";
+import { issueToken } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -25,8 +26,16 @@ router.post("/login", async (req, res): Promise<void> => {
     detalhes: `Acesso autenticado: ${user.email} (${user.role})`,
   });
 
+  const token = issueToken({
+    userId: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  });
+
   res.json({
     success: true,
+    token,
     user: {
       id: user.id,
       name: user.name,

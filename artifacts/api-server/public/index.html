@@ -831,6 +831,21 @@ textarea.inp{resize:vertical}
 <script>
 // ── STATE ─────────────────────────────────────────────────────────
 let currentUser=null,currentTab='dashboard';
+let authToken=null;
+// Attach the session token to every same-origin /api request.
+(function(){
+  const _fetch=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    init=init||{};
+    let url=typeof input==='string'?input:(input&&input.url)||'';
+    if(authToken&&url.indexOf('/api/')!==-1&&url.indexOf('/api/login')===-1){
+      const headers=new Headers(init.headers||(typeof input!=='string'&&input.headers)||{});
+      if(!headers.has('Authorization'))headers.set('Authorization','Bearer '+authToken);
+      init.headers=headers;
+    }
+    return _fetch(input,init);
+  };
+})();
 let leads=[],sellers=[],proposals=[],wppAllLeads=[];
 let chatTimer=null,chFunnel=null,chSellers=null,chDashSellers=null;
 let notifTimer=null,meetings=[];
@@ -923,6 +938,7 @@ async function doLogin(){
     const d=await r.json();
     if(d.success){
       currentUser=d.user;
+      authToken=d.token;
       document.getElementById('user-name').textContent=currentUser.name;
       document.getElementById('user-role').textContent=ROLE_LABELS[currentUser.role]||currentUser.role;
       document.getElementById('user-av').textContent=currentUser.name[0].toUpperCase();
@@ -940,6 +956,7 @@ async function doLogin(){
 }
 function logout(){
   currentUser=null;
+  authToken=null;
   if(chatTimer)clearInterval(chatTimer);
   if(notifTimer)clearInterval(notifTimer);
   [chFunnel,chSellers,chDashSellers].forEach(c=>{if(c){c.destroy();}});
