@@ -266,8 +266,6 @@ textarea.inp{resize:vertical}
           <button onclick="exportCurrent('xlsx')" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-file-excel" style="color:#16a34a;width:16px"></i>Excel (.xlsx)</button>
           <button onclick="exportCurrent('csv')" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-file-csv" style="color:#0891b2;width:16px"></i>CSV (.csv)</button>
           <button onclick="exportCurrent('pdf')" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-file-pdf" style="color:#dc2626;width:16px"></i>PDF (.pdf)</button>
-          <div style="height:1px;background:#f1f5f9"></div>
-          <button onclick="openExportEmail()" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-envelope" style="color:#7c3aed;width:16px"></i>Enviar por e-mail</button>
         </div>
       </div>
       <button class="icon-btn" onclick="refreshTab()" title="Atualizar"><i class="fa-solid fa-rotate-right"></i></button>
@@ -874,18 +872,6 @@ textarea.inp{resize:vertical}
   </div>
 </div>
 
-<!-- ════ MODAL: EXPORTAR POR E-MAIL ═══════════════════════════════ -->
-<div id="modal-export-email" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-export-email')">
-  <div class="modal-box" style="max-width:440px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-paper-plane" style="color:#7c3aed;margin-right:8px"></i>Enviar relatório por e-mail</p><button onclick="closeModal('modal-export-email')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
-    <div style="margin-bottom:11px"><label class="lbl">E-mail do destinatário</label><input id="exp-email-to" type="email" class="inp" placeholder="pessoa@empresa.com"></div>
-    <div style="margin-bottom:11px"><label class="lbl">Formato do anexo</label><select id="exp-email-fmt" class="inp"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="pdf">PDF (.pdf)</option></select></div>
-    <div style="margin-bottom:11px"><label class="lbl">Assunto</label><input id="exp-email-subject" type="text" class="inp"></div>
-    <div style="margin-bottom:14px"><label class="lbl">Mensagem</label><textarea id="exp-email-msg" rows="5" class="inp"></textarea></div>
-    <button id="exp-email-send" class="btn-p" style="width:100%;padding:12px;justify-content:center" onclick="sendExportEmail()"><i class="fa-solid fa-paper-plane" style="margin-right:6px"></i>Enviar</button>
-  </div>
-</div>
-
 <!-- ═════════════════════════ JAVASCRIPT ═════════════════════════ -->
 <script>
 // ── STATE ─────────────────────────────────────────────────────────
@@ -1211,37 +1197,6 @@ async function exportCurrent(format){
     }
     toast('Exportado: '+fname+'.'+format,'success');
   }catch(err){toast('Erro ao exportar: '+err.message,'error');}
-}
-function openExportEmail(){
-  const def=EXPORT_DEFS[currentTab];closeExportMenu();
-  if(!def){toast('Este módulo não possui exportação.','error');return;}
-  document.getElementById('exp-email-to').value='';
-  document.getElementById('exp-email-fmt').value='xlsx';
-  document.getElementById('exp-email-subject').value='IALEAD CRM — Relatório de '+def.label;
-  document.getElementById('exp-email-msg').value='Olá,\n\nSegue em anexo o relatório de '+def.label+' do IALEAD CRM.\n\nAtenciosamente,\n'+(currentUser?.name||'');
-  document.getElementById('modal-export-email').style.display='flex';
-  setTimeout(()=>document.getElementById('exp-email-to').focus(),50);
-}
-async function sendExportEmail(){
-  const def=EXPORT_DEFS[currentTab];if(!def)return;
-  const to=document.getElementById('exp-email-to').value.trim();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){toast('Informe um e-mail válido.','error');return;}
-  const fmt=document.getElementById('exp-email-fmt').value;
-  const btn=document.getElementById('exp-email-send');btn.disabled=true;const orig=btn.innerHTML;btn.innerHTML='Enviando...';
-  try{
-    const {headers,body,count}=await buildExportMatrix(def);
-    if(!count){toast('Nada para exportar neste módulo.','error');return;}
-    const fname=def.file+'_'+new Date().toISOString().slice(0,10)+'.'+fmt;
-    const ws=XLSX.utils.aoa_to_sheet([headers,...body]);
-    let contentBase64,mime;
-    if(fmt==='csv'){contentBase64=btoa(unescape(encodeURIComponent(XLSX.utils.sheet_to_csv(ws))));mime='text/csv';}
-    else if(fmt==='pdf'){contentBase64=buildExportPdf(def,headers,body).output('datauristring').split(',')[1];mime='application/pdf';}
-    else{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,def.label.slice(0,31));contentBase64=XLSX.write(wb,{bookType:'xlsx',type:'base64'});mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';}
-    const r=await api('POST','/api/export/email',{to,subject:document.getElementById('exp-email-subject').value,message:document.getElementById('exp-email-msg').value,filename:fname,contentBase64,mime});
-    if(r&&r.success){toast('Relatório enviado para '+to+'!','success');closeModal('modal-export-email');}
-    else toast(r&&r.error?r.error:'Falha ao enviar e-mail.','error');
-  }catch(err){toast('Erro: '+err.message,'error');}
-  finally{btn.disabled=false;btn.innerHTML=orig;}
 }
 function toggleSidebar(force){
   const sb=document.getElementById('sidebar'),bd=document.getElementById('sb-backdrop');
