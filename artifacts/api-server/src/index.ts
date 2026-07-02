@@ -4,6 +4,7 @@ import { logger } from "./lib/logger";
 import { ensureSchema } from "./lib/ensure-schema";
 import { seed } from "./lib/seed";
 import { describeDbError } from "./lib/db-error";
+import { resumeWppSession } from "./lib/whatsapp";
 
 // PORT is provided by the platform (Replit workflow / Hostinger). Fall back to a
 // sane default instead of crashing, so the server always boots for deploy health checks.
@@ -28,6 +29,10 @@ app.listen(port, async (err) => {
   }
 
   logger.info({ port }, "Server listening");
+
+  // Auto-reconnect WhatsApp Web from saved creds (independent of the DB) so
+  // automated sends keep working right after a restart.
+  void resumeWppSession();
 
   if (!isDatabaseConfigured) return;
 

@@ -43,6 +43,7 @@ export interface WppChat {
 }
 
 const SESSION_DIR = path.join(process.cwd(), ".wpp-session");
+const CREDS_FILE = path.join(SESSION_DIR, "creds.json");
 const STORE_FILE = path.join(SESSION_DIR, "chats.json");
 const MEDIA_DIR = path.join(SESSION_DIR, "media");
 const MAX_MSGS_PER_CHAT = 80;
@@ -510,6 +511,29 @@ export async function startWppSession(): Promise<WppState> {
   }
 
   return getWppState();
+}
+
+// Auto-reconnect on server startup: only when a paired session already exists
+// on disk. This avoids spinning up a socket (and QR flow) for a fresh install,
+// but ensures scheduled/automated sends work right after a restart without a
+// user re-opening the WhatsApp tab.
+export async function resumeWppSession(): Promise<void> {
+  let creds: { registered?: boolean; me?: unknown } | null = null;
+  try {
+    const raw = await readFile(CREDS_FILE, "utf8");
+    creds = JSON.parse(raw);
+  } catch {
+    return; // No saved creds — nothing to resume.
+  }
+  if (!creds || !creds.registered || !creds.me) {
+    return; // Creds exist but the session was never paired.
+  }
+  logger.info("Retomando sessão WhatsApp Web a partir de credenciais salvas");
+  try {
+    await startWppSession();
+  } catch (err) {
+    logger.error({ err }, "Falha ao retomar sessão WhatsApp Web no startup");
+  }
 }
 
 export async function disconnectWppSession(): Promise<void> {
