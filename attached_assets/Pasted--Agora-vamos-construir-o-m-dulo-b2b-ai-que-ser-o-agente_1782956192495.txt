@@ -1,0 +1,35 @@
+"Agora vamos construir o módulo b2b.ai, que será o agente inteligente exclusivo do meu Plano Pro. Preciso que você crie as rotas no meu servidor Node.js (Express) utilizando a biblioteca oficial do Google Gemini (@google/generative-ai com o modelo gemini-1.5-flash).
+
+Por favor, crie um conjunto de rotas agrupadas sob o prefixo /api/b2b/ com as seguintes 3 funcionalidades principais:
+
+1. Rota POST /api/b2b/triagem (O Guardião do Funil):
+
+    O que recebe: Um objeto JSON com os dados brutos de um lead (nome, empresa, cargo, mensagem inicial/contexto).
+
+    O que faz: O Gemini deve atuar como um analista de pré-vendas B2B. Ele vai avaliar os dados fornecidos e classificá-los.
+
+    O que retorna (Obrigatório em JSON): { "lead_score": "Quente/Morno/Frio", "segmento_inferido": "...", "resumo_do_perfil": "...", "proxima_acao_recomendada": "..." }
+
+2. Rota POST /api/b2b/analisar-reuniao (O Assistente de CRM):
+
+    O que recebe: Um texto longo contendo a transcrição de uma reunião ou áudio (este texto virá do TurboScribe ou serviço similar que utilizo).
+
+    O que faz: O Gemini deve ler a transcrição completa da reunião comercial e extrair os pontos focais para o CRM.
+
+    O que retorna (Obrigatório em JSON): { "dores_identificadas": [], "orcamento_mencionado": "sim/nao/valor", "proximos_passos": "...", "resumo_para_crm": "..." }
+
+3. Rota POST /api/b2b/redator-estrategico (O Fechador de Vendas):
+
+    O que recebe: O contexto do negócio (histórico do cliente, objeção atual, produto oferecido).
+
+    O que faz: O Gemini deve redigir um e-mail de follow-up ou roteiro de resposta de WhatsApp altamente persuasivo, focado em quebrar a objeção informada e chamar para o fechamento.
+
+    O que retorna: Apenas o texto pronto e formatado para o vendedor copiar e colar.
+
+Diretrizes Técnicas:
+
+    Envolva todas as chamadas em blocos try/catch para evitar que o servidor caia se a API do Google demorar a responder.
+
+    Integre essas rotas no arquivo principal (ou crie um arquivo de rotas separado e importe no index.mjs) sem quebrar a conexão atual com o PostgreSQL ou o health-check da Hostinger.
+
+    Após gerar o código, me explique como testar a rota /api/b2b/triagem via cURL ou no próprio Replit."

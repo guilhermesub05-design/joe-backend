@@ -16,6 +16,7 @@ import notificationsRouter from "./notifications";
 import usersRouter from "./users";
 import aiRouter from "./ai";
 import geminiRouter from "./gemini";
+import b2bAiRouter from "./b2b_ai";
 
 const router: IRouter = Router();
 
@@ -36,5 +37,6 @@ router.use(notificationsRouter);
 router.use(usersRouter);
 router.use(aiRouter);
 router.use(geminiRouter);
+router.use(b2bAiRouter);
 
 export default router;
