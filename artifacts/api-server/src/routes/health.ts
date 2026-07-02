@@ -14,6 +14,11 @@ router.get("/healthz", (_req, res) => {
 // logs do servidor. Útil na hospedagem (ex.: Hostinger) para saber se a
 // DATABASE_URL está correta. Não expõe segredos.
 router.get("/health/db", async (_req, res) => {
+  // Nunca cachear o diagnóstico: precisa refletir o estado atual após mudar a
+  // variável de ambiente e reimplantar (senão o navegador mostra o resultado
+  // antigo e parece que "não mudou nada").
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.setHeader("Pragma", "no-cache");
   if (!isDatabaseConfigured) {
     res.status(503).json({
       ok: false,
