@@ -12,3 +12,4 @@
 - [WhatsApp message extraction](whatsapp-message-extraction.md) — unwrap Baileys container messages (ephemeral/viewOnce/deviceSent/edited) before text extraction or they get silently dropped from the inbox.
 - [Frontend api() helper](frontend-api-helper.md) — the index.html `api()` wrapper never throws on HTTP 4xx/5xx; branch on `r.error`, don't rely on try/catch.
 - [Baileys WhatsApp Web](baileys-whatsapp.md) — QR session needs a persistent Node process; externalize baileys/jimp/link-preview-js in esbuild; guard the singleton with a generation token.
+- [Password hashing & credentials](password-hashing.md) — passwords are bcrypt (bcryptjs); legacy plaintext auto-migrates; send-access endpoint can't read passwords back so it resets to a temp password.

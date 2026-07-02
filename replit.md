@@ -49,7 +49,7 @@ Base URL: `/api`
 - `POST /users` — criar usuário (name, email, password, phone, role)
 - `PUT /users/:id` — atualizar usuário
 - `DELETE /users/:id` — remover usuário (bloqueia auto-exclusão e último admin)
-- `GET /users/:id/credentials?appUrl=` — retorna mensagem de acesso pronta (login+senha) para envio via WhatsApp/e-mail
+- `GET /users/:id/credentials?appUrl=` — gera uma senha temporária (senhas ficam com hash e não podem ser lidas de volta), salva o hash e retorna a mensagem de acesso pronta (login + senha temporária) para envio via WhatsApp/e-mail
 
 ### Sellers (Equipe)
 - `GET /sellers` — listar equipe
@@ -79,7 +79,7 @@ Base URL: `/api`
 
 ## Architecture decisions
 
-- Auth simples via comparação de senha em texto (sem JWT) — adequado para MVP; trocar por bcrypt em produção.
+- Auth sem JWT. Senhas são armazenadas com hash bcrypt (`bcryptjs`) e verificadas no login. Bancos antigos com senha em texto são migrados para hash automaticamente (no seed de startup e no primeiro login bem-sucedido).
 - Sessões persistidas na tabela `sessions` (Postgres) com validade de 30 dias — sobrevivem a restart do servidor e refresh do navegador. Token guardado em `localStorage` no cliente e revalidado via `GET /me` ao carregar a página; expiradas/ inválidas caem na tela de login.
 - Settings persistidas em tabela singular (upsert); leitura retorna defaults se vazio.
 - Auditoria automática em todas operações críticas (create/update/delete de leads, logins, resets).

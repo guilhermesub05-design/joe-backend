@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable, auditLogsTable } from "@workspace/db";
 import { resolveUser, requireRole } from "../lib/require-role";
+import { hashPassword, generateTempPassword } from "../lib/password";
 
 const router: IRouter = Router();
 
@@ -18,7 +19,11 @@ function publicUser(u: typeof usersTable.$inferSelect) {
   return { id: u.id, name: u.name, email: u.email, phone: u.phone, photoUrl: u.photoUrl, role: u.role, createdAt: u.createdAt };
 }
 
-function credentialsMessage(u: typeof usersTable.$inferSelect, appUrl: string): string {
+function credentialsMessage(
+  u: typeof usersTable.$inferSelect,
+  appUrl: string,
+  password: string,
+): string {
   const roleLabel = ROLE_LABELS[(u.role as Role)] ?? u.role;
   return [
     `🔐 *B2B APP — Seus acessos*`,
@@ -27,7 +32,7 @@ function credentialsMessage(u: typeof usersTable.$inferSelect, appUrl: string): 
     ``,
     `🌐 Endereço: ${appUrl}`,
     `👤 Login: ${u.email}`,
-    `🔑 Senha: ${u.password}`,
+    `🔑 Senha: ${password}`,
     `🎫 Perfil: ${roleLabel}`,
     ``,
     `Recomendamos alterar a senha após o primeiro acesso.`,
@@ -63,7 +68,10 @@ router.post("/users", async (req, res): Promise<void> => {
     return;
   }
 
-  const [created] = await db.insert(usersTable).values({ name, email, password, phone, role }).returning();
+  const [created] = await db
+    .insert(usersTable)
+    .values({ name, email, password: await hashPassword(password), phone, role })
+    .returning();
   await db.insert(auditLogsTable).values({
     operador: req.authUser!.name,
     evento: "USER_CREATE",
@@ -95,7 +103,7 @@ router.put("/users/:id", async (req, res): Promise<void> => {
     }
     patch.email = email;
   }
-  if (req.body?.password) patch.password = String(req.body.password);
+  if (req.body?.password) patch.password = await hashPassword(String(req.body.password));
   if (req.body?.phone !== undefined) patch.phone = String(req.body.phone ?? "").trim() || null;
   if (req.body?.role != null) {
     const role = String(req.body.role) as Role;
@@ -124,7 +132,10 @@ router.put("/users/:id", async (req, res): Promise<void> => {
 });
 
 // Build the credential message for a user so the admin can deliver it via
-// WhatsApp / e-mail. Returns the plaintext password (MVP auth is plaintext).
+// WhatsApp / e-mail. Passwords are stored hashed and cannot be read back, so we
+// generate a fresh temporary password, persist its hash, and return the
+// plaintext once in the delivered message. The user is asked to change it after
+// first login.
 router.get("/users/:id/credentials", async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
@@ -136,6 +147,18 @@ router.get("/users/:id/credentials", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Usuário não encontrado." });
     return;
   }
+
+  const tempPassword = generateTempPassword();
+  await db
+    .update(usersTable)
+    .set({ password: await hashPassword(tempPassword) })
+    .where(eq(usersTable.id, id));
+  await db.insert(auditLogsTable).values({
+    operador: req.authUser!.name,
+    evento: "USER_CREDENTIALS",
+    detalhes: `Senha temporária gerada para envio de acesso: ${target.email}`,
+  });
+
   const hostUrl = `${req.protocol}://${req.get("host") ?? ""}`;
   const appUrl = String(req.query.appUrl ?? "").trim() || hostUrl;
   res.json({
@@ -143,7 +166,7 @@ router.get("/users/:id/credentials", async (req, res): Promise<void> => {
     email: target.email,
     phone: target.phone,
     subject: "B2B APP — Seus acessos",
-    message: credentialsMessage(target, appUrl),
+    message: credentialsMessage(target, appUrl, tempPassword),
   });
 });
 

@@ -4,6 +4,7 @@ import { db, usersTable, auditLogsTable, isDatabaseConfigured } from "@workspace
 import { issueToken, revokeToken } from "../lib/auth";
 import { requireAuth } from "../middlewares/require-auth";
 import { dbErrorMessage } from "../lib/db-error";
+import { verifyPassword, hashPassword, isHashed } from "../lib/password";
 
 const router: IRouter = Router();
 
@@ -36,9 +37,22 @@ router.post("/login", async (req, res): Promise<void> => {
     return;
   }
 
-  if (!user || user.password !== password) {
+  if (!user || !(await verifyPassword(password, user.password))) {
     res.status(401).json({ error: "Credenciais inválidas. Verifique e-mail e senha." });
     return;
+  }
+
+  // Upgrade legacy plaintext passwords to a hash on first successful login so
+  // no plaintext lingers in the database after users authenticate.
+  if (!isHashed(user.password)) {
+    try {
+      await db
+        .update(usersTable)
+        .set({ password: await hashPassword(password) })
+        .where(eq(usersTable.id, user.id));
+    } catch (err) {
+      req.log.error({ err }, "Falha ao migrar a senha para hash no login");
+    }
   }
 
   try {
