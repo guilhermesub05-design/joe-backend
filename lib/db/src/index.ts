@@ -4,11 +4,25 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-const connectionString = process.env.DATABASE_URL;
+// Prefer DATABASE_URL, but fall back to SUPABASE_URL when it actually holds a
+// Postgres connection string. Hostinger's Supabase integration injects
+// SUPABASE_URL/SUPABASE_API_KEY automatically, and non-technical users often
+// paste the pooler URI into SUPABASE_URL by mistake. We only accept it when it
+// looks like a real pg connection string (postgres:// or postgresql://), so we
+// never grab the Supabase REST URL (https://<ref>.supabase.co).
+function resolveConnectionString(): string | undefined {
+  const direct = process.env.DATABASE_URL?.trim();
+  if (direct) return direct;
+  const supa = process.env.SUPABASE_URL?.trim();
+  if (supa && /^postgres(ql)?:\/\//i.test(supa)) return supa;
+  return undefined;
+}
 
-// Intentionally do NOT throw at import time when DATABASE_URL is missing.
-// The HTTP server must always boot so platform deploy/health checks pass;
-// database queries will fail with a clear runtime error if it is unset.
+const connectionString = resolveConnectionString();
+
+// Intentionally do NOT throw at import time when the connection string is
+// missing. The HTTP server must always boot so platform deploy/health checks
+// pass; database queries will fail with a clear runtime error if it is unset.
 export const isDatabaseConfigured = Boolean(connectionString);
 
 function buildPoolConfig(url: string | undefined): pg.PoolConfig {
