@@ -32,7 +32,9 @@ API Node.js/Express para o IALEAD CRM — gestão e inteligência comercial B2B 
 Base URL: `/api`
 
 ### Auth
-- `POST /login` — autenticar (admin@ialead.com / admin123)
+- `POST /login` — autenticar (admin@b2bapp.com / admin123) — retorna token de sessão
+- `GET /me` — revalida o token atual e retorna o usuário da sessão (usado no refresh)
+- `POST /logout` — revoga a sessão atual no servidor
 
 ### Leads (Kanban CRM)
 - `GET /leads` — listar todos (query: ?estagio=prospeccao)
@@ -77,7 +79,8 @@ Base URL: `/api`
 
 ## Architecture decisions
 
-- Auth simples via comparação de senha em texto (sem JWT/sessão) — adequado para MVP; trocar por bcrypt+JWT em produção.
+- Auth simples via comparação de senha em texto (sem JWT) — adequado para MVP; trocar por bcrypt em produção.
+- Sessões persistidas na tabela `sessions` (Postgres) com validade de 30 dias — sobrevivem a restart do servidor e refresh do navegador. Token guardado em `localStorage` no cliente e revalidado via `GET /me` ao carregar a página; expiradas/ inválidas caem na tela de login.
 - Settings persistidas em tabela singular (upsert); leitura retorna defaults se vazio.
 - Auditoria automática em todas operações críticas (create/update/delete de leads, logins, resets).
 - HubSpot pull usa dados mockados quando token ausente/inválido; com token real chama a API oficial.

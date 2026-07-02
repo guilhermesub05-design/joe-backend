@@ -9,3 +9,4 @@ export * from "./private_messages";
 export * from "./proposals";
 export * from "./meetings";
 export * from "./notifications";
+export * from "./sessions";

@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable, auditLogsTable, isDatabaseConfigured } from "@workspace/db";
-import { issueToken } from "../lib/auth";
+import { issueToken, revokeToken } from "../lib/auth";
+import { requireAuth } from "../middlewares/require-auth";
 import { dbErrorMessage } from "../lib/db-error";
 
 const router: IRouter = Router();
@@ -51,12 +52,21 @@ router.post("/login", async (req, res): Promise<void> => {
     req.log.error({ err }, "Falha ao gravar log de auditoria no login");
   }
 
-  const token = issueToken({
-    userId: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  });
+  let token: string;
+  try {
+    token = await issueToken({
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Falha ao criar a sessão no login");
+    res.status(503).json({
+      error: `Não foi possível criar a sessão. ${dbErrorMessage(err)}`,
+    });
+    return;
+  }
 
   res.json({
     success: true,
@@ -68,6 +78,34 @@ router.post("/login", async (req, res): Promise<void> => {
       role: user.role,
     },
   });
+});
+
+// Revalida o token existente após um refresh de página. requireAuth já valida
+// e limpa sessões expiradas; aqui apenas devolvemos o usuário da sessão.
+router.get("/me", requireAuth, (req, res): void => {
+  const user = req.user!;
+  res.json({
+    user: {
+      id: user.userId,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+  });
+});
+
+// Invalida a sessão no servidor para que o token não possa ser reutilizado.
+router.post("/logout", requireAuth, async (req, res): Promise<void> => {
+  const header = req.headers.authorization;
+  const token = header && header.startsWith("Bearer ") ? header.slice(7).trim() : null;
+  if (token) {
+    try {
+      await revokeToken(token);
+    } catch (err) {
+      req.log.error({ err }, "Falha ao revogar a sessão no logout");
+    }
+  }
+  res.json({ success: true });
 });
 
 export default router;

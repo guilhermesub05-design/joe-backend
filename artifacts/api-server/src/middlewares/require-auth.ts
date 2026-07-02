@@ -18,9 +18,17 @@ function extractToken(req: Request): string | null {
   return null;
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const token = extractToken(req);
-  const session = token ? getSession(token) : undefined;
+
+  let session;
+  try {
+    session = token ? await getSession(token) : undefined;
+  } catch (err) {
+    req.log.error({ err }, "Falha ao validar a sessão");
+    res.status(503).json({ error: "Não foi possível validar a sessão. Tente novamente." });
+    return;
+  }
 
   if (!session) {
     res.status(401).json({ error: "Não autorizado. Faça login para continuar." });

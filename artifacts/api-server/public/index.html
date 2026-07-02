@@ -930,6 +930,21 @@ function accessGuard(tab,minPlan){
 function selectPlan(plan){applyPlan(plan);toast('Plano alterado para '+plan,'success');const sel=document.getElementById('cfg-plan');if(sel)sel.value=plan;}
 
 // ── AUTH ──────────────────────────────────────────────────────────
+function enterApp(user){
+  currentUser=user;
+  document.getElementById('user-name').textContent=currentUser.name;
+  document.getElementById('user-role').textContent=ROLE_LABELS[currentUser.role]||currentUser.role;
+  document.getElementById('user-av').textContent=currentUser.name[0].toUpperCase();
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  applyPermissions();
+  applyPlan(currentPlan);
+  loadSysSettings();
+  showTab('dashboard');
+  pollDMUnread();
+  pollNotif();notifTimer=setInterval(pollNotif,30000);
+  document.getElementById('ai-fab').style.display='flex';
+}
 async function doLogin(){
   const email=document.getElementById('login-email').value.trim();
   const pass=document.getElementById('login-pass').value;
@@ -938,26 +953,37 @@ async function doLogin(){
     let d={};
     try{d=await r.json();}catch{d={};}
     if(d.success){
-      currentUser=d.user;
       authToken=d.token;
-      document.getElementById('user-name').textContent=currentUser.name;
-      document.getElementById('user-role').textContent=ROLE_LABELS[currentUser.role]||currentUser.role;
-      document.getElementById('user-av').textContent=currentUser.name[0].toUpperCase();
-      document.getElementById('login-screen').style.display='none';
-      document.getElementById('app').style.display='flex';
-      applyPermissions();
-      applyPlan(currentPlan);
-      loadSysSettings();
-      showTab('dashboard');
-      pollDMUnread();
-      pollNotif();notifTimer=setInterval(pollNotif,30000);
-      document.getElementById('ai-fab').style.display='flex';
+      localStorage.setItem('b2b_token',d.token);
+      enterApp(d.user);
     }else toast(d.error||'Credenciais inválidas','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
+// Restaura a sessão após um refresh: valida o token salvo contra o servidor.
+async function restoreSession(){
+  const token=localStorage.getItem('b2b_token');
+  if(!token)return;
+  authToken=token;
+  try{
+    const r=await fetch('/api/me');
+    if(r.ok){
+      const d=await r.json();
+      if(d&&d.user){enterApp(d.user);return;}
+    }
+    // Token expirado ou inválido: limpa e mantém a tela de login.
+    authToken=null;
+    localStorage.removeItem('b2b_token');
+  }catch{
+    // Falha de rede: não desloga; o usuário pode tentar novamente.
+    authToken=null;
+  }
+}
 function logout(){
+  const token=authToken;
   currentUser=null;
   authToken=null;
+  localStorage.removeItem('b2b_token');
+  if(token){try{fetch('/api/logout',{method:'POST',headers:{'Authorization':'Bearer '+token}}).catch(()=>{});}catch{}}
   if(chatTimer)clearInterval(chatTimer);
   if(notifTimer)clearInterval(notifTimer);
   [chFunnel,chSellers,chDashSellers].forEach(c=>{if(c){c.destroy();}});
@@ -2039,6 +2065,7 @@ async function aiSend(){
   finally{aiStreaming=false;const b=document.getElementById('ai-send-btn');if(b)b.disabled=false;aiRender();}
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ai-input'){e.target.style.height='auto';e.target.style.height=Math.min(90,e.target.scrollHeight)+'px';}});
+restoreSession();
 </script>
 </body>
 </html>
