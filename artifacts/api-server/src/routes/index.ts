@@ -18,6 +18,7 @@ import aiRouter from "./ai";
 import geminiRouter from "./gemini";
 import b2bAiRouter from "./b2b_ai";
 import b2bGestorRouter from "./b2b_gestor";
+import exportRouter from "./export";
 import { requireAuth } from "../middlewares/require-auth";
 
 const router: IRouter = Router();
@@ -46,5 +47,6 @@ router.use(aiRouter);
 router.use(geminiRouter);
 router.use(b2bAiRouter);
 router.use(b2bGestorRouter);
+router.use(exportRouter);
 
 export default router;

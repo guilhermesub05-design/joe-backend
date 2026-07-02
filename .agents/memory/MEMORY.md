@@ -1,5 +1,6 @@
 - [OpenAPI naming collision](openapi-naming.md) — never name a schema `<OperationIdPascal>Response` (e.g. `LoginResponse`) — Orval auto-generates that name and causes TS2308.
 - [Numeric Drizzle fields](drizzle-numeric.md) — `numeric()` columns return strings from DB; always `parseFloat()` before sending JSON responses.
+- [Hostinger standalone env vars](hostinger-standalone-env.md) — prod runs on Hostinger (not Replit); runtime env vars (SMTP, API keys) must be set on Hostinger too, not only in Replit.
 - [Remote Postgres SSL defaults](db-ssl-remote.md) — no-sslmode remote URLs get TLS with no CA verify (poolers need it); explicit sslmode is always honored; boot probe logs the real DB error cause.
 - [Deploy zip external deps](deploy-zip-external-deps.md) — every esbuild-externalized runtime pkg (e.g. `@google/*`, baileys) must be in the deploy zip's package.json or Hostinger boot fails MODULE_NOT_FOUND.
 - [Standalone deploy schema bootstrap](deploy-schema-bootstrap.md) — deploy bundle has no migrations; server must auto-create schema on boot (ensure-schema.ts) or fresh Postgres = "relation does not exist" → "Erro de conexão". Postgres-only, needs external DB.

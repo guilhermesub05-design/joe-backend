@@ -7,6 +7,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#0f172a}
@@ -255,6 +258,16 @@ textarea.inp{resize:vertical}
             <button onclick="markAllNotif()" style="background:none;border:none;cursor:pointer;color:#2563eb;font-size:10.5px;font-weight:700">Marcar lidas</button>
           </div>
           <div id="notif-list"></div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <button id="export-btn" class="icon-btn" onclick="toggleExportMenu(event)" title="Exportar dados" style="display:none;width:auto;padding:0 11px;gap:6px"><i class="fa-solid fa-file-export"></i><span style="font-size:11px;font-weight:700">Exportar</span></button>
+        <div id="export-menu" style="display:none;position:absolute;right:0;top:44px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.14);z-index:60;min-width:190px;overflow:hidden">
+          <button onclick="exportCurrent('xlsx')" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-file-excel" style="color:#16a34a;width:16px"></i>Excel (.xlsx)</button>
+          <button onclick="exportCurrent('csv')" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-file-csv" style="color:#0891b2;width:16px"></i>CSV (.csv)</button>
+          <button onclick="exportCurrent('pdf')" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-file-pdf" style="color:#dc2626;width:16px"></i>PDF (.pdf)</button>
+          <div style="height:1px;background:#f1f5f9"></div>
+          <button onclick="openExportEmail()" style="display:flex;align-items:center;gap:9px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:12px;color:#0f172a;cursor:pointer;text-align:left"><i class="fa-solid fa-envelope" style="color:#7c3aed;width:16px"></i>Enviar por e-mail</button>
         </div>
       </div>
       <button class="icon-btn" onclick="refreshTab()" title="Atualizar"><i class="fa-solid fa-rotate-right"></i></button>
@@ -861,6 +874,18 @@ textarea.inp{resize:vertical}
   </div>
 </div>
 
+<!-- ════ MODAL: EXPORTAR POR E-MAIL ═══════════════════════════════ -->
+<div id="modal-export-email" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-export-email')">
+  <div class="modal-box" style="max-width:440px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-paper-plane" style="color:#7c3aed;margin-right:8px"></i>Enviar relatório por e-mail</p><button onclick="closeModal('modal-export-email')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+    <div style="margin-bottom:11px"><label class="lbl">E-mail do destinatário</label><input id="exp-email-to" type="email" class="inp" placeholder="pessoa@empresa.com"></div>
+    <div style="margin-bottom:11px"><label class="lbl">Formato do anexo</label><select id="exp-email-fmt" class="inp"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="pdf">PDF (.pdf)</option></select></div>
+    <div style="margin-bottom:11px"><label class="lbl">Assunto</label><input id="exp-email-subject" type="text" class="inp"></div>
+    <div style="margin-bottom:14px"><label class="lbl">Mensagem</label><textarea id="exp-email-msg" rows="5" class="inp"></textarea></div>
+    <button id="exp-email-send" class="btn-p" style="width:100%;padding:12px;justify-content:center" onclick="sendExportEmail()"><i class="fa-solid fa-paper-plane" style="margin-right:6px"></i>Enviar</button>
+  </div>
+</div>
+
 <!-- ═════════════════════════ JAVASCRIPT ═════════════════════════ -->
 <script>
 // ── STATE ─────────────────────────────────────────────────────────
@@ -1122,6 +1147,7 @@ function showTab(tab){
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   const btn=document.getElementById('nav-'+tab);if(btn)btn.classList.add('active');
   currentTab=tab;
+  updateExportBtn(tab);
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
@@ -1130,6 +1156,93 @@ function showTab(tab){
   toggleSidebar(false);
 }
 function refreshTab(){showTab(currentTab);}
+
+// ── EXPORTAÇÃO / DOWNLOAD / E-MAIL ────────────────────────────────
+const EXP_STAGE={prospeccao:'Prospecção',qualificado:'Qualificado',negociacao:'Negociação',ganho:'Ganho (WIN)'};
+const LEAD_COLS=[['nome','Nome'],['empresa','Empresa'],['email','E-mail'],['telefone','Telefone'],['valor','Valor (R$)',v=>parseFloat(v)||0],['score','Score'],['estagio','Estágio',v=>EXP_STAGE[v]||v||''],['segmento','Segmento'],['faturamento','Faturamento'],['decisor','Decisor']];
+const PROP_COLS=[['titulo','Título'],['empresa','Empresa'],['contato','Contato'],['valor','Valor (R$)',v=>parseFloat(v)||0],['status','Status'],['validade','Validade',v=>v?new Date(v).toLocaleDateString('pt-BR'):'']];
+const EXPORT_DEFS={
+  dashboard:{label:'Leads',file:'leads',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
+  kanban:{label:'Leads CRM',file:'leads_crm',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
+  team:{label:'Equipe',file:'equipe',fetch:async()=>await fetch('/api/sellers').then(r=>r.json()),cols:[['name','Nome'],['role','Cargo'],['target','Meta (R$)',v=>parseFloat(v)||0],['revenue','Receita (R$)',v=>parseFloat(v)||0],['commission','Comissão (%)',v=>parseFloat(v)||0],['deals_count','Negócios'],['status','Status']]},
+  ranking:{label:'Ranking',file:'ranking',fetch:async()=>{const s=await fetch('/api/sellers').then(r=>r.json());return [...s].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).map((v,i)=>({...v,pos:i+1,pct:Math.round((parseFloat(v.revenue)||0)/(parseFloat(v.target)||1)*100)}));},cols:[['pos','Posição'],['name','Nome'],['revenue','Receita (R$)',v=>parseFloat(v)||0],['target','Meta (R$)',v=>parseFloat(v)||0],['pct','% da Meta',v=>v+'%'],['deals_count','Negócios']]},
+  agenda:{label:'Agenda',file:'agenda',fetch:async()=>await api('GET','/api/meetings')||[],cols:[['titulo','Título'],['scheduled_at','Data/Hora',v=>v?new Date(v).toLocaleString('pt-BR'):''],['status','Status'],['local','Local'],['descricao','Descrição']]},
+  propostas:{label:'Propostas',file:'propostas',fetch:async()=>{const r=await api('GET','/api/proposals');return (Array.isArray(r)?r:[]).filter(p=>p.tipo==='proposta'||!p.tipo);},cols:PROP_COLS},
+  contratos:{label:'Contratos',file:'contratos',fetch:async()=>{const r=await api('GET','/api/proposals');return (Array.isArray(r)?r:[]).filter(p=>p.tipo==='contrato');},cols:PROP_COLS},
+  users:{label:'Usuários',file:'usuarios',fetch:async()=>{const r=await api('GET','/api/users');return r.users||[];},cols:[['name','Nome'],['email','E-mail'],['role','Perfil',v=>ROLE_LABELS[v]||v],['phone','Telefone']]},
+  hubspot:{label:'Auditoria',file:'auditoria',fetch:async()=>await fetch('/api/audit').then(r=>r.json()),cols:[['evento','Evento'],['detalhes','Detalhes'],['operador','Operador'],['timestamp','Data/Hora',v=>v?new Date(v).toLocaleString('pt-BR'):'']]},
+  analytics:{label:'Analytics',file:'analytics',fetch:async()=>{const [a,f]=await Promise.all([fetch('/api/analytics').then(r=>r.json()),fetch('/api/analytics/funnel').then(r=>r.json())]);const rows=[{metrica:'Win Rate',valor:(parseFloat(a.win_rate)||0)+'%'},{metrica:'CAC',valor:'R$ '+fmt(parseFloat(a.cac)||0)},{metrica:'LTV',valor:'R$ '+fmt(parseFloat(a.ltv)||0)},{metrica:'ROI',valor:(parseFloat(a.roi)||0).toFixed(1)+'x'},{metrica:'Total de Leads',valor:a.total_leads||0},{metrica:'Leads Ganhos',valor:a.leads_ganhos||0}];(f||[]).forEach(row=>rows.push({metrica:'Funil · '+(EXP_STAGE[row.estagio]||row.estagio),valor:(parseInt(row.count)||0)+' leads · R$ '+fmt(parseFloat(row.valor_total)||0)}));return rows;},cols:[['metrica','Métrica'],['valor','Valor']]},
+};
+function updateExportBtn(tab){
+  const btn=document.getElementById('export-btn');if(!btn)return;
+  const can=['admin','gestor'].includes(currentUser?.role)&&!!EXPORT_DEFS[tab];
+  btn.style.display=can?'inline-flex':'none';
+  closeExportMenu();
+}
+function toggleExportMenu(e){if(e)e.stopPropagation();const m=document.getElementById('export-menu');if(m)m.style.display=m.style.display==='none'?'block':'none';}
+function closeExportMenu(){const m=document.getElementById('export-menu');if(m)m.style.display='none';}
+document.addEventListener('click',e=>{const w=document.getElementById('export-btn');if(w&&!e.target.closest('#export-menu')&&!e.target.closest('#export-btn'))closeExportMenu();});
+async function buildExportMatrix(def){
+  let rows=await def.fetch();rows=Array.isArray(rows)?rows:[];
+  const headers=def.cols.map(c=>c[1]);
+  const body=rows.map(r=>def.cols.map(c=>{const raw=r[c[0]];const val=c[2]?c[2](raw,r):raw;return val==null?'':val;}));
+  return {headers,body,count:rows.length};
+}
+function buildExportPdf(def,headers,body){
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:headers.length>5?'landscape':'portrait'});
+  doc.setFontSize(14);doc.setTextColor(15,23,42);doc.text('IALEAD CRM — '+def.label,14,16);
+  doc.setFontSize(9);doc.setTextColor(100,116,139);doc.text('Gerado em '+new Date().toLocaleString('pt-BR')+'  ·  '+body.length+' registro(s)',14,22);
+  doc.autoTable({head:[headers],body,startY:27,styles:{fontSize:8,cellPadding:2.5},headStyles:{fillColor:[37,99,235],textColor:255},alternateRowStyles:{fillColor:[245,247,250]}});
+  return doc;
+}
+async function exportCurrent(format){
+  const def=EXPORT_DEFS[currentTab];closeExportMenu();
+  if(!def){toast('Este módulo não possui exportação.','error');return;}
+  try{
+    const {headers,body,count}=await buildExportMatrix(def);
+    if(!count){toast('Nada para exportar neste módulo.','error');return;}
+    const fname=def.file+'_'+new Date().toISOString().slice(0,10);
+    if(format==='xlsx'||format==='csv'){
+      const ws=XLSX.utils.aoa_to_sheet([headers,...body]);
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,def.label.slice(0,31));
+      XLSX.writeFile(wb,fname+'.'+format,{bookType:format});
+    }else if(format==='pdf'){
+      buildExportPdf(def,headers,body).save(fname+'.pdf');
+    }
+    toast('Exportado: '+fname+'.'+format,'success');
+  }catch(err){toast('Erro ao exportar: '+err.message,'error');}
+}
+function openExportEmail(){
+  const def=EXPORT_DEFS[currentTab];closeExportMenu();
+  if(!def){toast('Este módulo não possui exportação.','error');return;}
+  document.getElementById('exp-email-to').value='';
+  document.getElementById('exp-email-fmt').value='xlsx';
+  document.getElementById('exp-email-subject').value='IALEAD CRM — Relatório de '+def.label;
+  document.getElementById('exp-email-msg').value='Olá,\n\nSegue em anexo o relatório de '+def.label+' do IALEAD CRM.\n\nAtenciosamente,\n'+(currentUser?.name||'');
+  document.getElementById('modal-export-email').style.display='flex';
+  setTimeout(()=>document.getElementById('exp-email-to').focus(),50);
+}
+async function sendExportEmail(){
+  const def=EXPORT_DEFS[currentTab];if(!def)return;
+  const to=document.getElementById('exp-email-to').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){toast('Informe um e-mail válido.','error');return;}
+  const fmt=document.getElementById('exp-email-fmt').value;
+  const btn=document.getElementById('exp-email-send');btn.disabled=true;const orig=btn.innerHTML;btn.innerHTML='Enviando...';
+  try{
+    const {headers,body,count}=await buildExportMatrix(def);
+    if(!count){toast('Nada para exportar neste módulo.','error');return;}
+    const fname=def.file+'_'+new Date().toISOString().slice(0,10)+'.'+fmt;
+    const ws=XLSX.utils.aoa_to_sheet([headers,...body]);
+    let contentBase64,mime;
+    if(fmt==='csv'){contentBase64=btoa(unescape(encodeURIComponent(XLSX.utils.sheet_to_csv(ws))));mime='text/csv';}
+    else if(fmt==='pdf'){contentBase64=buildExportPdf(def,headers,body).output('datauristring').split(',')[1];mime='application/pdf';}
+    else{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,def.label.slice(0,31));contentBase64=XLSX.write(wb,{bookType:'xlsx',type:'base64'});mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';}
+    const r=await api('POST','/api/export/email',{to,subject:document.getElementById('exp-email-subject').value,message:document.getElementById('exp-email-msg').value,filename:fname,contentBase64,mime});
+    if(r&&r.success){toast('Relatório enviado para '+to+'!','success');closeModal('modal-export-email');}
+    else toast(r&&r.error?r.error:'Falha ao enviar e-mail.','error');
+  }catch(err){toast('Erro: '+err.message,'error');}
+  finally{btn.disabled=false;btn.innerHTML=orig;}
+}
 function toggleSidebar(force){
   const sb=document.getElementById('sidebar'),bd=document.getElementById('sb-backdrop');
   if(!sb)return;
