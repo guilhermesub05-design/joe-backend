@@ -935,7 +935,8 @@ async function doLogin(){
   const pass=document.getElementById('login-pass').value;
   try{
     const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
-    const d=await r.json();
+    let d={};
+    try{d=await r.json();}catch{d={};}
     if(d.success){
       currentUser=d.user;
       authToken=d.token;
@@ -951,8 +952,8 @@ async function doLogin(){
       pollDMUnread();
       pollNotif();notifTimer=setInterval(pollNotif,30000);
       document.getElementById('ai-fab').style.display='flex';
-    }else toast('Credenciais inválidas','error');
-  }catch{toast('Erro de conexão','error');}
+    }else toast(d.error||'Credenciais inválidas','error');
+  }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
 function logout(){
   currentUser=null;

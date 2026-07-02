@@ -1,30 +1,55 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, usersTable, auditLogsTable } from "@workspace/db";
+import { db, usersTable, auditLogsTable, isDatabaseConfigured } from "@workspace/db";
 import { issueToken } from "../lib/auth";
+import { dbErrorMessage } from "../lib/db-error";
 
 const router: IRouter = Router();
 
 router.post("/login", async (req, res): Promise<void> => {
-  const { email, password } = req.body;
+  const { email, password } = req.body ?? {};
 
   if (!email || !password) {
     res.status(400).json({ error: "email e password são obrigatórios" });
     return;
   }
 
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+  if (!isDatabaseConfigured) {
+    res.status(503).json({
+      error:
+        "Banco de dados não configurado. Defina a variável DATABASE_URL no painel da hospedagem e reinicie o app.",
+    });
+    return;
+  }
+
+  let user;
+  try {
+    [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+  } catch (err) {
+    // Sem este try/catch, uma falha de conexão viraria um 500 sem JSON e o
+    // frontend mostraria apenas "Erro de conexão" sem explicar a causa.
+    req.log.error({ err }, "Falha ao consultar o banco no login");
+    res.status(503).json({
+      error: `Não foi possível conectar ao banco de dados. ${dbErrorMessage(err)}`,
+    });
+    return;
+  }
 
   if (!user || user.password !== password) {
     res.status(401).json({ error: "Credenciais inválidas. Verifique e-mail e senha." });
     return;
   }
 
-  await db.insert(auditLogsTable).values({
-    operador: user.name,
-    evento: "LOGIN",
-    detalhes: `Acesso autenticado: ${user.email} (${user.role})`,
-  });
+  try {
+    await db.insert(auditLogsTable).values({
+      operador: user.name,
+      evento: "LOGIN",
+      detalhes: `Acesso autenticado: ${user.email} (${user.role})`,
+    });
+  } catch (err) {
+    // Log de auditoria não deve impedir o login — apenas registra a falha.
+    req.log.error({ err }, "Falha ao gravar log de auditoria no login");
+  }
 
   const token = issueToken({
     userId: user.id,

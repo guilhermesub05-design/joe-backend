@@ -50,4 +50,26 @@ app.get("/{*splat}", (_req, res) => {
   res.sendFile(path.join(publicDir, "index.html"));
 });
 
+// Error handler global: garante que erros não tratados nas rotas /api sempre
+// retornem JSON (e não uma página HTML de erro), para o frontend conseguir ler
+// a mensagem em vez de mostrar apenas "Erro de conexão".
+app.use(
+  (
+    err: unknown,
+    req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    logger.error({ err, url: req.originalUrl }, "Erro não tratado na requisição");
+    if (res.headersSent) return;
+    if (req.path.startsWith("/api")) {
+      res
+        .status(500)
+        .json({ error: "Erro interno no servidor. Tente novamente em instantes." });
+      return;
+    }
+    res.status(500).send("Erro interno no servidor.");
+  },
+);
+
 export default app;

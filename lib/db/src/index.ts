@@ -19,17 +19,26 @@ function buildPoolConfig(url: string | undefined): pg.PoolConfig {
     const isLocal =
       host === "localhost" || host === "127.0.0.1" || host === "::1";
     const explicitSslMode = parsed.searchParams.has("sslmode");
+    // Fail fast instead of hanging: if the DB host is unreachable, a query
+    // would otherwise block until the OS TCP timeout (~2 min), which surfaces
+    // to users as a generic gateway "erro de conexão". 10s gives a clear
+    // ETIMEDOUT/ECONNREFUSED that we translate into a helpful hint.
+    const timeouts = { connectionTimeoutMillis: 10_000 } satisfies pg.PoolConfig;
     if (isLocal || explicitSslMode) {
       // Respect whatever the connection string says (including sslmode=disable,
       // require, verify-full, no-verify) — pg handles those natively.
-      return { connectionString: url };
+      return { connectionString: url, ...timeouts };
     }
     // No sslmode given for a remote host: previously pg would connect in
     // plaintext. Upgrade to TLS without CA verification instead — managed
     // Postgres poolers (Supabase, Neon, etc.) require TLS but often use CAs
     // that Node does not trust by default. For strict verification, set an
     // explicit sslmode in DATABASE_URL.
-    return { connectionString: url, ssl: { rejectUnauthorized: false } };
+    return {
+      connectionString: url,
+      ssl: { rejectUnauthorized: false },
+      ...timeouts,
+    };
   } catch {
     return { connectionString: url };
   }
