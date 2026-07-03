@@ -2470,7 +2470,9 @@ async function aiSend(){
   finally{aiStreaming=false;const b=document.getElementById('ai-send-btn');if(b)b.disabled=false;aiRender();}
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ai-input'){e.target.style.height='auto';e.target.style.height=Math.min(90,e.target.scrollHeight)+'px';}});
-restoreSession();
+// Sempre exigir e-mail e senha ao abrir o app: descarta qualquer sessão salva.
+authToken=null;
+localStorage.removeItem('b2b_token');
 </script>
 </body>
 </html>
