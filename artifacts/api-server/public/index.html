@@ -218,6 +218,7 @@ textarea.inp{resize:vertical}
       <button id="nav-dashboard" class="nav-btn active" onclick="showTab('dashboard')"><i class="fa-solid fa-gauge-high ic" style="color:#2563eb"></i>Dashboard</button>
       <button id="nav-kanban" class="nav-btn" onclick="showTab('kanban')"><i class="fa-solid fa-network-wired ic" style="color:#0891b2"></i>Kanban CRM</button>
       <button id="nav-team" class="nav-btn" onclick="showTab('team')"><i class="fa-solid fa-users ic" style="color:#2563eb"></i>Equipe</button>
+      <button id="nav-produtos" class="nav-btn" onclick="showTab('produtos')"><i class="fa-solid fa-box-open ic" style="color:#16a34a"></i>Produtos</button>
       <button id="nav-agenda" class="nav-btn" onclick="showTab('agenda')"><i class="fa-solid fa-calendar-days ic" style="color:#0ea5e9"></i>Agenda</button>
       <button id="nav-chat" class="nav-btn" onclick="showTab('chat')"><i class="fa-solid fa-comments ic" style="color:#6366f1"></i>War Room<span id="dm-badge" style="margin-left:auto;background:#dc2626;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;display:none">0</span></button>
       <div style="margin:9px 0 4px;padding:0 3px;font-size:9px;font-weight:700;color:#cbd5e1;letter-spacing:.1em">INTELIGÊNCIA</div>
@@ -315,6 +316,19 @@ textarea.inp{resize:vertical}
     </div>
   </div>
   <div id="team-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:13px"></div>
+</div>
+
+<!-- ══ PRODUTOS ════════════════════════════════════════════════════ -->
+<div id="tab-produtos" class="tab-section">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+    <p style="color:#64748b;font-size:12px;margin:0">Cadastre seus produtos com a <b>% de comissão</b>. Ao registrar uma venda, a comissão é calculada automaticamente pelo produto vendido.</p>
+    <div style="display:flex;gap:7px">
+      <button class="btn-s btn-g" onclick="loadProducts()"><i class="fa-solid fa-rotate" style="margin-right:4px"></i>Atualizar</button>
+      <button class="btn-s" style="background:#dcfce7;color:#16a34a;border:none" onclick="openSaleModal()"><i class="fa-solid fa-cart-plus" style="margin-right:4px"></i>Registrar Venda</button>
+      <button class="btn-s btn-p" onclick="openProductModal()"><i class="fa-solid fa-plus" style="margin-right:4px"></i>Novo Produto</button>
+    </div>
+  </div>
+  <div id="products-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:13px"></div>
 </div>
 
 <!-- ══ AGENDA / REUNIÕES ══════════════════════════════════════════ -->
@@ -783,10 +797,54 @@ textarea.inp{resize:vertical}
       <div><label class="lbl">Nome *</label><input id="s-nome" type="text" class="inp"></div>
       <div><label class="lbl">Cargo</label><input id="s-cargo" type="text" placeholder="Sales Executive, SDR..." class="inp"></div>
       <div><label class="lbl">Meta Mensal (R$)</label><input id="s-meta" type="number" value="15000" class="inp"></div>
-      <div><label class="lbl">Comissão (%)</label><input id="s-com" type="number" value="5" class="inp"></div>
+      <div><label class="lbl">Comissão base (%)</label><input id="s-com" type="number" value="5" class="inp"></div>
+      <div style="grid-column:1 / -1"><label class="lbl">Perfil DISC</label><select id="s-disc" class="inp"><option value="">Não definido</option><option value="D">D — Dominância (foco em resultado)</option><option value="I">I — Influência (comunicação, persuasão)</option><option value="S">S — Estabilidade (relacionamento, constância)</option><option value="C">C — Conformidade (análise, precisão)</option></select></div>
     </div>
   </div>
-  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="createSeller()"><i class="fa-solid fa-plus" style="margin-right:5px"></i>Adicionar</button><button class="btn-g" onclick="closeModal('modal-seller')">Cancelar</button></div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button id="seller-save-btn" class="btn-p" style="flex:1;justify-content:center" onclick="createSeller()"><i class="fa-solid fa-plus" style="margin-right:5px"></i>Adicionar</button><button class="btn-g" onclick="closeModal('modal-seller')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Novo/Editar Produto -->
+<div id="modal-product" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-product')">
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p id="product-modal-title" style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-box-open" style="color:#16a34a;margin-right:8px"></i>Novo Produto</p><button onclick="closeModal('modal-product')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <input id="p-id" type="hidden">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div><label class="lbl">Nome do produto *</label><input id="p-nome" type="text" placeholder="Ex.: Plano Enterprise" class="inp"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="lbl">Categoria</label><input id="p-cat" type="text" placeholder="Software, Serviço..." class="inp"></div>
+      <div><label class="lbl">Preço (R$)</label><input id="p-preco" type="number" value="0" class="inp"></div>
+    </div>
+    <div><label class="lbl">Comissão do produto (%)</label><input id="p-com" type="number" value="5" class="inp"><p style="color:#94a3b8;font-size:10.5px;margin:4px 0 0">Esta % é usada automaticamente ao registrar uma venda deste produto.</p></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="saveProduct()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-g" onclick="closeModal('modal-product')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Registrar Venda -->
+<div id="modal-sale" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-sale')">
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-cart-plus" style="color:#16a34a;margin-right:8px"></i>Registrar Venda</p><button onclick="closeModal('modal-sale')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div><label class="lbl">Vendedor *</label><select id="sale-seller" class="inp" onchange="recalcSale()"></select></div>
+    <div><label class="lbl">Produto</label><select id="sale-product" class="inp" onchange="onSaleProductChange()"></select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="lbl">Quantidade</label><input id="sale-qty" type="number" value="1" min="1" class="inp" oninput="recalcSale()"></div>
+      <div><label class="lbl">Valor total (R$) *</label><input id="sale-value" type="number" value="0" class="inp" oninput="recalcSale()"></div>
+    </div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:11px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:11.5px;color:#166534;font-weight:600">Comissão calculada <span id="sale-rate-label" style="color:#16a34a"></span></span>
+      <span id="sale-commission" style="font-size:16px;font-weight:900;color:#16a34a">R$ 0</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="submitSale()"><i class="fa-solid fa-check" style="margin-right:5px"></i>Registrar</button><button class="btn-g" onclick="closeModal('modal-sale')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Perfil do Vendedor -->
+<div id="modal-seller-profile" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-seller-profile')">
+  <div class="modal-box" style="max-width:560px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-id-badge" style="color:#2563eb;margin-right:8px"></i>Perfil do Vendedor</p><button onclick="closeModal('modal-seller-profile')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+    <div id="seller-profile-body"></div>
   </div>
 </div>
 
@@ -894,7 +952,7 @@ let authToken=null;
     return _fetch(input,init);
   };
 })();
-let leads=[],sellers=[],proposals=[],wppAllLeads=[];
+let leads=[],sellers=[],proposals=[],wppAllLeads=[],products=[],editingSellerId=null;
 let chatTimer=null,chFunnel=null,chSellers=null,chDashSellers=null;
 let notifTimer=null,meetings=[];
 let currentChannel='geral',currentDMTarget=null,currentDetailId=null;
@@ -932,7 +990,7 @@ const PRIZES=[
   {emoji:'🍽️',name:'Jantar Especial',desc:'Jantar para 2 em restaurante parceiro'}
 ];
 const PLAN_PERMS={free:{whatsapp:false,contratos:false,ranking:false},standard:{whatsapp:true,contratos:true,ranking:true},pro:{whatsapp:true,contratos:true,ranking:true}};
-const PT={dashboard:'Dashboard',kanban:'Kanban CRM',team:'Equipe & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',settings:'Configurações'};
+const PT={dashboard:'Dashboard',kanban:'Kanban CRM',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',settings:'Configurações'};
 
 // ── UTILS ─────────────────────────────────────────────────────────
 const fmt=n=>{const v=parseFloat(n)||0;return v>=1000?v.toLocaleString('pt-BR',{maximumFractionDigits:0}):v.toFixed(0)};
@@ -940,8 +998,8 @@ function api(method,url,body){const h={'Content-Type':'application/json'};if(cur
 // ── ROLE-BASED ACCESS ─────────────────────────────────────────────
 const ROLE_LABELS={admin:'Administrador',gestor:'Gestor',vendedor:'Vendedor'};
 const PERMS={
-  admin:['dashboard','kanban','team','agenda','chat','analytics','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
-  gestor:['dashboard','kanban','team','agenda','chat','analytics','whatsapp','propostas','contratos','ranking'],
+  admin:['dashboard','kanban','team','produtos','agenda','chat','analytics','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
+  gestor:['dashboard','kanban','team','produtos','agenda','chat','analytics','whatsapp','propostas','contratos','ranking'],
   vendedor:['dashboard','kanban','agenda','chat','whatsapp','propostas']
 };
 function allowedTabs(){return PERMS[currentUser?.role]||PERMS.vendedor;}
@@ -1159,7 +1217,7 @@ function showTab(tab){
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
-  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();},planos:()=>{},settings:loadSettings,users:loadUsers};
+  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();},planos:()=>{},settings:loadSettings,users:loadUsers};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -1172,7 +1230,8 @@ const PROP_COLS=[['titulo','Título'],['empresa','Empresa'],['contato','Contato'
 const EXPORT_DEFS={
   dashboard:{label:'Leads',file:'leads',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
   kanban:{label:'Leads CRM',file:'leads_crm',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
-  team:{label:'Equipe',file:'equipe',fetch:async()=>await fetch('/api/sellers').then(r=>r.json()),cols:[['name','Nome'],['role','Cargo'],['target','Meta (R$)',v=>parseFloat(v)||0],['revenue','Receita (R$)',v=>parseFloat(v)||0],['commission','Comissão (%)',v=>parseFloat(v)||0],['deals_count','Negócios'],['status','Status']]},
+  team:{label:'Equipe',file:'equipe',fetch:async()=>await fetch('/api/sellers').then(r=>r.json()),cols:[['name','Nome'],['role','Cargo'],['disc_profile','DISC'],['target','Meta (R$)',v=>parseFloat(v)||0],['revenue','Receita (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão base (%)',v=>parseFloat(v)||0],['status','Status']]},
+  produtos:{label:'Produtos',file:'produtos',fetch:async()=>await fetch('/api/products').then(r=>r.json()),cols:[['name','Produto'],['category','Categoria'],['price','Preço (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão (%)',v=>parseFloat(v)||0]]},
   ranking:{label:'Ranking',file:'ranking',fetch:async()=>{const s=await fetch('/api/sellers').then(r=>r.json());return [...s].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).map((v,i)=>({...v,pos:i+1,pct:Math.round((parseFloat(v.revenue)||0)/(parseFloat(v.target)||1)*100)}));},cols:[['pos','Posição'],['name','Nome'],['revenue','Receita (R$)',v=>parseFloat(v)||0],['target','Meta (R$)',v=>parseFloat(v)||0],['pct','% da Meta',v=>v+'%'],['deals_count','Negócios']]},
   agenda:{label:'Agenda',file:'agenda',fetch:async()=>await api('GET','/api/meetings')||[],cols:[['titulo','Título'],['scheduled_at','Data/Hora',v=>v?new Date(v).toLocaleString('pt-BR'):''],['status','Status'],['local','Local'],['descricao','Descrição']]},
   propostas:{label:'Propostas',file:'propostas',fetch:async()=>{const r=await api('GET','/api/proposals');return (Array.isArray(r)?r:[]).filter(p=>p.tipo==='proposta'||!p.tipo);},cols:PROP_COLS},
@@ -1501,47 +1560,171 @@ async function createLead(){
 }
 
 // ── TEAM ──────────────────────────────────────────────────────────
+const DISC_NAMES={D:'Dominância',I:'Influência',S:'Estabilidade',C:'Conformidade'};
+function discBadge(d){if(!d)return '';const map={D:['#dc2626','#fee2e2'],I:['#d97706','#fef3c7'],S:['#16a34a','#dcfce7'],C:['#2563eb','#dbeafe']};const c=map[d]||['#64748b','#f1f5f9'];return `<span style="display:inline-block;font-size:9px;font-weight:900;color:${c[0]};background:${c[1]};border-radius:4px;padding:1px 5px;margin-left:4px">DISC ${esc(d)}</span>`;}
 async function loadTeam(){
   const r=await fetch('/api/sellers');sellers=await r.json();
   const max=currentPlan==='free'?3:currentPlan==='standard'?15:999;
-  document.getElementById('team-summary').innerHTML=`<span style="color:#0f172a;font-weight:700">${sellers.length}</span> vendedores · máx: ${max===999?'ilimitado':max}`;
+  document.getElementById('team-summary').innerHTML=`<span style="color:#0f172a;font-weight:700">${sellers.length}</span> vendedores · máx: ${max===999?'ilimitado':max} · <span style="color:#94a3b8">clique num vendedor para ver o perfil</span>`;
   document.getElementById('team-grid').innerHTML=sellers.map(v=>{
     const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
-    const com=parseFloat(v.commission)||0,comVal=(rev*com/100);
+    const com=parseFloat(v.commission_rate)||0,comVal=(rev*com/100);
     const pc=pct>=100?'#16a34a':pct>=75?'#d97706':pct>=50?'#2563eb':'#dc2626';
-    return`<div class="card" style="position:relative">
+    return`<div class="card" style="position:relative;cursor:pointer" onclick="openSellerProfile(${v.id})">
       <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:12px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div style="width:40px;height:40px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:16px">${v.name[0]}</div>
-          <div><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">${v.name}</p><p style="color:#64748b;font-size:10.5px;margin:0">${v.role||'Sales Executive'}</p></div>
+          <div style="width:40px;height:40px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:16px">${esc(v.name[0])}</div>
+          <div><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">${esc(v.name)}${discBadge(v.disc_profile)}</p><p style="color:#64748b;font-size:10.5px;margin:0">${esc(v.role||'Sales Executive')}</p></div>
         </div>
-        <div style="display:flex;gap:5px">
-          <button onclick="computeSale(${v.id})" class="btn-s" style="background:#dcfce7;color:#16a34a;border:none" title="Registrar venda"><i class="fa-solid fa-plus"></i></button>
-          <button onclick="deleteSeller(${v.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none"><i class="fa-solid fa-trash"></i></button>
+        <div style="display:flex;gap:5px" onclick="event.stopPropagation()">
+          <button onclick="openSaleModal(${v.id})" class="btn-s" style="background:#dcfce7;color:#16a34a;border:none" title="Registrar venda"><i class="fa-solid fa-cart-plus"></i></button>
+          <button onclick="openSellerModal(${v.id})" class="btn-s" style="background:#eff6ff;color:#2563eb;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
+          <button onclick="deleteSeller(${v.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none" title="Remover"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>
       <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:10px;color:#64748b;font-weight:700">META ${pct}%</span><span style="font-size:10.5px;color:${pc};font-weight:700">R$${fmt(rev)} / R$${fmt(tgt)}</span></div><div class="pbar-wrap" style="height:6px"><div class="pbar" style="width:${Math.min(100,pct)}%;background:${pc}"></div></div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div style="background:#f8fafc;border-radius:7px;padding:8px;text-align:center"><p style="color:#16a34a;font-weight:700;font-size:13px;margin:0">R$${fmt(comVal)}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Comissão (${com}%)</p></div>
-        <div style="background:#f8fafc;border-radius:7px;padding:8px;text-align:center"><p style="color:#d97706;font-weight:700;font-size:13px;margin:0">${v.deals_count||0}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Negócios</p></div>
+        <div style="background:#f8fafc;border-radius:7px;padding:8px;text-align:center"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">R$${fmt(rev)}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Receita</p></div>
+        <div style="background:#f0fdf4;border-radius:7px;padding:8px;text-align:center"><p style="color:#16a34a;font-weight:700;font-size:13px;margin:0">${com}%</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Comissão base</p></div>
       </div>
+      <p style="text-align:center;color:#2563eb;font-size:10px;font-weight:700;margin:11px 0 0">Ver perfil completo →</p>
     </div>`;
   }).join('')||'<p style="color:#94a3b8;font-size:13px">Nenhum vendedor. Clique em "Novo Vendedor".</p>';
 }
-function openSellerModal(){
-  if(currentPlan==='free'&&sellers.length>=3){document.getElementById('lock-msg').textContent='O plano Gratuito permite até 3 vendedores.';document.getElementById('modal-lock').style.display='flex';return;}
+function openSellerModal(id){
+  if(id===undefined){
+    if(currentPlan==='free'&&sellers.length>=3){document.getElementById('lock-msg').textContent='O plano Gratuito permite até 3 vendedores.';document.getElementById('modal-lock').style.display='flex';return;}
+    editingSellerId=null;
+    document.querySelector('#modal-seller p').innerHTML='<i class="fa-solid fa-user-plus" style="color:#2563eb;margin-right:8px"></i>Novo Vendedor';
+    document.getElementById('seller-save-btn').innerHTML='<i class="fa-solid fa-plus" style="margin-right:5px"></i>Adicionar';
+    document.getElementById('s-nome').value='';document.getElementById('s-cargo').value='';document.getElementById('s-meta').value='15000';document.getElementById('s-com').value='5';document.getElementById('s-disc').value='';
+  }else{
+    const v=sellers.find(s=>s.id===id);if(!v)return;
+    editingSellerId=id;
+    document.querySelector('#modal-seller p').innerHTML='<i class="fa-solid fa-user-pen" style="color:#2563eb;margin-right:8px"></i>Editar Vendedor';
+    document.getElementById('seller-save-btn').innerHTML='<i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar';
+    document.getElementById('s-nome').value=v.name||'';document.getElementById('s-cargo').value=v.role||'';document.getElementById('s-meta').value=parseFloat(v.target)||0;document.getElementById('s-com').value=parseFloat(v.commission_rate)||0;document.getElementById('s-disc').value=v.disc_profile||'';
+  }
   document.getElementById('modal-seller').style.display='flex';
-  ['s-nome','s-cargo'].forEach(x=>document.getElementById(x).value='');document.getElementById('s-meta').value='15000';document.getElementById('s-com').value='5';
   setTimeout(()=>document.getElementById('s-nome').focus(),50);
 }
 async function createSeller(){
   const nome=document.getElementById('s-nome').value.trim();if(!nome){toast('Nome é obrigatório','error');return;}
-  const r=await api('POST','/api/sellers',{name:nome,role:document.getElementById('s-cargo').value,target:document.getElementById('s-meta').value,commission:document.getElementById('s-com').value});
-  if(r.id){sellers.push(r);closeModal('modal-seller');toast('Vendedor adicionado!','success');loadTeam();}
-  else toast('Erro ao criar vendedor','error');
+  const payload={name:nome,role:document.getElementById('s-cargo').value,target:document.getElementById('s-meta').value,commission_rate:document.getElementById('s-com').value,disc_profile:document.getElementById('s-disc').value||null};
+  const r=editingSellerId?await api('PUT',`/api/sellers/${editingSellerId}`,payload):await api('POST','/api/sellers',payload);
+  if(r.id){closeModal('modal-seller');toast(editingSellerId?'Vendedor atualizado!':'Vendedor adicionado!','success');editingSellerId=null;loadTeam();}
+  else toast('Erro ao salvar vendedor','error');
 }
 async function deleteSeller(id){if(!confirm('Remover este vendedor?'))return;await api('DELETE',`/api/sellers/${id}`);sellers=sellers.filter(s=>s.id!==id);loadTeam();}
-async function computeSale(id){const val=prompt('Valor da venda (R$):');if(!val)return;await api('POST',`/api/sellers/${id}/venda`,{valor:parseFloat(val)});toast('Venda registrada!','success');loadTeam();}
+
+// ── PRODUTOS ──────────────────────────────────────────────────────
+async function loadProducts(){
+  const r=await fetch('/api/products');products=await r.json();
+  document.getElementById('products-grid').innerHTML=(products||[]).map(p=>{
+    const price=parseFloat(p.price)||0,com=parseFloat(p.commission_rate)||0;
+    return `<div class="card" style="position:relative">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:11px">
+        <div style="display:flex;align-items:center;gap:9px"><div style="width:38px;height:38px;background:#dcfce7;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#16a34a;font-size:15px"><i class="fa-solid fa-box"></i></div>
+        <div><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">${esc(p.name)}</p><p style="color:#94a3b8;font-size:10px;margin:0">${esc(p.category||'Sem categoria')}</p></div></div>
+        <div style="display:flex;gap:5px">
+          <button onclick="openProductModal(${p.id})" class="btn-s" style="background:#eff6ff;color:#2563eb;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
+          <button onclick="deleteProduct(${p.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none" title="Remover"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="background:#f8fafc;border-radius:7px;padding:8px;text-align:center"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">R$${fmt(price)}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Preço</p></div>
+        <div style="background:#f0fdf4;border-radius:7px;padding:8px;text-align:center"><p style="color:#16a34a;font-weight:700;font-size:13px;margin:0">${com}%</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Comissão</p></div>
+      </div>
+    </div>`;
+  }).join('')||'<p style="color:#94a3b8;font-size:13px">Nenhum produto cadastrado. Clique em "Novo Produto".</p>';
+}
+function openProductModal(id){
+  document.getElementById('p-id').value=id||'';
+  const t=document.getElementById('product-modal-title');
+  if(id){const p=products.find(x=>x.id===id);if(!p)return;t.innerHTML='<i class="fa-solid fa-box-open" style="color:#16a34a;margin-right:8px"></i>Editar Produto';document.getElementById('p-nome').value=p.name||'';document.getElementById('p-cat').value=p.category||'';document.getElementById('p-preco').value=parseFloat(p.price)||0;document.getElementById('p-com').value=parseFloat(p.commission_rate)||0;}
+  else{t.innerHTML='<i class="fa-solid fa-box-open" style="color:#16a34a;margin-right:8px"></i>Novo Produto';document.getElementById('p-nome').value='';document.getElementById('p-cat').value='';document.getElementById('p-preco').value='0';document.getElementById('p-com').value='5';}
+  document.getElementById('modal-product').style.display='flex';
+  setTimeout(()=>document.getElementById('p-nome').focus(),50);
+}
+async function saveProduct(){
+  const nome=document.getElementById('p-nome').value.trim();if(!nome){toast('Nome do produto é obrigatório','error');return;}
+  const payload={name:nome,category:document.getElementById('p-cat').value,price:document.getElementById('p-preco').value,commission_rate:document.getElementById('p-com').value};
+  const id=document.getElementById('p-id').value;
+  const r=id?await api('PUT',`/api/products/${id}`,payload):await api('POST','/api/products',payload);
+  if(r.id){closeModal('modal-product');toast(id?'Produto atualizado!':'Produto cadastrado!','success');loadProducts();}
+  else toast('Erro ao salvar produto','error');
+}
+async function deleteProduct(id){if(!confirm('Remover este produto?'))return;await api('DELETE',`/api/products/${id}`);products=products.filter(p=>p.id!==id);loadProducts();}
+
+// ── REGISTRAR VENDA (comissão automática por produto) ─────────────
+async function openSaleModal(sellerId){
+  if(!sellers||!sellers.length){try{sellers=await fetch('/api/sellers').then(r=>r.json());}catch{}}
+  if(!products||!products.length){try{products=await fetch('/api/products').then(r=>r.json());}catch{}}
+  const selSel=document.getElementById('sale-seller');
+  selSel.innerHTML=(sellers||[]).map(s=>`<option value="${s.id}">${s.name}</option>`).join('')||'<option value="">Nenhum vendedor</option>';
+  if(sellerId)selSel.value=sellerId;
+  const prodSel=document.getElementById('sale-product');
+  prodSel.innerHTML='<option value="">— Sem produto (usa comissão base do vendedor) —</option>'+(products||[]).map(p=>`<option value="${p.id}">${p.name} (${parseFloat(p.commission_rate)||0}%)</option>`).join('');
+  prodSel.value='';
+  document.getElementById('sale-qty').value='1';
+  document.getElementById('sale-value').value='0';
+  onSaleProductChange();
+  document.getElementById('modal-sale').style.display='flex';
+}
+function currentSaleRate(){
+  const pid=document.getElementById('sale-product').value;
+  if(pid){const p=products.find(x=>x.id==pid);return p?parseFloat(p.commission_rate)||0:0;}
+  const sid=document.getElementById('sale-seller').value;const s=sellers.find(x=>x.id==sid);return s?parseFloat(s.commission_rate)||0:0;
+}
+function onSaleProductChange(){
+  const pid=document.getElementById('sale-product').value;
+  if(pid){const p=products.find(x=>x.id==pid);if(p){const qty=parseInt(document.getElementById('sale-qty').value)||1;document.getElementById('sale-value').value=((parseFloat(p.price)||0)*qty).toFixed(2);}}
+  recalcSale();
+}
+function recalcSale(){
+  const val=parseFloat(document.getElementById('sale-value').value)||0;
+  const rate=currentSaleRate();
+  document.getElementById('sale-rate-label').textContent='('+rate+'%)';
+  document.getElementById('sale-commission').textContent='R$ '+fmt(val*rate/100);
+}
+async function submitSale(){
+  const sellerId=document.getElementById('sale-seller').value;if(!sellerId){toast('Selecione um vendedor','error');return;}
+  const val=parseFloat(document.getElementById('sale-value').value)||0;if(val<=0){toast('Informe o valor da venda','error');return;}
+  const payload={sellerId:parseInt(sellerId),productId:document.getElementById('sale-product').value||null,quantity:parseInt(document.getElementById('sale-qty').value)||1,value:val};
+  const r=await api('POST','/api/sales',payload);
+  if(r.id){closeModal('modal-sale');toast('Venda registrada! Comissão: R$ '+fmt(r.commission_value),'success');loadTeam();if(currentTab==='produtos')loadProducts();}
+  else toast(r.error||'Erro ao registrar venda','error');
+}
+
+// ── PERFIL DO VENDEDOR ────────────────────────────────────────────
+async function openSellerProfile(id){
+  let v=sellers.find(s=>s.id===id);
+  if(!v){try{v=await api('GET',`/api/sellers/${id}`);}catch{}}
+  if(!v||!v.id){toast('Vendedor não encontrado','error');return;}
+  const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
+  const pc=pct>=100?'#16a34a':pct>=75?'#d97706':pct>=50?'#2563eb':'#dc2626';
+  let sales=[];try{sales=await fetch(`/api/sales?sellerId=${id}`).then(r=>r.json());}catch{}
+  sales=Array.isArray(sales)?sales:[];
+  const totalCom=sales.reduce((a,s)=>a+(parseFloat(s.commission_value)||0),0);
+  const disc=v.disc_profile;
+  const discHtml=disc?`<div style="background:#f8fafc;border-radius:9px;padding:12px;margin-bottom:12px"><p style="font-size:10px;color:#94a3b8;font-weight:700;margin:0 0 4px">PERFIL DISC</p><p style="font-size:14px;font-weight:800;color:#0f172a;margin:0">${esc(disc)} — ${esc(DISC_NAMES[disc]||'')}</p></div>`:`<div style="background:#fff7ed;border:1px dashed #fed7aa;border-radius:9px;padding:12px;margin-bottom:12px;text-align:center"><p style="font-size:11.5px;color:#c2410c;margin:0">Perfil DISC não definido. <a href="#" onclick="closeModal('modal-seller-profile');openSellerModal(${id});return false" style="color:#2563eb;font-weight:700">Definir agora</a></p></div>`;
+  const hist=sales.length?sales.map(s=>{const d=s.created_at?new Date(s.created_at).toLocaleDateString('pt-BR'):'';return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9"><div><p style="font-size:12px;font-weight:600;color:#0f172a;margin:0">${esc(s.product_name||'Venda avulsa')}${s.quantity>1?' ×'+s.quantity:''}</p><p style="font-size:10px;color:#94a3b8;margin:0">${d} · comissão ${parseFloat(s.commission_rate)||0}%</p></div><div style="text-align:right"><p style="font-size:12.5px;font-weight:700;color:#0f172a;margin:0">R$${fmt(s.value)}</p><p style="font-size:10.5px;color:#16a34a;font-weight:700;margin:0">+R$${fmt(s.commission_value)}</p></div></div>`;}).join(''):'<p style="color:#94a3b8;font-size:12px;text-align:center;padding:16px 0">Nenhuma venda registrada ainda.</p>';
+  document.getElementById('seller-profile-body').innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div style="width:52px;height:52px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:20px">${esc(v.name[0])}</div>
+      <div style="flex:1"><p style="font-size:16px;font-weight:800;color:#0f172a;margin:0">${esc(v.name)}</p><p style="font-size:11.5px;color:#64748b;margin:0">${esc(v.role||'Sales Executive')}</p></div>
+      <button class="btn-s btn-p" onclick="closeModal('modal-seller-profile');openSaleModal(${id})"><i class="fa-solid fa-cart-plus" style="margin-right:4px"></i>Registrar Venda</button>
+    </div>
+    ${discHtml}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <div style="background:#f8fafc;border-radius:9px;padding:12px"><p style="font-size:10px;color:#94a3b8;font-weight:700;margin:0 0 5px">META (${pct}%)</p><p style="font-size:13px;font-weight:800;color:${pc};margin:0">R$${fmt(rev)} / R$${fmt(tgt)}</p><div class="pbar-wrap" style="height:6px;margin-top:6px"><div class="pbar" style="width:${Math.min(100,pct)}%;background:${pc}"></div></div></div>
+      <div style="background:#f0fdf4;border-radius:9px;padding:12px"><p style="font-size:10px;color:#94a3b8;font-weight:700;margin:0 0 5px">COMISSÃO ACUMULADA</p><p style="font-size:18px;font-weight:900;color:#16a34a;margin:0">R$${fmt(totalCom)}</p><p style="font-size:10px;color:#94a3b8;margin:3px 0 0">${sales.length} venda(s)</p></div>
+    </div>
+    <p style="font-size:11px;font-weight:800;color:#0f172a;margin:0 0 4px;letter-spacing:.03em">HISTÓRICO DE VENDAS</p>
+    <div style="max-height:240px;overflow-y:auto">${hist}</div>
+  `;
+  document.getElementById('modal-seller-profile').style.display='flex';
+}
 
 // ── CHAT ──────────────────────────────────────────────────────────
 async function loadChat(){

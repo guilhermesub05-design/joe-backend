@@ -53,11 +53,22 @@ Base URL: `/api`
 
 ### Sellers (Equipe)
 - `GET /sellers` — listar equipe
-- `POST /sellers` — adicionar vendedor
+- `POST /sellers` — adicionar vendedor (aceita `commission_rate` e `disc_profile`)
 - `GET /sellers/:id` — buscar vendedor
 - `PUT /sellers/:id` — atualizar vendedor
 - `DELETE /sellers/:id` — remover vendedor
 - `POST /sellers/:id/venda` — computar venda manual
+
+### Products (Produtos & Comissões — admin/gestor)
+- `GET /products` — listar produtos
+- `POST /products` — cadastrar produto (name, category, price, commission_rate)
+- `GET /products/:id` — buscar produto
+- `PUT /products/:id` — atualizar produto
+- `DELETE /products/:id` — remover produto
+
+### Sales (Vendas — admin/gestor)
+- `GET /sales?sellerId=` — histórico de vendas (opcional por vendedor)
+- `POST /sales` — registrar venda; comissão calculada pela % do produto (ou % base do vendedor se sem produto). Incrementa `seller.revenue` de forma atômica em transação.
 
 ### Chat (Team War Room)
 - `GET /chat` — listar mensagens

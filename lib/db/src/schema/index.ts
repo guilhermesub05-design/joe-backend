@@ -10,3 +10,5 @@ export * from "./proposals";
 export * from "./meetings";
 export * from "./notifications";
 export * from "./sessions";
+export * from "./products";
+export * from "./sales";

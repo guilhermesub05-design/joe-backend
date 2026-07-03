@@ -14,3 +14,4 @@
 - [Frontend api() helper](frontend-api-helper.md) — the index.html `api()` wrapper never throws on HTTP 4xx/5xx; branch on `r.error`, don't rely on try/catch.
 - [Baileys WhatsApp Web](baileys-whatsapp.md) — QR session needs a persistent Node process; externalize baileys/jimp/link-preview-js in esbuild; guard the singleton with a generation token.
 - [Password hashing & credentials](password-hashing.md) — passwords are bcrypt (bcryptjs); legacy plaintext auto-migrates; send-access endpoint can't read passwords back so it resets to a temp password.
+- [Frontend innerHTML XSS](frontend-innerhtml-xss.md) — SPA renders DB strings via innerHTML; wrap every user/DB value in the hoisted `esc()`; new renderers repeatedly forget it.

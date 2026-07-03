@@ -144,6 +144,27 @@ CREATE TABLE IF NOT EXISTS "sessions" (
         "created_at" timestamp with time zone DEFAULT now() NOT NULL,
         "expires_at" timestamp with time zone NOT NULL
 );--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "products" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "name" text NOT NULL,
+        "category" text,
+        "price" numeric(15, 2) DEFAULT '0' NOT NULL,
+        "commission_rate" numeric(5, 2) DEFAULT '0' NOT NULL,
+        "active" boolean DEFAULT true NOT NULL,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "sales" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "seller_id" integer NOT NULL,
+        "seller_name" text NOT NULL,
+        "product_id" integer,
+        "product_name" text,
+        "quantity" integer DEFAULT 1 NOT NULL,
+        "value" numeric(15, 2) DEFAULT '0' NOT NULL,
+        "commission_rate" numeric(5, 2) DEFAULT '0' NOT NULL,
+        "commission_value" numeric(15, 2) DEFAULT '0' NOT NULL,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "photo_url" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "channels_label" text DEFAULT 'Canais' NOT NULL;`;
 
