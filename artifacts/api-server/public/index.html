@@ -342,7 +342,10 @@ textarea.inp{resize:vertical}
 <div id="tab-chat" class="tab-chat-section" style="height:calc(100vh - 52px - 40px)">
   <div style="display:flex;gap:12px;height:100%">
     <div class="card" style="width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto">
-      <p style="color:#0f172a;font-weight:700;font-size:12px;margin:0 0 5px">Canais</p>
+      <div style="display:flex;align-items:center;gap:6px;margin:0 0 5px">
+        <p id="ch-canais-label" style="color:#0f172a;font-weight:700;font-size:12px;margin:0">Canais</p>
+        <button id="ch-canais-edit" onclick="renameChannels()" title="Renomear" style="display:none;background:none;border:none;cursor:pointer;color:#94a3b8;font-size:10px;padding:2px"><i class="fa-solid fa-pen"></i></button>
+      </div>
       <button id="ch-geral" onclick="switchChannel('geral',null)" style="width:100%;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:#eff6ff;border:none;cursor:pointer;color:#2563eb;font-size:11.5px;font-weight:700">
         <i class="fa-solid fa-hashtag" style="color:#6366f1;font-size:10px;width:13px;text-align:center"></i># Geral
       </button>
@@ -1122,7 +1125,26 @@ async function loadSysSettings(){
     if(sysSettings.hubspot_token)document.getElementById('cfg-hs').value='••••••••';
     if(sysSettings.pbi_url)document.getElementById('cfg-pbi').value=sysSettings.pbi_url;
     if(sysSettings.meta_mensal)document.getElementById('cfg-meta').value=sysSettings.meta_mensal;
+    applyChannelsLabel();
   }catch{}
+}
+function applyChannelsLabel(){
+  const lbl=document.getElementById('ch-canais-label');
+  if(lbl)lbl.textContent=sysSettings.channels_label||'Canais';
+  const btn=document.getElementById('ch-canais-edit');
+  if(btn)btn.style.display=(currentUser&&(currentUser.role==='admin'||currentUser.role==='gestor'))?'inline-block':'none';
+}
+async function renameChannels(){
+  const atual=sysSettings.channels_label||'Canais';
+  const novo=prompt('Novo nome para a seção de canais:',atual);
+  if(novo===null)return;
+  const nome=novo.trim();
+  if(!nome){toast('Informe um nome válido.','error');return;}
+  try{
+    const r=await api('POST','/api/settings/channels-label',{channels_label:nome});
+    if(r&&r.channels_label){sysSettings.channels_label=r.channels_label;applyChannelsLabel();toast('Nome atualizado!','success');}
+    else toast(r&&r.error?r.error:'Falha ao renomear.','error');
+  }catch(err){toast('Erro: '+err.message,'error');}
 }
 
 // ── NAVIGATION ────────────────────────────────────────────────────

@@ -17,6 +17,7 @@ export const settingsTable = pgTable("settings", {
   wppPhoneId: text("wpp_phone_id"),
   wppWabaId: text("wpp_waba_id"),
   hubspotToken: text("hubspot_token"),
+  channelsLabel: text("channels_label").notNull().default("Canais"),
   metaMensal: integer("meta_mensal").notNull().default(50000),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
