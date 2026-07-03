@@ -165,8 +165,8 @@ textarea.inp{resize:vertical}
     </div>
     <div class="card" style="padding:24px">
       <div id="login-form" style="display:flex;flex-direction:column;gap:14px">
-        <div><label class="lbl">E-mail</label><input id="login-email" type="email" value="admin@b2bapp.com" class="inp"></div>
-        <div><label class="lbl">Senha</label><input id="login-pass" type="password" value="admin123" class="inp" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <div><label class="lbl">E-mail</label><input id="login-email" type="email" placeholder="voce@empresa.com" autocomplete="off" class="inp"></div>
+        <div><label class="lbl">Senha</label><input id="login-pass" type="password" placeholder="Sua senha" autocomplete="off" class="inp" onkeydown="if(event.key==='Enter')doLogin()"></div>
         <button class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center" onclick="doLogin()"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
         <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Criar conta</a></p>
       </div>
