@@ -23,3 +23,4 @@
 - [PWA service worker](pwa-service-worker.md) — CRM is an installable PWA; SW must stay network-first and NEVER cache /api or stale index.html returns (old refresh-logout bug).
 - [ensure-schema drift](ensure-schema-drift.md) — adding a lib/db column requires an idempotent ALTER in ensure-schema.ts or prod writes 500 (dev hides it via drizzle push).
 - [App icon generation](app-icon-generation.md) — brand mark defined once as inline SVG (login+sidebar); regenerate all PNGs via `node .local/gen-icons.mjs` (sharp).
+- [AI neutrality guard](ai-neutrality-guard.md) — all AI must sell the CLIENT's products, never the B2B App; enforced centrally in getModel() via NEUTRALITY_GUARD.

@@ -146,6 +146,19 @@ textarea.inp{resize:vertical}
 .ai-bot pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;overflow-x:auto;font-size:11px}.ai-bot pre code{background:none;color:inherit;padding:0}
 .ai-bot h1,.ai-bot h2,.ai-bot h3{font-size:13px;margin:6px 0 4px}.ai-bot strong{font-weight:700}
 .ai-typing{color:#94a3b8;letter-spacing:3px}
+/* JOE — avatar animado (pisca, "fala", antena pulsante, leve balanço) */
+.joe-ava{display:block;overflow:visible}
+.joe-ava .joe-head{transform-box:fill-box;transform-origin:center;animation:joeBob 3.4s ease-in-out infinite}
+.joe-ava .joe-eye{transform-box:fill-box;transform-origin:center;animation:joeBlink 4s infinite}
+.joe-ava .joe-mouth{transform-box:fill-box;transform-origin:center;animation:joeTalk 2.6s ease-in-out infinite}
+.joe-ava .joe-ant{transform-box:fill-box;transform-origin:center;animation:joeAnt 1.6s ease-in-out infinite}
+@keyframes joeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes joeBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes joeTalk{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.62)}}
+@keyframes joeAnt{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.3)}}
+#ai-fab{animation:joeFab 2.6s ease-in-out infinite}
+#ai-fab i{display:inline-block;animation:joeBob 3.4s ease-in-out infinite}
+@keyframes joeFab{0%,100%{box-shadow:0 8px 28px rgba(37,99,235,.4),0 0 0 0 rgba(37,99,235,.45)}50%{box-shadow:0 8px 28px rgba(37,99,235,.4),0 0 0 11px rgba(37,99,235,0)}}
 .ai-suggest{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px;background:#f8fafc}
 .ai-chip{font-size:10.5px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:99px;padding:5px 10px;cursor:pointer;transition:all .13s}
 .ai-chip:hover{background:#dbeafe}
@@ -2803,7 +2816,7 @@ async function baiSaveAdTokens(){
 <div id="ai-panel" style="display:none">
   <div class="ai-head">
     <div style="display:flex;align-items:center;gap:9px">
-      <div class="ai-logo" style="overflow:hidden;padding:0"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="12" fill="#1d4ed8"/><rect x="9" y="12" width="22" height="17" rx="6" fill="#fff"/><circle cx="15.5" cy="20.5" r="2.4" fill="#1d4ed8"/><circle cx="24.5" cy="20.5" r="2.4" fill="#1d4ed8"/><path d="M15.5 25.5c1.6 1.4 7.4 1.4 9 0" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/><rect x="18.7" y="6.5" width="2.6" height="4" rx="1.3" fill="#fff"/><circle cx="20" cy="6" r="2" fill="#93c5fd"/></svg></div>
+      <div class="ai-logo" style="overflow:visible;padding:0;background:rgba(255,255,255,.2)"><svg class="joe-ava" width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#bfdbfe"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#1d4ed8"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#1d4ed8"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#1d4ed8"/></g></svg></div>
       <div><div style="font-weight:800;font-size:13px;line-height:1.1">JOE</div><div style="font-size:10px;opacity:.85">Copiloto comercial • IA</div></div>
     </div>
     <button class="ai-x" onclick="aiToggle()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
@@ -2834,7 +2847,7 @@ function aiRenderSuggest(){
 function aiChip(b){document.getElementById('ai-input').value=b.textContent;aiSend();}
 function aiRender(){
   const box=document.getElementById('ai-msgs');if(!box)return;
-  if(aiMessages.length===0){box.innerHTML='<div style="color:#94a3b8;font-size:12px;text-align:center;padding:24px 10px;line-height:1.6">Oi! Eu sou o <b style="color:#1d4ed8">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div>';return;}
+  if(aiMessages.length===0){box.innerHTML='<div style="text-align:center;padding:22px 12px"><div style="width:60px;height:60px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(37,99,235,.32)"><svg class="joe-ava" width="46" height="46" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#bfdbfe"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#1d4ed8"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#1d4ed8"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#1d4ed8"/></g></svg></div><div style="color:#64748b;font-size:12.5px;line-height:1.6">Oi! Eu sou o <b style="color:#1d4ed8">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div></div>';return;}
   box.innerHTML=aiMessages.map(m=>{
     if(m.role==='user')return '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="ai-bubble ai-user">'+aiEsc(m.content)+'</div></div>';
     const body=m.content?(window.marked?marked.parse(m.content):aiEsc(m.content)):'<span class="ai-typing">•••</span>';
