@@ -65,3 +65,9 @@ id = "JbaPzg82WgDptGzyhTBT6"
 uri = "file://screenshots/logo-opcoes.jpg"
 type = "image"
 title = "3 opções de logo — B2B App"
+
+[[outputs]]
+id = "eftBF8bhQZrXcG6s2h9yc"
+uri = "file://screenshots/logo-seta.jpg"
+type = "image"
+title = "Opção A — 3 tratamentos de seta"
