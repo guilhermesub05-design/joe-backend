@@ -48,26 +48,36 @@ router.get("/settings", async (_req, res): Promise<void> => {
 });
 
 router.post("/settings", async (req, res): Promise<void> => {
-  const { color, photo, pbi_url, price_standard, price_pro, meta_mensal, modules, wpp_token, wpp_phone_id, wpp_waba_id, hubspot_token, channels_label } = req.body;
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(b, k);
 
   const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
+  const e = rows[0] ?? null;
 
+  // Partial merge: only overwrite a column when its key is present in the request
+  // body. Missing keys keep the existing stored value (or the default when there
+  // is no row yet). This prevents a partial save — e.g. saving the WhatsApp
+  // settings without re-typing the masked HubSpot token — from wiping other
+  // fields such as the HubSpot token to null.
+  const modules = b.modules as { roleta?: boolean; powerbi?: boolean; disparo?: boolean; automacao?: boolean } | undefined;
   const updateData = {
-    color: (color as string) ?? "#2563eb",
-    photo: (photo as string) || null,
-    pbiUrl: (pbi_url as string) || null,
-    priceStandard: (price_standard as number) ?? 199,
-    pricePro: (price_pro as number) ?? 499,
-    metaMensal: (meta_mensal as number) ?? 50000,
-    modulesRoleta: (modules as { roleta?: boolean })?.roleta ?? true,
-    modulesPowerbi: (modules as { powerbi?: boolean })?.powerbi ?? true,
-    modulesDisparo: (modules as { disparo?: boolean })?.disparo ?? true,
-    modulesAutomacao: (modules as { automacao?: boolean })?.automacao ?? true,
-    wppToken: wpp_token !== undefined ? ((wpp_token as string) || null) : null,
-    wppPhoneId: wpp_phone_id !== undefined ? ((wpp_phone_id as string) || null) : null,
-    wppWabaId: wpp_waba_id !== undefined ? ((wpp_waba_id as string) || null) : null,
-    hubspotToken: hubspot_token !== undefined ? ((hubspot_token as string) || null) : null,
-    channelsLabel: (typeof channels_label === "string" && channels_label.trim()) ? channels_label.trim().slice(0, 40) : "Canais",
+    color: has("color") ? ((b.color as string) || "#2563eb") : (e?.color ?? "#2563eb"),
+    photo: has("photo") ? ((b.photo as string) || null) : (e?.photo ?? null),
+    pbiUrl: has("pbi_url") ? ((b.pbi_url as string) || null) : (e?.pbiUrl ?? null),
+    priceStandard: has("price_standard") ? ((b.price_standard as number) ?? 199) : (e?.priceStandard ?? 199),
+    pricePro: has("price_pro") ? ((b.price_pro as number) ?? 499) : (e?.pricePro ?? 499),
+    metaMensal: has("meta_mensal") ? ((b.meta_mensal as number) ?? 50000) : (e?.metaMensal ?? 50000),
+    modulesRoleta: has("modules") ? (modules?.roleta ?? e?.modulesRoleta ?? true) : (e?.modulesRoleta ?? true),
+    modulesPowerbi: has("modules") ? (modules?.powerbi ?? e?.modulesPowerbi ?? true) : (e?.modulesPowerbi ?? true),
+    modulesDisparo: has("modules") ? (modules?.disparo ?? e?.modulesDisparo ?? true) : (e?.modulesDisparo ?? true),
+    modulesAutomacao: has("modules") ? (modules?.automacao ?? e?.modulesAutomacao ?? true) : (e?.modulesAutomacao ?? true),
+    wppToken: has("wpp_token") ? ((b.wpp_token as string) || null) : (e?.wppToken ?? null),
+    wppPhoneId: has("wpp_phone_id") ? ((b.wpp_phone_id as string) || null) : (e?.wppPhoneId ?? null),
+    wppWabaId: has("wpp_waba_id") ? ((b.wpp_waba_id as string) || null) : (e?.wppWabaId ?? null),
+    hubspotToken: has("hubspot_token") ? ((b.hubspot_token as string) || null) : (e?.hubspotToken ?? null),
+    channelsLabel: has("channels_label")
+      ? ((typeof b.channels_label === "string" && b.channels_label.trim()) ? b.channels_label.trim().slice(0, 40) : "Canais")
+      : (e?.channelsLabel ?? "Canais"),
   };
 
   let row: typeof settingsTable.$inferSelect;

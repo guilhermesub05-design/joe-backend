@@ -15,3 +15,4 @@
 - [Baileys WhatsApp Web](baileys-whatsapp.md) — QR session needs a persistent Node process; externalize baileys/jimp/link-preview-js in esbuild; guard the singleton with a generation token.
 - [Password hashing & credentials](password-hashing.md) — passwords are bcrypt (bcryptjs); legacy plaintext auto-migrates; send-access endpoint can't read passwords back so it resets to a temp password.
 - [Frontend innerHTML XSS](frontend-innerhtml-xss.md) — SPA renders DB strings via innerHTML; wrap every user/DB value in the hoisted `esc()`; new renderers repeatedly forget it.
+- [Settings partial-merge](settings-partial-merge.md) — POST /settings must merge only present keys (incl. nested modules); full overwrite wipes unsent tokens and breaks integrations.

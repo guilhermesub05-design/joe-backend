@@ -1217,7 +1217,7 @@ function showTab(tab){
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
-  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();},planos:()=>{},settings:loadSettings,users:loadUsers};
+  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},settings:loadSettings,users:loadUsers};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -1466,7 +1466,7 @@ function wppKanban(id){
   window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`,'_blank');
 }
 async function resetFunnel(){if(!confirm('Apagar TODOS os leads?'))return;await api('DELETE','/api/leads');leads=[];renderKanban([]);document.getElementById('k-total').textContent='0';toast('Funil resetado','info');}
-async function importHubspot(){const st=document.getElementById('hs-status');if(st)st.textContent='Importando...';const r=await api('POST','/api/integrations/pull',{token:sysSettings.hubspot_token||''});toast(r.message||'Importado!',r.success?'success':'error');loadKanban();}
+async function importHubspot(){const r=await api('POST','/api/integrations/pull',{token:sysSettings.hubspot_token||''});toast(r.message||r.error||'Importado!',r.success?'success':'error');if(r.success)loadKanban();}
 
 // ── LEAD DETAIL ───────────────────────────────────────────────────
 async function openDetail(id){
@@ -2247,23 +2247,31 @@ async function saveHubspotToken(){
   if(!token||token==='••••••••'){toast('Insira o token HubSpot','error');return;}
   await api('POST','/api/settings',{hubspot_token:token});
   sysSettings.hubspot_token=token;
-  document.getElementById('hs-dot').style.background='#16a34a';
-  document.getElementById('hs-status-txt').textContent='Token salvo';
-  toast('Token HubSpot salvo!','success');
+  toast('Token salvo — verificando conexão...','info');
+  // Verifica de verdade contra a API do HubSpot para mostrar online quando integrar.
+  await checkHubspotStatus();
 }
-async function checkHubspotStatus(){
-  const r=await api('GET','/api/integrations/hubspot/status');
+async function checkHubspotStatus(silent){
   const dot=document.getElementById('hs-dot'),txt=document.getElementById('hs-status-txt');
-  if(r.connected){if(dot)dot.style.background='#16a34a';if(txt)txt.textContent=`Conectado (${r.hub_domain||'hub'})`;toast('HubSpot conectado!','success');}
-  else{if(dot)dot.style.background='#dc2626';if(txt)txt.textContent='Não conectado';toast('HubSpot: '+r.reason,'error');}
+  if(txt)txt.textContent='Verificando...';
+  const r=await api('GET','/api/integrations/hubspot/status');
+  if(r&&r.connected){
+    if(dot)dot.style.background='#16a34a';
+    if(txt)txt.textContent=`Online${r.hub_domain?' · '+r.hub_domain:r.hub_id?' · hub '+r.hub_id:''}`;
+    if(!silent)toast('HubSpot conectado!','success');
+  }else{
+    if(dot)dot.style.background='#dc2626';
+    if(txt)txt.textContent='Não conectado';
+    if(!silent)toast('HubSpot: '+((r&&r.reason)||'não conectado'),'error');
+  }
 }
 async function runHubspot(){
   const token=document.getElementById('hs-token').value;
   const st=document.getElementById('hs-status');if(st)st.textContent='Importando...';
   const r=await api('POST','/api/integrations/pull',{token:token&&token!=='••••••••'?token:''});
-  if(st)st.textContent=r.message||'Concluído';
-  toast(r.message||'Importado!',r.success?'success':'error');
-  if(r.success&&currentTab==='kanban')loadKanban();
+  if(st)st.textContent=r.message||r.error||'Concluído';
+  toast(r.message||r.error||'Importado!',r.success?'success':'error');
+  if(r.success)loadKanban();
 }
 async function runHubspotContacts(){
   const token=document.getElementById('hs-token').value;

@@ -42,59 +42,85 @@ const MOCK_HUBSPOT_LEADS = [
 ];
 
 router.post("/integrations/pull", async (req, res): Promise<void> => {
+  const body = (req.body ?? {}) as { token?: string; demo?: boolean };
   const settings = await getSettings();
-  const token = (req.body as { token?: string }).token || settings?.hubspotToken;
+  const token = body.token || settings?.hubspotToken;
   let imported = 0;
 
-  if (token && token.length > 10) {
-    try {
-      const response = await fetch("https://api.hubapi.com/crm/v3/objects/deals?limit=20&properties=dealname,amount,dealstage,closedate,hs_deal_stage_probability", {
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      });
-
-      if (response.ok) {
-        const data = await response.json() as {
-          results?: Array<{ properties?: { dealname?: string; amount?: string; dealstage?: string } }>;
-        };
-
-        if (data.results && data.results.length > 0) {
-          const estagioMap: Record<string, "prospeccao" | "qualificado" | "negociacao" | "ganho"> = {
-            appointmentscheduled: "qualificado", qualifiedtobuy: "qualificado",
-            presentationscheduled: "negociacao", decisionmakerboughtin: "negociacao",
-            contractsent: "negociacao", closedwon: "ganho", closedlost: "prospeccao",
-          };
-
-          for (const deal of data.results.slice(0, 20)) {
-            const props = deal.properties;
-            if (!props) continue;
-            const estagio = estagioMap[props.dealstage ?? ""] ?? "prospeccao";
-            await db.insert(leadsTable).values({
-              nome: props.dealname ?? "Lead HubSpot",
-              empresa: `${props.dealname ?? "Empresa"} [HubSpot]`,
-              email: null,
-              valor: String(parseFloat(props.amount ?? "0") || 5000),
-              score: estagio === "ganho" ? 95 : estagio === "negociacao" ? 80 : 70,
-              estagio,
-              segmento: "Tecnologia",
-            });
-            imported++;
-          }
-
-          await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SYNC", detalhes: `${imported} negócios importados da API real HubSpot` });
-          res.json({ success: true, imported, message: `${imported} negócios importados do HubSpot!`, source: "hubspot_api" });
-          return;
-        }
-      }
-    } catch { /* fall through */ }
+  // Explicit demo mode (no real data) only when the caller asks for it AND there
+  // is no token configured — used purely to seed sample leads for a first look.
+  if (body.demo === true && !(token && token.length > 10)) {
+    for (const lead of MOCK_HUBSPOT_LEADS) {
+      await db.insert(leadsTable).values({ ...lead, valor: String(lead.valor), segmento: "Tecnologia" });
+      imported++;
+    }
+    await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SIMULACAO", detalhes: `${imported} leads demo importados` });
+    res.json({ success: true, imported, message: `${imported} leads de demonstração importados.`, source: "demo" });
+    return;
   }
 
-  for (const lead of MOCK_HUBSPOT_LEADS) {
-    await db.insert(leadsTable).values({ ...lead, valor: String(lead.valor), segmento: "Tecnologia" });
+  // No token → do NOT invent fake leads. Tell the user to configure their key.
+  if (!token || token.length < 10) {
+    res.status(400).json({ success: false, error: "Token HubSpot não configurado. Salve seu token em Integrações para importar negócios reais." });
+    return;
+  }
+
+  // Real HubSpot deals import.
+  let response: Response;
+  try {
+    response = await fetch("https://api.hubapi.com/crm/v3/objects/deals?limit=50&properties=dealname,amount,dealstage,closedate,hs_deal_stage_probability", {
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    });
+  } catch {
+    res.status(502).json({ success: false, error: "Falha de conexão com o HubSpot. Verifique sua internet e tente novamente." });
+    return;
+  }
+
+  if (!response.ok) {
+    const err = (await response.json().catch(() => ({}))) as { message?: string };
+    const reason = response.status === 401
+      ? "Token HubSpot inválido ou expirado."
+      : response.status === 403
+        ? "Token sem permissão. Habilite o escopo crm.objects.deals.read no seu Private App."
+        : (err.message ?? "Erro ao consultar negócios no HubSpot.");
+    res.status(response.status).json({ success: false, error: reason });
+    return;
+  }
+
+  const data = await response.json() as {
+    results?: Array<{ properties?: { dealname?: string; amount?: string; dealstage?: string } }>;
+  };
+
+  const results = data.results ?? [];
+  if (results.length === 0) {
+    res.json({ success: true, imported: 0, message: "Nenhum negócio encontrado no HubSpot para importar.", source: "hubspot_api" });
+    return;
+  }
+
+  const estagioMap: Record<string, "prospeccao" | "qualificado" | "negociacao" | "ganho"> = {
+    appointmentscheduled: "qualificado", qualifiedtobuy: "qualificado",
+    presentationscheduled: "negociacao", decisionmakerboughtin: "negociacao",
+    contractsent: "negociacao", closedwon: "ganho", closedlost: "prospeccao",
+  };
+
+  for (const deal of results) {
+    const props = deal.properties;
+    if (!props) continue;
+    const estagio = estagioMap[props.dealstage ?? ""] ?? "prospeccao";
+    await db.insert(leadsTable).values({
+      nome: props.dealname ?? "Lead HubSpot",
+      empresa: `${props.dealname ?? "Empresa"} [HubSpot]`,
+      email: null,
+      valor: String(parseFloat(props.amount ?? "0") || 5000),
+      score: estagio === "ganho" ? 95 : estagio === "negociacao" ? 80 : 70,
+      estagio,
+      segmento: "Tecnologia",
+    });
     imported++;
   }
 
-  await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SIMULACAO", detalhes: `${imported} leads demo importados` });
-  res.json({ success: true, imported, message: `${imported} leads importados (modo demo — insira seu token HubSpot nas Configurações para dados reais)`, source: "demo" });
+  await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SYNC", detalhes: `${imported} negócios importados da API real HubSpot` });
+  res.json({ success: true, imported, message: `${imported} negócios importados do HubSpot!`, source: "hubspot_api" });
 });
 
 // ── HubSpot: push single contact ──────────────────────────────────
@@ -137,13 +163,14 @@ router.get("/integrations/hubspot/status", async (_req, res): Promise<void> => {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (r.ok) {
-      const d = await r.json() as { hub_id?: number; hub_domain?: string };
-      res.json({ connected: true, hub_id: d.hub_id, hub_domain: d.hub_domain });
+      const d = await r.json() as { hub_id?: number; hub_domain?: string; scopes?: string[]; user?: string };
+      res.json({ connected: true, hub_id: d.hub_id, hub_domain: d.hub_domain, user: d.user, scopes: d.scopes });
     } else {
-      res.json({ connected: false, reason: "invalid_token" });
+      const reason = r.status === 401 ? "Token inválido ou expirado" : `HubSpot respondeu ${r.status}`;
+      res.json({ connected: false, reason });
     }
   } catch {
-    res.json({ connected: false, reason: "connection_error" });
+    res.json({ connected: false, reason: "Falha de conexão com o HubSpot" });
   }
 });
 
