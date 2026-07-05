@@ -30,6 +30,9 @@ html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-sy
 .tab-section{display:none}.tab-section.active{display:block}
 .tab-chat-section{display:none}.tab-chat-section.active{display:flex;flex-direction:column}
 .inp{width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 11px;font-size:12.5px;color:#0f172a;outline:none;transition:border-color .13s}
+.pw-wrap{position:relative}
+.pw-eye{position:absolute;top:50%;right:9px;transform:translateY(-50%);background:none;border:none;padding:0;margin:0;cursor:pointer;color:#94a3b8;font-size:12.5px;line-height:1;display:flex;align-items:center}
+.pw-eye:hover{color:#475569}
 .inp:focus{border-color:#2563eb;background:#fff}
 select.inp option{background:#fff}
 textarea.inp{resize:vertical}
@@ -167,29 +170,29 @@ textarea.inp{resize:vertical}
       <p style="color:#64748b;font-size:11px;margin:4px 0 0;letter-spacing:2.5px;text-transform:uppercase;font-weight:600">Inteligência Comercial</p>
     </div>
     <div class="card" style="padding:24px">
-      <div id="login-form" style="display:flex;flex-direction:column;gap:14px">
-        <div><label class="lbl">E-mail</label><input id="login-email" type="email" placeholder="voce@empresa.com" autocomplete="off" class="inp"></div>
-        <div><label class="lbl">Senha</label><input id="login-pass" type="password" placeholder="Sua senha" autocomplete="off" class="inp" onkeydown="if(event.key==='Enter')doLogin()"></div>
-        <button class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center" onclick="doLogin()"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
+      <form id="login-form" style="display:flex;flex-direction:column;gap:14px" onsubmit="doLogin();return false">
+        <div><label class="lbl">E-mail</label><input id="login-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
+        <div><label class="lbl">Senha</label><input id="login-pass" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" class="inp"></div>
+        <button type="submit" class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
         <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Criar conta</a></p>
-      </div>
-      <div id="signup-form" style="display:none;flex-direction:column;gap:14px">
-        <div><label class="lbl">Nome completo</label><input id="signup-name" type="text" placeholder="Seu nome" class="inp"></div>
-        <div><label class="lbl">E-mail</label><input id="signup-email" type="email" placeholder="voce@empresa.com" class="inp"></div>
-        <div><label class="lbl">Senha</label><input id="signup-pass" type="password" placeholder="Mínimo 6 caracteres" class="inp" onkeydown="if(event.key==='Enter')doSignup()"></div>
-        <button class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center" onclick="doSignup()"><i class="fa-solid fa-user-plus" style="margin-right:6px"></i>Criar Conta</button>
+      </form>
+      <form id="signup-form" style="display:none;flex-direction:column;gap:14px" onsubmit="doSignup();return false">
+        <div><label class="lbl">Nome completo</label><input id="signup-name" name="name" type="text" placeholder="Seu nome" autocomplete="name" class="inp"></div>
+        <div><label class="lbl">E-mail</label><input id="signup-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
+        <div><label class="lbl">Senha</label><input id="signup-pass" name="new-password" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" class="inp"></div>
+        <button type="submit" class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center"><i class="fa-solid fa-user-plus" style="margin-right:6px"></i>Criar Conta</button>
         <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Já tem conta? <a href="#" onclick="showSignup(false);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Fazer login</a></p>
-      </div>
+      </form>
     </div>
     <div style="margin-top:18px;display:flex;gap:8px">
       <div style="flex:1;text-align:center;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff">
-        <p style="color:#16a34a;font-size:11px;font-weight:700;margin:0">Gratuito</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">Até 3 vendedores</p>
+        <p style="color:#16a34a;font-size:11px;font-weight:700;margin:0">Gratuito</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">CRM + JOE grátis</p>
+      </div>
+      <div style="flex:1;text-align:center;padding:10px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff">
+        <p style="color:#2563eb;font-size:11px;font-weight:700;margin:0">Standard</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">WhatsApp + BI</p>
       </div>
       <div style="flex:1;text-align:center;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff">
-        <p style="color:#2563eb;font-size:11px;font-weight:700;margin:0">Standard</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">R$199/mês</p>
-      </div>
-      <div style="flex:1;text-align:center;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff">
-        <p style="color:#7c3aed;font-size:11px;font-weight:700;margin:0">Pro</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">R$499/mês</p>
+        <p style="color:#7c3aed;font-size:11px;font-weight:700;margin:0">Pro</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">IA B2B completa</p>
       </div>
     </div>
   </div>
@@ -431,6 +434,17 @@ textarea.inp{resize:vertical}
         <button class="btn-s btn-p" onclick="baiSegmentar()" id="bai-seg-btn"><i class="fa-solid fa-layer-group" style="margin-right:5px"></i>Segmentar base</button>
       </div>
       <div id="bai-segmentos" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+        <div><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0"><i class="fa-solid fa-people-arrows" style="color:#7c3aed;margin-right:6px"></i>Distribuição inteligente por DISC</p><p style="color:#94a3b8;font-size:11px;margin:3px 0 0">A IA atribui cada lead ao vendedor cujo perfil DISC melhor conduz aquele tipo de negociação.</p></div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#475569;font-weight:600;cursor:pointer"><input type="checkbox" id="bai-disc-semdono" style="width:15px;height:15px;accent-color:#7c3aed">Só leads sem responsável</label>
+          <button class="btn-s btn-p" onclick="baiDistribuirDisc()" id="bai-disc-btn"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:5px"></i>Distribuir por DISC</button>
+        </div>
+      </div>
+      <div id="bai-disc-out" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="bai-grid2">
@@ -774,16 +788,22 @@ textarea.inp{resize:vertical}
 
 <!-- ══ PLANOS ══════════════════════════════════════════════════════ -->
 <div id="tab-planos" class="tab-section">
-  <div style="text-align:center;margin-bottom:28px">
-    <h2 style="color:#0f172a;font-weight:900;font-size:22px;margin:0">Escolha seu Plano</h2>
-    <p style="color:#64748b;font-size:13px;margin:8px 0 0">Escale sua operação comercial com as ferramentas certas</p>
+  <div style="text-align:center;margin-bottom:30px">
+    <p style="color:#2563eb;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin:0 0 8px">Planos &amp; Preços</p>
+    <h2 style="color:#0f172a;font-weight:900;font-size:26px;margin:0;letter-spacing:-.5px">O CRM que transforma esforço em receita</h2>
+    <p style="color:#64748b;font-size:13.5px;margin:10px auto 0;max-width:580px;line-height:1.6">Pipeline inteligente, disparo por WhatsApp e IA comercial num só lugar. Comece grátis e faça upgrade quando o time acelerar — sem fidelidade, sem burocracia.</p>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:18px auto 0;max-width:640px;color:#475569;font-size:11.5px;font-weight:600">
+      <span><i class="fa-solid fa-robot" style="color:#7c3aed;margin-right:5px"></i>JOE, assistente de IA, em todos os planos</span>
+      <span><i class="fa-solid fa-bolt" style="color:#f59e0b;margin-right:5px"></i>Setup em minutos</span>
+      <span><i class="fa-solid fa-shield-halved" style="color:#16a34a;margin-right:5px"></i>Conformidade LGPD</span>
+    </div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:900px;margin:0 auto">
-    <div class="plan-card"><div style="width:44px;height:44px;background:#dcfce7;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-seedling" style="color:#16a34a;font-size:18px"></i></div><p style="color:#16a34a;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">GRATUITO</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:6px 0 2px;letter-spacing:-.5px">R$0</p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">para sempre</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Dashboard</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Kanban CRM</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Até 3 vendedores</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>War Room</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Propostas (5/mês)</div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Contratos</span></div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">WhatsApp</span></div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Ranking & Prêmios</span></div></div><button class="btn-g" id="plan-free-btn" style="width:100%;padding:10px;justify-content:center" onclick="selectPlan('free')">Selecionar</button></div>
-    <div class="plan-card popular"><div style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#2563eb,#6366f1);color:#fff;font-size:10px;font-weight:700;padding:3px 14px;border-radius:99px;white-space:nowrap">MAIS POPULAR</div><div style="width:44px;height:44px;background:#dbeafe;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-rocket" style="color:#2563eb;font-size:18px"></i></div><p style="color:#2563eb;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">STANDARD</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:6px 0 2px;letter-spacing:-.5px">R$199</p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">por mês</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Tudo do Gratuito</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Até 15 vendedores</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Contratos ilimitados</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>WhatsApp Dispatch</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Ranking & Prêmios</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Analytics BI completo</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>HubSpot Integration</div></div><button class="btn-p" id="plan-std-btn" style="width:100%;padding:10px;justify-content:center" onclick="selectPlan('standard')">Assinar Standard</button></div>
-    <div class="plan-card"><div style="width:44px;height:44px;background:#ede9fe;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-crown" style="color:#7c3aed;font-size:18px"></i></div><p style="color:#7c3aed;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">PRO</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:6px 0 2px;letter-spacing:-.5px">R$499</p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">por mês</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Tudo do Standard</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Vendedores ilimitados</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>IA de qualificação</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Multi-empresa</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Power BI Dashboard</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>API personalizada</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Suporte 24h</div></div><button class="btn-p" id="plan-pro-btn" style="width:100%;padding:10px;justify-content:center;background:linear-gradient(135deg,#7c3aed,#6d28d9)" onclick="selectPlan('pro')">Assinar Pro</button></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:920px;margin:0 auto">
+    <div class="plan-card"><div style="width:44px;height:44px;background:#dcfce7;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-seedling" style="color:#16a34a;font-size:18px"></i></div><p style="color:#16a34a;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">GRATUITO</p><p style="color:#64748b;font-size:11.5px;margin:6px auto 10px;min-height:32px;line-height:1.45;max-width:200px">Organize seu funil e comece a bater metas hoje mesmo.</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:0 0 2px;letter-spacing:-.5px">R$0</p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">para sempre</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Dashboard de vendas em tempo real</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Kanban CRM — 4 estágios</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Até 3 vendedores</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Team War Room (chat interno)</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>JOE — assistente de IA incluído</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Propostas (5/mês)</div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Contratos ilimitados</span></div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Disparo por WhatsApp</span></div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Módulo B2B AI</span></div></div><button class="btn-g" id="plan-free-btn" style="width:100%;padding:10px;justify-content:center" onclick="selectPlan('free')">Começar grátis</button></div>
+    <div class="plan-card popular"><div style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#2563eb,#6366f1);color:#fff;font-size:10px;font-weight:700;padding:3px 14px;border-radius:99px;white-space:nowrap">MAIS POPULAR</div><div style="width:44px;height:44px;background:#dbeafe;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-rocket" style="color:#2563eb;font-size:18px"></i></div><p style="color:#2563eb;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">STANDARD</p><p style="color:#64748b;font-size:11.5px;margin:6px auto 10px;min-height:32px;line-height:1.45;max-width:200px">Automatize o comercial e escale com dados de verdade.</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:0 0 2px;letter-spacing:-.5px">R$199<span style="font-size:13px;font-weight:700;color:#94a3b8">/mês</span></p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">por mês, sem fidelidade</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Tudo do Gratuito</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Até 15 vendedores</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Contratos ilimitados com assinatura</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Disparo por WhatsApp (conexão real via QR)</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Ranking &amp; Prêmios gamificados</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Analytics BI: CAC, LTV, ROI e Win Rate</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Score neural de qualificação de leads</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Perfil DISC da equipe</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Integração HubSpot</div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Módulo B2B AI (exclusivo Pro)</span></div></div><button class="btn-p" id="plan-std-btn" style="width:100%;padding:10px;justify-content:center" onclick="selectPlan('standard')">Assinar Standard</button></div>
+    <div class="plan-card"><div style="width:44px;height:44px;background:#ede9fe;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-crown" style="color:#7c3aed;font-size:18px"></i></div><p style="color:#7c3aed;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">PRO</p><p style="color:#64748b;font-size:11.5px;margin:6px auto 10px;min-height:32px;line-height:1.45;max-width:200px">Inteligência artificial de ponta a ponta, sem limites.</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:0 0 2px;letter-spacing:-.5px">R$499<span style="font-size:13px;font-weight:700;color:#94a3b8">/mês</span></p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">por mês, sem fidelidade</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Tudo do Standard</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Vendedores ilimitados</div><div class="plan-feat"><i class="fa-solid fa-star" style="color:#7c3aed"></i><b style="color:#6d28d9">Módulo B2B AI exclusivo</b></div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Segmentação de leads com IA</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Copy de disparo e tráfego pago por IA</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Disparo em massa inteligente no WhatsApp</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Multi-empresa</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Power BI Dashboard</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Auditoria LGPD completa</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Suporte prioritário 24h</div></div><button class="btn-p" id="plan-pro-btn" style="width:100%;padding:10px;justify-content:center;background:linear-gradient(135deg,#7c3aed,#6d28d9)" onclick="selectPlan('pro')">Assinar Pro</button></div>
   </div>
-  <p style="text-align:center;color:#94a3b8;font-size:11px;margin-top:22px">✓ Sem fidelidade · ✓ Cancele quando quiser · ✓ Dados exportáveis</p>
+  <p style="text-align:center;color:#94a3b8;font-size:11px;margin-top:22px">✓ Sem fidelidade · ✓ Cancele quando quiser · ✓ Seus dados sempre exportáveis · ✓ Suporte em português</p>
 </div>
 
 <!-- ══ USUÁRIOS & ACESSOS ═════════════════════════════════════════ -->
@@ -1246,7 +1266,7 @@ async function doSignup(){
   try{
     const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
     let d={};try{d=await r.json();}catch{d={};}
-    if(d.success){authToken=d.token;localStorage.setItem('b2b_token',d.token);toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
+    if(d.success){authToken=d.token;localStorage.setItem('b2b_token',d.token);savePasswordCredential(email,pass);toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
     else toast(d.error||'Não foi possível criar a conta','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
@@ -1260,6 +1280,7 @@ async function doLogin(){
     if(d.success){
       authToken=d.token;
       localStorage.setItem('b2b_token',d.token);
+      savePasswordCredential(email,pass);
       enterApp(d.user);
     }else toast(d.error||'Credenciais inválidas','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
@@ -1835,7 +1856,7 @@ async function openSellerProfile(id){
   sales=Array.isArray(sales)?sales:[];
   const totalCom=sales.reduce((a,s)=>a+(parseFloat(s.commission_value)||0),0);
   const disc=v.disc_profile;
-  const discHtml=disc?`<div style="background:#f8fafc;border-radius:9px;padding:12px;margin-bottom:12px"><p style="font-size:10px;color:#94a3b8;font-weight:700;margin:0 0 4px">PERFIL DISC</p><p style="font-size:14px;font-weight:800;color:#0f172a;margin:0">${esc(disc)} — ${esc(DISC_NAMES[disc]||'')}</p></div>`:`<div style="background:#fff7ed;border:1px dashed #fed7aa;border-radius:9px;padding:12px;margin-bottom:12px;text-align:center"><p style="font-size:11.5px;color:#c2410c;margin:0">Perfil DISC não definido. <a href="#" onclick="closeModal('modal-seller-profile');openSellerModal(${id});return false" style="color:#2563eb;font-weight:700">Definir agora</a></p></div>`;
+  const discHtml=disc?`<div style="background:#f8fafc;border-radius:9px;padding:12px;margin-bottom:12px"><p style="font-size:10.5px;color:#475569;font-weight:800;letter-spacing:.04em;margin:0 0 4px">PERFIL DISC</p><p style="font-size:15px;font-weight:800;color:#0f172a;margin:0">${esc(disc)} — ${esc(DISC_NAMES[disc]||'')}</p></div>`:`<div style="background:#fff7ed;border:1px dashed #fed7aa;border-radius:9px;padding:12px;margin-bottom:12px;text-align:center"><p style="font-size:11.5px;color:#c2410c;margin:0">Perfil DISC não definido. <a href="#" onclick="closeModal('modal-seller-profile');openSellerModal(${id});return false" style="color:#2563eb;font-weight:700">Definir agora</a></p></div>`;
   const hist=sales.length?sales.map(s=>{const d=s.created_at?new Date(s.created_at).toLocaleDateString('pt-BR'):'';return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9"><div><p style="font-size:12px;font-weight:600;color:#0f172a;margin:0">${esc(s.product_name||'Venda avulsa')}${s.quantity>1?' ×'+s.quantity:''}</p><p style="font-size:10px;color:#94a3b8;margin:0">${d} · comissão ${parseFloat(s.commission_rate)||0}%</p></div><div style="text-align:right"><p style="font-size:12.5px;font-weight:700;color:#0f172a;margin:0">R$${fmt(s.value)}</p><p style="font-size:10.5px;color:#16a34a;font-weight:700;margin:0">+R$${fmt(s.commission_value)}</p></div></div>`;}).join(''):'<p style="color:#94a3b8;font-size:12px;text-align:center;padding:16px 0">Nenhuma venda registrada ainda.</p>';
   document.getElementById('seller-profile-body').innerHTML=`
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
@@ -2592,6 +2613,46 @@ function baiUseSegmentForDispatch(i){
   document.getElementById('bai-disp-seg').value=String(i);
   baiUpdateAlvo();
 }
+let baiDiscPlan=null;
+const BAI_DISC_COLOR={D:['#dc2626','#fee2e2'],I:['#d97706','#fef3c7'],S:['#16a34a','#dcfce7'],C:['#2563eb','#dbeafe']};
+async function baiDistribuirDisc(){
+  const btn=document.getElementById('bai-disc-btn');const out=document.getElementById('bai-disc-out');
+  const apenas=document.getElementById('bai-disc-semdono').checked;
+  btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Distribuindo...';
+  out.innerHTML='';baiDiscPlan=null;
+  try{
+    const r=await api('POST','/api/b2b/distribuicao-disc',{apenas_sem_dono:apenas});
+    if(r.error){out.innerHTML='<p style="color:#dc2626;font-size:12px">'+esc(r.error)+'</p>';return;}
+    const at=Array.isArray(r.atribuicoes)?r.atribuicoes:[];
+    if(at.length===0){out.innerHTML='<p style="color:#94a3b8;font-size:12px">A IA não retornou atribuições.</p>';return;}
+    baiDiscPlan=at;
+    let html='';
+    if(r.resumo)html+='<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:10px;padding:11px 13px;font-size:11.5px;color:#5b21b6"><i class="fa-solid fa-circle-info" style="margin-right:6px"></i>'+esc(r.resumo)+'</div>';
+    html+=at.map(a=>{const c=BAI_DISC_COLOR[a.disc]||['#64748b','#f1f5f9'];
+      return '<div style="border:1px solid #e5e7eb;border-radius:11px;padding:13px 14px">'
+        +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">'
+        +'<p style="font-weight:800;font-size:12.5px;color:#0f172a;margin:0"><i class="fa-solid fa-user-tie" style="margin-right:6px;color:#7c3aed"></i>'+esc(a.seller_nome)+'<span style="display:inline-block;font-size:9px;font-weight:900;color:'+c[0]+';background:'+c[1]+';border-radius:4px;padding:1px 6px;margin-left:6px">DISC '+esc(a.disc)+' · '+esc(a.disc_nome)+'</span></p>'
+        +'<span style="background:#7c3aed;color:#fff;font-size:10px;font-weight:800;padding:2px 9px;border-radius:99px">'+a.total+' leads</span></div>'
+        +(a.justificativa?'<p style="font-size:11.5px;color:#475569;margin:7px 0 0">'+esc(a.justificativa)+'</p>':'')
+        +'</div>';
+    }).join('');
+    if(r.sem_atribuir>0)html+='<p style="font-size:11px;color:#c2410c;margin:2px 0 0"><i class="fa-solid fa-triangle-exclamation" style="margin-right:5px"></i>'+r.sem_atribuir+' lead(s) não foram atribuídos pela IA.</p>';
+    html+='<button class="btn-s btn-p" style="align-self:flex-start" onclick="baiAplicarDisc()" id="bai-disc-aplicar"><i class="fa-solid fa-check" style="margin-right:5px"></i>Aplicar distribuição</button>';
+    out.innerHTML=html;
+  }catch{out.innerHTML='<p style="color:#dc2626;font-size:12px">Erro ao distribuir. Tente novamente.</p>';}
+  finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles" style="margin-right:5px"></i>Distribuir por DISC';}
+}
+async function baiAplicarDisc(){
+  if(!baiDiscPlan||!baiDiscPlan.length){toast('Gere uma distribuição primeiro.','error');return;}
+  const b=document.getElementById('bai-disc-aplicar');if(b){b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Aplicando...';}
+  try{
+    const r=await api('POST','/api/b2b/distribuicao-disc/aplicar',{atribuicoes:baiDiscPlan});
+    if(r.error){toast(r.error,'error');if(b){b.disabled=false;b.innerHTML='<i class="fa-solid fa-check" style="margin-right:5px"></i>Aplicar distribuição';}return;}
+    toast((r.atualizados||0)+' lead(s) atribuído(s) à equipe.','success');
+    baiDiscPlan=null;
+    const out=document.getElementById('bai-disc-out');if(out)out.innerHTML='<p style="color:#16a34a;font-size:12px;font-weight:600"><i class="fa-solid fa-circle-check" style="margin-right:5px"></i>Distribuição aplicada com sucesso.</p>';
+  }catch{toast('Erro ao aplicar distribuição.','error');if(b){b.disabled=false;b.innerHTML='<i class="fa-solid fa-check" style="margin-right:5px"></i>Aplicar distribuição';}}
+}
 async function baiGerarCopy(){
   const btn=document.getElementById('bai-copy-btn');const out=document.getElementById('bai-copy-out');
   const objetivo=document.getElementById('bai-copy-obj').value.trim();
@@ -2771,9 +2832,47 @@ async function aiSend(){
   finally{aiStreaming=false;const b=document.getElementById('ai-send-btn');if(b)b.disabled=false;aiRender();}
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ai-input'){e.target.style.height='auto';e.target.style.height=Math.min(90,e.target.scrollHeight)+'px';}});
-// Sempre exigir e-mail e senha ao abrir o app: descarta qualquer sessão salva.
-// Exceção: o app de celular (login nativo) entrega o token via #access_token=... na URL.
+// Oferece salvar a senha no gerenciador do navegador após login/cadastro.
+function savePasswordCredential(email,pass){
+  try{
+    if(window.PasswordCredential&&email&&pass&&navigator.credentials&&navigator.credentials.store){
+      var cred=new window.PasswordCredential({id:email,name:email,password:pass});
+      navigator.credentials.store(cred).catch(function(){});
+    }
+  }catch(e){}
+}
+// Adiciona um botão de "ver senha" (olho) a todos os campos de senha do app.
+function initPasswordToggles(){
+  var inputs=document.querySelectorAll('input[type="password"]');
+  for(var i=0;i<inputs.length;i++){
+    var inp=inputs[i];
+    if(inp.dataset.pwToggle)continue;
+    inp.dataset.pwToggle='1';
+    var wrap=document.createElement('div');
+    wrap.className='pw-wrap';
+    inp.parentNode.insertBefore(wrap,inp);
+    wrap.appendChild(inp);
+    inp.style.paddingRight='34px';
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='pw-eye';
+    btn.setAttribute('aria-label','Mostrar senha');
+    btn.title='Mostrar/ocultar senha';
+    btn.innerHTML='<i class="fa-solid fa-eye"></i>';
+    (function(field,button){
+      button.addEventListener('click',function(){
+        var show=field.type==='password';
+        field.type=show?'text':'password';
+        button.innerHTML=show?'<i class="fa-solid fa-eye-slash"></i>':'<i class="fa-solid fa-eye"></i>';
+        button.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');
+      });
+    })(inp,btn);
+    wrap.appendChild(btn);
+  }
+}
 (function(){
+  initPasswordToggles();
+  // App de celular (login nativo): entrega o token via #access_token=... na URL.
   var m=(location.hash||'').match(/(?:^#|&)access_token=([^&]+)/);
   if(m&&m[1]){
     var t=decodeURIComponent(m[1]);
@@ -2781,11 +2880,9 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='ai-input'){e.t
     localStorage.setItem('b2b_token',t);
     // Remove o token da URL/histórico por segurança.
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}
-    restoreSession();
-  }else{
-    authToken=null;
-    localStorage.removeItem('b2b_token');
   }
+  // Sempre tenta restaurar a sessão a partir do token salvo (sobrevive a refresh).
+  restoreSession();
 })();
 </script>
 </body>

@@ -84,6 +84,8 @@ Todas as rotas `/b2b/*` exigem `settings.plan === "pro"` (guarda `requirePro` �
 - `POST /b2b/copy-disparo` — gera variações de copy para disparo
 - `POST /b2b/trafego-pago` — plano estruturado de tráfego pago (Meta/Google) em JSON
 - `POST /b2b/disparo` — disparo real em massa via WhatsApp (`sendWppText`, substitui `{nome}`/`{empresa}`, throttle 1200ms, audit log)
+- `POST /b2b/distribuicao-disc` — distribui leads reais entre vendedores conforme o perfil DISC de cada um (Gemini + carga atual); preview com `atribuicoes[]`, `justificativa`, `resumo`, `sem_atribuir`. Aceita `apenas_sem_dono` e `lead_ids` opcionais. DISC do vendedor é normalizado via `discLetter()` (aceita "D" ou "Dominante (D)")
+- `POST /b2b/distribuicao-disc/aplicar` — aplica a distribuição (grava `leads.seller_id`), dedup de leads, audit log `B2B_AI_DISTRIBUICAO_DISC`
 
 ### Analytics (BI)
 - `GET /analytics` — métricas gerais (CAC, LTV, ROI, meta)

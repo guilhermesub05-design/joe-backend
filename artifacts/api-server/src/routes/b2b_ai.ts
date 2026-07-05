@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { db, isDatabaseConfigured, leadsTable, auditLogsTable, settingsTable } from "@workspace/db";
-import { desc } from "drizzle-orm";
+import { db, isDatabaseConfigured, leadsTable, sellersTable, auditLogsTable, settingsTable } from "@workspace/db";
+import { desc, inArray } from "drizzle-orm";
 import { getModel, isGeminiConfigured } from "../lib/gemini";
 import { isWppConnected, sendWppText } from "../lib/whatsapp";
 
@@ -507,6 +507,202 @@ router.post("/b2b/disparo", async (req, res): Promise<void> => {
   });
 
   res.json({ enviados, falhas, total: resultados.length, resultados });
+});
+
+// ── Distribuição inteligente de leads por perfil DISC ───────────────
+const DISC_NAMES: Record<string, string> = {
+  D: "Dominância",
+  I: "Influência",
+  S: "Estabilidade",
+  C: "Conformidade",
+};
+
+// Extrai a letra DISC (D/I/S/C) de valores variados: "D", "Dominante (D)", etc.
+function discLetter(v: string | null | undefined): "D" | "I" | "S" | "C" | null {
+  if (!v) return null;
+  const paren = v.toUpperCase().match(/\(([DISC])\)/);
+  if (paren) return paren[1] as "D" | "I" | "S" | "C";
+  const solo = v.toUpperCase().match(/\b([DISC])\b/);
+  if (solo) return solo[1] as "D" | "I" | "S" | "C";
+  const first = v.trim().toUpperCase()[0];
+  return ["D", "I", "S", "C"].includes(first) ? (first as "D" | "I" | "S" | "C") : null;
+}
+
+const DISC_GUIA = `Compatibilidade DISC (perfil do vendedor → tipo de lead que ele melhor conduz):
+- D (Dominância): decisores diretos, negócios de alto valor, ciclos rápidos, leads urgentes e competitivos.
+- I (Influência): leads que valorizam relacionamento e persuasão, indicações, contatos calorosos, primeira abordagem.
+- S (Estabilidade): leads que precisam de acompanhamento paciente, nutrição longa, constância e pós-venda.
+- C (Conformidade): leads técnicos e analíticos, processos de compra detalhados, alto escrutínio e compliance.`;
+
+interface DistribAtribuicao {
+  seller_id: number;
+  seller_nome: string;
+  disc: string;
+  disc_nome: string;
+  lead_ids: number[];
+  total: number;
+  justificativa: string;
+}
+
+// POST /api/b2b/distribuicao-disc — propõe (preview) a distribuição por DISC
+router.post("/b2b/distribuicao-disc", async (req, res): Promise<void> => {
+  if (!isGeminiConfigured()) {
+    res.status(503).json({ error: UNAVAILABLE });
+    return;
+  }
+  if (!isDatabaseConfigured) {
+    res.status(503).json({ error: "Banco de dados indisponível." });
+    return;
+  }
+
+  const filtroIds = Array.isArray(req.body?.lead_ids)
+    ? (req.body.lead_ids as unknown[]).map((n) => Number(n)).filter((n) => Number.isFinite(n))
+    : null;
+  const apenasSemDono = req.body?.apenas_sem_dono === true;
+
+  const leadRows = await db.select().from(leadsTable);
+  let leads = leadRows.map((l) => ({
+    id: l.id,
+    empresa: l.empresa,
+    segmento: l.segmento,
+    estagio: l.estagio,
+    valor: parseFloat(l.valor),
+    score: l.score,
+    sellerId: l.sellerId,
+  }));
+  if (filtroIds && filtroIds.length) leads = leads.filter((l) => filtroIds.includes(l.id));
+  if (apenasSemDono) leads = leads.filter((l) => !l.sellerId);
+  if (leads.length === 0) {
+    res.status(400).json({
+      error: apenasSemDono
+        ? "Não há leads sem responsável para distribuir."
+        : "Não há leads na base para distribuir. Cadastre leads no CRM primeiro.",
+    });
+    return;
+  }
+
+  const sellerRows = await db.select().from(sellersTable);
+  const cargaAtual = new Map<number, number>();
+  for (const l of leadRows) if (l.sellerId != null) cargaAtual.set(l.sellerId, (cargaAtual.get(l.sellerId) ?? 0) + 1);
+
+  const vendedores = sellerRows
+    .map((s) => ({ id: s.id, nome: s.name, disc: discLetter(s.discProfile), carga: cargaAtual.get(s.id) ?? 0 }))
+    .filter((s) => s.disc) as { id: number; nome: string; disc: "D" | "I" | "S" | "C"; carga: number }[];
+
+  if (vendedores.length === 0) {
+    res.status(400).json({
+      error: "Nenhum vendedor tem perfil DISC definido. Defina o DISC da equipe em Equipe & Comissões para usar a distribuição inteligente.",
+    });
+    return;
+  }
+
+  try {
+    const model = getModel({
+      generationConfig: { responseMimeType: "application/json" },
+      systemInstruction:
+        "Você é um gestor comercial especialista em perfis DISC. Distribua os leads entre os vendedores de modo que cada lead vá para o vendedor cujo perfil DISC melhor conduz aquele tipo de negociação, equilibrando a carga total entre a equipe. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
+    });
+    if (!model) { res.status(503).json({ error: UNAVAILABLE }); return; }
+
+    const listaVend = vendedores
+      .map((v) => `seller_id:${v.id}|nome:${v.nome}|DISC:${v.disc} (${DISC_NAMES[v.disc]})|leads_atuais:${v.carga}`)
+      .join("\n");
+    const listaLeads = leads
+      .map((l) => `id:${l.id}|empresa:${l.empresa}|segmento:${l.segmento ?? "-"}|estagio:${l.estagio}|valor:${l.valor}|score:${l.score}`)
+      .join("\n");
+
+    const prompt = `${DISC_GUIA}
+
+Vendedores disponíveis (distribua os leads SOMENTE entre estes seller_id):
+${listaVend}
+
+Leads a distribuir (um por linha):
+${listaLeads}
+
+Distribua TODOS os leads listados. Escolha o vendedor cujo perfil DISC melhor combina com cada lead e equilibre a quantidade por vendedor considerando os leads_atuais (evite sobrecarregar quem já tem muitos). Responda APENAS com JSON válido no formato:
+{
+  "atribuicoes": [
+    { "seller_id": number, "lead_ids": number[], "justificativa": string (por que este perfil DISC combina com estes leads) }
+  ],
+  "resumo": string (visão geral curta da estratégia de distribuição)
+}
+Regras: cada lead deve aparecer em no máximo uma atribuição; use apenas seller_id e id de leads existentes nas listas acima.`;
+
+    const result = await model.generateContent(prompt);
+    const dados = parseJsonResponse(result.response.text()) as { atribuicoes?: unknown; resumo?: unknown } | null;
+    const raw = Array.isArray(dados?.atribuicoes) ? (dados!.atribuicoes as unknown[]) : null;
+    if (!raw) { res.status(502).json({ error: "A IA não retornou uma distribuição válida." }); return; }
+
+    const vendById = new Map(vendedores.map((v) => [v.id, v]));
+    const validLead = new Set(leads.map((l) => l.id));
+    const usados = new Set<number>();
+    const atribuicoes: DistribAtribuicao[] = [];
+    for (const a of raw) {
+      const item = a as Record<string, unknown>;
+      const sid = Number(item.seller_id);
+      const vend = vendById.get(sid);
+      if (!vend) continue;
+      const ids = [...new Set((Array.isArray(item.lead_ids) ? (item.lead_ids as unknown[]) : []).map((n) => Number(n)))]
+        .filter((n) => validLead.has(n) && !usados.has(n));
+      ids.forEach((id) => usados.add(id));
+      if (ids.length === 0) continue;
+      atribuicoes.push({
+        seller_id: sid,
+        seller_nome: vend.nome,
+        disc: vend.disc,
+        disc_nome: DISC_NAMES[vend.disc],
+        lead_ids: ids,
+        total: ids.length,
+        justificativa: str(item.justificativa) ?? "",
+      });
+    }
+
+    const semAtribuir = leads.filter((l) => !usados.has(l.id)).length;
+    res.json({
+      atribuicoes,
+      resumo: str(dados?.resumo) ?? "",
+      total_leads: leads.length,
+      sem_atribuir: semAtribuir,
+    });
+  } catch (err) {
+    req.log.error({ err }, "b2b.ai: falha na distribuição por DISC");
+    res.status(500).json({ error: "Falha ao distribuir os leads. Tente novamente em instantes." });
+  }
+});
+
+// POST /api/b2b/distribuicao-disc/aplicar — aplica a distribuição (atribui seller_id)
+router.post("/b2b/distribuicao-disc/aplicar", async (req, res): Promise<void> => {
+  if (!isDatabaseConfigured) { res.status(503).json({ error: "Banco de dados indisponível." }); return; }
+  const atribuicoes = Array.isArray(req.body?.atribuicoes) ? (req.body.atribuicoes as unknown[]) : [];
+  if (atribuicoes.length === 0) { res.status(400).json({ error: "Nenhuma atribuição para aplicar." }); return; }
+  const operador = str(req.body?.operador) ?? req.user?.name ?? "Sistema";
+
+  const sellerRows = await db.select({ id: sellersTable.id }).from(sellersTable);
+  const sellerIds = new Set(sellerRows.map((s) => s.id));
+  const leadRows = await db.select({ id: leadsTable.id }).from(leadsTable);
+  const leadIdSet = new Set(leadRows.map((l) => l.id));
+
+  let atualizados = 0;
+  const usados = new Set<number>();
+  for (const a of atribuicoes) {
+    const item = a as Record<string, unknown>;
+    const sid = Number(item.seller_id);
+    if (!sellerIds.has(sid)) continue;
+    const ids = [...new Set((Array.isArray(item.lead_ids) ? (item.lead_ids as unknown[]) : []).map((n) => Number(n)))]
+      .filter((n) => leadIdSet.has(n) && !usados.has(n));
+    ids.forEach((id) => usados.add(id));
+    if (ids.length === 0) continue;
+    await db.update(leadsTable).set({ sellerId: sid }).where(inArray(leadsTable.id, ids));
+    atualizados += ids.length;
+  }
+
+  await db.insert(auditLogsTable).values({
+    operador,
+    evento: "B2B_AI_DISTRIBUICAO_DISC",
+    detalhes: `Distribuição inteligente por DISC aplicada: ${atualizados} lead(s) atribuído(s) à equipe.`,
+  });
+
+  res.json({ atualizados });
 });
 
 export default router;

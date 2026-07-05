@@ -66,11 +66,18 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
   }
 
   // Real HubSpot deals import.
+  const dealsUrl = (props: string): string =>
+    `https://api.hubapi.com/crm/v3/objects/deals?limit=50&properties=${props}`;
+  const dealHeaders = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+
   let response: Response;
   try {
-    response = await fetch("https://api.hubapi.com/crm/v3/objects/deals?limit=50&properties=dealname,amount,dealstage,closedate,hs_deal_stage_probability", {
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    });
+    response = await fetch(dealsUrl("dealname,amount,dealstage,closedate,hs_deal_stage_probability"), { headers: dealHeaders });
+    // 400 costuma indicar uma propriedade inexistente no portal do cliente.
+    // Tenta novamente apenas com as propriedades essenciais antes de desistir.
+    if (response.status === 400) {
+      response = await fetch(dealsUrl("dealname,amount,dealstage"), { headers: dealHeaders });
+    }
   } catch {
     res.status(502).json({ success: false, error: "Falha de conexão com o HubSpot. Verifique sua internet e tente novamente." });
     return;
@@ -82,7 +89,7 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
       ? "Token HubSpot inválido ou expirado."
       : response.status === 403
         ? "Token sem permissão. Habilite o escopo crm.objects.deals.read no seu Private App."
-        : (err.message ?? "Erro ao consultar negócios no HubSpot.");
+        : (err.message ? `HubSpot: ${err.message}` : `Erro ao consultar negócios no HubSpot (HTTP ${response.status}).`);
     res.status(response.status).json({ success: false, error: reason });
     return;
   }
@@ -158,16 +165,23 @@ router.get("/integrations/hubspot/status", async (_req, res): Promise<void> => {
 
   if (!token) { res.json({ connected: false, reason: "no_token" }); return; }
 
+  // Validamos com um endpoint real do CRM (compatível com Private App tokens
+  // pat-na1-...). O antigo /oauth/v1/access-tokens só funciona com tokens OAuth
+  // e retornava 400/401 para Private Apps — daí o "erro 400" que o usuário via.
   try {
-    const r = await fetch("https://api.hubapi.com/oauth/v1/access-tokens/" + token, {
+    const r = await fetch("https://api.hubapi.com/crm/v3/objects/deals?limit=1", {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (r.ok) {
-      const d = await r.json() as { hub_id?: number; hub_domain?: string; scopes?: string[]; user?: string };
-      res.json({ connected: true, hub_id: d.hub_id, hub_domain: d.hub_domain, user: d.user, scopes: d.scopes });
+      res.json({ connected: true });
+    } else if (r.status === 403) {
+      // Token válido, mas sem o escopo de leitura de negócios.
+      res.json({ connected: true, reason: "Habilite o escopo crm.objects.deals.read no seu Private App." });
+    } else if (r.status === 401) {
+      res.json({ connected: false, reason: "Token inválido ou expirado" });
     } else {
-      const reason = r.status === 401 ? "Token inválido ou expirado" : `HubSpot respondeu ${r.status}`;
-      res.json({ connected: false, reason });
+      const err = (await r.json().catch(() => ({}))) as { message?: string };
+      res.json({ connected: false, reason: err.message ? `HubSpot: ${err.message}` : `HubSpot respondeu ${r.status}` });
     }
   } catch {
     res.json({ connected: false, reason: "Falha de conexão com o HubSpot" });

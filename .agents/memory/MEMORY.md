@@ -19,3 +19,4 @@
 - [Plan gating server-side](plan-gating-server-side.md) — plan lives in `settings.plan` (source of truth); Pro-only routes need a server 403 guard, client nav locks are bypassable.
 - [Mobile WebView wrapper](mobile-webview-wrapper.md) — the mobile app wraps the web SPA; native login SSOs via `#access_token` hash + the global fetch patch. CRM features stay web-only.
 - [Product rename & domain](product-rename-domain.md) — product is now "B2B App" at b2bapp.com.br (was IALEAD / ialeadapp.com.br); older memory/replit.md may still say IALEAD.
+- [DISC value format](disc-value-format.md) — seller disc_profile is stored as either `D` or `Dominante (D)`; always normalize to a single letter (discLetter) before matching.
