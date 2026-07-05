@@ -59,3 +59,9 @@ id = "lR1Ope214xvxtdilRXpeC"
 uri = "file://artifacts/api-server/public/logo.png"
 type = "image"
 title = "Logomarca — PNG quadrado (perfil / app)"
+
+[[outputs]]
+id = "JbaPzg82WgDptGzyhTBT6"
+uri = "file://screenshots/logo-opcoes.jpg"
+type = "image"
+title = "3 opções de logo — B2B App"
