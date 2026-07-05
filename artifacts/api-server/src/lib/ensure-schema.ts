@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS "settings" (
         "pbi_url" text,
         "price_standard" integer DEFAULT 199 NOT NULL,
         "price_pro" integer DEFAULT 499 NOT NULL,
+        "plan" text DEFAULT 'free' NOT NULL,
         "modules_roleta" boolean DEFAULT true NOT NULL,
         "modules_powerbi" boolean DEFAULT true NOT NULL,
         "modules_disparo" boolean DEFAULT true NOT NULL,
@@ -59,6 +60,8 @@ CREATE TABLE IF NOT EXISTS "settings" (
         "wpp_phone_id" text,
         "wpp_waba_id" text,
         "hubspot_token" text,
+        "meta_ads_token" text,
+        "google_ads_token" text,
         "meta_mensal" integer DEFAULT 50000 NOT NULL,
         "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
@@ -165,8 +168,20 @@ CREATE TABLE IF NOT EXISTS "sales" (
         "commission_value" numeric(15, 2) DEFAULT '0' NOT NULL,
         "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "push_tokens" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "token" text NOT NULL,
+        "platform" text DEFAULT 'unknown' NOT NULL,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+        "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+        CONSTRAINT "push_tokens_token_unique" UNIQUE("token")
+);--> statement-breakpoint
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "photo_url" text;--> statement-breakpoint
-ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "channels_label" text DEFAULT 'Canais' NOT NULL;`;
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "channels_label" text DEFAULT 'Canais' NOT NULL;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "plan" text DEFAULT 'free' NOT NULL;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_ads_token" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "google_ads_token" text;--> statement-breakpoint
+ALTER TABLE "push_tokens" ADD COLUMN IF NOT EXISTS "platform" text DEFAULT 'unknown' NOT NULL;`;
 
 // Postgres error codes safe to ignore on re-runs:
 // 42P07 duplicate_table, 42710 duplicate_object (enum type), 42P06 duplicate_schema.

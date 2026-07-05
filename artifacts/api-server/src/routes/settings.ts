@@ -54,6 +54,11 @@ router.get("/settings", async (_req, res): Promise<void> => {
 });
 
 router.post("/settings", async (req, res): Promise<void> => {
+  if (req.user?.role !== "admin") {
+    res.status(403).json({ error: "Você não tem permissão para alterar as configurações." });
+    return;
+  }
+
   const b = (req.body ?? {}) as Record<string, unknown>;
   const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(b, k);
 

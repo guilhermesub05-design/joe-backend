@@ -21,3 +21,4 @@
 - [Product rename & domain](product-rename-domain.md) — product is now "B2B App" at b2bapp.com.br (was IALEAD / ialeadapp.com.br); older memory/replit.md may still say IALEAD.
 - [DISC value format](disc-value-format.md) — seller disc_profile is stored as either `D` or `Dominante (D)`; always normalize to a single letter (discLetter) before matching.
 - [PWA service worker](pwa-service-worker.md) — CRM is an installable PWA; SW must stay network-first and NEVER cache /api or stale index.html returns (old refresh-logout bug).
+- [ensure-schema drift](ensure-schema-drift.md) — adding a lib/db column requires an idempotent ALTER in ensure-schema.ts or prod writes 500 (dev hides it via drizzle push).

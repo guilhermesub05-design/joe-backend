@@ -181,6 +181,7 @@ textarea.inp{resize:vertical}
       <form id="login-form" style="display:flex;flex-direction:column;gap:14px" onsubmit="doLogin();return false">
         <div><label class="lbl">E-mail</label><input id="login-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
         <div><label class="lbl">Senha</label><input id="login-pass" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" class="inp"></div>
+        <label for="login-keep" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;font-weight:600;cursor:pointer;user-select:none"><input type="checkbox" id="login-keep" style="width:15px;height:15px;accent-color:#2563eb;cursor:pointer">Manter-me conectado neste aparelho</label>
         <button type="submit" class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
         <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Criar conta</a></p>
       </form>
@@ -1274,7 +1275,7 @@ async function doSignup(){
   try{
     const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
     let d={};try{d=await r.json();}catch{d={};}
-    if(d.success){authToken=d.token;localStorage.setItem('b2b_token',d.token);savePasswordCredential(email,pass);toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
+    if(d.success){persistToken(d.token,false);savePasswordCredential(email,pass);toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
     else toast(d.error||'Não foi possível criar a conta','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
@@ -1286,16 +1287,46 @@ async function doLogin(){
     let d={};
     try{d=await r.json();}catch{d={};}
     if(d.success){
-      authToken=d.token;
-      localStorage.setItem('b2b_token',d.token);
+      const keep=!!(document.getElementById('login-keep')&&document.getElementById('login-keep').checked);
+      persistToken(d.token,keep);
       savePasswordCredential(email,pass);
       enterApp(d.user);
     }else toast(d.error||'Credenciais inválidas','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
+// Salva o token conforme a preferência do usuário:
+// - keep=true  -> localStorage (continua conectado ao reabrir o app)
+// - keep=false -> sessionStorage (sobrevive ao refresh, mas pede login ao reabrir)
+function persistToken(token,keep){
+  authToken=token;
+  try{
+    if(keep){
+      localStorage.setItem('b2b_keep','1');
+      localStorage.setItem('b2b_token',token);
+      sessionStorage.removeItem('b2b_token');
+    }else{
+      localStorage.removeItem('b2b_keep');
+      localStorage.removeItem('b2b_token');
+      sessionStorage.setItem('b2b_token',token);
+    }
+  }catch(e){}
+}
+function clearToken(){
+  authToken=null;
+  try{localStorage.removeItem('b2b_token');sessionStorage.removeItem('b2b_token');}catch(e){}
+}
 // Restaura a sessão após um refresh: valida o token salvo contra o servidor.
 async function restoreSession(){
-  const token=localStorage.getItem('b2b_token');
+  // Migração: token salvo sem a opção "manter conectado" vira sessão temporária
+  // (refresh continua funcionando, mas ao reabrir o app pede login).
+  try{
+    const legacy=localStorage.getItem('b2b_token');
+    if(legacy&&localStorage.getItem('b2b_keep')!=='1'){
+      sessionStorage.setItem('b2b_token',legacy);
+      localStorage.removeItem('b2b_token');
+    }
+  }catch(e){}
+  const token=localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token');
   if(!token)return;
   authToken=token;
   try{
@@ -1305,8 +1336,7 @@ async function restoreSession(){
       if(d&&d.user){enterApp(d.user);return;}
     }
     // Token expirado ou inválido: limpa e mantém a tela de login.
-    authToken=null;
-    localStorage.removeItem('b2b_token');
+    clearToken();
   }catch{
     // Falha de rede: não desloga; o usuário pode tentar novamente.
     authToken=null;
@@ -1315,8 +1345,7 @@ async function restoreSession(){
 function logout(){
   const token=authToken;
   currentUser=null;
-  authToken=null;
-  localStorage.removeItem('b2b_token');
+  clearToken();
   if(token){try{fetch('/api/logout',{method:'POST',headers:{'Authorization':'Bearer '+token}}).catch(()=>{});}catch{}}
   if(chatTimer)clearInterval(chatTimer);
   if(notifTimer)clearInterval(notifTimer);
@@ -2884,11 +2913,12 @@ function initPasswordToggles(){
   var m=(location.hash||'').match(/(?:^#|&)access_token=([^&]+)/);
   if(m&&m[1]){
     var t=decodeURIComponent(m[1]);
-    authToken=t;
-    localStorage.setItem('b2b_token',t);
+    persistToken(t,true);
     // Remove o token da URL/histórico por segurança.
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}
   }
+  // Reflete no checkbox a preferência salva de "manter conectado".
+  try{var kc=document.getElementById('login-keep');if(kc)kc.checked=localStorage.getItem('b2b_keep')==='1';}catch(e){}
   // Sempre tenta restaurar a sessão a partir do token salvo (sobrevive a refresh).
   restoreSession();
 })();
