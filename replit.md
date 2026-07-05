@@ -51,6 +51,14 @@ Base URL: `/api`
 - `DELETE /users/:id` — remover usuário (bloqueia auto-exclusão e último admin)
 - `GET /users/:id/credentials?appUrl=` — gera uma senha temporária (senhas ficam com hash e não podem ser lidas de volta), salva o hash e retorna a mensagem de acesso pronta (login + senha temporária) para envio via WhatsApp/e-mail
 
+### Contacts (Contatos & Base de Clientes)
+- `GET /contacts` — listar toda a base de clientes
+- `POST /contacts` — cadastrar cliente (empresa obrigatória; nome, email, telefone, documento, cargo, segmento, endereco, observacoes)
+- `GET /contacts/:id` — buscar cliente + negócios (leads) vinculados
+- `PUT /contacts/:id` — atualizar cliente
+- `DELETE /contacts/:id` — remover cliente (desvincula leads antes: `leads.contact_id = null`)
+- Leads têm `contact_id` opcional para vincular a um cliente da base (POST/PUT/GET aceitam/retornam `contact_id`)
+
 ### Sellers (Equipe)
 - `GET /sellers` — listar equipe
 - `POST /sellers` — adicionar vendedor (aceita `commission_rate` e `disc_profile`)

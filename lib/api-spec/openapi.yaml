@@ -187,6 +187,105 @@ paths:
         "204":
           description: Lead deleted
 
+  /contacts:
+    get:
+      operationId: listContacts
+      tags: [contacts]
+      summary: List all contacts (client base)
+      responses:
+        "200":
+          description: List of contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contact"
+    post:
+      operationId: createContact
+      tags: [contacts]
+      summary: Register a new client contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactInput"
+      responses:
+        "201":
+          description: Contact created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+
+  /contacts/{id}:
+    get:
+      operationId: getContact
+      tags: [contacts]
+      summary: Get a contact by ID with its linked deals
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contact found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactWithLeads"
+        "404":
+          description: Contact not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateContact
+      tags: [contacts]
+      summary: Update a contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactUpdate"
+      responses:
+        "200":
+          description: Contact updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+        "404":
+          description: Contact not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      summary: Remove a contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Contact deleted
+
   /sellers:
     get:
       operationId: listSellers
@@ -560,6 +659,8 @@ components:
           type: ["string", "null"]
         seller_id:
           type: ["integer", "null"]
+        contact_id:
+          type: ["integer", "null"]
         data_criacao:
           type: string
           format: date-time
@@ -594,6 +695,8 @@ components:
           type: string
         seller_id:
           type: integer
+        contact_id:
+          type: integer
 
     LeadUpdate:
       type: object
@@ -618,6 +721,100 @@ components:
         faturamento:
           type: string
         decisor:
+          type: string
+        seller_id:
+          type: integer
+        contact_id:
+          type: integer
+
+    Contact:
+      type: object
+      required: [id, empresa, created_at]
+      properties:
+        id:
+          type: integer
+        empresa:
+          type: string
+        nome:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        telefone:
+          type: ["string", "null"]
+        documento:
+          type: ["string", "null"]
+        cargo:
+          type: ["string", "null"]
+        segmento:
+          type: ["string", "null"]
+        endereco:
+          type: ["string", "null"]
+        observacoes:
+          type: ["string", "null"]
+        seller_id:
+          type: ["integer", "null"]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ContactWithLeads:
+      allOf:
+        - $ref: "#/components/schemas/Contact"
+        - type: object
+          properties:
+            leads:
+              type: array
+              items:
+                $ref: "#/components/schemas/Lead"
+
+    ContactInput:
+      type: object
+      required: [empresa]
+      properties:
+        empresa:
+          type: string
+        nome:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        documento:
+          type: string
+        cargo:
+          type: string
+        segmento:
+          type: string
+        endereco:
+          type: string
+        observacoes:
+          type: string
+        seller_id:
+          type: integer
+
+    ContactUpdate:
+      type: object
+      properties:
+        empresa:
+          type: string
+        nome:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        documento:
+          type: string
+        cargo:
+          type: string
+        segmento:
+          type: string
+        endereco:
+          type: string
+        observacoes:
           type: string
         seller_id:
           type: integer

@@ -19,4 +19,5 @@ export interface LeadInput {
   faturamento?: string;
   decisor?: string;
   seller_id?: number;
+  contact_id?: number;
 }

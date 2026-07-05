@@ -22,11 +22,12 @@ router.get("/leads", async (req, res): Promise<void> => {
     data_criacao: l.dataCriacao,
     updated_at: l.updatedAt,
     seller_id: l.sellerId,
+    contact_id: l.contactId,
   })));
 });
 
 router.post("/leads", async (req, res): Promise<void> => {
-  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id } = req.body;
+  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id, contact_id } = req.body;
 
   if (!nome || !empresa) {
     res.status(400).json({ error: "nome e empresa são obrigatórios" });
@@ -45,6 +46,7 @@ router.post("/leads", async (req, res): Promise<void> => {
     faturamento: faturamento || null,
     decisor: decisor || null,
     sellerId: seller_id || null,
+    contactId: contact_id || null,
   }).returning();
 
   await db.insert(auditLogsTable).values({
@@ -59,6 +61,7 @@ router.post("/leads", async (req, res): Promise<void> => {
     data_criacao: lead.dataCriacao,
     updated_at: lead.updatedAt,
     seller_id: lead.sellerId,
+    contact_id: lead.contactId,
   });
 });
 
@@ -134,6 +137,7 @@ router.get("/leads/:id", async (req, res): Promise<void> => {
     data_criacao: lead.dataCriacao,
     updated_at: lead.updatedAt,
     seller_id: lead.sellerId,
+    contact_id: lead.contactId,
   });
 });
 
@@ -146,7 +150,7 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id } = req.body;
+  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id, contact_id } = req.body;
 
   const updateData: Record<string, unknown> = {};
   if (nome !== undefined) updateData.nome = nome;
@@ -160,6 +164,7 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
   if (faturamento !== undefined) updateData.faturamento = faturamento;
   if (decisor !== undefined) updateData.decisor = decisor;
   if (seller_id !== undefined) updateData.sellerId = seller_id;
+  if (contact_id !== undefined) updateData.contactId = contact_id;
 
   const [lead] = await db.update(leadsTable).set(updateData).where(eq(leadsTable.id, id)).returning();
 
@@ -182,6 +187,7 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
     data_criacao: lead.dataCriacao,
     updated_at: lead.updatedAt,
     seller_id: lead.sellerId,
+    contact_id: lead.contactId,
   });
 });
 

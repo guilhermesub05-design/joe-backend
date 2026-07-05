@@ -247,6 +247,7 @@ textarea.inp{resize:vertical}
     <nav style="padding:8px;flex:1;display:flex;flex-direction:column;gap:1px">
       <button id="nav-dashboard" class="nav-btn active" onclick="showTab('dashboard')"><i class="fa-solid fa-gauge-high ic" style="color:#2563eb"></i>Dashboard</button>
       <button id="nav-kanban" class="nav-btn" onclick="showTab('kanban')"><i class="fa-solid fa-network-wired ic" style="color:#0891b2"></i>Kanban CRM</button>
+      <button id="nav-contatos" class="nav-btn" onclick="showTab('contatos')"><i class="fa-solid fa-address-book ic" style="color:#0d9488"></i>Contatos</button>
       <button id="nav-team" class="nav-btn" onclick="showTab('team')"><i class="fa-solid fa-users ic" style="color:#2563eb"></i>Equipe</button>
       <button id="nav-produtos" class="nav-btn" onclick="showTab('produtos')"><i class="fa-solid fa-box-open ic" style="color:#16a34a"></i>Produtos</button>
       <button id="nav-agenda" class="nav-btn" onclick="showTab('agenda')"><i class="fa-solid fa-calendar-days ic" style="color:#0ea5e9"></i>Agenda</button>
@@ -360,6 +361,19 @@ textarea.inp{resize:vertical}
     </div>
   </div>
   <div id="products-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:13px"></div>
+</div>
+
+<!-- ══ CONTATOS / CLIENTES ════════════════════════════════════════ -->
+<div id="tab-contatos" class="tab-section">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+    <p style="color:#64748b;font-size:12px;margin:0">Sua <b>base de clientes</b>. Cadastre cada cliente e vincule negócios (leads) e contratos ao longo do tempo.</p>
+    <div style="display:flex;gap:7px">
+      <input id="contact-search" oninput="renderContacts()" placeholder="Buscar cliente..." style="border:1px solid #e2e8f0;border-radius:8px;padding:7px 11px;font-size:12px;outline:none;min-width:180px">
+      <button class="btn-s btn-g" onclick="loadContacts()"><i class="fa-solid fa-rotate" style="margin-right:4px"></i>Atualizar</button>
+      <button class="btn-s btn-p" onclick="openContactModal()"><i class="fa-solid fa-plus" style="margin-right:4px"></i>Novo Cliente</button>
+    </div>
+  </div>
+  <div id="contacts-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:13px"></div>
 </div>
 
 <!-- ══ AGENDA / REUNIÕES ══════════════════════════════════════════ -->
@@ -907,6 +921,7 @@ textarea.inp{resize:vertical}
         <div><label class="lbl">Segmento</label><input id="dt-segmento" type="text" class="inp"></div>
         <div><label class="lbl">Faturamento Anual</label><input id="dt-faturamento" type="text" placeholder="Ex: R$2M/ano" class="inp"></div>
         <div><label class="lbl">Decisor / Cargo</label><input id="dt-decisor" type="text" placeholder="CEO, Diretor..." class="inp"></div>
+        <div style="grid-column:span 2"><label class="lbl">Cliente vinculado</label><select id="dt-contact" class="inp"><option value="">— Sem cliente vinculado —</option></select></div>
         <div style="grid-column:span 2"><label class="lbl">Última Interação</label><input id="dt-ultima-interacao" type="text" readonly class="inp" style="color:#64748b;cursor:default"></div>
         <div style="grid-column:span 2"><label class="lbl">Observações</label><textarea id="dt-obs" rows="2" class="inp"></textarea></div>
       </div>
@@ -946,6 +961,7 @@ textarea.inp{resize:vertical}
     <div><label class="lbl">Score (0–100)</label><input id="l-score" type="number" value="70" min="0" max="100" class="inp"></div>
     <div><label class="lbl">Estágio</label><select id="l-estagio" class="inp"><option value="prospeccao">Prospecção</option><option value="qualificado">Qualificado</option><option value="negociacao">Negociação</option><option value="ganho">WIN</option></select></div>
     <div><label class="lbl">Segmento</label><input id="l-segmento" type="text" placeholder="SaaS, Indústria..." class="inp"></div>
+    <div style="grid-column:span 2"><label class="lbl">Cliente vinculado</label><select id="l-contact" class="inp"><option value="">— Sem cliente vinculado —</option></select></div>
     <div style="grid-column:span 2"><label class="lbl">Observações</label><textarea id="l-obs" rows="2" class="inp" placeholder="Contexto inicial do lead..."></textarea></div>
   </div>
   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="createLead()"><i class="fa-solid fa-plus" style="margin-right:5px"></i>Criar Lead</button><button class="btn-g" onclick="closeModal('modal-lead')">Cancelar</button></div>
@@ -981,6 +997,57 @@ textarea.inp{resize:vertical}
     <div><label class="lbl">Comissão do produto (%)</label><input id="p-com" type="number" value="5" class="inp"><p style="color:#94a3b8;font-size:10.5px;margin:4px 0 0">Esta % é usada automaticamente ao registrar uma venda deste produto.</p></div>
   </div>
   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="saveProduct()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-g" onclick="closeModal('modal-product')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Novo/Editar Cliente -->
+<div id="modal-contact" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-contact')">
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p id="contact-modal-title" style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-address-book" style="color:#0d9488;margin-right:8px"></i>Novo Cliente</p><button onclick="closeModal('modal-contact')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <input id="c-id" type="hidden">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="grid-column:span 2"><label class="lbl">Empresa / Cliente *</label><input id="c-empresa" type="text" placeholder="Razão social do cliente" class="inp"></div>
+    <div><label class="lbl">Contato (pessoa)</label><input id="c-nome" type="text" placeholder="Nome do responsável" class="inp"></div>
+    <div><label class="lbl">Cargo</label><input id="c-cargo" type="text" placeholder="CEO, Comprador..." class="inp"></div>
+    <div><label class="lbl">E-mail</label><input id="c-email" type="email" placeholder="contato@empresa.com" class="inp"></div>
+    <div><label class="lbl">WhatsApp / Telefone</label><input id="c-telefone" type="text" placeholder="+5511999999999" class="inp"></div>
+    <div><label class="lbl">CNPJ / CPF</label><input id="c-documento" type="text" placeholder="00.000.000/0001-00" class="inp"></div>
+    <div><label class="lbl">Segmento</label><input id="c-segmento" type="text" placeholder="Indústria, Varejo..." class="inp"></div>
+    <div style="grid-column:span 2"><label class="lbl">Endereço</label><input id="c-endereco" type="text" placeholder="Cidade / UF / endereço" class="inp"></div>
+    <div style="grid-column:span 2"><label class="lbl">Observações</label><textarea id="c-observacoes" rows="2" class="inp" placeholder="Notas sobre o cliente..."></textarea></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="saveContact()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-g" onclick="closeModal('modal-contact')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Detalhe do Cliente -->
+<div id="modal-contact-detail" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-contact-detail')">
+  <div class="modal-box modal-lg">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:11px">
+        <div style="width:40px;height:40px;background:linear-gradient(135deg,#0d9488,#0f766e);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:17px" id="cd-initial">C</div>
+        <div><p id="cd-empresa" style="color:#0f172a;font-weight:900;font-size:15px;margin:0">Cliente</p><p id="cd-nome" style="color:#64748b;font-size:11.5px;margin:0">—</p></div>
+      </div>
+      <button onclick="closeModal('modal-contact-detail')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button>
+    </div>
+    <div style="flex:1;overflow-y:auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div>
+        <p style="color:#0f172a;font-weight:700;font-size:12px;margin:0 0 8px"><i class="fa-solid fa-circle-info" style="color:#0d9488;margin-right:6px"></i>Dados do Cliente</p>
+        <div id="cd-info"></div>
+        <div id="cd-obs" style="margin-top:10px"></div>
+      </div>
+      <div>
+        <div style="display:flex;gap:8px;margin-bottom:11px">
+          <div style="flex:1;background:#f0fdfa;border-radius:8px;padding:9px;text-align:center"><p id="cd-count" style="color:#0d9488;font-weight:900;font-size:16px;margin:0">0</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Negócios</p></div>
+          <div style="flex:1;background:#eff6ff;border-radius:8px;padding:9px;text-align:center"><p id="cd-total" style="color:#2563eb;font-weight:900;font-size:16px;margin:0">R$0</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Valor total</p></div>
+        </div>
+        <p style="color:#0f172a;font-weight:700;font-size:12px;margin:0 0 8px"><i class="fa-solid fa-handshake" style="color:#2563eb;margin-right:6px"></i>Negócios vinculados</p>
+        <div id="cd-leads" style="display:flex;flex-direction:column;gap:7px"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-shrink:0">
+      <button class="btn-p" style="flex:1;justify-content:center" onclick="const id=contacts.find(c=>c.empresa===document.getElementById('cd-empresa').textContent)?.id;closeModal('modal-contact-detail');if(id)openContactModal(id)"><i class="fa-solid fa-pen" style="margin-right:5px"></i>Editar Cliente</button>
+      <button class="btn-g" onclick="closeModal('modal-contact-detail')">Fechar</button>
+    </div>
   </div>
 </div>
 
@@ -1115,7 +1182,7 @@ let authToken=null;
     return _fetch(input,init);
   };
 })();
-let leads=[],sellers=[],proposals=[],wppAllLeads=[],products=[],editingSellerId=null;
+let leads=[],sellers=[],proposals=[],wppAllLeads=[],products=[],contacts=[],editingSellerId=null;
 let chatTimer=null,chFunnel=null,chSellers=null,chDashSellers=null;
 let notifTimer=null,meetings=[];
 let currentChannel='geral',currentDMTarget=null,currentDetailId=null;
@@ -1153,7 +1220,7 @@ const PRIZES=[
   {emoji:'🍽️',name:'Jantar Especial',desc:'Jantar para 2 em restaurante parceiro'}
 ];
 const PLAN_PERMS={free:{whatsapp:false,contratos:false,ranking:false,b2bai:false},standard:{whatsapp:true,contratos:true,ranking:true,b2bai:false},pro:{whatsapp:true,contratos:true,ranking:true,b2bai:true}};
-const PT={dashboard:'Dashboard',kanban:'Kanban CRM',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',b2bai:'B2B AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',settings:'Configurações'};
+const PT={dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',b2bai:'B2B AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',settings:'Configurações'};
 
 // ── UTILS ─────────────────────────────────────────────────────────
 const fmt=n=>{const v=parseFloat(n)||0;return v>=1000?v.toLocaleString('pt-BR',{maximumFractionDigits:0}):v.toFixed(0)};
@@ -1161,9 +1228,9 @@ function api(method,url,body){const h={'Content-Type':'application/json'};if(cur
 // ── ROLE-BASED ACCESS ─────────────────────────────────────────────
 const ROLE_LABELS={admin:'Administrador',gestor:'Gestor',vendedor:'Vendedor'};
 const PERMS={
-  admin:['dashboard','kanban','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
-  gestor:['dashboard','kanban','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking'],
-  vendedor:['dashboard','kanban','agenda','chat','whatsapp','propostas']
+  admin:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
+  gestor:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking'],
+  vendedor:['dashboard','kanban','contatos','agenda','chat','whatsapp','propostas']
 };
 function allowedTabs(){return PERMS[currentUser?.role]||PERMS.vendedor;}
 function canAccess(tab){return allowedTabs().includes(tab);}
@@ -1418,7 +1485,7 @@ function showTab(tab){
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
-  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},settings:loadSettings,users:loadUsers};
+  const loaders={dashboard:loadDashboard,kanban:loadKanban,contatos:loadContacts,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},settings:loadSettings,users:loadUsers};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -1679,6 +1746,8 @@ async function openDetail(id){
   document.getElementById('detail-stage-badge').textContent=SNAMES[l.estagio]||l.estagio;
   document.getElementById('detail-stage-badge').className='badge bb';
   ['nome','empresa','email','telefone','valor','score','estagio','segmento','faturamento','decisor','obs'].forEach(f=>{const el=document.getElementById('dt-'+f);if(el)el.value=l[f]||'';});
+  await ensureContactsLoaded();
+  fillContactSelect('dt-contact',l.contact_id);
   // Show last interaction
   try{const hist=await api('GET',`/api/leads/${id}/history`);
     const last=hist&&hist.length?hist[0]:null;
@@ -1725,7 +1794,7 @@ async function addHistory(){
 }
 async function saveLead(){
   const id=currentDetailId;if(!id)return;
-  const body={nome:document.getElementById('dt-nome').value,empresa:document.getElementById('dt-empresa').value,email:document.getElementById('dt-email').value,telefone:document.getElementById('dt-telefone').value,valor:document.getElementById('dt-valor').value,score:parseInt(document.getElementById('dt-score').value)||70,estagio:document.getElementById('dt-estagio').value,segmento:document.getElementById('dt-segmento').value,faturamento:document.getElementById('dt-faturamento').value,decisor:document.getElementById('dt-decisor').value,obs:document.getElementById('dt-obs').value};
+  const body={nome:document.getElementById('dt-nome').value,empresa:document.getElementById('dt-empresa').value,email:document.getElementById('dt-email').value,telefone:document.getElementById('dt-telefone').value,valor:document.getElementById('dt-valor').value,score:parseInt(document.getElementById('dt-score').value)||70,estagio:document.getElementById('dt-estagio').value,segmento:document.getElementById('dt-segmento').value,faturamento:document.getElementById('dt-faturamento').value,decisor:document.getElementById('dt-decisor').value,obs:document.getElementById('dt-obs').value,contact_id:parseInt(document.getElementById('dt-contact').value)||null};
   const r=await api('PUT',`/api/leads/${id}`,body);
   if(r.id){leads=leads.map(l=>l.id===id?r:l);toast('Lead salvo!','success');closeModal('modal-detail');if(currentTab==='kanban')renderKanban(leads);}
   else toast('Erro ao salvar','error');
@@ -1751,11 +1820,11 @@ function openProposalFromLead(tipo='proposta'){
   if(lead){document.getElementById('prop-empresa').value=lead.empresa||lead.nome;document.getElementById('prop-contato').value=lead.email||lead.nome;document.getElementById('prop-wpp').value=lead.telefone||'';}
 }
 // LEAD CRUD
-function openLeadModal(){document.getElementById('modal-lead').style.display='flex';['l-nome','l-empresa','l-email','l-telefone','l-segmento','l-obs'].forEach(x=>document.getElementById(x).value='');document.getElementById('l-valor').value='5000';document.getElementById('l-score').value='70';setTimeout(()=>document.getElementById('l-nome').focus(),50);}
+async function openLeadModal(){document.getElementById('modal-lead').style.display='flex';['l-nome','l-empresa','l-email','l-telefone','l-segmento','l-obs'].forEach(x=>document.getElementById(x).value='');document.getElementById('l-valor').value='5000';document.getElementById('l-score').value='70';await ensureContactsLoaded();fillContactSelect('l-contact','');setTimeout(()=>document.getElementById('l-nome').focus(),50);}
 async function createLead(){
   const nome=document.getElementById('l-nome').value.trim();const empresa=document.getElementById('l-empresa').value.trim();
   if(!nome||!empresa){toast('Nome e empresa são obrigatórios','error');return;}
-  const r=await api('POST','/api/leads',{nome,empresa,email:document.getElementById('l-email').value,telefone:document.getElementById('l-telefone').value,valor:document.getElementById('l-valor').value||'5000',score:parseInt(document.getElementById('l-score').value)||70,estagio:document.getElementById('l-estagio').value,segmento:document.getElementById('l-segmento').value,obs:document.getElementById('l-obs').value});
+  const r=await api('POST','/api/leads',{nome,empresa,email:document.getElementById('l-email').value,telefone:document.getElementById('l-telefone').value,valor:document.getElementById('l-valor').value||'5000',score:parseInt(document.getElementById('l-score').value)||70,estagio:document.getElementById('l-estagio').value,segmento:document.getElementById('l-segmento').value,obs:document.getElementById('l-obs').value,contact_id:parseInt(document.getElementById('l-contact').value)||null});
   if(r.id){leads.push(r);closeModal('modal-lead');toast('Lead criado!','success');if(currentTab==='kanban')renderKanban(leads);}
   else toast('Erro ao criar','error');
 }
@@ -1856,6 +1925,82 @@ async function saveProduct(){
   else toast('Erro ao salvar produto','error');
 }
 async function deleteProduct(id){if(!confirm('Remover este produto?'))return;await api('DELETE',`/api/products/${id}`);products=products.filter(p=>p.id!==id);loadProducts();}
+
+// ── CONTATOS / BASE DE CLIENTES ───────────────────────────────────
+async function loadContacts(){
+  try{contacts=await fetch('/api/contacts').then(r=>r.json())||[];}catch{contacts=[];}
+  if(!Array.isArray(contacts))contacts=[];
+  if(!leads.length){try{const ld=await fetch('/api/leads').then(r=>r.json());if(Array.isArray(ld))leads=ld;}catch{}}
+  renderContacts();
+}
+async function ensureContactsLoaded(){
+  if(contacts.length)return;
+  try{const c=await fetch('/api/contacts').then(r=>r.json());if(Array.isArray(c))contacts=c;}catch{}
+}
+function fillContactSelect(selId,selected){
+  const el=document.getElementById(selId);if(!el)return;
+  const opts='<option value="">— Sem cliente vinculado —</option>'+contacts.map(c=>`<option value="${c.id}">${esc(c.empresa)}${c.nome?' — '+esc(c.nome):''}</option>`).join('');
+  el.innerHTML=opts;
+  el.value=selected?String(selected):'';
+}
+function renderContacts(){
+  const q=(document.getElementById('contact-search')?.value||'').toLowerCase().trim();
+  const list=contacts.filter(c=>!q||[c.empresa,c.nome,c.email,c.telefone,c.documento,c.segmento].some(v=>String(v||'').toLowerCase().includes(q)));
+  const grid=document.getElementById('contacts-grid');if(!grid)return;
+  grid.innerHTML=list.map(c=>{
+    const linked=leads.filter(l=>l.contact_id===c.id).length;
+    return `<div class="card" style="position:relative;cursor:pointer" onclick="viewContact(${c.id})">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:11px">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0"><div style="width:38px;height:38px;background:#ccfbf1;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#0d9488;font-size:15px;flex-shrink:0"><i class="fa-solid fa-building"></i></div>
+        <div style="min-width:0"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.empresa)}</p><p style="color:#94a3b8;font-size:10px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.nome||c.segmento||'Cliente')}</p></div></div>
+        <div style="display:flex;gap:5px;flex-shrink:0" onclick="event.stopPropagation()">
+          <button onclick="openContactModal(${c.id})" class="btn-s" style="background:#eff6ff;color:#2563eb;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
+          <button onclick="deleteContact(${c.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none" title="Remover"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px">
+        ${c.email?`<p style="color:#64748b;font-size:11px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><i class="fa-solid fa-envelope" style="color:#94a3b8;margin-right:6px;width:12px"></i>${esc(c.email)}</p>`:''}
+        ${c.telefone?`<p style="color:#64748b;font-size:11px;margin:0"><i class="fa-solid fa-phone" style="color:#94a3b8;margin-right:6px;width:12px"></i>${esc(c.telefone)}</p>`:''}
+        ${c.documento?`<p style="color:#64748b;font-size:11px;margin:0"><i class="fa-solid fa-id-card" style="color:#94a3b8;margin-right:6px;width:12px"></i>${esc(c.documento)}</p>`:''}
+      </div>
+      <div style="background:#f0fdfa;border-radius:7px;padding:8px;text-align:center"><p style="color:#0d9488;font-weight:700;font-size:13px;margin:0">${linked}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Negócios vinculados</p></div>
+    </div>`;
+  }).join('')||'<p style="color:#94a3b8;font-size:13px">Nenhum cliente cadastrado. Clique em "Novo Cliente".</p>';
+}
+function openContactModal(id){
+  const t=document.getElementById('contact-modal-title');
+  const fields=['empresa','nome','email','telefone','documento','cargo','segmento','endereco','observacoes'];
+  document.getElementById('c-id').value=id||'';
+  if(id){const c=contacts.find(x=>x.id===id);if(!c)return;t.innerHTML='<i class="fa-solid fa-address-book" style="color:#0d9488;margin-right:8px"></i>Editar Cliente';fields.forEach(f=>document.getElementById('c-'+f).value=c[f]||'');}
+  else{t.innerHTML='<i class="fa-solid fa-address-book" style="color:#0d9488;margin-right:8px"></i>Novo Cliente';fields.forEach(f=>document.getElementById('c-'+f).value='');}
+  document.getElementById('modal-contact').style.display='flex';
+  setTimeout(()=>document.getElementById('c-empresa').focus(),50);
+}
+async function saveContact(){
+  const empresa=document.getElementById('c-empresa').value.trim();if(!empresa){toast('Empresa é obrigatória','error');return;}
+  const payload={empresa,nome:document.getElementById('c-nome').value,email:document.getElementById('c-email').value,telefone:document.getElementById('c-telefone').value,documento:document.getElementById('c-documento').value,cargo:document.getElementById('c-cargo').value,segmento:document.getElementById('c-segmento').value,endereco:document.getElementById('c-endereco').value,observacoes:document.getElementById('c-observacoes').value};
+  const id=document.getElementById('c-id').value;
+  const r=id?await api('PUT',`/api/contacts/${id}`,payload):await api('POST','/api/contacts',payload);
+  if(r.id){closeModal('modal-contact');toast(id?'Cliente atualizado!':'Cliente cadastrado!','success');loadContacts();}
+  else toast(r.error||'Erro ao salvar cliente','error');
+}
+async function deleteContact(id){if(!confirm('Remover este cliente? Os negócios vinculados serão desvinculados (não serão apagados).'))return;const r=await fetch(`/api/contacts/${id}`,{method:'DELETE'});if(r.status===204||r.ok){contacts=contacts.filter(c=>c.id!==id);toast('Cliente removido','success');renderContacts();}else toast('Erro ao remover cliente','error');}
+async function viewContact(id){
+  let data;try{data=await api('GET',`/api/contacts/${id}`);}catch{toast('Erro ao carregar cliente','error');return;}
+  if(!data||!data.id){toast('Cliente não encontrado','error');return;}
+  document.getElementById('cd-initial').textContent=(data.empresa||'C')[0].toUpperCase();
+  document.getElementById('cd-empresa').textContent=data.empresa||'—';
+  document.getElementById('cd-nome').textContent=data.nome||data.segmento||'Cliente';
+  const info=[['Contato',data.nome],['E-mail',data.email],['WhatsApp',data.telefone],['Documento',data.documento],['Cargo',data.cargo],['Segmento',data.segmento],['Endereço',data.endereco]].filter(x=>x[1]);
+  document.getElementById('cd-info').innerHTML=info.map(x=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #f1f5f9"><span style="color:#94a3b8;font-size:11px">${esc(x[0])}</span><span style="color:#0f172a;font-size:11.5px;font-weight:600;text-align:right">${esc(x[1])}</span></div>`).join('')||'<p style="color:#94a3b8;font-size:12px">Sem dados adicionais.</p>';
+  document.getElementById('cd-obs').innerHTML=data.observacoes?`<p style="color:#64748b;font-size:11.5px;margin:0;white-space:pre-wrap">${esc(data.observacoes)}</p>`:'';
+  const dls=data.leads||[];
+  const total=dls.reduce((s,l)=>s+(parseFloat(l.valor)||0),0);
+  document.getElementById('cd-total').textContent='R$'+fmt(total);
+  document.getElementById('cd-count').textContent=dls.length;
+  document.getElementById('cd-leads').innerHTML=dls.map(l=>`<div class="prop-row"><span style="font-size:16px">📊</span><div style="flex:1;min-width:0"><p style="color:#0f172a;font-weight:700;font-size:12px;margin:0">${esc(l.empresa||l.nome)}</p><p style="color:#64748b;font-size:10px;margin:1px 0 0">R$${fmt(l.valor||0)} · ${esc(SNAMES[l.estagio]||l.estagio)}</p></div></div>`).join('')||'<p style="color:#94a3b8;font-size:12px;padding:12px 0">Nenhum negócio vinculado ainda. Vincule leads a este cliente pelo Kanban.</p>';
+  document.getElementById('modal-contact-detail').style.display='flex';
+}
 
 // ── REGISTRAR VENDA (comissão automática por produto) ─────────────
 async function openSaleModal(sellerId){

@@ -26,6 +26,8 @@ export interface Lead {
   decisor?: string | null;
   /** @nullable */
   seller_id?: number | null;
+  /** @nullable */
+  contact_id?: number | null;
   data_criacao: Date;
   updated_at?: Date;
 }

@@ -176,6 +176,22 @@ CREATE TABLE IF NOT EXISTS "push_tokens" (
         "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
         CONSTRAINT "push_tokens_token_unique" UNIQUE("token")
 );--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "contacts" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "empresa" text NOT NULL,
+        "nome" text,
+        "email" text,
+        "telefone" text,
+        "documento" text,
+        "cargo" text,
+        "segmento" text,
+        "endereco" text,
+        "observacoes" text,
+        "seller_id" integer,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+        "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "contact_id" integer;--> statement-breakpoint
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "photo_url" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "channels_label" text DEFAULT 'Canais' NOT NULL;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "plan" text DEFAULT 'free' NOT NULL;--> statement-breakpoint

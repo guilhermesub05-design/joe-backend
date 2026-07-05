@@ -65,6 +65,8 @@ export interface Lead {
   decisor?: string | null;
   /** @nullable */
   seller_id?: number | null;
+  /** @nullable */
+  contact_id?: number | null;
   data_criacao: string;
   updated_at?: string;
 }
@@ -91,6 +93,7 @@ export interface LeadInput {
   faturamento?: string;
   decisor?: string;
   seller_id?: number;
+  contact_id?: number;
 }
 
 export type LeadUpdateEstagio = typeof LeadUpdateEstagio[keyof typeof LeadUpdateEstagio];
@@ -114,6 +117,62 @@ export interface LeadUpdate {
   segmento?: string;
   faturamento?: string;
   decisor?: string;
+  seller_id?: number;
+  contact_id?: number;
+}
+
+export interface Contact {
+  id: number;
+  empresa: string;
+  /** @nullable */
+  nome?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  telefone?: string | null;
+  /** @nullable */
+  documento?: string | null;
+  /** @nullable */
+  cargo?: string | null;
+  /** @nullable */
+  segmento?: string | null;
+  /** @nullable */
+  endereco?: string | null;
+  /** @nullable */
+  observacoes?: string | null;
+  /** @nullable */
+  seller_id?: number | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export type ContactWithLeads = Contact & {
+  leads?: Lead[];
+};
+
+export interface ContactInput {
+  empresa: string;
+  nome?: string;
+  email?: string;
+  telefone?: string;
+  documento?: string;
+  cargo?: string;
+  segmento?: string;
+  endereco?: string;
+  observacoes?: string;
+  seller_id?: number;
+}
+
+export interface ContactUpdate {
+  empresa?: string;
+  nome?: string;
+  email?: string;
+  telefone?: string;
+  documento?: string;
+  cargo?: string;
+  segmento?: string;
+  endereco?: string;
+  observacoes?: string;
   seller_id?: number;
 }
 

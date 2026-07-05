@@ -58,6 +58,7 @@ export const ListLeadsResponseItem = zod.object({
   "faturamento": zod.string().nullish(),
   "decisor": zod.string().nullish(),
   "seller_id": zod.number().nullish(),
+  "contact_id": zod.number().nullish(),
   "data_criacao": zod.coerce.date(),
   "updated_at": zod.coerce.date().optional()
 })
@@ -78,7 +79,8 @@ export const CreateLeadBody = zod.object({
   "segmento": zod.string().optional(),
   "faturamento": zod.string().optional(),
   "decisor": zod.string().optional(),
-  "seller_id": zod.number().optional()
+  "seller_id": zod.number().optional(),
+  "contact_id": zod.number().optional()
 })
 
 export const CreateLeadResponse = zod.object({
@@ -94,6 +96,7 @@ export const CreateLeadResponse = zod.object({
   "faturamento": zod.string().nullish(),
   "decisor": zod.string().nullish(),
   "seller_id": zod.number().nullish(),
+  "contact_id": zod.number().nullish(),
   "data_criacao": zod.coerce.date(),
   "updated_at": zod.coerce.date().optional()
 })
@@ -128,6 +131,7 @@ export const GetLeadResponse = zod.object({
   "faturamento": zod.string().nullish(),
   "decisor": zod.string().nullish(),
   "seller_id": zod.number().nullish(),
+  "contact_id": zod.number().nullish(),
   "data_criacao": zod.coerce.date(),
   "updated_at": zod.coerce.date().optional()
 })
@@ -151,7 +155,8 @@ export const UpdateLeadBody = zod.object({
   "segmento": zod.string().optional(),
   "faturamento": zod.string().optional(),
   "decisor": zod.string().optional(),
-  "seller_id": zod.number().optional()
+  "seller_id": zod.number().optional(),
+  "contact_id": zod.number().optional()
 })
 
 export const UpdateLeadResponse = zod.object({
@@ -167,6 +172,7 @@ export const UpdateLeadResponse = zod.object({
   "faturamento": zod.string().nullish(),
   "decisor": zod.string().nullish(),
   "seller_id": zod.number().nullish(),
+  "contact_id": zod.number().nullish(),
   "data_criacao": zod.coerce.date(),
   "updated_at": zod.coerce.date().optional()
 })
@@ -180,6 +186,149 @@ export const DeleteLeadParams = zod.object({
 })
 
 export const DeleteLeadResponse = zod.void()
+
+
+/**
+ * @summary List all contacts (client base)
+ */
+export const ListContactsResponseItem = zod.object({
+  "id": zod.number(),
+  "empresa": zod.string(),
+  "nome": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "telefone": zod.string().nullish(),
+  "documento": zod.string().nullish(),
+  "cargo": zod.string().nullish(),
+  "segmento": zod.string().nullish(),
+  "endereco": zod.string().nullish(),
+  "observacoes": zod.string().nullish(),
+  "seller_id": zod.number().nullish(),
+  "created_at": zod.coerce.date(),
+  "updated_at": zod.coerce.date().optional()
+})
+export const ListContactsResponse = zod.array(ListContactsResponseItem)
+
+
+/**
+ * @summary Register a new client contact
+ */
+export const CreateContactBody = zod.object({
+  "empresa": zod.string(),
+  "nome": zod.string().optional(),
+  "email": zod.string().optional(),
+  "telefone": zod.string().optional(),
+  "documento": zod.string().optional(),
+  "cargo": zod.string().optional(),
+  "segmento": zod.string().optional(),
+  "endereco": zod.string().optional(),
+  "observacoes": zod.string().optional(),
+  "seller_id": zod.number().optional()
+})
+
+export const CreateContactResponse = zod.object({
+  "id": zod.number(),
+  "empresa": zod.string(),
+  "nome": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "telefone": zod.string().nullish(),
+  "documento": zod.string().nullish(),
+  "cargo": zod.string().nullish(),
+  "segmento": zod.string().nullish(),
+  "endereco": zod.string().nullish(),
+  "observacoes": zod.string().nullish(),
+  "seller_id": zod.number().nullish(),
+  "created_at": zod.coerce.date(),
+  "updated_at": zod.coerce.date().optional()
+})
+
+
+/**
+ * @summary Get a contact by ID with its linked deals
+ */
+export const GetContactParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetContactResponse = zod.object({
+  "id": zod.number(),
+  "empresa": zod.string(),
+  "nome": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "telefone": zod.string().nullish(),
+  "documento": zod.string().nullish(),
+  "cargo": zod.string().nullish(),
+  "segmento": zod.string().nullish(),
+  "endereco": zod.string().nullish(),
+  "observacoes": zod.string().nullish(),
+  "seller_id": zod.number().nullish(),
+  "created_at": zod.coerce.date(),
+  "updated_at": zod.coerce.date().optional()
+}).and(zod.object({
+  "leads": zod.array(zod.object({
+  "id": zod.number(),
+  "nome": zod.string(),
+  "empresa": zod.string(),
+  "email": zod.string().nullish(),
+  "telefone": zod.string().nullish(),
+  "valor": zod.number(),
+  "score": zod.number(),
+  "estagio": zod.enum(['prospeccao', 'qualificado', 'negociacao', 'ganho']),
+  "segmento": zod.string().nullish(),
+  "faturamento": zod.string().nullish(),
+  "decisor": zod.string().nullish(),
+  "seller_id": zod.number().nullish(),
+  "contact_id": zod.number().nullish(),
+  "data_criacao": zod.coerce.date(),
+  "updated_at": zod.coerce.date().optional()
+})).optional()
+}))
+
+
+/**
+ * @summary Update a contact
+ */
+export const UpdateContactParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateContactBody = zod.object({
+  "empresa": zod.string().optional(),
+  "nome": zod.string().optional(),
+  "email": zod.string().optional(),
+  "telefone": zod.string().optional(),
+  "documento": zod.string().optional(),
+  "cargo": zod.string().optional(),
+  "segmento": zod.string().optional(),
+  "endereco": zod.string().optional(),
+  "observacoes": zod.string().optional(),
+  "seller_id": zod.number().optional()
+})
+
+export const UpdateContactResponse = zod.object({
+  "id": zod.number(),
+  "empresa": zod.string(),
+  "nome": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "telefone": zod.string().nullish(),
+  "documento": zod.string().nullish(),
+  "cargo": zod.string().nullish(),
+  "segmento": zod.string().nullish(),
+  "endereco": zod.string().nullish(),
+  "observacoes": zod.string().nullish(),
+  "seller_id": zod.number().nullish(),
+  "created_at": zod.coerce.date(),
+  "updated_at": zod.coerce.date().optional()
+})
+
+
+/**
+ * @summary Remove a contact
+ */
+export const DeleteContactParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteContactResponse = zod.void()
 
 
 /**

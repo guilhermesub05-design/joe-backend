@@ -17,6 +17,7 @@ export const leadsTable = pgTable("leads", {
   faturamento: text("faturamento"),
   decisor: text("decisor"),
   sellerId: integer("seller_id"),
+  contactId: integer("contact_id"),
   dataCriacao: timestamp("data_criacao", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
