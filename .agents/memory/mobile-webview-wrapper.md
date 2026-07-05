@@ -14,3 +14,5 @@ The mobile artifact (`artifacts/mobile`, Expo) is NOT a reimplementation of the 
 **Logout sync:** injected JS posts `logout` to native only when `#login-screen` is visible AND `b2b_token` is absent — this avoids a false logout during the initial handoff (token present).
 
 **How to apply:** treat CRM feature work as web-only (edit `index.html` + api routes); the mobile app inherits it automatically through the WebView. Only touch `artifacts/mobile` for native concerns (login, push, splash, deep links).
+
+**Appearance diagnostic:** complaints like "no celular o app está maior que a tela" / overflow / not responsive are almost always **stale prod web** (old non-responsive `index.html`), NOT a mobile bug. The SPA already has mobile breakpoints (sidebar → off-canvas hamburger at ≤768px, grids collapse). Verify current dev SPA at ~390px viewport; if it renders fine, the fix is redeploy the web zip — no separate mobile/EAS build needed. Same root cause family as other "prod runs old code" issues (HubSpot status endpoint, Pro-plan schema drift).
