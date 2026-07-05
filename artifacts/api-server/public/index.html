@@ -2441,14 +2441,18 @@ async function checkHubspotStatus(silent){
   const dot=document.getElementById('hs-dot'),txt=document.getElementById('hs-status-txt');
   if(txt)txt.textContent='Verificando...';
   const r=await api('GET','/api/integrations/hubspot/status');
+  const st=document.getElementById('hs-status');
   if(r&&r.connected){
     if(dot)dot.style.background='#16a34a';
     if(txt)txt.textContent=`Online${r.hub_domain?' · '+r.hub_domain:r.hub_id?' · hub '+r.hub_id:''}`;
+    if(st)st.innerHTML=r.reason?'<span style="color:#c2410c">'+esc(r.reason)+'</span>':'';
     if(!silent)toast('HubSpot conectado!','success');
   }else{
     if(dot)dot.style.background='#dc2626';
     if(txt)txt.textContent='Não conectado';
-    if(!silent)toast('HubSpot: '+((r&&r.reason)||'não conectado'),'error');
+    const reason=(r&&r.reason)||'Token inválido ou não reconhecido pelo HubSpot';
+    if(st)st.innerHTML='<span style="color:#dc2626"><b>Motivo:</b> '+esc(reason)+'. Gere um novo token do Private App e cole aqui.</span>';
+    if(!silent)toast('HubSpot: '+reason,'error');
   }
 }
 async function runHubspot(){
