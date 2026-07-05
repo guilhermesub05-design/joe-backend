@@ -1,10 +1,36 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { db, isDatabaseConfigured, leadsTable, auditLogsTable, settingsTable } from "@workspace/db";
+import { desc } from "drizzle-orm";
 import { getModel, isGeminiConfigured } from "../lib/gemini";
+import { isWppConnected, sendWppText } from "../lib/whatsapp";
 
 // ── Módulo b2b.ai — agente inteligente do Plano Pro ─────────────────
 // Rotas agrupadas sob /api/b2b/*
 
 const router: IRouter = Router();
+
+// Guarda de plano: o módulo B2B AI é exclusivo do Plano Pro. O plano ativo é
+// persistido em `settings.plan` (fonte de verdade no servidor). Bloqueio
+// puramente client-side pode ser contornado chamando os endpoints diretamente.
+async function requirePro(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  if (!isDatabaseConfigured) {
+    res.status(503).json({ error: "Banco de dados indisponível." });
+    return;
+  }
+  try {
+    const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
+    const plan = rows[0]?.plan ?? "free";
+    if (plan !== "pro") {
+      res.status(403).json({ error: "O módulo B2B AI é exclusivo do plano Pro." });
+      return;
+    }
+    next();
+  } catch {
+    res.status(503).json({ error: "Não foi possível validar o plano." });
+  }
+}
+
+router.use(requirePro);
 
 const UNAVAILABLE =
   "b2b.ai indisponível: configure a variável de ambiente GEMINI_API_KEY para habilitar o agente inteligente.";
@@ -218,6 +244,269 @@ Objetivo: quebrar a objeção informada e chamar para o fechamento (próximo pas
       error: "Falha ao redigir o texto. Tente novamente em instantes.",
     });
   }
+});
+
+// ── Helpers de dados do CRM para o consultor ────────────────────────
+interface LeadLite {
+  id: number;
+  nome: string;
+  empresa: string;
+  segmento: string | null;
+  estagio: string;
+  valor: number;
+  score: number;
+  telefone: string | null;
+  temTelefone: boolean;
+}
+
+async function fetchLeadsLite(): Promise<LeadLite[]> {
+  if (!isDatabaseConfigured) return [];
+  const rows = await db.select().from(leadsTable);
+  return rows.map((l) => ({
+    id: l.id,
+    nome: l.nome,
+    empresa: l.empresa,
+    segmento: l.segmento,
+    estagio: l.estagio,
+    valor: parseFloat(l.valor),
+    score: l.score,
+    telefone: l.telefone,
+    temTelefone: Boolean(l.telefone && l.telefone.replace(/\D/g, "").length >= 10),
+  }));
+}
+
+function crmStats(leads: LeadLite[]): string {
+  const total = leads.length;
+  const porEstagio = ["prospeccao", "qualificado", "negociacao", "ganho"].map((e) => {
+    const d = leads.filter((l) => l.estagio === e);
+    return `${e}: ${d.length}`;
+  });
+  const comTelefone = leads.filter((l) => l.temTelefone).length;
+  const valorTotal = leads.reduce((a, l) => a + l.valor, 0);
+  const ticket = total ? valorTotal / total : 0;
+  const segmentos = [...new Set(leads.map((l) => l.segmento).filter(Boolean))];
+  return [
+    `Total de leads: ${total} (${comTelefone} com telefone válido).`,
+    `Por estágio → ${porEstagio.join(" | ")}.`,
+    `Valor total em pipeline: R$ ${valorTotal.toLocaleString("pt-BR")}. Ticket médio: R$ ${ticket.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}.`,
+    segmentos.length ? `Segmentos presentes: ${segmentos.join(", ")}.` : "Sem segmentos cadastrados.",
+  ].join("\n");
+}
+
+// ── POST /api/b2b/segmentacao — cluster inteligente da base ──────────
+router.post("/b2b/segmentacao", async (req, res): Promise<void> => {
+  if (!isGeminiConfigured()) {
+    res.status(503).json({ error: UNAVAILABLE });
+    return;
+  }
+  const leads = await fetchLeadsLite();
+  if (leads.length === 0) {
+    res.status(400).json({ error: "Não há leads na base para segmentar. Cadastre leads no CRM primeiro." });
+    return;
+  }
+
+  try {
+    const model = getModel({
+      generationConfig: { responseMimeType: "application/json" },
+      systemInstruction:
+        "Você é um estrategista de growth B2B. Analise a base de leads e proponha segmentos acionáveis para campanhas de disparo e tráfego pago. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
+    });
+    if (!model) { res.status(503).json({ error: UNAVAILABLE }); return; }
+
+    const listagem = leads
+      .map((l) => `id:${l.id}|empresa:${l.empresa}|segmento:${l.segmento ?? "-"}|estagio:${l.estagio}|valor:${l.valor}|score:${l.score}|tel:${l.temTelefone ? "sim" : "nao"}`)
+      .join("\n");
+
+    const prompt = `Analise a base de leads abaixo e agrupe-a em 3 a 5 segmentos estratégicos para campanhas. Responda APENAS com JSON válido no formato:
+{
+  "segmentos": [
+    {
+      "nome": string (nome curto do segmento),
+      "criterio": string (o que define este grupo),
+      "abordagem": string (mensagem/ângulo recomendado para este grupo),
+      "canal_ideal": "WhatsApp" | "E-mail" | "Tráfego pago" | string,
+      "lead_ids": number[] (ids EXATOS dos leads deste segmento, escolhidos da lista)
+    }
+  ]
+}
+Regras: cada lead deve aparecer em no máximo um segmento; use apenas ids existentes na lista.
+
+Resumo da base:
+${crmStats(leads)}
+
+Leads (um por linha):
+${listagem}`;
+
+    const result = await model.generateContent(prompt);
+    const dados = parseJsonResponse(result.response.text()) as { segmentos?: unknown } | null;
+    const raw = Array.isArray(dados?.segmentos) ? (dados!.segmentos as unknown[]) : null;
+    if (!raw) { res.status(502).json({ error: "A IA não retornou segmentos válidos." }); return; }
+
+    const validId = new Set(leads.map((l) => l.id));
+    const byId = new Map(leads.map((l) => [l.id, l]));
+    const segmentos = raw.map((s) => {
+      const seg = s as Record<string, unknown>;
+      const ids = Array.isArray(seg.lead_ids)
+        ? (seg.lead_ids as unknown[]).map((n) => Number(n)).filter((n) => validId.has(n))
+        : [];
+      const comTelefone = ids.filter((id) => byId.get(id)?.temTelefone).length;
+      return {
+        nome: str(seg.nome) ?? "Segmento",
+        criterio: str(seg.criterio) ?? "",
+        abordagem: str(seg.abordagem) ?? "",
+        canal_ideal: str(seg.canal_ideal) ?? "WhatsApp",
+        lead_ids: ids,
+        total: ids.length,
+        com_telefone: comTelefone,
+      };
+    }).filter((s) => s.total > 0);
+
+    res.json({ segmentos });
+  } catch (err) {
+    req.log.error({ err }, "b2b.ai: falha na segmentação");
+    res.status(500).json({ error: "Falha ao segmentar a base. Tente novamente em instantes." });
+  }
+});
+
+// ── POST /api/b2b/copy-disparo — gera variações de mensagem ─────────
+router.post("/b2b/copy-disparo", async (req, res): Promise<void> => {
+  if (!isGeminiConfigured()) { res.status(503).json({ error: UNAVAILABLE }); return; }
+
+  const objetivo = str(req.body?.objetivo);
+  const publico = str(req.body?.publico);
+  const canal = str(req.body?.canal)?.toLowerCase() === "email" ? "e-mail" : "WhatsApp";
+  if (!objetivo?.trim() && !publico?.trim()) {
+    res.status(400).json({ error: "Envie ao menos 'objetivo' ou 'publico'." });
+    return;
+  }
+
+  try {
+    const model = getModel({
+      generationConfig: { responseMimeType: "application/json" },
+      systemInstruction:
+        "Você é um copywriter B2B especialista em campanhas de disparo com alta taxa de resposta. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
+    });
+    if (!model) { res.status(503).json({ error: UNAVAILABLE }); return; }
+
+    const prompt = `Crie 3 variações de mensagem para uma campanha de disparo por ${canal}. Responda APENAS com JSON:
+{ "variacoes": [ { "titulo": string (rótulo curto da variação), "mensagem": string } ] }
+Use os placeholders {nome} e {empresa} onde fizer sentido. Mensagens curtas, humanas e com uma chamada para ação clara.
+
+Objetivo da campanha: ${objetivo?.trim() || "não informado"}
+Público/segmento: ${publico?.trim() || "geral"}
+Canal: ${canal}`;
+
+    const result = await model.generateContent(prompt);
+    const dados = parseJsonResponse(result.response.text()) as { variacoes?: unknown } | null;
+    const arr = Array.isArray(dados?.variacoes) ? (dados!.variacoes as unknown[]) : null;
+    if (!arr) { res.status(502).json({ error: "A IA não retornou variações válidas." }); return; }
+    const variacoes = arr.map((v) => {
+      const o = v as Record<string, unknown>;
+      return { titulo: str(o.titulo) ?? "Variação", mensagem: str(o.mensagem) ?? "" };
+    }).filter((v) => v.mensagem.trim());
+    res.json({ variacoes });
+  } catch (err) {
+    req.log.error({ err }, "b2b.ai: falha ao gerar copy");
+    res.status(500).json({ error: "Falha ao gerar as mensagens. Tente novamente em instantes." });
+  }
+});
+
+// ── POST /api/b2b/trafego-pago — plano de mídia paga ────────────────
+router.post("/b2b/trafego-pago", async (req, res): Promise<void> => {
+  if (!isGeminiConfigured()) { res.status(503).json({ error: UNAVAILABLE }); return; }
+
+  const objetivo = str(req.body?.objetivo);
+  const verba = str(req.body?.verba);
+  const canalPref = str(req.body?.canal);
+
+  try {
+    const leads = await fetchLeadsLite();
+    const model = getModel({
+      generationConfig: { responseMimeType: "application/json" },
+      systemInstruction:
+        "Você é um gestor de tráfego pago sênior (Meta Ads e Google Ads) focado em B2B. Use os dados do CRM para embasar recomendações de segmentação, verba e criativos. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
+    });
+    if (!model) { res.status(503).json({ error: UNAVAILABLE }); return; }
+
+    const prompt = `Monte um plano de tráfego pago B2B com base nos dados do CRM. Responda APENAS com JSON:
+{
+  "resumo": string,
+  "verba_sugerida": string,
+  "canais": [ { "nome": "Meta Ads" | "Google Ads" | "LinkedIn Ads" | string, "percentual": number, "objetivo": string } ],
+  "publicos": [ { "nome": string, "descricao": string, "canal": string } ],
+  "criativos": [ string ],
+  "kpis": [ string ],
+  "proximos_passos": [ string ]
+}
+
+Objetivo: ${objetivo?.trim() || "gerar leads B2B qualificados"}
+Verba mensal disponível: ${verba?.trim() || "não informada"}
+Canal preferido: ${canalPref?.trim() || "sem preferência"}
+
+Dados do CRM:
+${crmStats(leads)}`;
+
+    const result = await model.generateContent(prompt);
+    const dados = parseJsonResponse(result.response.text());
+    if (!dados || typeof dados !== "object") {
+      res.status(502).json({ error: "A IA não retornou um plano válido." });
+      return;
+    }
+    res.json(dados);
+  } catch (err) {
+    req.log.error({ err }, "b2b.ai: falha no plano de tráfego pago");
+    res.status(500).json({ error: "Falha ao gerar o plano. Tente novamente em instantes." });
+  }
+});
+
+// ── POST /api/b2b/disparo — disparo real em massa via WhatsApp ──────
+router.post("/b2b/disparo", async (req, res): Promise<void> => {
+  const leadIds = Array.isArray(req.body?.lead_ids)
+    ? (req.body.lead_ids as unknown[]).map((n) => Number(n)).filter((n) => Number.isFinite(n))
+    : [];
+  const mensagem = str(req.body?.mensagem)?.trim();
+  const operador = str(req.body?.operador) ?? req.user?.name ?? "Sistema";
+
+  if (leadIds.length === 0) { res.status(400).json({ error: "Selecione ao menos um lead para o disparo." }); return; }
+  if (!mensagem) { res.status(400).json({ error: "A mensagem do disparo não pode ser vazia." }); return; }
+  if (!isWppConnected()) {
+    res.status(400).json({ error: "WhatsApp não conectado. Conecte a sessão em WhatsApp antes de disparar." });
+    return;
+  }
+  if (!isDatabaseConfigured) { res.status(503).json({ error: "Banco de dados indisponível." }); return; }
+
+  const leads = await fetchLeadsLite();
+  const alvo = leads.filter((l) => leadIds.includes(l.id) && l.temTelefone);
+  if (alvo.length === 0) {
+    res.status(400).json({ error: "Nenhum dos leads selecionados possui telefone válido." });
+    return;
+  }
+
+  const resultados: { lead_id: number; nome: string; ok: boolean; erro?: string }[] = [];
+  for (const lead of alvo) {
+    const texto = mensagem
+      .replace(/\{nome\}/g, lead.nome)
+      .replace(/\{empresa\}/g, lead.empresa);
+    const phone = String(lead.telefone).replace(/\D/g, "");
+    try {
+      await sendWppText(phone, texto);
+      resultados.push({ lead_id: lead.id, nome: lead.nome, ok: true });
+    } catch (err) {
+      resultados.push({ lead_id: lead.id, nome: lead.nome, ok: false, erro: (err as Error).message });
+    }
+    // Throttle para reduzir risco de bloqueio do WhatsApp.
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+
+  const enviados = resultados.filter((r) => r.ok).length;
+  const falhas = resultados.length - enviados;
+  await db.insert(auditLogsTable).values({
+    operador,
+    evento: "B2B_AI_DISPARO",
+    detalhes: `Disparo em massa B2B AI: ${enviados} enviado(s), ${falhas} falha(s) de ${resultados.length} alvo(s).`,
+  });
+
+  res.json({ enviados, falhas, total: resultados.length, resultados });
 });
 
 export default router;

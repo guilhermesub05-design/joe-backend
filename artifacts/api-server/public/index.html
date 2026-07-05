@@ -23,6 +23,9 @@ html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-sy
 .nav-btn.active{background:#eff6ff;color:#2563eb;font-weight:700}
 .nav-btn .ic{width:17px;text-align:center;flex-shrink:0;font-size:12.5px}
 .nav-lk{margin-left:auto;color:#cbd5e1;font-size:10px}
+.bai-tab{background:#f1f5f9;color:#64748b;border:none;font-weight:700;font-size:12px;padding:8px 15px;border-radius:9px;cursor:pointer;transition:all .13s}
+.bai-tab:hover{background:#ede9fe;color:#7c3aed}
+.bai-tab.active{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;box-shadow:0 4px 12px rgba(124,58,237,.28)}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:13px;padding:18px}
 .tab-section{display:none}.tab-section.active{display:block}
 .tab-chat-section{display:none}.tab-chat-section.active{display:flex;flex-direction:column}
@@ -223,6 +226,7 @@ textarea.inp{resize:vertical}
       <button id="nav-chat" class="nav-btn" onclick="showTab('chat')"><i class="fa-solid fa-comments ic" style="color:#6366f1"></i>War Room<span id="dm-badge" style="margin-left:auto;background:#dc2626;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;display:none">0</span></button>
       <div style="margin:9px 0 4px;padding:0 3px;font-size:9px;font-weight:700;color:#cbd5e1;letter-spacing:.1em">INTELIGÊNCIA</div>
       <button id="nav-analytics" class="nav-btn" onclick="showTab('analytics')"><i class="fa-solid fa-chart-bar ic" style="color:#db2777"></i>Analytics BI</button>
+      <button id="nav-b2bai" class="nav-btn" onclick="accessGuard('b2bai','pro')"><i class="fa-solid fa-brain ic" style="color:#7c3aed"></i>B2B AI<span style="margin-left:6px;background:#ede9fe;color:#7c3aed;font-size:8px;font-weight:800;padding:1px 5px;border-radius:99px;letter-spacing:.03em">PRO</span><i id="lk-b2bai" class="fa-solid fa-lock nav-lk"></i></button>
       <button id="nav-whatsapp" class="nav-btn" onclick="accessGuard('whatsapp','standard')"><i class="fa-brands fa-whatsapp ic" style="color:#16a34a"></i>WhatsApp<i id="lk-whatsapp" class="fa-solid fa-lock nav-lk"></i></button>
       <button id="nav-propostas" class="nav-btn" onclick="showTab('propostas')"><i class="fa-solid fa-file-lines ic" style="color:#ea580c"></i>Propostas</button>
       <button id="nav-contratos" class="nav-btn" onclick="accessGuard('contratos','standard')"><i class="fa-solid fa-file-contract ic" style="color:#7c3aed"></i>Contratos<i id="lk-contratos" class="fa-solid fa-lock nav-lk"></i></button>
@@ -400,6 +404,121 @@ textarea.inp{resize:vertical}
       <thead><tr style="border-bottom:1px solid #f1f5f9"><th style="text-align:left;padding:7px 0;color:#94a3b8;font-size:10px">Estágio</th><th style="text-align:right;padding:7px 0;color:#94a3b8;font-size:10px">Leads</th><th style="text-align:right;padding:7px 0;color:#94a3b8;font-size:10px">Valor Total</th><th style="text-align:right;padding:7px 0;color:#94a3b8;font-size:10px">% Funil</th><th style="text-align:right;padding:7px 0;color:#94a3b8;font-size:10px">Ticket Médio</th><th style="text-align:right;padding:7px 0;color:#94a3b8;font-size:10px">Conv.</th></tr></thead>
       <tbody id="funnel-tbody"></tbody>
     </table>
+  </div>
+</div>
+
+<!-- ══ B2B AI ═════════════════════════════════════════════════════ -->
+<div id="tab-b2bai" class="tab-section">
+  <div style="background:linear-gradient(120deg,#4c1d95 0%,#6d28d9 55%,#7c3aed 100%);border-radius:14px;padding:16px 18px;margin-bottom:14px;color:#fff;display:flex;align-items:center;gap:13px;box-shadow:0 8px 22px rgba(124,58,237,.25)">
+    <div style="width:42px;height:42px;background:rgba(255,255,255,.16);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid fa-brain" style="font-size:19px"></i></div>
+    <div style="flex:1;min-width:0">
+      <p style="font-weight:900;font-size:15px;margin:0;letter-spacing:-.3px">B2B AI · Inteligência de Campanhas <span style="background:rgba(255,255,255,.2);font-size:9px;font-weight:800;padding:2px 7px;border-radius:99px;vertical-align:middle;margin-left:4px">PRO</span></p>
+      <p style="font-size:11px;margin:2px 0 0;opacity:.9">Disparos em massa e tráfego pago guiados por IA, combinando os dados do seu CRM com o Gemini.</p>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+    <button class="bai-tab active" data-bai="consultor" onclick="baiTab('consultor')"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:6px"></i>Consultor de IA</button>
+    <button class="bai-tab" data-bai="disparo" onclick="baiTab('disparo')"><i class="fa-brands fa-whatsapp" style="margin-right:6px"></i>Disparo em Massa</button>
+    <button class="bai-tab" data-bai="trafego" onclick="baiTab('trafego')"><i class="fa-solid fa-bullhorn" style="margin-right:6px"></i>Tráfego Pago</button>
+  </div>
+
+  <!-- CONSULTOR -->
+  <div id="bai-consultor" class="bai-pane">
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+        <div><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">Segmentação inteligente da base</p><p style="color:#94a3b8;font-size:11px;margin:3px 0 0">A IA analisa seus leads e cria segmentos prontos para campanha.</p></div>
+        <button class="btn-s btn-p" onclick="baiSegmentar()" id="bai-seg-btn"><i class="fa-solid fa-layer-group" style="margin-right:5px"></i>Segmentar base</button>
+      </div>
+      <div id="bai-segmentos" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="bai-grid2">
+      <div class="card">
+        <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 10px"><i class="fa-solid fa-pen-nib" style="color:#7c3aed;margin-right:6px"></i>Gerador de mensagens</p>
+        <label class="lbl">Objetivo da campanha</label>
+        <input id="bai-copy-obj" class="inp" placeholder="Ex.: reativar leads parados na negociação">
+        <label class="lbl" style="margin-top:8px">Público / segmento</label>
+        <input id="bai-copy-pub" class="inp" placeholder="Ex.: indústrias com ticket alto">
+        <label class="lbl" style="margin-top:8px">Canal</label>
+        <select id="bai-copy-canal" class="inp"><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option></select>
+        <button class="btn-s btn-p" style="margin-top:10px;width:100%" onclick="baiGerarCopy()" id="bai-copy-btn"><i class="fa-solid fa-sparkles" style="margin-right:5px"></i>Gerar mensagens</button>
+        <div id="bai-copy-out" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="card" style="background:linear-gradient(160deg,#faf5ff,#fff)">
+        <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 8px"><i class="fa-solid fa-lightbulb" style="color:#d97706;margin-right:6px"></i>Como funciona</p>
+        <ol style="margin:0;padding-left:18px;color:#475569;font-size:11.5px;line-height:1.9">
+          <li>Segmente sua base com um clique — a IA agrupa os leads por potencial.</li>
+          <li>Gere mensagens sob medida para cada objetivo e canal.</li>
+          <li>Dispare em massa pelo WhatsApp direto para os leads do segmento.</li>
+          <li>Planeje o tráfego pago (Meta/Google) com base nos seus números.</li>
+        </ol>
+        <div style="margin-top:12px;background:#ede9fe;border-radius:9px;padding:10px 12px;font-size:11px;color:#5b21b6"><i class="fa-solid fa-shield-halved" style="margin-right:6px"></i>Tudo usa os dados reais do seu CRM. Nenhuma informação sai sem o seu comando.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISPARO -->
+  <div id="bai-disparo" class="bai-pane" style="display:none">
+    <div id="bai-wpp-warn" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:11px 14px;font-size:12px;margin-bottom:12px"><i class="fa-solid fa-triangle-exclamation" style="margin-right:6px"></i>WhatsApp não conectado. <a onclick="showTab('whatsapp')" style="color:#b91c1c;font-weight:800;text-decoration:underline;cursor:pointer">Conectar agora</a> para poder disparar.</div>
+    <div class="card">
+      <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 3px">Disparo em massa via WhatsApp</p>
+      <p style="color:#94a3b8;font-size:11px;margin:0 0 12px">Escolha o público, escreva a mensagem e dispare. Use <code>{nome}</code> e <code>{empresa}</code> para personalizar.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="bai-grid2">
+        <div>
+          <label class="lbl">Público-alvo</label>
+          <select id="bai-disp-alvo" class="inp" onchange="baiUpdateAlvo()">
+            <option value="all">Todos os leads com telefone</option>
+            <option value="prospeccao">Estágio: Prospecção</option>
+            <option value="qualificado">Estágio: Qualificado</option>
+            <option value="negociacao">Estágio: Negociação</option>
+            <option value="ganho">Estágio: WIN</option>
+          </select>
+          <div id="bai-seg-alvo-wrap" style="display:none;margin-top:8px"><label class="lbl">Segmento gerado pela IA</label><select id="bai-disp-seg" class="inp" onchange="baiUpdateAlvo()"></select></div>
+          <p id="bai-disp-count" style="font-size:11px;color:#7c3aed;font-weight:700;margin:8px 0 0"></p>
+        </div>
+        <div>
+          <label class="lbl">Usar segmento da IA?</label>
+          <select id="bai-disp-usar-seg" class="inp" onchange="baiToggleSegSelect()"><option value="no">Não — usar filtro acima</option><option value="yes">Sim — usar segmento gerado</option></select>
+          <p style="font-size:10.5px;color:#94a3b8;margin:8px 0 0">Segmente sua base na aba "Consultor de IA" para liberar esta opção.</p>
+        </div>
+      </div>
+      <label class="lbl" style="margin-top:12px">Mensagem</label>
+      <textarea id="bai-disp-msg" class="inp" rows="5" placeholder="Olá {nome}, tudo bem? Sobre a {empresa}..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn-s btn-p" onclick="baiDisparar()" id="bai-disp-btn"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Disparar agora</button>
+        <span style="font-size:10.5px;color:#94a3b8"><i class="fa-solid fa-clock" style="margin-right:4px"></i>Envio com intervalo de segurança entre mensagens.</span>
+      </div>
+      <div id="bai-disp-result" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- TRAFEGO -->
+  <div id="bai-trafego" class="bai-pane" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:12px" class="bai-grid2">
+      <div class="card" style="align-self:start">
+        <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 10px"><i class="fa-solid fa-bullhorn" style="color:#7c3aed;margin-right:6px"></i>Plano de tráfego pago</p>
+        <label class="lbl">Objetivo</label>
+        <input id="bai-tp-obj" class="inp" placeholder="Ex.: gerar reuniões qualificadas">
+        <label class="lbl" style="margin-top:8px">Verba mensal (R$)</label>
+        <input id="bai-tp-verba" class="inp" placeholder="Ex.: 5000">
+        <label class="lbl" style="margin-top:8px">Canal preferido</label>
+        <select id="bai-tp-canal" class="inp"><option value="">Sem preferência</option><option>Meta Ads</option><option>Google Ads</option><option>LinkedIn Ads</option></select>
+        <button class="btn-s btn-p" style="margin-top:10px;width:100%" onclick="baiTrafego()" id="bai-tp-btn"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:5px"></i>Gerar plano com IA</button>
+      </div>
+      <div class="card">
+        <div id="bai-tp-out" style="color:#94a3b8;font-size:12px;text-align:center;padding:24px 10px">Preencha ao lado e gere um plano de mídia paga sob medida para o seu CRM.</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;background:linear-gradient(160deg,#f8fafc,#fff)">
+      <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 3px"><i class="fa-solid fa-link" style="color:#2563eb;margin-right:6px"></i>Conectar contas de anúncio</p>
+      <p style="color:#94a3b8;font-size:11px;margin:0 0 12px">Salve os tokens das suas contas para preparar a automação de campanhas. A criação automática de campanhas exige a aprovação das APIs da Meta e do Google.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="bai-grid2">
+        <div><label class="lbl"><i class="fa-brands fa-meta" style="color:#0866ff;margin-right:5px"></i>Meta Ads — Access Token</label><input id="bai-meta-token" class="inp" type="password" placeholder="Token da conta Meta Ads"></div>
+        <div><label class="lbl"><i class="fa-brands fa-google" style="color:#ea4335;margin-right:5px"></i>Google Ads — Access Token</label><input id="bai-google-token" class="inp" type="password" placeholder="Token da conta Google Ads"></div>
+      </div>
+      <button class="btn-s" style="margin-top:12px;background:#eff6ff;color:#2563eb;border:none" onclick="baiSaveAdTokens()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar conexões</button>
+    </div>
   </div>
 </div>
 
@@ -989,8 +1108,8 @@ const PRIZES=[
   {emoji:'📱',name:'Gadget Tech',desc:'Acessório tecnológico à escolha'},
   {emoji:'🍽️',name:'Jantar Especial',desc:'Jantar para 2 em restaurante parceiro'}
 ];
-const PLAN_PERMS={free:{whatsapp:false,contratos:false,ranking:false},standard:{whatsapp:true,contratos:true,ranking:true},pro:{whatsapp:true,contratos:true,ranking:true}};
-const PT={dashboard:'Dashboard',kanban:'Kanban CRM',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',settings:'Configurações'};
+const PLAN_PERMS={free:{whatsapp:false,contratos:false,ranking:false,b2bai:false},standard:{whatsapp:true,contratos:true,ranking:true,b2bai:false},pro:{whatsapp:true,contratos:true,ranking:true,b2bai:true}};
+const PT={dashboard:'Dashboard',kanban:'Kanban CRM',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',b2bai:'B2B AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',settings:'Configurações'};
 
 // ── UTILS ─────────────────────────────────────────────────────────
 const fmt=n=>{const v=parseFloat(n)||0;return v>=1000?v.toLocaleString('pt-BR',{maximumFractionDigits:0}):v.toFixed(0)};
@@ -998,8 +1117,8 @@ function api(method,url,body){const h={'Content-Type':'application/json'};if(cur
 // ── ROLE-BASED ACCESS ─────────────────────────────────────────────
 const ROLE_LABELS={admin:'Administrador',gestor:'Gestor',vendedor:'Vendedor'};
 const PERMS={
-  admin:['dashboard','kanban','team','produtos','agenda','chat','analytics','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
-  gestor:['dashboard','kanban','team','produtos','agenda','chat','analytics','whatsapp','propostas','contratos','ranking'],
+  admin:['dashboard','kanban','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
+  gestor:['dashboard','kanban','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking'],
   vendedor:['dashboard','kanban','agenda','chat','whatsapp','propostas']
 };
 function allowedTabs(){return PERMS[currentUser?.role]||PERMS.vendedor;}
@@ -1027,15 +1146,23 @@ function applyPlan(plan){
   const perms=PLAN_PERMS[plan]||PLAN_PERMS.free;
   const planNames={free:'Plano Gratuito',standard:'Plano Standard',pro:'Plano Pro'};
   document.getElementById('plan-label').textContent=planNames[plan]||'Plano Gratuito';
-  ['whatsapp','contratos','ranking'].forEach(f=>{const lk=document.getElementById('lk-'+f);if(lk)lk.style.display=perms[f]?'none':'inline';});
+  ['whatsapp','contratos','ranking','b2bai'].forEach(f=>{const lk=document.getElementById('lk-'+f);if(lk)lk.style.display=perms[f]?'none':'inline';});
   if(document.getElementById('cfg-plan'))document.getElementById('cfg-plan').value=plan;
 }
 function accessGuard(tab,minPlan){
   const order=['free','standard','pro'];
   if(order.indexOf(currentPlan)>=order.indexOf(minPlan)){showTab(tab);}
-  else{const msgs={whatsapp:'WhatsApp requer plano Standard ou Pro.',contratos:'Contratos requer plano Standard ou Pro.',ranking:'Ranking & Prêmios requer plano Standard ou Pro.'};document.getElementById('lock-msg').textContent=msgs[tab]||'Requer plano superior.';document.getElementById('modal-lock').style.display='flex';}
+  else{const msgs={whatsapp:'WhatsApp requer plano Standard ou Pro.',contratos:'Contratos requer plano Standard ou Pro.',ranking:'Ranking & Prêmios requer plano Standard ou Pro.',b2bai:'O módulo B2B AI é exclusivo do plano Pro.'};document.getElementById('lock-msg').textContent=msgs[tab]||'Requer plano superior.';document.getElementById('modal-lock').style.display='flex';}
 }
-function selectPlan(plan){applyPlan(plan);toast('Plano alterado para '+plan,'success');const sel=document.getElementById('cfg-plan');if(sel)sel.value=plan;}
+async function selectPlan(plan){
+  applyPlan(plan);
+  const sel=document.getElementById('cfg-plan');if(sel)sel.value=plan;
+  try{
+    const r=await api('POST','/api/settings',{plan});
+    if(r&&!r.error){if(sysSettings)sysSettings.plan=plan;toast('Plano alterado para '+plan,'success');}
+    else toast(r&&r.error?r.error:'Falha ao salvar o plano.','error');
+  }catch(err){toast('Erro ao salvar o plano: '+err.message,'error');}
+}
 
 // ── AUTH ──────────────────────────────────────────────────────────
 function enterApp(user){
@@ -1183,6 +1310,7 @@ async function loadSysSettings(){
     if(sysSettings.hubspot_token)document.getElementById('cfg-hs').value='••••••••';
     if(sysSettings.pbi_url)document.getElementById('cfg-pbi').value=sysSettings.pbi_url;
     if(sysSettings.meta_mensal)document.getElementById('cfg-meta').value=sysSettings.meta_mensal;
+    if(sysSettings.plan)applyPlan(sysSettings.plan);
     applyChannelsLabel();
   }catch{}
 }
@@ -1217,7 +1345,7 @@ function showTab(tab){
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
-  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},settings:loadSettings,users:loadUsers};
+  const loaders={dashboard:loadDashboard,kanban:loadKanban,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},settings:loadSettings,users:loadUsers};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -2401,13 +2529,178 @@ async function deleteUser(id){
   loadUsers();
 }
 </script>
+<script>
+// ══ B2B AI ═══════════════════════════════════════════════════════
+let baiSegments=[];
+async function loadB2bAi(){
+  baiTab('consultor');
+  baiCheckWpp();
+  if(sysSettings){
+    const m=document.getElementById('bai-meta-token'),g=document.getElementById('bai-google-token');
+    if(m)m.value=sysSettings.meta_ads_token||'';
+    if(g)g.value=sysSettings.google_ads_token||'';
+  }
+  try{const l=await api('GET','/api/leads');if(Array.isArray(l))leads=l;}catch{}
+  baiUpdateAlvo();
+}
+function baiTab(name){
+  document.querySelectorAll('#tab-b2bai .bai-tab').forEach(b=>b.classList.toggle('active',b.dataset.bai===name));
+  document.querySelectorAll('#tab-b2bai .bai-pane').forEach(p=>p.style.display='none');
+  const pane=document.getElementById('bai-'+name);if(pane)pane.style.display='block';
+  if(name==='disparo'){baiCheckWpp();baiRefreshSegOptions();baiUpdateAlvo();}
+}
+async function baiCheckWpp(){
+  try{const s=await api('GET','/api/whatsapp/status');const w=document.getElementById('bai-wpp-warn');if(w)w.style.display=(s&&s.status==='connected')?'none':'block';}catch{}
+}
+async function baiSegmentar(){
+  const btn=document.getElementById('bai-seg-btn');const box=document.getElementById('bai-segmentos');
+  btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Analisando base...';
+  box.innerHTML='';
+  try{
+    const r=await api('POST','/api/b2b/segmentacao',{});
+    if(r.error){box.innerHTML='<p style="color:#dc2626;font-size:12px">'+esc(r.error)+'</p>';return;}
+    baiSegments=Array.isArray(r.segmentos)?r.segmentos:[];
+    if(baiSegments.length===0){box.innerHTML='<p style="color:#94a3b8;font-size:12px">Nenhum segmento retornado.</p>';return;}
+    box.innerHTML=baiSegments.map((s,i)=>{
+      return '<div style="border:1px solid #e9d5ff;background:#faf5ff;border-radius:11px;padding:13px 14px">'
+        +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">'
+        +'<p style="font-weight:800;font-size:12.5px;color:#5b21b6;margin:0"><i class="fa-solid fa-users-viewfinder" style="margin-right:6px"></i>'+esc(s.nome)+'</p>'
+        +'<span style="background:#7c3aed;color:#fff;font-size:10px;font-weight:800;padding:2px 9px;border-radius:99px">'+s.total+' leads · '+s.com_telefone+' c/ tel</span></div>'
+        +'<p style="font-size:11.5px;color:#475569;margin:7px 0 0"><b>Critério:</b> '+esc(s.criterio)+'</p>'
+        +'<p style="font-size:11.5px;color:#475569;margin:5px 0 0"><b>Abordagem:</b> '+esc(s.abordagem)+'</p>'
+        +'<p style="font-size:11px;color:#7c3aed;margin:5px 0 0"><i class="fa-solid fa-bullseye" style="margin-right:4px"></i>Canal ideal: '+esc(s.canal_ideal)+'</p>'
+        +'<div style="margin-top:9px;display:flex;gap:7px;flex-wrap:wrap">'
+        +'<button class="btn-s" style="background:#ede9fe;color:#6d28d9;border:none" onclick="baiUseSegmentForCopy('+i+')"><i class="fa-solid fa-pen-nib" style="margin-right:4px"></i>Gerar copy</button>'
+        +'<button class="btn-s btn-p" onclick="baiUseSegmentForDispatch('+i+')" '+(s.com_telefone?'':'disabled style="opacity:.5"')+'><i class="fa-brands fa-whatsapp" style="margin-right:4px"></i>Disparar</button>'
+        +'</div></div>';
+    }).join('');
+  }catch{box.innerHTML='<p style="color:#dc2626;font-size:12px">Erro ao segmentar. Tente novamente.</p>';}
+  finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-layer-group" style="margin-right:5px"></i>Segmentar base';}
+}
+function baiUseSegmentForCopy(i){
+  const s=baiSegments[i];if(!s)return;
+  baiTab('consultor');
+  document.getElementById('bai-copy-obj').value='Campanha para o segmento '+s.nome;
+  document.getElementById('bai-copy-pub').value=s.criterio;
+  baiGerarCopy();
+}
+function baiUseSegmentForDispatch(i){
+  baiTab('disparo');
+  baiRefreshSegOptions();
+  document.getElementById('bai-disp-usar-seg').value='yes';
+  baiToggleSegSelect();
+  document.getElementById('bai-disp-seg').value=String(i);
+  baiUpdateAlvo();
+}
+async function baiGerarCopy(){
+  const btn=document.getElementById('bai-copy-btn');const out=document.getElementById('bai-copy-out');
+  const objetivo=document.getElementById('bai-copy-obj').value.trim();
+  const publico=document.getElementById('bai-copy-pub').value.trim();
+  const canal=document.getElementById('bai-copy-canal').value;
+  if(!objetivo&&!publico){toast('Informe o objetivo ou o público.','error');return;}
+  btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Gerando...';out.innerHTML='';
+  try{
+    const r=await api('POST','/api/b2b/copy-disparo',{objetivo,publico,canal});
+    if(r.error){out.innerHTML='<p style="color:#dc2626;font-size:12px">'+esc(r.error)+'</p>';return;}
+    const vs=Array.isArray(r.variacoes)?r.variacoes:[];
+    if(vs.length===0){out.innerHTML='<p style="color:#94a3b8;font-size:12px">Nenhuma variação gerada.</p>';return;}
+    out.innerHTML=vs.map(v=>'<div style="border:1px solid #e2e8f0;border-radius:9px;padding:10px 12px">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><p style="font-weight:700;font-size:11px;color:#7c3aed;margin:0">'+esc(v.titulo)+'</p>'
+      +'<button class="btn-s" style="background:#f1f5f9;color:#475569;border:none;padding:3px 9px" onclick="baiCopyText(this)"><i class="fa-regular fa-copy"></i></button></div>'
+      +'<p class="bai-copy-text" style="font-size:12px;color:#334155;margin:7px 0 0;white-space:pre-wrap;line-height:1.5">'+esc(v.mensagem)+'</p>'
+      +'<button class="btn-s btn-p" style="margin-top:8px;padding:4px 11px;font-size:11px" onclick="baiUseCopyForDispatch(this)"><i class="fa-brands fa-whatsapp" style="margin-right:4px"></i>Usar no disparo</button></div>').join('');
+  }catch{out.innerHTML='<p style="color:#dc2626;font-size:12px">Erro ao gerar mensagens.</p>';}
+  finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-sparkles" style="margin-right:5px"></i>Gerar mensagens';}
+}
+function baiCopyText(b){const t=b.closest('div').parentElement.querySelector('.bai-copy-text').textContent;navigator.clipboard.writeText(t).then(()=>toast('Mensagem copiada!','success')).catch(()=>{});}
+function baiUseCopyForDispatch(b){const t=b.parentElement.querySelector('.bai-copy-text').textContent;baiTab('disparo');document.getElementById('bai-disp-msg').value=t;toast('Mensagem levada para o disparo.','info');}
+function baiRefreshSegOptions(){
+  const sel=document.getElementById('bai-disp-seg');if(!sel)return;
+  sel.innerHTML=baiSegments.map((s,i)=>'<option value="'+i+'">'+esc(s.nome)+' ('+s.com_telefone+' c/ tel)</option>').join('')||'<option value="">Nenhum segmento gerado</option>';
+}
+function baiToggleSegSelect(){
+  const usar=document.getElementById('bai-disp-usar-seg').value==='yes';
+  document.getElementById('bai-seg-alvo-wrap').style.display=usar?'block':'none';
+  document.getElementById('bai-disp-alvo').disabled=usar;
+  baiUpdateAlvo();
+}
+function baiCurrentTargetIds(){
+  const usar=document.getElementById('bai-disp-usar-seg').value==='yes';
+  if(usar){const i=parseInt(document.getElementById('bai-disp-seg').value);const s=baiSegments[i];return s?s.lead_ids.slice():[];}
+  const alvo=document.getElementById('bai-disp-alvo').value;
+  const withTel=leads.filter(l=>l.telefone&&String(l.telefone).replace(/\D/g,'').length>=10);
+  return (alvo==='all'?withTel:withTel.filter(l=>l.estagio===alvo)).map(l=>l.id);
+}
+function baiUpdateAlvo(){
+  const ids=baiCurrentTargetIds();
+  const el=document.getElementById('bai-disp-count');
+  if(el)el.textContent=ids.length+' lead(s) com telefone serão contatados.';
+}
+async function baiDisparar(){
+  const ids=baiCurrentTargetIds();
+  const msg=document.getElementById('bai-disp-msg').value.trim();
+  const res=document.getElementById('bai-disp-result');
+  if(ids.length===0){toast('Nenhum lead com telefone no público selecionado.','error');return;}
+  if(!msg){toast('Escreva a mensagem do disparo.','error');return;}
+  if(!confirm('Confirmar o disparo para '+ids.length+' lead(s) via WhatsApp?'))return;
+  const btn=document.getElementById('bai-disp-btn');
+  btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Disparando...';
+  res.innerHTML='<p style="font-size:12px;color:#7c3aed"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Enviando mensagens, aguarde...</p>';
+  try{
+    const r=await api('POST','/api/b2b/disparo',{lead_ids:ids,mensagem:msg,operador:currentUser?.name});
+    if(r.error){res.innerHTML='<p style="color:#dc2626;font-size:12px">'+esc(r.error)+'</p>';return;}
+    res.innerHTML='<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:11px 13px">'
+      +'<p style="font-weight:800;font-size:12.5px;color:#15803d;margin:0"><i class="fa-solid fa-circle-check" style="margin-right:6px"></i>Disparo concluído</p>'
+      +'<p style="font-size:12px;color:#334155;margin:6px 0 0">'+r.enviados+' enviado(s) · '+r.falhas+' falha(s) de '+r.total+' alvo(s).</p></div>';
+    toast('Disparo finalizado: '+r.enviados+' enviado(s).','success');
+  }catch{res.innerHTML='<p style="color:#dc2626;font-size:12px">Erro de conexão durante o disparo.</p>';}
+  finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Disparar agora';}
+}
+async function baiTrafego(){
+  const btn=document.getElementById('bai-tp-btn');const out=document.getElementById('bai-tp-out');
+  const objetivo=document.getElementById('bai-tp-obj').value.trim();
+  const verba=document.getElementById('bai-tp-verba').value.trim();
+  const canal=document.getElementById('bai-tp-canal').value;
+  btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Gerando plano...';
+  out.innerHTML='<p style="font-size:12px;color:#7c3aed;text-align:center">Analisando seu CRM e montando o plano...</p>';
+  try{
+    const r=await api('POST','/api/b2b/trafego-pago',{objetivo,verba,canal});
+    if(r.error){out.innerHTML='<p style="color:#dc2626;font-size:12px;text-align:center">'+esc(r.error)+'</p>';return;}
+    out.innerHTML=baiRenderPlano(r);
+  }catch{out.innerHTML='<p style="color:#dc2626;font-size:12px;text-align:center">Erro ao gerar o plano.</p>';}
+  finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles" style="margin-right:5px"></i>Gerar plano com IA';}
+}
+function baiRenderPlano(p){
+  const li=a=>Array.isArray(a)?a.map(x=>'<li style="margin-bottom:4px">'+esc(x)+'</li>').join(''):'';
+  let h='<div style="text-align:left">';
+  if(p.resumo)h+='<p style="font-size:12.5px;color:#334155;margin:0 0 12px;line-height:1.6">'+esc(p.resumo)+'</p>';
+  if(p.verba_sugerida)h+='<div style="background:#f5f3ff;border-radius:9px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#5b21b6;font-weight:700"><i class="fa-solid fa-wallet" style="margin-right:6px"></i>Verba sugerida: '+esc(p.verba_sugerida)+'</div>';
+  if(Array.isArray(p.canais)&&p.canais.length){h+='<p style="font-weight:800;font-size:12px;color:#0f172a;margin:0 0 7px">Distribuição por canal</p>';
+    h+=p.canais.map(c=>'<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><span style="font-size:11.5px;font-weight:700;color:#334155;min-width:90px">'+esc(c.nome)+'</span><div style="flex:1;background:#f1f5f9;border-radius:99px;height:14px;overflow:hidden"><div style="height:100%;width:'+(Number(c.percentual)||0)+'%;background:linear-gradient(90deg,#7c3aed,#a855f7)"></div></div><span style="font-size:11px;font-weight:800;color:#7c3aed">'+(Number(c.percentual)||0)+'%</span></div><p style="font-size:10.5px;color:#94a3b8;margin:0 0 9px 99px">'+esc(c.objetivo||'')+'</p>').join('');}
+  if(Array.isArray(p.publicos)&&p.publicos.length){h+='<p style="font-weight:800;font-size:12px;color:#0f172a;margin:6px 0 7px">Públicos recomendados</p>';
+    h+=p.publicos.map(pu=>'<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 11px;margin-bottom:6px"><p style="font-size:11.5px;font-weight:700;color:#334155;margin:0">'+esc(pu.nome)+' <span style="color:#7c3aed;font-weight:600">· '+esc(pu.canal||'')+'</span></p><p style="font-size:11px;color:#64748b;margin:3px 0 0">'+esc(pu.descricao||'')+'</p></div>').join('');}
+  if(Array.isArray(p.criativos)&&p.criativos.length)h+='<p style="font-weight:800;font-size:12px;color:#0f172a;margin:8px 0 5px">Ideias de criativos</p><ul style="margin:0;padding-left:18px;font-size:11.5px;color:#475569">'+li(p.criativos)+'</ul>';
+  if(Array.isArray(p.kpis)&&p.kpis.length)h+='<p style="font-weight:800;font-size:12px;color:#0f172a;margin:10px 0 5px">KPIs para acompanhar</p><ul style="margin:0;padding-left:18px;font-size:11.5px;color:#475569">'+li(p.kpis)+'</ul>';
+  if(Array.isArray(p.proximos_passos)&&p.proximos_passos.length)h+='<p style="font-weight:800;font-size:12px;color:#0f172a;margin:10px 0 5px">Próximos passos</p><ol style="margin:0;padding-left:18px;font-size:11.5px;color:#475569">'+li(p.proximos_passos)+'</ol>';
+  h+='</div>';return h;
+}
+async function baiSaveAdTokens(){
+  const meta_ads_token=document.getElementById('bai-meta-token').value.trim();
+  const google_ads_token=document.getElementById('bai-google-token').value.trim();
+  try{
+    const r=await api('POST','/api/settings',{meta_ads_token:meta_ads_token||null,google_ads_token:google_ads_token||null});
+    if(r&&!r.error){sysSettings=r;toast('Conexões de anúncio salvas.','success');}
+    else toast((r&&r.error)||'Erro ao salvar.','error');
+  }catch{toast('Erro ao salvar conexões.','error');}
+}
+</script>
 <!-- ══ ASSISTENTE DE IA ═══════════════════════════════════════════ -->
-<button id="ai-fab" onclick="aiToggle()" style="display:none" title="Assistente de IA"><i class="fa-solid fa-robot"></i></button>
+<button id="ai-fab" onclick="aiToggle()" style="display:none" title="Falar com o JOE"><i class="fa-solid fa-robot"></i></button>
 <div id="ai-panel" style="display:none">
   <div class="ai-head">
     <div style="display:flex;align-items:center;gap:9px">
-      <div class="ai-logo"><i class="fa-solid fa-robot"></i></div>
-      <div><div style="font-weight:800;font-size:13px;line-height:1.1">Assistente IA</div><div style="font-size:10px;opacity:.85">Gemini • apoio comercial</div></div>
+      <div class="ai-logo" style="overflow:hidden;padding:0"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="12" fill="#1d4ed8"/><rect x="9" y="12" width="22" height="17" rx="6" fill="#fff"/><circle cx="15.5" cy="20.5" r="2.4" fill="#1d4ed8"/><circle cx="24.5" cy="20.5" r="2.4" fill="#1d4ed8"/><path d="M15.5 25.5c1.6 1.4 7.4 1.4 9 0" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/><rect x="18.7" y="6.5" width="2.6" height="4" rx="1.3" fill="#fff"/><circle cx="20" cy="6" r="2" fill="#93c5fd"/></svg></div>
+      <div><div style="font-weight:800;font-size:13px;line-height:1.1">JOE</div><div style="font-size:10px;opacity:.85">Copiloto comercial • IA</div></div>
     </div>
     <button class="ai-x" onclick="aiToggle()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
   </div>
@@ -2437,7 +2730,7 @@ function aiRenderSuggest(){
 function aiChip(b){document.getElementById('ai-input').value=b.textContent;aiSend();}
 function aiRender(){
   const box=document.getElementById('ai-msgs');if(!box)return;
-  if(aiMessages.length===0){box.innerHTML='<div style="color:#94a3b8;font-size:12px;text-align:center;padding:24px 10px;line-height:1.6">Olá! Sou seu assistente comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div>';return;}
+  if(aiMessages.length===0){box.innerHTML='<div style="color:#94a3b8;font-size:12px;text-align:center;padding:24px 10px;line-height:1.6">Oi! Eu sou o <b style="color:#1d4ed8">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div>';return;}
   box.innerHTML=aiMessages.map(m=>{
     if(m.role==='user')return '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="ai-bubble ai-user">'+aiEsc(m.content)+'</div></div>';
     const body=m.content?(window.marked?marked.parse(m.content):aiEsc(m.content)):'<span class="ai-typing">•••</span>';

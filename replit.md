@@ -75,8 +75,15 @@ Base URL: `/api`
 - `POST /chat` — enviar mensagem
 
 ### Settings
-- `GET /settings` — buscar configurações do sistema
-- `POST /settings` — salvar configurações
+- `GET /settings` — buscar configurações do sistema (inclui `plan`: free|standard|pro e `meta_ads_token`/`google_ads_token`)
+- `POST /settings` — salvar configurações (merge parcial; `plan` é a fonte de verdade do plano ativo)
+
+### B2B AI (módulo exclusivo do Plano Pro — JOE está em todos os planos)
+Todas as rotas `/b2b/*` exigem `settings.plan === "pro"` (guarda `requirePro` → 403 caso contrário). Combinam inteligência do CRM (leads reais) com Gemini.
+- `POST /b2b/segmentacao` — clusteriza leads reais em segmentos (retorna `lead_ids`, `total`, `com_telefone`)
+- `POST /b2b/copy-disparo` — gera variações de copy para disparo
+- `POST /b2b/trafego-pago` — plano estruturado de tráfego pago (Meta/Google) em JSON
+- `POST /b2b/disparo` — disparo real em massa via WhatsApp (`sendWppText`, substitui `{nome}`/`{empresa}`, throttle 1200ms, audit log)
 
 ### Analytics (BI)
 - `GET /analytics` — métricas gerais (CAC, LTV, ROI, meta)
