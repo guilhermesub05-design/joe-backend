@@ -161,7 +161,7 @@ textarea.inp{resize:vertical}
         </svg>
       </div>
       <h1 style="font-size:24px;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.5px">B2B <span style="color:#1d4ed8">APP</span></h1>
-      <p style="color:#64748b;font-size:11px;margin:4px 0 0;letter-spacing:2.5px;text-transform:uppercase;font-weight:600">Plataforma Comercial B2B</p>
+      <p style="color:#64748b;font-size:11px;margin:4px 0 0;letter-spacing:2.5px;text-transform:uppercase;font-weight:600">Inteligência Comercial</p>
     </div>
     <div class="card" style="padding:24px">
       <div id="login-form" style="display:flex;flex-direction:column;gap:14px">
@@ -2479,8 +2479,21 @@ async function aiSend(){
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ai-input'){e.target.style.height='auto';e.target.style.height=Math.min(90,e.target.scrollHeight)+'px';}});
 // Sempre exigir e-mail e senha ao abrir o app: descarta qualquer sessão salva.
-authToken=null;
-localStorage.removeItem('b2b_token');
+// Exceção: o app de celular (login nativo) entrega o token via #access_token=... na URL.
+(function(){
+  var m=(location.hash||'').match(/(?:^#|&)access_token=([^&]+)/);
+  if(m&&m[1]){
+    var t=decodeURIComponent(m[1]);
+    authToken=t;
+    localStorage.setItem('b2b_token',t);
+    // Remove o token da URL/histórico por segurança.
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}
+    restoreSession();
+  }else{
+    authToken=null;
+    localStorage.removeItem('b2b_token');
+  }
+})();
 </script>
 </body>
 </html>

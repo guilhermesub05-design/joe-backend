@@ -260,6 +260,11 @@ export interface HubspotPullResponse {
   message: string;
 }
 
+export interface PushRegisterInput {
+  token: string;
+  platform?: string;
+}
+
 export interface AuditLog {
   id: number;
   timestamp: string;

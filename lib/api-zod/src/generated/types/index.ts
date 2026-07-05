@@ -27,6 +27,7 @@ export * from './listAuditLogsParams';
 export * from './listLeadsEstagio';
 export * from './listLeadsParams';
 export * from './loginInput';
+export * from './pushRegisterInput';
 export * from './saleInput';
 export * from './seller';
 export * from './sellerInput';

@@ -6,6 +6,12 @@ uri = "file://artifacts/api-server/public/logo.png"
 type = "image"
 title = "b2b app logo"
 
+[[generated]]
+id = "1gOBqRa0Lz7t-IzAIaAcs"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "u2TAThRrUBhegtGs1gd6X"
 uri = "file://artifacts/api-server/public/ialead_api_codigo.txt"
@@ -34,7 +40,7 @@ title = "B2B APP — código-fonte atualizado (Hostinger)"
 id = "NY_VKtIOR3Nb0Uu-a-I-4"
 uri = "file://b2b-app-deploy.zip"
 type = "unspecified"
-title = "IALEAD CRM — Deploy (HubSpot funcional)"
+title = "B2B App — Pacote de deploy (Hostinger)"
 
 [[outputs]]
 id = "nATmpdRzyr0XVOLrOftsJ"

@@ -16,3 +16,5 @@
 - [Password hashing & credentials](password-hashing.md) — passwords are bcrypt (bcryptjs); legacy plaintext auto-migrates; send-access endpoint can't read passwords back so it resets to a temp password.
 - [Frontend innerHTML XSS](frontend-innerhtml-xss.md) — SPA renders DB strings via innerHTML; wrap every user/DB value in the hoisted `esc()`; new renderers repeatedly forget it.
 - [Settings partial-merge](settings-partial-merge.md) — POST /settings must merge only present keys (incl. nested modules); full overwrite wipes unsent tokens and breaks integrations.
+- [Mobile WebView wrapper](mobile-webview-wrapper.md) — the mobile app wraps the web SPA; native login SSOs via `#access_token` hash + the global fetch patch. CRM features stay web-only.
+- [Product rename & domain](product-rename-domain.md) — product is now "B2B App" at b2bapp.com.br (was IALEAD / ialeadapp.com.br); older memory/replit.md may still say IALEAD.

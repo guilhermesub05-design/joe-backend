@@ -448,6 +448,20 @@ export const PullHubspotLeadsResponse = zod.object({
 
 
 /**
+ * @summary Register a device push notification token
+ */
+export const RegisterPushTokenBody = zod.object({
+  "token": zod.string(),
+  "platform": zod.string().optional()
+})
+
+export const RegisterPushTokenResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().optional()
+})
+
+
+/**
  * @summary Get LGPD audit logs
  */
 export const listAuditLogsQueryLimitDefault = 50;
