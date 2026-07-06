@@ -1,13 +1,13 @@
 {
-  "name": "B2B App — Inteligência Comercial",
-  "short_name": "B2B App",
+  "name": "Joe — Inteligência Comercial",
+  "short_name": "Joe",
   "description": "CRM de inteligência comercial B2B: pipeline Kanban, equipe, analytics e B2B AI.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f1f5f9",
-  "theme_color": "#2563eb",
+  "theme_color": "#f15a24",
   "lang": "pt-BR",
   "icons": [
     {

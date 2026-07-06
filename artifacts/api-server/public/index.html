@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>B2B APP — Plataforma Comercial</title>
+<title>Joe — Inteligência Comercial</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#f15a24">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="B2B App">
+<meta name="apple-mobile-web-app-title" content="Joe">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -28,7 +28,7 @@ html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-sy
 #content{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px}
 .nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;color:#64748b;background:transparent;border:none;cursor:pointer;transition:all .13s;text-align:left;white-space:nowrap;position:relative}
 .nav-btn:hover{background:#f8fafc;color:#334155}
-.nav-btn.active{background:#eff6ff;color:#2563eb;font-weight:700}
+.nav-btn.active{background:#fff3ec;color:#f15a24;font-weight:700}
 .nav-btn .ic{width:17px;text-align:center;flex-shrink:0;font-size:12.5px}
 .nav-lk{margin-left:auto;color:#cbd5e1;font-size:10px}
 .bai-tab{background:#f1f5f9;color:#64748b;border:none;font-weight:700;font-size:12px;padding:8px 15px;border-radius:9px;cursor:pointer;transition:all .13s}
@@ -41,11 +41,11 @@ html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-sy
 .pw-wrap{position:relative}
 .pw-eye{position:absolute;top:50%;right:9px;transform:translateY(-50%);background:none;border:none;padding:0;margin:0;cursor:pointer;color:#94a3b8;font-size:12.5px;line-height:1;display:flex;align-items:center}
 .pw-eye:hover{color:#475569}
-.inp:focus{border-color:#2563eb;background:#fff}
+.inp:focus{border-color:#f15a24;background:#fff}
 select.inp option{background:#fff}
 textarea.inp{resize:vertical}
-.btn-p{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-weight:700;font-size:12px;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;transition:all .13s;display:inline-flex;align-items:center}
-.btn-p:hover{background:linear-gradient(135deg,#3b82f6,#2563eb);transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.25)}
+.btn-p{background:linear-gradient(135deg,#f15a24,#dc4a12);color:#fff;font-weight:700;font-size:12px;padding:8px 16px;border-radius:8px;border:none;cursor:pointer;transition:all .13s;display:inline-flex;align-items:center}
+.btn-p:hover{background:linear-gradient(135deg,#fb7a3c,#f15a24);transform:translateY(-1px);box-shadow:0 4px 12px rgba(241,90,36,.25)}
 .btn-g{background:#fff;color:#64748b;font-weight:600;font-size:12px;padding:8px 16px;border-radius:8px;border:1px solid #e2e8f0;cursor:pointer;transition:all .13s;display:inline-flex;align-items:center}
 .btn-g:hover{color:#334155;border-color:#cbd5e1;background:#f8fafc}
 .btn-s{font-size:11px;font-weight:700;padding:5px 10px;border-radius:7px;border:none;cursor:pointer;transition:all .13s;display:inline-flex;align-items:center}
@@ -55,14 +55,14 @@ textarea.inp{resize:vertical}
 .pbar-wrap{height:5px;background:#f1f5f9;border-radius:99px;overflow:hidden}
 .pbar{height:100%;border-radius:99px;transition:width .7s ease}
 .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;display:inline-flex;align-items:center;gap:3px}
-.bg{background:#dcfce7;color:#15803d}.bb{background:#dbeafe;color:#1d4ed8}.br{background:#fee2e2;color:#dc2626}.ba{background:#fef3c7;color:#d97706}.bv{background:#ede9fe;color:#6d28d9}.bo{background:#ffedd5;color:#c2410c}
+.bg{background:#dcfce7;color:#15803d}.bb{background:#ffe3d2;color:#dc4a12}.br{background:#fee2e2;color:#dc2626}.ba{background:#fef3c7;color:#d97706}.bv{background:#ede9fe;color:#6d28d9}.bo{background:#ffedd5;color:#c2410c}
 .modal-ov{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:200;padding:12px}
 .modal-box{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;width:100%;max-width:480px;box-shadow:0 20px 60px rgba(15,23,42,.15)}
 .modal-lg{max-width:860px;height:90vh;display:flex;flex-direction:column}
 #toast{position:fixed;top:16px;right:16px;z-index:999;padding:11px 18px;border-radius:11px;font-size:12px;font-weight:700;box-shadow:0 8px 36px rgba(0,0,0,.15);transform:translateY(-10px);opacity:0;transition:all .22s;pointer-events:none}
 #toast.show{transform:translateY(0);opacity:1}
 ::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
-.bubble-me{background:#dbeafe;border-radius:14px 14px 4px 14px}
+.bubble-me{background:#ffe3d2;border-radius:14px 14px 4px 14px}
 .bubble-ot{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px 14px 14px 4px}
 .hist-dot{width:9px;height:9px;border-radius:99px;flex-shrink:0;margin-top:4px}
 .prop-row{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;transition:border-color .13s}
@@ -72,16 +72,16 @@ textarea.inp{resize:vertical}
 .rank-card.silver{border-color:#94a3b8;background:linear-gradient(135deg,#f8fafc,#fff)}
 .rank-card.bronze{border-color:#c2410c;background:linear-gradient(135deg,#fff7ed,#fff)}
 .prize-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:14px;display:flex;gap:12px;align-items:center;transition:all .2s;cursor:pointer}
-.prize-card:hover{border-color:#2563eb;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.1)}
+.prize-card:hover{border-color:#f15a24;transform:translateY(-1px);box-shadow:0 4px 12px rgba(241,90,36,.1)}
 .plan-card{background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:24px;text-align:center;transition:all .2s;position:relative}
-.plan-card.popular{border-color:#2563eb;box-shadow:0 8px 32px rgba(37,99,235,.15)}
+.plan-card.popular{border-color:#f15a24;box-shadow:0 8px 32px rgba(241,90,36,.15)}
 .plan-feat{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 0;color:#475569}
 .plan-feat .ok{color:#16a34a}.plan-feat .no{color:#cbd5e1}
 .lock-overlay{position:absolute;inset:0;background:rgba(248,250,252,.85);border-radius:inherit;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;backdrop-filter:blur(2px)}
 .stat-mini{background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:14px 16px}
 .kpi-num{font-size:26px;font-weight:900;color:#0f172a;letter-spacing:-.5px}
 .help{position:relative;display:inline-flex;align-items:center;justify-content:center;margin-left:5px;color:#cbd5e1;font-size:11px;cursor:help;vertical-align:middle;line-height:1}
-.help:hover,.help:focus{color:#2563eb;outline:none}
+.help:hover,.help:focus{color:#f15a24;outline:none}
 .help .tip{visibility:hidden;opacity:0;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:190px;background:#0f172a;color:#fff;text-align:left;font-size:10.5px;font-weight:500;line-height:1.4;letter-spacing:0;text-transform:none;padding:8px 10px;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.25);z-index:200;transition:opacity .15s;pointer-events:none}
 .help .tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0f172a}
 .help.down .tip{bottom:auto;top:calc(100% + 8px)}
@@ -90,13 +90,13 @@ textarea.inp{resize:vertical}
 @media(max-width:720px){.help .tip{width:150px}}
 .activity-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f1f5f9}
 .activity-item:last-child{border-bottom:none}
-.raffle-chip{padding:6px 12px;border-radius:99px;background:#eff6ff;color:#2563eb;border:2px solid #bfdbfe;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;user-select:none}
+.raffle-chip{padding:6px 12px;border-radius:99px;background:#fff3ec;color:#f15a24;border:2px solid #fdd0b0;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;user-select:none}
 .raffle-chip.excluded{background:#f8fafc;color:#94a3b8;border-color:#e2e8f0}
-.raffle-display{height:60px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eff6ff,#f0f9ff);border-radius:12px;border:2px solid #bfdbfe;font-size:24px;font-weight:900;color:#2563eb;transition:all .08s;overflow:hidden}
+.raffle-display{height:60px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff3ec,#f0f9ff);border-radius:12px;border:2px solid #fdd0b0;font-size:24px;font-weight:900;color:#f15a24;transition:all .08s;overflow:hidden}
 .wpp-tab-btn{padding:7px 16px;border-radius:7px;background:transparent;color:#64748b;border:none;cursor:pointer;font-size:11.5px;font-weight:600;transition:all .13s}
-.wpp-tab-btn.active{background:#2563eb;color:#fff;font-weight:700}
+.wpp-tab-btn.active{background:#f15a24;color:#fff;font-weight:700}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes winner-glow{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.3)}50%{box-shadow:0 0 0 12px rgba(37,99,235,0)}}
+@keyframes winner-glow{0%,100%{box-shadow:0 0 0 0 rgba(241,90,36,.3)}50%{box-shadow:0 0 0 12px rgba(241,90,36,0)}}
 @keyframes confetti-in{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
 /* Notifications */
 .notif-wrap{position:relative}
@@ -106,7 +106,7 @@ textarea.inp{resize:vertical}
 .notif-panel{position:absolute;top:calc(100% + 8px);right:0;width:320px;max-width:calc(100vw - 24px);max-height:420px;overflow-y:auto;background:#fff;border:1px solid #e2e8f0;border-radius:13px;box-shadow:0 12px 40px rgba(15,23,42,.16);z-index:150;display:none}
 .notif-panel.open{display:block}
 .notif-item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid #f1f5f9;align-items:flex-start}
-.notif-item.unread{background:#eff6ff}
+.notif-item.unread{background:#fff3ec}
 .notif-item:last-child{border-bottom:none}
 .hamburger{display:none}
 .sb-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:99}
@@ -133,16 +133,16 @@ textarea.inp{resize:vertical}
   .kpi-num{font-size:22px}
 }
 /* AI Assistant */
-#ai-fab{position:fixed;bottom:22px;right:22px;width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:20px;box-shadow:0 8px 28px rgba(37,99,235,.4);z-index:180;align-items:center;justify-content:center;transition:transform .15s}
+#ai-fab{position:fixed;bottom:22px;right:22px;width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#f15a24,#dc4a12);color:#fff;font-size:20px;box-shadow:0 8px 28px rgba(241,90,36,.4);z-index:180;align-items:center;justify-content:center;transition:transform .15s}
 #ai-fab:hover{transform:scale(1.07)}
 #ai-panel{position:fixed;bottom:88px;right:22px;width:384px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 130px);background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 20px 60px rgba(15,23,42,.22);z-index:181;flex-direction:column;overflow:hidden}
-.ai-head{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;padding:13px 15px;display:flex;align-items:center;justify-content:space-between}
+.ai-head{background:linear-gradient(135deg,#dc4a12,#f15a24);color:#fff;padding:13px 15px;display:flex;align-items:center;justify-content:space-between}
 .ai-logo{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:15px}
 .ai-x{background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px}
 .ai-x:hover{background:rgba(255,255,255,.28)}
 .ai-msgs{flex:1;overflow-y:auto;padding:14px;background:#f8fafc}
 .ai-bubble{max-width:85%;padding:9px 12px;border-radius:13px;font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
-.ai-user{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-bottom-right-radius:4px}
+.ai-user{background:linear-gradient(135deg,#f15a24,#dc4a12);color:#fff;border-bottom-right-radius:4px}
 .ai-bot{background:#fff;border:1px solid #e2e8f0;color:#0f172a;border-bottom-left-radius:4px}
 .ai-bot p{margin:0 0 8px}.ai-bot p:last-child{margin:0}.ai-bot ul,.ai-bot ol{margin:4px 0;padding-left:18px}.ai-bot li{margin:2px 0}
 .ai-bot code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:11px}
@@ -161,15 +161,15 @@ textarea.inp{resize:vertical}
 @keyframes joeAnt{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.3)}}
 #ai-fab{animation:joeFab 2.6s ease-in-out infinite}
 #ai-fab i{display:inline-block;animation:joeBob 3.4s ease-in-out infinite}
-@keyframes joeFab{0%,100%{box-shadow:0 8px 28px rgba(37,99,235,.4),0 0 0 0 rgba(37,99,235,.45)}50%{box-shadow:0 8px 28px rgba(37,99,235,.4),0 0 0 11px rgba(37,99,235,0)}}
+@keyframes joeFab{0%,100%{box-shadow:0 8px 28px rgba(241,90,36,.4),0 0 0 0 rgba(241,90,36,.45)}50%{box-shadow:0 8px 28px rgba(241,90,36,.4),0 0 0 11px rgba(241,90,36,0)}}
 .ai-suggest{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px;background:#f8fafc}
-.ai-chip{font-size:10.5px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:99px;padding:5px 10px;cursor:pointer;transition:all .13s}
-.ai-chip:hover{background:#dbeafe}
+.ai-chip{font-size:10.5px;font-weight:600;color:#f15a24;background:#fff3ec;border:1px solid #fdd0b0;border-radius:99px;padding:5px 10px;cursor:pointer;transition:all .13s}
+.ai-chip:hover{background:#ffe3d2}
 .ai-inbar{display:flex;gap:8px;padding:10px;border-top:1px solid #e2e8f0;background:#fff;align-items:flex-end}
 .ai-ta{flex:1;resize:none;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:12.5px;font-family:inherit;outline:none;max-height:90px;background:#f8fafc}
-.ai-ta:focus{border-color:#2563eb;background:#fff}
-.ai-send{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:14px;flex-shrink:0}
-.ai-send:hover{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.ai-ta:focus{border-color:#f15a24;background:#fff}
+.ai-send{background:linear-gradient(135deg,#f15a24,#dc4a12);color:#fff;border:none;width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:14px;flex-shrink:0}
+.ai-send:hover{background:linear-gradient(135deg,#fb7a3c,#f15a24)}
 .ai-send:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:480px){#ai-panel{width:calc(100vw - 20px);height:calc(100vh - 110px);bottom:80px;right:10px}#ai-fab{bottom:16px;right:16px}}
 </style>
@@ -178,44 +178,45 @@ textarea.inp{resize:vertical}
 <div id="toast"></div>
 
 <!-- ══ LOGIN ═════════════════════════════════════════════════════ -->
-<div id="login-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(135deg,#eff6ff 0%,#f1f5f9 60%)">
+<div id="login-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(135deg,#fff3ec 0%,#f1f5f9 60%)">
   <div style="width:100%;max-width:360px">
     <div style="text-align:center;margin-bottom:28px">
-      <div style="width:66px;height:66px;background:linear-gradient(135deg,#0f2557 0%,#1d4ed8 55%,#3b82f6 100%);border-radius:19px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 10px 34px rgba(29,78,216,.35),inset 0 1px 0 rgba(255,255,255,.18)">
-        <svg width="36" height="36" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="5" y="19" width="4.3" height="7.5" rx="1.4" fill="#fff" fill-opacity=".4"/>
-          <rect x="10.7" y="15.5" width="4.3" height="11" rx="1.4" fill="#fff" fill-opacity=".58"/>
-          <g transform="rotate(45 20 14)">
-            <polygon points="20,4 25,10.5 22.4,10.5 22.4,23 17.6,23 17.6,10.5 15,10.5" fill="#0b1d47" fill-opacity=".38" transform="translate(-1.2,1.4)"/>
-            <polygon points="20,4 25,10.5 22.4,10.5 22.4,23 17.6,23 17.6,10.5 15,10.5" fill="#fff"/>
-          </g>
+      <div style="width:66px;height:66px;background:linear-gradient(135deg,#1b2a4d 0%,#243a63 100%);border-radius:19px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 10px 34px rgba(27,42,77,.4),inset 0 1px 0 rgba(255,255,255,.14)">
+        <svg width="40" height="40" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2.6" y="13" width="3.1" height="7" rx="1.55" fill="#f15a24"/>
+          <rect x="26.3" y="13" width="3.1" height="7" rx="1.55" fill="#f15a24"/>
+          <rect x="6" y="6.5" width="20" height="19.5" rx="6" fill="#f15a24"/>
+          <rect x="8.4" y="9.6" width="15.2" height="8.2" rx="4.1" fill="#1b2a4d"/>
+          <rect x="11.3" y="12.2" width="2.5" height="3.3" rx="1.25" fill="#f15a24"/>
+          <rect x="18.2" y="12.2" width="2.5" height="3.3" rx="1.25" fill="#f15a24"/>
+          <path d="M12 21.2 Q16 24.2 20 21.2" stroke="#1b2a4d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
         </svg>
       </div>
-      <h1 style="font-size:24px;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.5px">B2B <span style="color:#1d4ed8">APP</span></h1>
+      <h1 style="font-size:26px;font-weight:900;color:#1b2a4d;margin:0;letter-spacing:-.5px">Jo<span style="color:#f15a24">e</span></h1>
       <p style="color:#64748b;font-size:11px;margin:4px 0 0;letter-spacing:2.5px;text-transform:uppercase;font-weight:600">Inteligência Comercial</p>
     </div>
     <div class="card" style="padding:24px">
       <form id="login-form" style="display:flex;flex-direction:column;gap:14px" onsubmit="doLogin();return false">
         <div><label class="lbl">E-mail</label><input id="login-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
         <div><label class="lbl">Senha</label><input id="login-pass" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" class="inp"></div>
-        <label for="login-keep" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;font-weight:600;cursor:pointer;user-select:none"><input type="checkbox" id="login-keep" style="width:15px;height:15px;accent-color:#2563eb;cursor:pointer">Manter-me conectado neste aparelho</label>
+        <label for="login-keep" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;font-weight:600;cursor:pointer;user-select:none"><input type="checkbox" id="login-keep" style="width:15px;height:15px;accent-color:#f15a24;cursor:pointer">Manter-me conectado neste aparelho</label>
         <button type="submit" class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
-        <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Criar conta</a></p>
+        <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#dc4a12;font-weight:700;text-decoration:none">Criar conta</a></p>
       </form>
       <form id="signup-form" style="display:none;flex-direction:column;gap:14px" onsubmit="doSignup();return false">
         <div><label class="lbl">Nome completo</label><input id="signup-name" name="name" type="text" placeholder="Seu nome" autocomplete="name" class="inp"></div>
         <div><label class="lbl">E-mail</label><input id="signup-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
         <div><label class="lbl">Senha</label><input id="signup-pass" name="new-password" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" class="inp"></div>
         <button type="submit" class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center"><i class="fa-solid fa-user-plus" style="margin-right:6px"></i>Criar Conta</button>
-        <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Já tem conta? <a href="#" onclick="showSignup(false);return false" style="color:#1d4ed8;font-weight:700;text-decoration:none">Fazer login</a></p>
+        <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Já tem conta? <a href="#" onclick="showSignup(false);return false" style="color:#dc4a12;font-weight:700;text-decoration:none">Fazer login</a></p>
       </form>
     </div>
     <div style="margin-top:18px;display:flex;gap:8px">
       <div style="flex:1;text-align:center;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff">
         <p style="color:#16a34a;font-size:11px;font-weight:700;margin:0">Gratuito</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">CRM + JOE grátis</p>
       </div>
-      <div style="flex:1;text-align:center;padding:10px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff">
-        <p style="color:#2563eb;font-size:11px;font-weight:700;margin:0">Standard</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">WhatsApp + BI</p>
+      <div style="flex:1;text-align:center;padding:10px;border:1px solid #fdd0b0;border-radius:10px;background:#fff3ec">
+        <p style="color:#f15a24;font-size:11px;font-weight:700;margin:0">Standard</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">WhatsApp + BI</p>
       </div>
       <div style="flex:1;text-align:center;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff">
         <p style="color:#7c3aed;font-size:11px;font-weight:700;margin:0">Pro</p><p style="color:#94a3b8;font-size:9.5px;margin:2px 0 0">IA B2B completa</p>
@@ -231,27 +232,28 @@ textarea.inp{resize:vertical}
   <div id="sidebar">
     <div style="padding:14px 12px 12px;border-bottom:1px solid #f1f5f9;flex-shrink:0">
       <div style="display:flex;align-items:center;gap:9px">
-        <div style="width:34px;height:34px;background:linear-gradient(135deg,#0f2557 0%,#1d4ed8 55%,#3b82f6 100%);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 10px rgba(29,78,216,.32),inset 0 1px 0 rgba(255,255,255,.18)">
-          <svg width="19" height="19" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="5" y="19" width="4.3" height="7.5" rx="1.4" fill="#fff" fill-opacity=".4"/>
-            <rect x="10.7" y="15.5" width="4.3" height="11" rx="1.4" fill="#fff" fill-opacity=".58"/>
-            <g transform="rotate(45 20 14)">
-              <polygon points="20,4 25,10.5 22.4,10.5 22.4,23 17.6,23 17.6,10.5 15,10.5" fill="#0b1d47" fill-opacity=".38" transform="translate(-1.2,1.4)"/>
-              <polygon points="20,4 25,10.5 22.4,10.5 22.4,23 17.6,23 17.6,10.5 15,10.5" fill="#fff"/>
-            </g>
+        <div style="width:34px;height:34px;background:linear-gradient(135deg,#1b2a4d 0%,#243a63 100%);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 10px rgba(27,42,77,.32),inset 0 1px 0 rgba(255,255,255,.14)">
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2.6" y="13" width="3.1" height="7" rx="1.55" fill="#f15a24"/>
+            <rect x="26.3" y="13" width="3.1" height="7" rx="1.55" fill="#f15a24"/>
+            <rect x="6" y="6.5" width="20" height="19.5" rx="6" fill="#f15a24"/>
+            <rect x="8.4" y="9.6" width="15.2" height="8.2" rx="4.1" fill="#1b2a4d"/>
+            <rect x="11.3" y="12.2" width="2.5" height="3.3" rx="1.25" fill="#f15a24"/>
+            <rect x="18.2" y="12.2" width="2.5" height="3.3" rx="1.25" fill="#f15a24"/>
+            <path d="M12 21.2 Q16 24.2 20 21.2" stroke="#1b2a4d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
           </svg>
         </div>
         <div>
-          <p style="color:#0f172a;font-weight:900;font-size:13px;margin:0;letter-spacing:-.3px">B2B <span style="color:#1d4ed8">APP</span></p>
-          <p id="plan-label" style="color:#2563eb;font-size:9.5px;margin:0;font-weight:700">Plano Gratuito</p>
+          <p style="color:#1b2a4d;font-weight:900;font-size:14px;margin:0;letter-spacing:-.3px">Jo<span style="color:#f15a24">e</span></p>
+          <p id="plan-label" style="color:#f15a24;font-size:9.5px;margin:0;font-weight:700">Plano Gratuito</p>
         </div>
       </div>
     </div>
     <nav style="padding:8px;flex:1;display:flex;flex-direction:column;gap:1px">
-      <button id="nav-dashboard" class="nav-btn active" onclick="showTab('dashboard')"><i class="fa-solid fa-gauge-high ic" style="color:#2563eb"></i>Dashboard</button>
+      <button id="nav-dashboard" class="nav-btn active" onclick="showTab('dashboard')"><i class="fa-solid fa-gauge-high ic" style="color:#f15a24"></i>Dashboard</button>
       <button id="nav-kanban" class="nav-btn" onclick="showTab('kanban')"><i class="fa-solid fa-network-wired ic" style="color:#0891b2"></i>Kanban CRM</button>
       <button id="nav-contatos" class="nav-btn" onclick="showTab('contatos')"><i class="fa-solid fa-address-book ic" style="color:#0d9488"></i>Contatos</button>
-      <button id="nav-team" class="nav-btn" onclick="showTab('team')"><i class="fa-solid fa-users ic" style="color:#2563eb"></i>Equipe</button>
+      <button id="nav-team" class="nav-btn" onclick="showTab('team')"><i class="fa-solid fa-users ic" style="color:#f15a24"></i>Equipe</button>
       <button id="nav-produtos" class="nav-btn" onclick="showTab('produtos')"><i class="fa-solid fa-box-open ic" style="color:#16a34a"></i>Produtos</button>
       <button id="nav-agenda" class="nav-btn" onclick="showTab('agenda')"><i class="fa-solid fa-calendar-days ic" style="color:#0ea5e9"></i>Agenda</button>
       <button id="nav-chat" class="nav-btn" onclick="showTab('chat')"><i class="fa-solid fa-comments ic" style="color:#6366f1"></i>War Room<span id="dm-badge" style="margin-left:auto;background:#dc2626;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;display:none">0</span></button>
@@ -271,7 +273,7 @@ textarea.inp{resize:vertical}
     </nav>
     <div style="padding:10px;border-top:1px solid #f1f5f9;flex-shrink:0">
       <div style="display:flex;align-items:center;gap:9px">
-        <div id="user-av" onclick="openProfileModal()" title="Meu perfil" style="width:32px;height:32px;background:#dbeafe;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2563eb;font-size:13px;flex-shrink:0;cursor:pointer;background-size:cover;background-position:center">A</div>
+        <div id="user-av" onclick="openProfileModal()" title="Meu perfil" style="width:32px;height:32px;background:#ffe3d2;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#f15a24;font-size:13px;flex-shrink:0;cursor:pointer;background-size:cover;background-position:center">A</div>
         <div onclick="openProfileModal()" title="Meu perfil" style="flex:1;min-width:0;cursor:pointer">
           <p id="user-name" style="color:#0f172a;font-weight:700;font-size:11.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Admin</p>
           <p id="user-role" style="color:#94a3b8;font-size:10px;margin:0">Administrador</p>
@@ -297,7 +299,7 @@ textarea.inp{resize:vertical}
         <div id="notif-panel" class="notif-panel">
           <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid #f1f5f9;position:sticky;top:0;background:#fff">
             <span style="font-weight:800;font-size:12px;color:#0f172a">Notificações</span>
-            <button onclick="markAllNotif()" style="background:none;border:none;cursor:pointer;color:#2563eb;font-size:10.5px;font-weight:700">Marcar lidas</button>
+            <button onclick="markAllNotif()" style="background:none;border:none;cursor:pointer;color:#f15a24;font-size:10.5px;font-weight:700">Marcar lidas</button>
           </div>
           <div id="notif-list"></div>
         </div>
@@ -322,19 +324,19 @@ textarea.inp{resize:vertical}
   </div>
   <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px">
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#f0fdfa;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrows-rotate" style="color:#0d9488;font-size:13px"></i></div><span id="m-mrr-badge" class="badge bg">MRR</span></div><p id="m-mrr" class="kpi-num">R$0</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">MRR<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Receita Recorrente Mensal: faturamento previsível que se repete todo mês (assinaturas/contratos). Pode ser informado manualmente em Configurações.</span></span></p><div class="pbar-wrap"><div id="m-mrr-bar" class="pbar" style="width:0%;background:#0d9488"></div></div><p id="m-mrr-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Recorrente / mês</p></div>
-    <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#eff6ff;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-trophy" style="color:#2563eb;font-size:13px"></i></div><span id="m-wr-badge" class="badge bb">—</span></div><p id="m-wr" class="kpi-num">0%</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">Win Rate<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Taxa de vitória: percentual de leads que se tornam clientes (WIN) em relação ao total de leads.</span></span></p><div class="pbar-wrap"><div id="m-wr-bar" class="pbar" style="width:0%;background:#2563eb"></div></div><p id="m-wr-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Meta: 30%</p></div>
+    <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#fff3ec;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-trophy" style="color:#f15a24;font-size:13px"></i></div><span id="m-wr-badge" class="badge bb">—</span></div><p id="m-wr" class="kpi-num">0%</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">Win Rate<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Taxa de vitória: percentual de leads que se tornam clientes (WIN) em relação ao total de leads.</span></span></p><div class="pbar-wrap"><div id="m-wr-bar" class="pbar" style="width:0%;background:#f15a24"></div></div><p id="m-wr-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Meta: 30%</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#fee2e2;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrow-trend-down" style="color:#dc2626;font-size:13px"></i></div><span id="m-cac-badge" class="badge br">—</span></div><p id="m-cac" class="kpi-num">R$0</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">CAC<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Custo de Aquisição de Cliente: investimento médio (marketing + vendas) para conquistar cada novo cliente.</span></span></p><div class="pbar-wrap"><div id="m-cac-bar" class="pbar" style="width:0%;background:#dc2626"></div></div><p id="m-cac-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Benchmark: R$8.000</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#dcfce7;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-coins" style="color:#16a34a;font-size:13px"></i></div><span id="m-ltv-badge" class="badge bg">—</span></div><p id="m-ltv" class="kpi-num">R$0</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">LTV Médio<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Lifetime Value: receita total que um cliente gera, em média, durante todo o relacionamento com a empresa.</span></span></p><div class="pbar-wrap"><div id="m-ltv-bar" class="pbar" style="width:0%;background:#16a34a"></div></div><p id="m-ltv-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Alvo: R$50.000</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#fef3c7;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-chart-line" style="color:#d97706;font-size:13px"></i></div><span id="m-roi-badge" class="badge ba">—</span></div><p id="m-roi" class="kpi-num">0x</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">ROI<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Retorno sobre Investimento: quantas vezes o valor investido volta em receita (LTV ÷ CAC).</span></span></p><div class="pbar-wrap"><div id="m-roi-bar" class="pbar" style="width:0%;background:#d97706"></div></div><p id="m-roi-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Alvo: 3x</p></div>
   </div>
   <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-bottom:12px">
-    <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">Funil de Vendas</p><button class="btn-s" onclick="showTab('kanban')" style="background:#eff6ff;color:#2563eb;border:none">Ver Kanban →</button></div><div id="dash-funnel" style="display:flex;flex-direction:column;gap:9px"></div></div>
-    <div class="card"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 13px">Meta do Mês<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Percentual da meta de receita do mês que já foi alcançada com os negócios ganhos (WIN).</span></span></p><div style="text-align:center;margin-bottom:12px"><p id="dash-meta-pct" style="font-size:36px;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.5px">0%</p><p style="color:#94a3b8;font-size:10px;margin:2px 0 9px">concluído</p><div class="pbar-wrap"><div id="dash-meta-bar" class="pbar" style="width:0%;background:linear-gradient(90deg,#2563eb,#6366f1)"></div></div><div style="display:flex;justify-content:space-between;font-size:9px;margin-top:4px"><span id="dash-meta-atual" style="color:#2563eb">R$0</span><span id="dash-meta-alvo" style="color:#94a3b8">R$0</span></div></div><div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid #f1f5f9;padding-top:11px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Total leads<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Quantidade total de leads cadastrados no funil, em todos os estágios.</span></span></span><span id="dash-total" style="color:#0f172a;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Clientes WIN<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Leads que fecharam negócio — alcançaram o estágio final WIN.</span></span></span><span id="dash-ganhos" style="color:#16a34a;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Receita<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Soma do valor de todos os negócios ganhos (leads no estágio WIN).</span></span></span><span id="dash-receita" style="color:#0f172a;font-weight:700">R$0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Ticket médio<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Valor médio por cliente conquistado (receita ÷ clientes WIN).</span></span></span><span id="dash-ticket" style="color:#2563eb;font-weight:700">R$0</span></div></div></div>
+    <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">Funil de Vendas</p><button class="btn-s" onclick="showTab('kanban')" style="background:#fff3ec;color:#f15a24;border:none">Ver Kanban →</button></div><div id="dash-funnel" style="display:flex;flex-direction:column;gap:9px"></div></div>
+    <div class="card"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 13px">Meta do Mês<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Percentual da meta de receita do mês que já foi alcançada com os negócios ganhos (WIN).</span></span></p><div style="text-align:center;margin-bottom:12px"><p id="dash-meta-pct" style="font-size:36px;font-weight:900;color:#0f172a;margin:0;letter-spacing:-.5px">0%</p><p style="color:#94a3b8;font-size:10px;margin:2px 0 9px">concluído</p><div class="pbar-wrap"><div id="dash-meta-bar" class="pbar" style="width:0%;background:linear-gradient(90deg,#f15a24,#6366f1)"></div></div><div style="display:flex;justify-content:space-between;font-size:9px;margin-top:4px"><span id="dash-meta-atual" style="color:#f15a24">R$0</span><span id="dash-meta-alvo" style="color:#94a3b8">R$0</span></div></div><div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid #f1f5f9;padding-top:11px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Total leads<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Quantidade total de leads cadastrados no funil, em todos os estágios.</span></span></span><span id="dash-total" style="color:#0f172a;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Clientes WIN<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Leads que fecharam negócio — alcançaram o estágio final WIN.</span></span></span><span id="dash-ganhos" style="color:#16a34a;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Receita<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Soma do valor de todos os negócios ganhos (leads no estágio WIN).</span></span></span><span id="dash-receita" style="color:#0f172a;font-weight:700">R$0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#64748b">Ticket médio<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Valor médio por cliente conquistado (receita ÷ clientes WIN).</span></span></span><span id="dash-ticket" style="color:#f15a24;font-weight:700">R$0</span></div></div></div>
     <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">Top Vendedores</p><button class="btn-s" onclick="accessGuard('ranking','standard')" style="background:#fef3c7;color:#d97706;border:none">Ranking →</button></div><div id="dash-top-sellers" style="display:flex;flex-direction:column;gap:8px"></div></div>
   </div>
   <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:12px">
     <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">Receita por Vendedor</p><button class="btn-s" onclick="showTab('analytics')" style="background:#fce7f3;color:#db2777;border:none">Analytics →</button></div><canvas id="chart-dash-sellers" height="160"></canvas></div>
-    <div class="card"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 11px">Atividade Recente</p><div id="dash-activity" style="display:flex;flex-direction:column;max-height:200px;overflow-y:auto"></div><div style="margin-top:12px;border-top:1px solid #f1f5f9;padding-top:12px;display:flex;gap:7px;flex-wrap:wrap"><button class="btn-s btn-p" onclick="openLeadModal()"><i class="fa-solid fa-plus" style="margin-right:3px"></i>Novo Lead</button><button class="btn-s" onclick="showTab('propostas')" style="background:#ffedd5;color:#c2410c;border:none"><i class="fa-solid fa-file-lines" style="margin-right:3px"></i>Proposta</button><button class="btn-s" onclick="showTab('team')" style="background:#eff6ff;color:#2563eb;border:none"><i class="fa-solid fa-user-plus" style="margin-right:3px"></i>Vendedor</button></div></div>
+    <div class="card"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 11px">Atividade Recente</p><div id="dash-activity" style="display:flex;flex-direction:column;max-height:200px;overflow-y:auto"></div><div style="margin-top:12px;border-top:1px solid #f1f5f9;padding-top:12px;display:flex;gap:7px;flex-wrap:wrap"><button class="btn-s btn-p" onclick="openLeadModal()"><i class="fa-solid fa-plus" style="margin-right:3px"></i>Novo Lead</button><button class="btn-s" onclick="showTab('propostas')" style="background:#ffedd5;color:#c2410c;border:none"><i class="fa-solid fa-file-lines" style="margin-right:3px"></i>Proposta</button><button class="btn-s" onclick="showTab('team')" style="background:#fff3ec;color:#f15a24;border:none"><i class="fa-solid fa-user-plus" style="margin-right:3px"></i>Vendedor</button></div></div>
   </div>
   <!-- Power BI embed no dashboard -->
   <div class="card" style="margin-top:12px">
@@ -435,7 +437,7 @@ textarea.inp{resize:vertical}
         <p id="ch-canais-label" style="color:#0f172a;font-weight:700;font-size:12px;margin:0">Canais</p>
         <button id="ch-canais-edit" onclick="renameChannels()" title="Renomear" style="display:none;background:none;border:none;cursor:pointer;color:#94a3b8;font-size:10px;padding:2px"><i class="fa-solid fa-pen"></i></button>
       </div>
-      <button id="ch-geral" onclick="switchChannel('geral',null)" style="width:100%;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:#eff6ff;border:none;cursor:pointer;color:#2563eb;font-size:11.5px;font-weight:700">
+      <button id="ch-geral" onclick="switchChannel('geral',null)" style="width:100%;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:#fff3ec;border:none;cursor:pointer;color:#f15a24;font-size:11.5px;font-weight:700">
         <i class="fa-solid fa-hashtag" style="color:#6366f1;font-size:10px;width:13px;text-align:center"></i># Geral
       </button>
       <div style="margin:3px 0;border-top:1px solid #f1f5f9;padding-top:5px">
@@ -461,7 +463,7 @@ textarea.inp{resize:vertical}
 <!-- ══ ANALYTICS ══════════════════════════════════════════════════ -->
 <div id="tab-analytics" class="tab-section">
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px">
-    <div class="stat-mini" style="text-align:center"><p style="color:#94a3b8;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">WIN RATE<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Taxa de vitória: percentual de leads que se tornam clientes (WIN) em relação ao total de leads.</span></span></p><p id="an-wr" style="font-size:28px;font-weight:900;color:#0f172a;margin:0 0 3px">0%</p><span id="an-wr-badge" class="badge bb" style="margin-bottom:7px">vs meta 30%</span><div class="pbar-wrap"><div id="an-wr-bar" class="pbar" style="width:0%;background:#2563eb"></div></div><p id="an-wr-sub" style="font-size:9px;color:#94a3b8;margin:4px 0 0"></p></div>
+    <div class="stat-mini" style="text-align:center"><p style="color:#94a3b8;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">WIN RATE<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Taxa de vitória: percentual de leads que se tornam clientes (WIN) em relação ao total de leads.</span></span></p><p id="an-wr" style="font-size:28px;font-weight:900;color:#0f172a;margin:0 0 3px">0%</p><span id="an-wr-badge" class="badge bb" style="margin-bottom:7px">vs meta 30%</span><div class="pbar-wrap"><div id="an-wr-bar" class="pbar" style="width:0%;background:#f15a24"></div></div><p id="an-wr-sub" style="font-size:9px;color:#94a3b8;margin:4px 0 0"></p></div>
     <div class="stat-mini" style="text-align:center"><p style="color:#94a3b8;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">CAC<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Custo de Aquisição de Cliente: investimento médio (marketing + vendas) para conquistar cada novo cliente.</span></span></p><p id="an-cac" style="font-size:28px;font-weight:900;color:#0f172a;margin:0 0 3px">R$0</p><span id="an-cac-badge" class="badge br" style="margin-bottom:7px">vs benchmark</span><div class="pbar-wrap"><div id="an-cac-bar" class="pbar" style="width:0%;background:#dc2626"></div></div><p id="an-cac-sub" style="font-size:9px;color:#94a3b8;margin:4px 0 0"></p></div>
     <div class="stat-mini" style="text-align:center"><p style="color:#94a3b8;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">LTV<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Lifetime Value: receita total que um cliente gera, em média, durante todo o relacionamento com a empresa.</span></span></p><p id="an-ltv" style="font-size:28px;font-weight:900;color:#0f172a;margin:0 0 3px">R$0</p><span id="an-ltv-badge" class="badge bg" style="margin-bottom:7px">vs alvo R$50k</span><div class="pbar-wrap"><div id="an-ltv-bar" class="pbar" style="width:0%;background:#16a34a"></div></div><p id="an-ltv-sub" style="font-size:9px;color:#94a3b8;margin:4px 0 0"></p></div>
     <div class="stat-mini" style="text-align:center"><p style="color:#94a3b8;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">ROI<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Retorno sobre Investimento: quantas vezes o valor investido volta em receita (LTV ÷ CAC).</span></span></p><p id="an-roi" style="font-size:28px;font-weight:900;color:#0f172a;margin:0 0 3px">0x</p><span id="an-roi-badge" class="badge ba" style="margin-bottom:7px">vs alvo 3x</span><div class="pbar-wrap"><div id="an-roi-bar" class="pbar" style="width:0%;background:#d97706"></div></div><p id="an-roi-sub" style="font-size:9px;color:#94a3b8;margin:4px 0 0"></p></div>
@@ -593,13 +595,13 @@ textarea.inp{resize:vertical}
       </div>
     </div>
     <div class="card" style="margin-top:12px;background:linear-gradient(160deg,#f8fafc,#fff)">
-      <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 3px"><i class="fa-solid fa-link" style="color:#2563eb;margin-right:6px"></i>Conectar contas de anúncio</p>
+      <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 3px"><i class="fa-solid fa-link" style="color:#f15a24;margin-right:6px"></i>Conectar contas de anúncio</p>
       <p style="color:#94a3b8;font-size:11px;margin:0 0 12px">Salve os tokens das suas contas para preparar a automação de campanhas. A criação automática de campanhas exige a aprovação das APIs da Meta e do Google.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="bai-grid2">
         <div><label class="lbl"><i class="fa-brands fa-meta" style="color:#0866ff;margin-right:5px"></i>Meta Ads — Access Token</label><input id="bai-meta-token" class="inp" type="password" placeholder="Token da conta Meta Ads"></div>
         <div><label class="lbl"><i class="fa-brands fa-google" style="color:#ea4335;margin-right:5px"></i>Google Ads — Access Token</label><input id="bai-google-token" class="inp" type="password" placeholder="Token da conta Google Ads"></div>
       </div>
-      <button class="btn-s" style="margin-top:12px;background:#eff6ff;color:#2563eb;border:none" onclick="baiSaveAdTokens()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar conexões</button>
+      <button class="btn-s" style="margin-top:12px;background:#fff3ec;color:#f15a24;border:none" onclick="baiSaveAdTokens()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar conexões</button>
     </div>
   </div>
 </div>
@@ -668,9 +670,9 @@ textarea.inp{resize:vertical}
         </div>
       </div>
       <div id="wpp-api-test-result" style="margin-top:12px;max-width:680px"></div>
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:11px;margin-top:14px;max-width:680px">
-        <p style="color:#2563eb;font-size:10.5px;font-weight:700;margin:0 0 3px"><i class="fa-solid fa-circle-info" style="margin-right:4px"></i>WhatsApp Business Cloud API (Oficial Meta)</p>
-        <p style="color:#1e40af;font-size:10.5px;margin:0">Após salvar, todas as mensagens enviadas pelo B2B APP usam a API oficial. Requer número verificado no Meta Business Suite.</p>
+      <div style="background:#fff3ec;border:1px solid #fdd0b0;border-radius:9px;padding:11px;margin-top:14px;max-width:680px">
+        <p style="color:#f15a24;font-size:10.5px;font-weight:700;margin:0 0 3px"><i class="fa-solid fa-circle-info" style="margin-right:4px"></i>WhatsApp Business Cloud API (Oficial Meta)</p>
+        <p style="color:#b23a0d;font-size:10.5px;margin:0">Após salvar, todas as mensagens enviadas pelo Joe usam a API oficial. Requer número verificado no Meta Business Suite.</p>
       </div>
     </div>
   </div>
@@ -851,13 +853,13 @@ textarea.inp{resize:vertical}
       </div>
     </div>
   </div>
-  <div class="card"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 11px"><i class="fa-solid fa-shield-halved" style="color:#2563eb;margin-right:7px"></i>Logs de Auditoria LGPD</p><div id="audit-list" style="font-size:11px;display:flex;flex-direction:column;gap:4px;max-height:400px;overflow-y:auto"></div></div>
+  <div class="card"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 11px"><i class="fa-solid fa-shield-halved" style="color:#f15a24;margin-right:7px"></i>Logs de Auditoria LGPD</p><div id="audit-list" style="font-size:11px;display:flex;flex-direction:column;gap:4px;max-height:400px;overflow-y:auto"></div></div>
 </div>
 
 <!-- ══ PLANOS ══════════════════════════════════════════════════════ -->
 <div id="tab-planos" class="tab-section">
   <div style="text-align:center;margin-bottom:30px">
-    <p style="color:#2563eb;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin:0 0 8px">Planos &amp; Preços</p>
+    <p style="color:#f15a24;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin:0 0 8px">Planos &amp; Preços</p>
     <h2 style="color:#0f172a;font-weight:900;font-size:26px;margin:0;letter-spacing:-.5px">O CRM que transforma esforço em receita</h2>
     <p style="color:#64748b;font-size:13.5px;margin:10px auto 0;max-width:580px;line-height:1.6">Pipeline inteligente, disparo por WhatsApp e IA comercial num só lugar. Comece grátis e faça upgrade quando o time acelerar — sem fidelidade, sem burocracia.</p>
     <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:18px auto 0;max-width:640px;color:#475569;font-size:11.5px;font-weight:600">
@@ -868,7 +870,7 @@ textarea.inp{resize:vertical}
   </div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:920px;margin:0 auto">
     <div class="plan-card"><div style="width:44px;height:44px;background:#dcfce7;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-seedling" style="color:#16a34a;font-size:18px"></i></div><p style="color:#16a34a;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">GRATUITO</p><p style="color:#64748b;font-size:11.5px;margin:6px auto 10px;min-height:32px;line-height:1.45;max-width:200px">Organize seu funil e comece a bater metas hoje mesmo.</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:0 0 2px;letter-spacing:-.5px">R$0</p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">para sempre</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Dashboard de vendas em tempo real</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Kanban CRM — 4 estágios</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Até 3 vendedores</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Team War Room (chat interno)</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>JOE — assistente de IA incluído</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Propostas (5/mês)</div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Contratos ilimitados</span></div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Disparo por WhatsApp</span></div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Módulo B2B AI</span></div></div><button class="btn-g" id="plan-free-btn" style="width:100%;padding:10px;justify-content:center" onclick="selectPlan('free')">Começar grátis</button></div>
-    <div class="plan-card popular"><div style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#2563eb,#6366f1);color:#fff;font-size:10px;font-weight:700;padding:3px 14px;border-radius:99px;white-space:nowrap">MAIS POPULAR</div><div style="width:44px;height:44px;background:#dbeafe;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-rocket" style="color:#2563eb;font-size:18px"></i></div><p style="color:#2563eb;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">STANDARD</p><p style="color:#64748b;font-size:11.5px;margin:6px auto 10px;min-height:32px;line-height:1.45;max-width:200px">Automatize o comercial e escale com dados de verdade.</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:0 0 2px;letter-spacing:-.5px">R$199<span style="font-size:13px;font-weight:700;color:#94a3b8">/mês</span></p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">por mês, sem fidelidade</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Tudo do Gratuito</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Até 15 vendedores</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Contratos ilimitados com assinatura</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Disparo por WhatsApp (conexão real via QR)</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Ranking &amp; Prêmios gamificados</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Analytics BI: CAC, LTV, ROI e Win Rate</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Score neural de qualificação de leads</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Perfil DISC da equipe</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Integração HubSpot</div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Módulo B2B AI (exclusivo Pro)</span></div></div><button class="btn-p" id="plan-std-btn" style="width:100%;padding:10px;justify-content:center" onclick="selectPlan('standard')">Assinar Standard</button></div>
+    <div class="plan-card popular"><div style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#f15a24,#6366f1);color:#fff;font-size:10px;font-weight:700;padding:3px 14px;border-radius:99px;white-space:nowrap">MAIS POPULAR</div><div style="width:44px;height:44px;background:#ffe3d2;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-rocket" style="color:#f15a24;font-size:18px"></i></div><p style="color:#f15a24;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">STANDARD</p><p style="color:#64748b;font-size:11.5px;margin:6px auto 10px;min-height:32px;line-height:1.45;max-width:200px">Automatize o comercial e escale com dados de verdade.</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:0 0 2px;letter-spacing:-.5px">R$199<span style="font-size:13px;font-weight:700;color:#94a3b8">/mês</span></p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">por mês, sem fidelidade</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Tudo do Gratuito</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Até 15 vendedores</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Contratos ilimitados com assinatura</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Disparo por WhatsApp (conexão real via QR)</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Ranking &amp; Prêmios gamificados</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Analytics BI: CAC, LTV, ROI e Win Rate</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Score neural de qualificação de leads</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Perfil DISC da equipe</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Integração HubSpot</div><div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">Módulo B2B AI (exclusivo Pro)</span></div></div><button class="btn-p" id="plan-std-btn" style="width:100%;padding:10px;justify-content:center" onclick="selectPlan('standard')">Assinar Standard</button></div>
     <div class="plan-card"><div style="width:44px;height:44px;background:#ede9fe;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-crown" style="color:#7c3aed;font-size:18px"></i></div><p style="color:#7c3aed;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">PRO</p><p style="color:#64748b;font-size:11.5px;margin:6px auto 10px;min-height:32px;line-height:1.45;max-width:200px">Inteligência artificial de ponta a ponta, sem limites.</p><p style="color:#0f172a;font-weight:900;font-size:32px;margin:0 0 2px;letter-spacing:-.5px">R$499<span style="font-size:13px;font-weight:700;color:#94a3b8">/mês</span></p><p style="color:#94a3b8;font-size:11px;margin:0 0 20px">por mês, sem fidelidade</p><div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;text-align:left"><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Tudo do Standard</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Vendedores ilimitados</div><div class="plan-feat"><i class="fa-solid fa-star" style="color:#7c3aed"></i><b style="color:#6d28d9">Módulo B2B AI exclusivo</b></div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Segmentação de leads com IA</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Copy de disparo e tráfego pago por IA</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Disparo em massa inteligente no WhatsApp</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Multi-empresa</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Power BI Dashboard</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Auditoria LGPD completa</div><div class="plan-feat"><i class="fa-solid fa-check ok"></i>Suporte prioritário 24h</div></div><button class="btn-p" id="plan-pro-btn" style="width:100%;padding:10px;justify-content:center;background:linear-gradient(135deg,#7c3aed,#6d28d9)" onclick="selectPlan('pro')">Assinar Pro</button></div>
   </div>
   <p style="text-align:center;color:#94a3b8;font-size:11px;margin-top:22px">✓ Sem fidelidade · ✓ Cancele quando quiser · ✓ Seus dados sempre exportáveis · ✓ Suporte em português</p>
@@ -889,7 +891,7 @@ textarea.inp{resize:vertical}
     <p style="color:#0f172a;font-weight:700;font-size:12px;margin:0 0 9px">O que cada perfil acessa</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px">
       <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px"><p style="margin:0 0 4px;font-weight:700;font-size:12px;color:#0f766e"><i class="fa-solid fa-user-shield" style="margin-right:5px"></i>Administrador</p><p style="margin:0;color:#64748b;font-size:10.5px;line-height:1.5">Acesso total: usuários, configurações, integrações, planos e todas as áreas.</p></div>
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px"><p style="margin:0 0 4px;font-weight:700;font-size:12px;color:#2563eb"><i class="fa-solid fa-user-tie" style="margin-right:5px"></i>Gestor</p><p style="margin:0;color:#64748b;font-size:10.5px;line-height:1.5">Equipe, Kanban, Agenda, Analytics, Propostas, WhatsApp e Ranking. Sem configurações do sistema.</p></div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px"><p style="margin:0 0 4px;font-weight:700;font-size:12px;color:#f15a24"><i class="fa-solid fa-user-tie" style="margin-right:5px"></i>Gestor</p><p style="margin:0;color:#64748b;font-size:10.5px;line-height:1.5">Equipe, Kanban, Agenda, Analytics, Propostas, WhatsApp e Ranking. Sem configurações do sistema.</p></div>
       <div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:11px"><p style="margin:0 0 4px;font-weight:700;font-size:12px;color:#ea580c"><i class="fa-solid fa-user" style="margin-right:5px"></i>Vendedor</p><p style="margin:0;color:#64748b;font-size:10.5px;line-height:1.5">Dashboard, Kanban, Agenda, War Room, WhatsApp e Propostas.</p></div>
     </div>
   </div>
@@ -919,7 +921,7 @@ textarea.inp{resize:vertical}
     </div>
     <div class="card" style="display:flex;flex-direction:column;height:520px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-        <div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#0ea5e9,#2563eb);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-headset" style="color:#fff;font-size:14px"></i></div>
+        <div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#0ea5e9,#f15a24);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-headset" style="color:#fff;font-size:14px"></i></div>
         <div><p style="margin:0;font-weight:700;font-size:13px;color:#0f172a">JOE Suporte</p><p style="margin:0;font-size:10.5px;color:#94a3b8">Tire dúvidas de uso da plataforma</p></div>
       </div>
       <div id="sup-chat" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:8px;background:#f8fafc;border-radius:9px;border:1px solid #f1f5f9"></div>
@@ -983,7 +985,7 @@ textarea.inp{resize:vertical}
   <div class="modal-box modal-lg">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-shrink:0">
       <div style="display:flex;align-items:center;gap:11px">
-        <div style="width:40px;height:40px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:17px" id="detail-initial">L</div>
+        <div style="width:40px;height:40px;background:linear-gradient(135deg,#f15a24,#dc4a12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:17px" id="detail-initial">L</div>
         <div><p id="detail-empresa" style="color:#0f172a;font-weight:900;font-size:15px;margin:0">Empresa</p><p id="detail-nome" style="color:#64748b;font-size:11.5px;margin:0">Nome</p></div>
         <span id="detail-stage-badge" class="badge bb" style="margin-left:6px">—</span>
       </div>
@@ -1055,7 +1057,7 @@ textarea.inp{resize:vertical}
 
 <!-- ════ MODAL: NOVO VENDEDOR ══════════════════════════════════════ -->
 <div id="modal-seller" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-seller')">
-  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-user-plus" style="color:#2563eb;margin-right:8px"></i>Novo Vendedor</p><button onclick="closeModal('modal-seller')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-user-plus" style="color:#f15a24;margin-right:8px"></i>Novo Vendedor</p><button onclick="closeModal('modal-seller')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
   <div style="display:flex;flex-direction:column;gap:10px">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div><label class="lbl">Nome *</label><input id="s-nome" type="text" class="inp"></div>
@@ -1123,9 +1125,9 @@ textarea.inp{resize:vertical}
       <div>
         <div style="display:flex;gap:8px;margin-bottom:11px">
           <div style="flex:1;background:#f0fdfa;border-radius:8px;padding:9px;text-align:center"><p id="cd-count" style="color:#0d9488;font-weight:900;font-size:16px;margin:0">0</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Negócios</p></div>
-          <div style="flex:1;background:#eff6ff;border-radius:8px;padding:9px;text-align:center"><p id="cd-total" style="color:#2563eb;font-weight:900;font-size:16px;margin:0">R$0</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Valor total</p></div>
+          <div style="flex:1;background:#fff3ec;border-radius:8px;padding:9px;text-align:center"><p id="cd-total" style="color:#f15a24;font-weight:900;font-size:16px;margin:0">R$0</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Valor total</p></div>
         </div>
-        <p style="color:#0f172a;font-weight:700;font-size:12px;margin:0 0 8px"><i class="fa-solid fa-handshake" style="color:#2563eb;margin-right:6px"></i>Negócios vinculados</p>
+        <p style="color:#0f172a;font-weight:700;font-size:12px;margin:0 0 8px"><i class="fa-solid fa-handshake" style="color:#f15a24;margin-right:6px"></i>Negócios vinculados</p>
         <div id="cd-leads" style="display:flex;flex-direction:column;gap:7px"></div>
       </div>
     </div>
@@ -1158,7 +1160,7 @@ textarea.inp{resize:vertical}
 <!-- Modal: Perfil do Vendedor -->
 <div id="modal-seller-profile" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-seller-profile')">
   <div class="modal-box" style="max-width:560px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-id-badge" style="color:#2563eb;margin-right:8px"></i>Perfil do Vendedor</p><button onclick="closeModal('modal-seller-profile')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-id-badge" style="color:#f15a24;margin-right:8px"></i>Perfil do Vendedor</p><button onclick="closeModal('modal-seller-profile')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
     <div id="seller-profile-body"></div>
   </div>
 </div>
@@ -1201,7 +1203,7 @@ textarea.inp{resize:vertical}
 
 <!-- ════ MODAL: EDITAR DADOS DO DASHBOARD ═════════════════════════ -->
 <div id="modal-metrics" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-metrics')">
-  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-pen-to-square" style="color:#2563eb;margin-right:8px"></i>Editar dados do Dashboard</p><button onclick="closeModal('modal-metrics')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-pen-to-square" style="color:#f15a24;margin-right:8px"></i>Editar dados do Dashboard</p><button onclick="closeModal('modal-metrics')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
   <p style="color:#94a3b8;font-size:11px;margin:0 0 14px">Insira manualmente os indicadores que aparecem no Dashboard. Deixe em branco para o cálculo automático pelos negócios.</p>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
     <div><label class="lbl">MRR — Receita Recorrente (R$)</label><input id="mx-mrr" type="number" class="inp" placeholder="0"></div>
@@ -1282,8 +1284,8 @@ textarea.inp{resize:vertical}
 <!-- ════ MODAL: MEU PERFIL ════════════════════════════════════════ -->
 <div id="modal-profile" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-profile')">
   <div class="modal-box" style="max-width:320px;text-align:center">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-id-badge" style="color:#2563eb;margin-right:8px"></i>Meu Perfil</p><button onclick="closeModal('modal-profile')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
-    <div id="profile-av" style="width:96px;height:96px;border-radius:99px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2563eb;font-size:34px;margin:0 auto;background-size:cover;background-position:center"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-id-badge" style="color:#f15a24;margin-right:8px"></i>Meu Perfil</p><button onclick="closeModal('modal-profile')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+    <div id="profile-av" style="width:96px;height:96px;border-radius:99px;background:#ffe3d2;display:flex;align-items:center;justify-content:center;font-weight:900;color:#f15a24;font-size:34px;margin:0 auto;background-size:cover;background-position:center"></div>
     <p id="profile-name" style="font-weight:700;color:#0f172a;margin:12px 0 0;font-size:14px"></p>
     <p id="profile-role" style="color:#94a3b8;font-size:11px;margin:2px 0 16px"></p>
     <input id="profile-file" type="file" accept="image/*" style="display:none" onchange="onProfilePhotoPicked(event)">
@@ -1345,7 +1347,7 @@ let sysSettings={};
 
 const STAGES=['prospeccao','qualificado','negociacao','ganho'];
 const SNAMES={prospeccao:'Prospecção',qualificado:'Qualificado',negociacao:'Negociação',ganho:'WIN 🏆'};
-const SCOLORS={prospeccao:'#2563eb',qualificado:'#0891b2',negociacao:'#d97706',ganho:'#16a34a'};
+const SCOLORS={prospeccao:'#f15a24',qualificado:'#0891b2',negociacao:'#d97706',ganho:'#16a34a'};
 const HICONS={nota:'📝',ligacao:'📞',email:'📧',reuniao:'📅',proposta:'📄',whatsapp:'💬',contrato:'📋'};
 const WPP_TPLS={
   followup:'Olá {nome}, tudo bem? 👋\n\nFazendo um follow-up sobre nossa conversa referente à {empresa}.\n\nTenho novidades que podem ser interessantes. Quando tem 15 min para uma call rápida?\n\nAguardo!',
@@ -1394,7 +1396,7 @@ function applyPermissions(){
     h.style.display=any?'':'none';
   });
 }
-function toast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.style.background=type==='error'?'#dc2626':type==='info'?'#2563eb':'#16a34a';t.style.color='#fff';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
+function toast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.style.background=type==='error'?'#dc2626':type==='info'?'#f15a24':'#16a34a';t.style.color='#fff';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
 function closeModal(id){document.getElementById(id).style.display='none';}
 
 // ── PLAN & LOCKS ──────────────────────────────────────────────────
@@ -1696,7 +1698,7 @@ async function buildExportMatrix(def){
 }
 function buildExportPdf(def,headers,body){
   const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:headers.length>5?'landscape':'portrait'});
-  doc.setFontSize(14);doc.setTextColor(15,23,42);doc.text('IALEAD CRM — '+def.label,14,16);
+  doc.setFontSize(14);doc.setTextColor(15,23,42);doc.text('Joe — '+def.label,14,16);
   doc.setFontSize(9);doc.setTextColor(100,116,139);doc.text('Gerado em '+new Date().toLocaleString('pt-BR')+'  ·  '+body.length+' registro(s)',14,22);
   doc.autoTable({head:[headers],body,startY:27,styles:{fontSize:8,cellPadding:2.5},headStyles:{fillColor:[37,99,235],textColor:255},alternateRowStyles:{fillColor:[245,247,250]}});
   return doc;
@@ -1748,7 +1750,7 @@ async function loadNotif(){
     notifCache=await api('GET','/api/notifications')||[];
     if(!notifCache.length){list.innerHTML='<p style="padding:20px;color:#94a3b8;font-size:12px;text-align:center">Nenhuma notificação.</p>';return;}
     const ic={reuniao:'fa-calendar-check',info:'fa-circle-info'};
-    list.innerHTML=notifCache.map(n=>`<div class="notif-item ${n.lida?'':'unread'}" data-id="${n.id}" onclick="readNotif(${n.id})"><i class="fa-solid ${ic[n.tipo]||'fa-bell'}" style="color:#2563eb;margin-top:2px"></i><div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:700;color:#0f172a">${esc(n.titulo)}</p><p style="margin:2px 0 0;font-size:11px;color:#64748b">${esc(n.mensagem||'')}</p><p style="margin:3px 0 0;font-size:9.5px;color:#94a3b8">${new Date(n.createdAt||n.created_at).toLocaleString('pt-BR')}</p></div></div>`).join('');
+    list.innerHTML=notifCache.map(n=>`<div class="notif-item ${n.lida?'':'unread'}" data-id="${n.id}" onclick="readNotif(${n.id})"><i class="fa-solid ${ic[n.tipo]||'fa-bell'}" style="color:#f15a24;margin-top:2px"></i><div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:700;color:#0f172a">${esc(n.titulo)}</p><p style="margin:2px 0 0;font-size:11px;color:#64748b">${esc(n.mensagem||'')}</p><p style="margin:3px 0 0;font-size:9.5px;color:#94a3b8">${new Date(n.createdAt||n.created_at).toLocaleString('pt-BR')}</p></div></div>`).join('');
   }catch{list.innerHTML='<p style="padding:20px;color:#dc2626;font-size:12px;text-align:center">Erro ao carregar.</p>';}
 }
 async function readNotif(id){
@@ -1931,7 +1933,7 @@ function supBubble(who,text){
   const mine=who==='me';
   const d=document.createElement('div');
   d.style.cssText='max-width:88%;align-self:'+(mine?'flex-end':'flex-start');
-  d.innerHTML=`<div style="background:${mine?'#2563eb':'#fff'};color:${mine?'#fff':'#0f172a'};border:1px solid ${mine?'#2563eb':'#e2e8f0'};border-radius:11px;padding:8px 11px;font-size:12px;line-height:1.5;white-space:pre-wrap">${esc(text)}</div>`;
+  d.innerHTML=`<div style="background:${mine?'#f15a24':'#fff'};color:${mine?'#fff':'#0f172a'};border:1px solid ${mine?'#f15a24':'#e2e8f0'};border-radius:11px;padding:8px 11px;font-size:12px;line-height:1.5;white-space:pre-wrap">${esc(text)}</div>`;
   box.appendChild(d);box.scrollTop=box.scrollHeight;
   return d;
 }
@@ -1979,16 +1981,16 @@ async function loadDashboard(){
   const sorted=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,4);
   document.getElementById('dash-top-sellers').innerHTML=sorted.length?sorted.map((v,i)=>{
     const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct2=Math.round(rev/tgt*100);
-    return`<div style="display:flex;align-items:center;gap:9px"><span style="font-size:16px;width:20px">${['🥇','🥈','🥉',''][i]||''}</span><div style="width:28px;height:28px;border-radius:99px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#2563eb;flex-shrink:0">${v.name[0]}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="color:#0f172a;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px">${v.name}</span><span style="color:${pct2>=100?'#16a34a':'#d97706'};font-size:10.5px;font-weight:700">${pct2}%</span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.min(100,pct2)}%;background:${pct2>=100?'#16a34a':'#d97706'}"></div></div></div></div>`;
+    return`<div style="display:flex;align-items:center;gap:9px"><span style="font-size:16px;width:20px">${['🥇','🥈','🥉',''][i]||''}</span><div style="width:28px;height:28px;border-radius:99px;background:#ffe3d2;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#f15a24;flex-shrink:0">${v.name[0]}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="color:#0f172a;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px">${v.name}</span><span style="color:${pct2>=100?'#16a34a':'#d97706'};font-size:10.5px;font-weight:700">${pct2}%</span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.min(100,pct2)}%;background:${pct2>=100?'#16a34a':'#d97706'}"></div></div></div></div>`;
   }).join(''):'<p style="color:#94a3b8;font-size:12px">Nenhum vendedor ainda.</p>';
   // Activity
   try{const au=await fetch('/api/audit').then(r=>r.json());
-  document.getElementById('dash-activity').innerHTML=(au||[]).slice(0,8).map(l=>`<div class="activity-item"><div style="width:7px;height:7px;border-radius:99px;background:#2563eb;flex-shrink:0;margin-top:5px"></div><div><p style="color:#0f172a;font-size:11px;font-weight:600;margin:0">${l.evento}</p><p style="color:#64748b;font-size:10px;margin:1px 0 0">${l.detalhes?.slice(0,55)||''} · ${new Date(l.timestamp).toLocaleTimeString('pt-BR')}</p></div></div>`).join('')||'<p style="color:#94a3b8;font-size:11px">Nenhuma atividade.</p>';}catch{}
+  document.getElementById('dash-activity').innerHTML=(au||[]).slice(0,8).map(l=>`<div class="activity-item"><div style="width:7px;height:7px;border-radius:99px;background:#f15a24;flex-shrink:0;margin-top:5px"></div><div><p style="color:#0f172a;font-size:11px;font-weight:600;margin:0">${l.evento}</p><p style="color:#64748b;font-size:10px;margin:1px 0 0">${l.detalhes?.slice(0,55)||''} · ${new Date(l.timestamp).toLocaleTimeString('pt-BR')}</p></div></div>`).join('')||'<p style="color:#94a3b8;font-size:11px">Nenhuma atividade.</p>';}catch{}
   // Chart
   if(chDashSellers)chDashSellers.destroy();
   const top6=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,6);
   const ctx=document.getElementById('chart-dash-sellers')?.getContext('2d');
-  if(ctx)chDashSellers=new Chart(ctx,{type:'bar',data:{labels:top6.map(v=>v.name.split(' ')[0]),datasets:[{data:top6.map(v=>parseFloat(v.revenue)||0),backgroundColor:'#dbeafe',borderColor:'#2563eb',borderWidth:2,borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'R$'+fmt(v),color:'#94a3b8',font:{size:10}},grid:{color:'#f1f5f9'}},x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}}}}});
+  if(ctx)chDashSellers=new Chart(ctx,{type:'bar',data:{labels:top6.map(v=>v.name.split(' ')[0]),datasets:[{data:top6.map(v=>parseFloat(v.revenue)||0),backgroundColor:'#ffe3d2',borderColor:'#f15a24',borderWidth:2,borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'R$'+fmt(v),color:'#94a3b8',font:{size:10}},grid:{color:'#f1f5f9'}},x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}}}}});
   renderDashPBI();
 }
 function renderDashPBI(){
@@ -2103,7 +2105,7 @@ async function loadHistory(){
     const el=document.getElementById('hist-timeline');
     if(!el)return;
     el.innerHTML=(hist||[]).map(h=>`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9">
-      <div style="display:flex;flex-direction:column;align-items:center"><div class="hist-dot" style="background:${h.tipo==='nota'?'#2563eb':h.tipo==='ligacao'?'#16a34a':h.tipo==='email'?'#6366f1':h.tipo==='reuniao'?'#d97706':h.tipo==='whatsapp'?'#16a34a':'#ea580c'}"></div><div style="flex:1;width:1px;background:#f1f5f9;margin:4px 0"></div></div>
+      <div style="display:flex;flex-direction:column;align-items:center"><div class="hist-dot" style="background:${h.tipo==='nota'?'#f15a24':h.tipo==='ligacao'?'#16a34a':h.tipo==='email'?'#6366f1':h.tipo==='reuniao'?'#d97706':h.tipo==='whatsapp'?'#16a34a':'#ea580c'}"></div><div style="flex:1;width:1px;background:#f1f5f9;margin:4px 0"></div></div>
       <div style="flex:1;min-width:0"><p style="color:#0f172a;font-weight:700;font-size:12px;margin:0">${HICONS[h.tipo]||'📌'} ${h.titulo}</p>${h.descricao?`<p style="color:#64748b;font-size:11px;margin:2px 0 0">${h.descricao}</p>`:''}<p style="color:#94a3b8;font-size:10px;margin:4px 0 0">${h.operador||'Sistema'} · ${new Date(h.createdAt).toLocaleString('pt-BR')}</p></div>
     </div>`).join('')||'<p style="color:#94a3b8;font-size:12px;padding:12px 0">Nenhuma interação registrada. Adicione eventos acima.</p>';
   }catch{document.getElementById('hist-timeline').innerHTML='<p style="color:#94a3b8;font-size:12px">Erro ao carregar histórico.</p>';}
@@ -2160,7 +2162,7 @@ async function createLead(){
 
 // ── TEAM ──────────────────────────────────────────────────────────
 const DISC_NAMES={D:'Dominância',I:'Influência',S:'Estabilidade',C:'Conformidade'};
-function discBadge(d){if(!d)return '';const map={D:['#dc2626','#fee2e2'],I:['#d97706','#fef3c7'],S:['#16a34a','#dcfce7'],C:['#2563eb','#dbeafe']};const c=map[d]||['#64748b','#f1f5f9'];return `<span style="display:inline-block;font-size:9px;font-weight:900;color:${c[0]};background:${c[1]};border-radius:4px;padding:1px 5px;margin-left:4px">DISC ${esc(d)}</span>`;}
+function discBadge(d){if(!d)return '';const map={D:['#dc2626','#fee2e2'],I:['#d97706','#fef3c7'],S:['#16a34a','#dcfce7'],C:['#0891b2','#cffafe']};const c=map[d]||['#64748b','#f1f5f9'];return `<span style="display:inline-block;font-size:9px;font-weight:900;color:${c[0]};background:${c[1]};border-radius:4px;padding:1px 5px;margin-left:4px">DISC ${esc(d)}</span>`;}
 async function loadTeam(){
   const r=await fetch('/api/sellers');sellers=await r.json();
   const max=currentPlan==='free'?3:currentPlan==='standard'?15:999;
@@ -2168,16 +2170,16 @@ async function loadTeam(){
   document.getElementById('team-grid').innerHTML=sellers.map(v=>{
     const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
     const com=parseFloat(v.commission_rate)||0,comVal=(rev*com/100);
-    const pc=pct>=100?'#16a34a':pct>=75?'#d97706':pct>=50?'#2563eb':'#dc2626';
+    const pc=pct>=100?'#16a34a':pct>=75?'#d97706':pct>=50?'#f15a24':'#dc2626';
     return`<div class="card" style="position:relative;cursor:pointer" onclick="openSellerProfile(${v.id})">
       <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:12px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div style="width:40px;height:40px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:16px">${esc(v.name[0])}</div>
+          <div style="width:40px;height:40px;background:linear-gradient(135deg,#f15a24,#dc4a12);border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:16px">${esc(v.name[0])}</div>
           <div><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">${esc(v.name)}${discBadge(v.disc_profile)}</p><p style="color:#64748b;font-size:10.5px;margin:0">${esc(v.role||'Sales Executive')}</p></div>
         </div>
         <div style="display:flex;gap:5px" onclick="event.stopPropagation()">
           <button onclick="openSaleModal(${v.id})" class="btn-s" style="background:#dcfce7;color:#16a34a;border:none" title="Registrar venda"><i class="fa-solid fa-cart-plus"></i></button>
-          <button onclick="openSellerModal(${v.id})" class="btn-s" style="background:#eff6ff;color:#2563eb;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
+          <button onclick="openSellerModal(${v.id})" class="btn-s" style="background:#fff3ec;color:#f15a24;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
           <button onclick="deleteSeller(${v.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none" title="Remover"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>
@@ -2186,7 +2188,7 @@ async function loadTeam(){
         <div style="background:#f8fafc;border-radius:7px;padding:8px;text-align:center"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">R$${fmt(rev)}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Receita</p></div>
         <div style="background:#f0fdf4;border-radius:7px;padding:8px;text-align:center"><p style="color:#16a34a;font-weight:700;font-size:13px;margin:0">${com}%</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Comissão base</p></div>
       </div>
-      <p style="text-align:center;color:#2563eb;font-size:10px;font-weight:700;margin:11px 0 0">Ver perfil completo →</p>
+      <p style="text-align:center;color:#f15a24;font-size:10px;font-weight:700;margin:11px 0 0">Ver perfil completo →</p>
     </div>`;
   }).join('')||'<p style="color:#94a3b8;font-size:13px">Nenhum vendedor. Clique em "Novo Vendedor".</p>';
 }
@@ -2194,13 +2196,13 @@ function openSellerModal(id){
   if(id===undefined){
     if(currentPlan==='free'&&sellers.length>=3){document.getElementById('lock-msg').textContent='O plano Gratuito permite até 3 vendedores.';document.getElementById('modal-lock').style.display='flex';return;}
     editingSellerId=null;
-    document.querySelector('#modal-seller p').innerHTML='<i class="fa-solid fa-user-plus" style="color:#2563eb;margin-right:8px"></i>Novo Vendedor';
+    document.querySelector('#modal-seller p').innerHTML='<i class="fa-solid fa-user-plus" style="color:#f15a24;margin-right:8px"></i>Novo Vendedor';
     document.getElementById('seller-save-btn').innerHTML='<i class="fa-solid fa-plus" style="margin-right:5px"></i>Adicionar';
     document.getElementById('s-nome').value='';document.getElementById('s-cargo').value='';document.getElementById('s-meta').value='15000';document.getElementById('s-com').value='5';document.getElementById('s-disc').value='';
   }else{
     const v=sellers.find(s=>s.id===id);if(!v)return;
     editingSellerId=id;
-    document.querySelector('#modal-seller p').innerHTML='<i class="fa-solid fa-user-pen" style="color:#2563eb;margin-right:8px"></i>Editar Vendedor';
+    document.querySelector('#modal-seller p').innerHTML='<i class="fa-solid fa-user-pen" style="color:#f15a24;margin-right:8px"></i>Editar Vendedor';
     document.getElementById('seller-save-btn').innerHTML='<i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar';
     document.getElementById('s-nome').value=v.name||'';document.getElementById('s-cargo').value=v.role||'';document.getElementById('s-meta').value=parseFloat(v.target)||0;document.getElementById('s-com').value=parseFloat(v.commission_rate)||0;document.getElementById('s-disc').value=v.disc_profile||'';
   }
@@ -2226,7 +2228,7 @@ async function loadProducts(){
         <div style="display:flex;align-items:center;gap:9px"><div style="width:38px;height:38px;background:#dcfce7;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#16a34a;font-size:15px"><i class="fa-solid fa-box"></i></div>
         <div><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">${esc(p.name)}</p><p style="color:#94a3b8;font-size:10px;margin:0">${esc(p.category||'Sem categoria')}</p></div></div>
         <div style="display:flex;gap:5px">
-          <button onclick="openProductModal(${p.id})" class="btn-s" style="background:#eff6ff;color:#2563eb;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
+          <button onclick="openProductModal(${p.id})" class="btn-s" style="background:#fff3ec;color:#f15a24;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
           <button onclick="deleteProduct(${p.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none" title="Remover"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>
@@ -2284,7 +2286,7 @@ function renderContacts(){
         <div style="min-width:0"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.empresa)}</p><p style="color:#94a3b8;font-size:10px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.nome||c.segmento||'Cliente')}</p></div></div>
         <div style="display:flex;gap:5px;flex-shrink:0" onclick="event.stopPropagation()">
           <button onclick="contactToCRM(${c.id})" class="btn-s" style="background:#f0fdfa;color:#0d9488;border:none" title="Enviar para o CRM"><i class="fa-solid fa-arrow-right-to-bracket"></i></button>
-          <button onclick="openContactModal(${c.id})" class="btn-s" style="background:#eff6ff;color:#2563eb;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
+          <button onclick="openContactModal(${c.id})" class="btn-s" style="background:#fff3ec;color:#f15a24;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
           <button onclick="deleteContact(${c.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none" title="Remover"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>
@@ -2397,16 +2399,16 @@ async function openSellerProfile(id){
   if(!v){try{v=await api('GET',`/api/sellers/${id}`);}catch{}}
   if(!v||!v.id){toast('Vendedor não encontrado','error');return;}
   const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
-  const pc=pct>=100?'#16a34a':pct>=75?'#d97706':pct>=50?'#2563eb':'#dc2626';
+  const pc=pct>=100?'#16a34a':pct>=75?'#d97706':pct>=50?'#f15a24':'#dc2626';
   let sales=[];try{sales=await fetch(`/api/sales?sellerId=${id}`).then(r=>r.json());}catch{}
   sales=Array.isArray(sales)?sales:[];
   const totalCom=sales.reduce((a,s)=>a+(parseFloat(s.commission_value)||0),0);
   const disc=v.disc_profile;
-  const discHtml=disc?`<div style="background:#f8fafc;border-radius:9px;padding:12px;margin-bottom:12px"><p style="font-size:10.5px;color:#475569;font-weight:800;letter-spacing:.04em;margin:0 0 4px">PERFIL DISC</p><p style="font-size:15px;font-weight:800;color:#0f172a;margin:0">${esc(disc)} — ${esc(DISC_NAMES[disc]||'')}</p></div>`:`<div style="background:#fff7ed;border:1px dashed #fed7aa;border-radius:9px;padding:12px;margin-bottom:12px;text-align:center"><p style="font-size:11.5px;color:#c2410c;margin:0">Perfil DISC não definido. <a href="#" onclick="closeModal('modal-seller-profile');openSellerModal(${id});return false" style="color:#2563eb;font-weight:700">Definir agora</a></p></div>`;
+  const discHtml=disc?`<div style="background:#f8fafc;border-radius:9px;padding:12px;margin-bottom:12px"><p style="font-size:10.5px;color:#475569;font-weight:800;letter-spacing:.04em;margin:0 0 4px">PERFIL DISC</p><p style="font-size:15px;font-weight:800;color:#0f172a;margin:0">${esc(disc)} — ${esc(DISC_NAMES[disc]||'')}</p></div>`:`<div style="background:#fff7ed;border:1px dashed #fed7aa;border-radius:9px;padding:12px;margin-bottom:12px;text-align:center"><p style="font-size:11.5px;color:#c2410c;margin:0">Perfil DISC não definido. <a href="#" onclick="closeModal('modal-seller-profile');openSellerModal(${id});return false" style="color:#f15a24;font-weight:700">Definir agora</a></p></div>`;
   const hist=sales.length?sales.map(s=>{const d=s.created_at?new Date(s.created_at).toLocaleDateString('pt-BR'):'';return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9"><div><p style="font-size:12px;font-weight:600;color:#0f172a;margin:0">${esc(s.product_name||'Venda avulsa')}${s.quantity>1?' ×'+s.quantity:''}</p><p style="font-size:10px;color:#94a3b8;margin:0">${d} · comissão ${parseFloat(s.commission_rate)||0}%</p></div><div style="text-align:right"><p style="font-size:12.5px;font-weight:700;color:#0f172a;margin:0">R$${fmt(s.value)}</p><p style="font-size:10.5px;color:#16a34a;font-weight:700;margin:0">+R$${fmt(s.commission_value)}</p></div></div>`;}).join(''):'<p style="color:#94a3b8;font-size:12px;text-align:center;padding:16px 0">Nenhuma venda registrada ainda.</p>';
   document.getElementById('seller-profile-body').innerHTML=`
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-      <div style="width:52px;height:52px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:20px">${esc(v.name[0])}</div>
+      <div style="width:52px;height:52px;background:linear-gradient(135deg,#f15a24,#dc4a12);border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:20px">${esc(v.name[0])}</div>
       <div style="flex:1"><p style="font-size:16px;font-weight:800;color:#0f172a;margin:0">${esc(v.name)}</p><p style="font-size:11.5px;color:#64748b;margin:0">${esc(v.role||'Sales Executive')}</p></div>
       <button class="btn-s btn-p" onclick="closeModal('modal-seller-profile');openSaleModal(${id})"><i class="fa-solid fa-cart-plus" style="margin-right:4px"></i>Registrar Venda</button>
     </div>
@@ -2427,7 +2429,7 @@ async function loadChat(){
     const sr=await fetch('/api/sellers').then(r=>r.json());sellers=sr;
     const avatarByName={};sr.forEach(s=>{if(s.avatar)avatarByName[s.name]=s.avatar;});
     const me=currentUser?.name||'Admin';
-    const circle=(name,size)=>{const av=avatarByName[name];const init=esc(name?.[0]||'?');return `<div style="width:${size}px;height:${size}px;border-radius:99px;overflow:hidden;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#2563eb;flex-shrink:0">${av?`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:init}</div>`;};
+    const circle=(name,size)=>{const av=avatarByName[name];const init=esc(name?.[0]||'?');return `<div style="width:${size}px;height:${size}px;border-radius:99px;overflow:hidden;background:#ffe3d2;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#f15a24;flex-shrink:0">${av?`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:init}</div>`;};
     let msgs;
     if(currentDMTarget){const other=sr.find(s=>s.id===currentDMTarget)?.name||'';const r=await fetch(`/api/dm?me=${encodeURIComponent(me)}&with=${encodeURIComponent(other)}`);msgs=await r.json();}
     else{const r=await fetch('/api/chat');msgs=await r.json();}
@@ -2438,15 +2440,15 @@ async function loadChat(){
       return`<div style="display:flex;${isMe?'justify-content:flex-end':''};gap:8px">
         ${!isMe?circle(m.author,28):''}
         <div class="${isMe?'bubble-me':'bubble-ot'}" style="max-width:70%;padding:9px 13px">
-          ${!isMe?`<p style="color:#2563eb;font-size:10px;font-weight:700;margin:0 0 3px">${esc(m.author)}</p>`:''}
-          <p style="font-size:12px;margin:0;color:${isMe?'#1e40af':'#0f172a'};white-space:pre-wrap;word-break:break-word">${esc(m.content)}</p>
+          ${!isMe?`<p style="color:#f15a24;font-size:10px;font-weight:700;margin:0 0 3px">${esc(m.author)}</p>`:''}
+          <p style="font-size:12px;margin:0;color:${isMe?'#b23a0d':'#0f172a'};white-space:pre-wrap;word-break:break-word">${esc(m.content)}</p>
           <p style="font-size:9px;color:${isMe?'#93c5fd':'#94a3b8'};margin:3px 0 0;text-align:right">${new Date(m.createdAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</p>
         </div>
       </div>`;
     }).join('')||`<p style="color:#94a3b8;font-size:12px;text-align:center;margin-top:20px">Sem mensagens no ${currentDMTarget?'DM':'canal'}.</p>`;
     if(wasBottom)box.scrollTop=box.scrollHeight;
     // DM list (com foto do vendedor)
-    document.getElementById('dm-seller-list').innerHTML=sr.map(s=>{const av=s.avatar?`<img src="${esc(s.avatar)}" alt="" style="width:22px;height:22px;border-radius:99px;object-fit:cover;flex-shrink:0" onerror="this.outerHTML='<div style=&quot;width:7px;height:7px;border-radius:99px;background:#16a34a;flex-shrink:0&quot;></div>'">`:`<div style="width:7px;height:7px;border-radius:99px;background:#16a34a;flex-shrink:0"></div>`;return `<button onclick="switchChannel('dm',${s.id})" style="width:100%;display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:7px;background:${currentDMTarget===s.id?'#eff6ff':'transparent'};border:none;cursor:pointer;text-align:left" id="dm-${s.id}">${av}<span style="font-size:11px;color:#0f172a;font-weight:600">${esc(s.name.split(' ')[0])}</span></button>`;}).join('');
+    document.getElementById('dm-seller-list').innerHTML=sr.map(s=>{const av=s.avatar?`<img src="${esc(s.avatar)}" alt="" style="width:22px;height:22px;border-radius:99px;object-fit:cover;flex-shrink:0" onerror="this.outerHTML='<div style=&quot;width:7px;height:7px;border-radius:99px;background:#16a34a;flex-shrink:0&quot;></div>'">`:`<div style="width:7px;height:7px;border-radius:99px;background:#16a34a;flex-shrink:0"></div>`;return `<button onclick="switchChannel('dm',${s.id})" style="width:100%;display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:7px;background:${currentDMTarget===s.id?'#fff3ec':'transparent'};border:none;cursor:pointer;text-align:left" id="dm-${s.id}">${av}<span style="font-size:11px;color:#0f172a;font-weight:600">${esc(s.name.split(' ')[0])}</span></button>`;}).join('');
     document.getElementById('chat-part').textContent=`${(msgs||[]).length} mensagens`;
   }catch{}
 }
@@ -2460,8 +2462,8 @@ async function sendMsg(){
 function switchChannel(ch,dmId){
   currentChannel=ch;currentDMTarget=dmId;
   document.getElementById('chat-ch-name').textContent=dmId?`DM — ${sellers.find(s=>s.id===dmId)?.name||'?'}`:'War Room — Geral';
-  document.getElementById('ch-geral').style.background=!dmId?'#eff6ff':'transparent';
-  document.getElementById('ch-geral').style.color=!dmId?'#2563eb':'#64748b';
+  document.getElementById('ch-geral').style.background=!dmId?'#fff3ec':'transparent';
+  document.getElementById('ch-geral').style.color=!dmId?'#f15a24':'#64748b';
   loadChat();
 }
 async function pollDMUnread(){
@@ -2487,14 +2489,14 @@ async function loadAnalytics(){
     const pct=totalLeads>0?Math.round(cnt/totalLeads*100):0;
     const tk=cnt>0?rev/cnt:0;
     const conv=stage==='ganho'&&stMap.prospeccao.cnt>0?(cnt/stMap.prospeccao.cnt*100).toFixed(1)+'%':'—';
-    return`<tr style="border-bottom:1px solid #f1f5f9"><td style="padding:8px 0;color:#0f172a;font-weight:600">${SNAMES[stage]||stage}</td><td style="text-align:right;color:#2563eb;font-weight:700">${cnt}</td><td style="text-align:right;color:#16a34a;font-weight:700">R$${fmt(rev)}</td><td style="text-align:right;color:#d97706">${pct}%</td><td style="text-align:right;color:#64748b">R$${fmt(tk)}</td><td style="text-align:right;color:#7c3aed">${conv}</td></tr>`;
+    return`<tr style="border-bottom:1px solid #f1f5f9"><td style="padding:8px 0;color:#0f172a;font-weight:600">${SNAMES[stage]||stage}</td><td style="text-align:right;color:#f15a24;font-weight:700">${cnt}</td><td style="text-align:right;color:#16a34a;font-weight:700">R$${fmt(rev)}</td><td style="text-align:right;color:#d97706">${pct}%</td><td style="text-align:right;color:#64748b">R$${fmt(tk)}</td><td style="text-align:right;color:#7c3aed">${conv}</td></tr>`;
   }).join('');
   // Charts
   const sellers2=await fetch('/api/sellers').then(r=>r.json());
   if(chFunnel)chFunnel.destroy();const c1=document.getElementById('chart-funnel')?.getContext('2d');
   if(c1)chFunnel=new Chart(c1,{type:'doughnut',data:{labels:STAGES.map(s=>SNAMES[s]),datasets:[{data:STAGES.map(s=>stMap[s].cnt),backgroundColor:Object.values(SCOLORS),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{size:10},color:'#475569',boxWidth:10,padding:8}}}}});
   if(chSellers)chSellers.destroy();const c2=document.getElementById('chart-sellers')?.getContext('2d');
-  if(c2)chSellers=new Chart(c2,{type:'bar',data:{labels:sellers2.map(v=>v.name.split(' ')[0]),datasets:[{label:'Receita',data:sellers2.map(v=>parseFloat(v.revenue)||0),backgroundColor:'#dbeafe',borderColor:'#2563eb',borderWidth:2,borderRadius:4},{label:'Meta',data:sellers2.map(v=>parseFloat(v.target)||0),backgroundColor:'transparent',borderColor:'#cbd5e1',borderWidth:2,borderRadius:4,type:'line',fill:false,pointRadius:3}]},options:{plugins:{legend:{labels:{font:{size:10},color:'#475569'}}},scales:{y:{ticks:{callback:v=>'R$'+fmt(v),color:'#94a3b8',font:{size:10}},grid:{color:'#f8fafc'}},x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}}}}});
+  if(c2)chSellers=new Chart(c2,{type:'bar',data:{labels:sellers2.map(v=>v.name.split(' ')[0]),datasets:[{label:'Receita',data:sellers2.map(v=>parseFloat(v.revenue)||0),backgroundColor:'#ffe3d2',borderColor:'#f15a24',borderWidth:2,borderRadius:4},{label:'Meta',data:sellers2.map(v=>parseFloat(v.target)||0),backgroundColor:'transparent',borderColor:'#cbd5e1',borderWidth:2,borderRadius:4,type:'line',fill:false,pointRadius:3}]},options:{plugins:{legend:{labels:{font:{size:10},color:'#475569'}}},scales:{y:{ticks:{callback:v=>'R$'+fmt(v),color:'#94a3b8',font:{size:10}},grid:{color:'#f8fafc'}},x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}}}}});
 }
 
 // ── WHATSAPP ──────────────────────────────────────────────────────
@@ -2925,7 +2927,7 @@ async function loadRanking(){
     const m=['🥇','🥈','🥉'][i]||'';
     return`<div class="rank-card ${medals[i]||''}">
       <span style="font-size:22px;width:28px">${m||`#${i+1}`}</span>
-      <div style="width:36px;height:36px;border-radius:99px;background:linear-gradient(135deg,#2563eb,#1d4ed8);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px">${v.name[0]}</div>
+      <div style="width:36px;height:36px;border-radius:99px;background:linear-gradient(135deg,#f15a24,#dc4a12);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px">${v.name[0]}</div>
       <div style="flex:1;min-width:0">
         <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">${v.name} ${pct>=100?'⭐':''}</p>
         <div style="display:flex;align-items:center;gap:6px;margin-top:4px"><div class="pbar-wrap" style="flex:1"><div class="pbar" style="width:${Math.min(100,pct)}%;background:${i===0?'#d97706':i===1?'#94a3b8':'#c2410c'}"></div></div><span style="font-size:10px;color:#64748b;font-weight:700;white-space:nowrap">${pct}%</span></div>
@@ -2994,7 +2996,7 @@ function startRaffle(){
       raffleLastWinner=winner;raffleLastPrize=prize;return;
     }
     const rnd=participants[Math.floor(Math.random()*participants.length)];
-    if(disp){disp.textContent=rnd.name;disp.style.background='linear-gradient(135deg,#eff6ff,#f0f9ff)';disp.style.borderColor='#bfdbfe';disp.style.color='#2563eb';}
+    if(disp){disp.textContent=rnd.name;disp.style.background='linear-gradient(135deg,#fff3ec,#f0f9ff)';disp.style.borderColor='#fdd0b0';disp.style.color='#f15a24';}
     count++;speed=Math.min(speed+Math.floor(count/8)*3,350);elapsed+=speed;
     setTimeout(tick,speed);
   };
@@ -3027,7 +3029,7 @@ function confirmAward(){
   closeModal('modal-award');
   // Reset raffle display
   const disp=document.getElementById('raffle-display');
-  if(disp){disp.textContent=`${sellers.filter(s=>!raffleExcluded.has(s.id)).length} participantes`;disp.style.background='linear-gradient(135deg,#eff6ff,#f0f9ff)';disp.style.borderColor='#bfdbfe';disp.style.color='#2563eb';disp.style.animation='';}
+  if(disp){disp.textContent=`${sellers.filter(s=>!raffleExcluded.has(s.id)).length} participantes`;disp.style.background='linear-gradient(135deg,#fff3ec,#f0f9ff)';disp.style.borderColor='#fdd0b0';disp.style.color='#f15a24';disp.style.animation='';}
   const res=document.getElementById('raffle-result');if(res)res.style.display='none';
   loadRanking();
 }
@@ -3194,7 +3196,7 @@ async function loadUsers(){
   if(r.error){tb.innerHTML=`<tr><td colspan="4" style="padding:14px;text-align:center;color:#dc2626">${esc(r.error)}</td></tr>`;return;}
   usersList=r.users||[];
   if(!usersList.length){tb.innerHTML='<tr><td colspan="4" style="padding:14px;text-align:center;color:#94a3b8">Nenhum usuário cadastrado.</td></tr>';return;}
-  const badge={admin:'#0f766e',gestor:'#2563eb',vendedor:'#ea580c'};
+  const badge={admin:'#0f766e',gestor:'#f15a24',vendedor:'#ea580c'};
   tb.innerHTML=usersList.map(u=>{
     const isMe=u.id===currentUser?.id;
     return `<tr style="border-bottom:1px solid #f1f5f9">
@@ -3204,7 +3206,7 @@ async function loadUsers(){
       <td style="padding:9px 6px;text-align:right;white-space:nowrap">
         <button class="btn-s" title="Enviar acesso por WhatsApp" style="background:#dcfce7;color:#15803d;border:none;margin-right:5px" onclick="sendAccess(${u.id},'whatsapp')"><i class="fa-brands fa-whatsapp"></i></button>
         <button class="btn-s" title="Enviar acesso por e-mail" style="background:#f5f3ff;color:#7c3aed;border:none;margin-right:5px" onclick="sendAccess(${u.id},'email')"><i class="fa-solid fa-envelope"></i></button>
-        <button class="btn-s" title="Editar" style="background:#eff6ff;color:#2563eb;border:none;margin-right:5px" onclick="openUserModal(${u.id})"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn-s" title="Editar" style="background:#fff3ec;color:#f15a24;border:none;margin-right:5px" onclick="openUserModal(${u.id})"><i class="fa-solid fa-pen"></i></button>
         <button class="btn-s" title="Excluir" style="background:#fef2f2;color:#dc2626;border:none${isMe?';opacity:.4;cursor:not-allowed':''}" ${isMe?'disabled':''} onclick="deleteUser(${u.id})"><i class="fa-solid fa-trash"></i></button>
       </td></tr>`;
   }).join('');
@@ -3329,7 +3331,7 @@ function baiUseSegmentForDispatch(i){
   baiUpdateAlvo();
 }
 let baiDiscPlan=null;
-const BAI_DISC_COLOR={D:['#dc2626','#fee2e2'],I:['#d97706','#fef3c7'],S:['#16a34a','#dcfce7'],C:['#2563eb','#dbeafe']};
+const BAI_DISC_COLOR={D:['#dc2626','#fee2e2'],I:['#d97706','#fef3c7'],S:['#16a34a','#dcfce7'],C:['#0891b2','#cffafe']};
 async function baiDistribuirDisc(){
   const btn=document.getElementById('bai-disc-btn');const out=document.getElementById('bai-disc-out');
   const apenas=document.getElementById('bai-disc-semdono').checked;
@@ -3475,7 +3477,7 @@ async function baiSaveAdTokens(){
 <div id="ai-panel" style="display:none">
   <div class="ai-head">
     <div style="display:flex;align-items:center;gap:9px">
-      <div class="ai-logo" style="overflow:visible;padding:0;background:rgba(255,255,255,.2)"><svg class="joe-ava" width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#bfdbfe"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#1d4ed8"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#1d4ed8"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#1d4ed8"/></g></svg></div>
+      <div class="ai-logo" style="overflow:visible;padding:0;background:rgba(255,255,255,.2)"><svg class="joe-ava" width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#fdd0b0"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#dc4a12"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#dc4a12"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#dc4a12"/></g></svg></div>
       <div><div style="font-weight:800;font-size:13px;line-height:1.1">JOE</div><div style="font-size:10px;opacity:.85">Copiloto comercial • IA</div></div>
     </div>
     <button class="ai-x" onclick="aiToggle()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
@@ -3506,7 +3508,7 @@ function aiRenderSuggest(){
 function aiChip(b){document.getElementById('ai-input').value=b.textContent;aiSend();}
 function aiRender(){
   const box=document.getElementById('ai-msgs');if(!box)return;
-  if(aiMessages.length===0){box.innerHTML='<div style="text-align:center;padding:22px 12px"><div style="width:60px;height:60px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(37,99,235,.32)"><svg class="joe-ava" width="46" height="46" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#bfdbfe"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#1d4ed8"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#1d4ed8"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#1d4ed8"/></g></svg></div><div style="color:#64748b;font-size:12.5px;line-height:1.6">Oi! Eu sou o <b style="color:#1d4ed8">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div></div>';return;}
+  if(aiMessages.length===0){box.innerHTML='<div style="text-align:center;padding:22px 12px"><div style="width:60px;height:60px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#dc4a12,#fb7a3c);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(241,90,36,.32)"><svg class="joe-ava" width="46" height="46" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#fdd0b0"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#dc4a12"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#dc4a12"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#dc4a12"/></g></svg></div><div style="color:#64748b;font-size:12.5px;line-height:1.6">Oi! Eu sou o <b style="color:#dc4a12">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div></div>';return;}
   box.innerHTML=aiMessages.map(m=>{
     if(m.role==='user')return '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="ai-bubble ai-user">'+aiEsc(m.content)+'</div></div>';
     const body=m.content?(window.marked?marked.parse(m.content):aiEsc(m.content)):'<span class="ai-typing">•••</span>';
@@ -3619,7 +3621,7 @@ function initPasswordToggles(){
     var b=document.createElement('button');
     b.id='pwa-install-btn';
     b.innerHTML='<i class="fa-solid fa-download" style="margin-right:7px"></i>Instalar app';
-    b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-radius:99px;padding:12px 18px;font-size:13px;font-weight:700;box-shadow:0 8px 22px rgba(37,99,235,.4);cursor:pointer';
+    b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:linear-gradient(135deg,#f15a24,#dc4a12);color:#fff;border:none;border-radius:99px;padding:12px 18px;font-size:13px;font-weight:700;box-shadow:0 8px 22px rgba(241,90,36,.4);cursor:pointer';
     b.onclick=async function(){
       if(!deferred)return;
       b.disabled=true;deferred.prompt();

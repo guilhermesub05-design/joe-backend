@@ -1,6 +1,6 @@
-# IALEAD CRM — Inteligência Comercial
+# Joe — Inteligência Comercial
 
-API Node.js/Express para o IALEAD CRM — gestão e inteligência comercial B2B com pipeline Kanban, equipe, analytics e integrações.
+API Node.js/Express para o Joe CRM — gestão e inteligência comercial B2B com pipeline Kanban, equipe, analytics e integrações.
 
 ## Run & Operate
 

@@ -1,4 +1,4 @@
-// Service worker do B2B App (PWA).
+// Service worker do Joe (PWA).
 // Estratégia: network-first para conteúdo do próprio site (mantém tudo sempre
 // atualizado durante os testes) com fallback ao cache quando offline. As rotas
 // /api NUNCA são cacheadas — os dados do CRM são sempre buscados na rede.
