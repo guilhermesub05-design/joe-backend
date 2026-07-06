@@ -90,6 +90,7 @@ router.post("/login", async (req, res): Promise<void> => {
       name: user.name,
       email: user.email,
       role: user.role,
+      company: user.company,
       photoUrl: user.photoUrl,
     },
   });
@@ -101,9 +102,14 @@ router.post("/signup", async (req, res): Promise<void> => {
   const name = String(req.body?.name ?? "").trim();
   const email = String(req.body?.email ?? "").trim().toLowerCase();
   const password = String(req.body?.password ?? "");
+  const company = String(req.body?.company ?? "").trim();
 
   if (!name || !email || !password) {
     res.status(400).json({ error: "Nome, e-mail e senha são obrigatórios." });
+    return;
+  }
+  if (!company) {
+    res.status(400).json({ error: "Informe o nome da empresa." });
     return;
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
@@ -136,7 +142,7 @@ router.post("/signup", async (req, res): Promise<void> => {
   try {
     [created] = await db
       .insert(usersTable)
-      .values({ name, email, password: await hashPassword(password), role: "vendedor" })
+      .values({ name, email, company, password: await hashPassword(password), role: "vendedor" })
       .returning();
   } catch (err) {
     req.log.error({ err }, "Falha ao criar a conta no cadastro");
@@ -178,6 +184,7 @@ router.post("/signup", async (req, res): Promise<void> => {
       name: created.name,
       email: created.email,
       role: created.role,
+      company: created.company,
       photoUrl: created.photoUrl,
     },
   });
@@ -195,7 +202,7 @@ router.get("/me", requireAuth, async (req, res): Promise<void> => {
       return;
     }
     res.json({
-      user: { id: u.id, name: u.name, email: u.email, role: u.role, photoUrl: u.photoUrl },
+      user: { id: u.id, name: u.name, email: u.email, role: u.role, company: u.company, photoUrl: u.photoUrl },
     });
   } catch (err) {
     req.log.error({ err }, "Falha ao carregar o usuário em /me");

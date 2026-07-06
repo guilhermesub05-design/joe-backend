@@ -196,6 +196,7 @@ textarea.inp{resize:vertical}
         <p style="text-align:center;font-size:11px;color:#64748b;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#dc4a12;font-weight:700;text-decoration:none">Criar conta</a></p>
       </form>
       <form id="signup-form" style="display:none;flex-direction:column;gap:14px" onsubmit="doSignup();return false">
+        <div><label class="lbl">Nome da empresa</label><input id="signup-company" name="organization" type="text" placeholder="Sua empresa" autocomplete="organization" class="inp"></div>
         <div><label class="lbl">Nome completo</label><input id="signup-name" name="name" type="text" placeholder="Seu nome" autocomplete="name" class="inp"></div>
         <div><label class="lbl">E-mail</label><input id="signup-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
         <div><label class="lbl">Senha</label><input id="signup-pass" name="new-password" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" class="inp"></div>
@@ -259,6 +260,7 @@ textarea.inp{resize:vertical}
       <div style="display:flex;align-items:center;gap:9px">
         <div id="user-av" onclick="openProfileModal()" title="Meu perfil" style="width:32px;height:32px;background:#ffe3d2;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#f15a24;font-size:13px;flex-shrink:0;cursor:pointer;background-size:cover;background-position:center">A</div>
         <div onclick="openProfileModal()" title="Meu perfil" style="flex:1;min-width:0;cursor:pointer">
+          <p id="user-company" style="color:#f15a24;font-weight:800;font-size:10px;margin:0 0 1px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none"></p>
           <p id="user-name" style="color:#0f172a;font-weight:700;font-size:11.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Admin</p>
           <p id="user-role" style="color:#94a3b8;font-size:10px;margin:0">Administrador</p>
         </div>
@@ -1413,6 +1415,8 @@ function enterApp(user){
   currentUser=user;
   document.getElementById('user-name').textContent=currentUser.name;
   document.getElementById('user-role').textContent=ROLE_LABELS[currentUser.role]||currentUser.role;
+  const companyEl=document.getElementById('user-company');
+  if(companyEl){companyEl.textContent=currentUser.company||'';companyEl.style.display=currentUser.company?'':'none';}
   renderUserAvatar();
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app').style.display='flex';
@@ -1505,13 +1509,15 @@ function showSignup(on){
   document.getElementById('signup-form').style.display=on?'flex':'none';
 }
 async function doSignup(){
+  const company=document.getElementById('signup-company').value.trim();
   const name=document.getElementById('signup-name').value.trim();
   const email=document.getElementById('signup-email').value.trim();
   const pass=document.getElementById('signup-pass').value;
+  if(!company){toast('Informe o nome da empresa','error');return;}
   if(!name||!email||!pass){toast('Preencha nome, e-mail e senha','error');return;}
   if(pass.length<6){toast('A senha deve ter pelo menos 6 caracteres','error');return;}
   try{
-    const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
+    const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,name,email,password:pass})});
     let d={};try{d=await r.json();}catch{d={};}
     if(d.success){persistToken(d.token,false);savePasswordCredential(email,pass);toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
     else toast(d.error||'Não foi possível criar a conta','error');

@@ -1,4 +1,4 @@
-import { db, usersTable, settingsTable, sellersTable } from "@workspace/db";
+import { db, usersTable } from "@workspace/db";
 import { eq, or } from "drizzle-orm";
 import { logger } from "./logger";
 import { hashPassword, isHashed } from "./password";
@@ -49,35 +49,8 @@ export async function seed() {
     }
   }
 
-  // Seed default settings if not exist
-  const existingSettings = await db.select().from(settingsTable).limit(1);
-  if (existingSettings.length === 0) {
-    await db.insert(settingsTable).values({
-      color: "#2563eb",
-      photo: null,
-      pbiUrl: null,
-      priceStandard: 199,
-      pricePro: 499,
-      modulesRoleta: true,
-      modulesPowerbi: true,
-      modulesDisparo: true,
-      modulesAutomacao: true,
-      metaMensal: 50000,
-    });
-    logger.info("Configurações padrão B2B APP criadas.");
-  }
-
-  // Seed demo sellers if none exist
-  const existingSellers = await db.select().from(sellersTable).limit(1);
-  if (existingSellers.length === 0) {
-    const demoSellers = [
-      { name: "Rafael Torres", role: "Sales Executive", discProfile: "Dominante (D)", target: "20000", commissionRate: "6" },
-      { name: "Juliana Melo", role: "Account Executive", discProfile: "Influente (I)", target: "15000", commissionRate: "5" },
-      { name: "Diego Alves", role: "SDR Senior", discProfile: "Estável (S)", target: "12000", commissionRate: "4" },
-    ];
-    for (const s of demoSellers) {
-      await db.insert(sellersTable).values({ name: s.name, role: s.role, discProfile: s.discProfile, target: s.target, commissionRate: s.commissionRate, status: "online" });
-    }
-    logger.info("Vendedores demo criados.");
-  }
+  // NÃO semeamos dados de demonstração (configurações, vendedores, leads, etc.).
+  // Cada portal (owner) começa vazio e recebe apenas os dados que o próprio
+  // usuário cadastrar. As configurações padrão são retornadas pelo endpoint
+  // GET /settings quando ainda não existe linha para o portal.
 }

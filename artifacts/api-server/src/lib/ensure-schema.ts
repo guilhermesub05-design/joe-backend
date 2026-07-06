@@ -193,6 +193,7 @@ CREATE TABLE IF NOT EXISTS "contacts" (
 );--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "contact_id" integer;--> statement-breakpoint
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "photo_url" text;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "company" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "channels_label" text DEFAULT 'Canais' NOT NULL;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "plan" text DEFAULT 'free' NOT NULL;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_ads_token" text;--> statement-breakpoint

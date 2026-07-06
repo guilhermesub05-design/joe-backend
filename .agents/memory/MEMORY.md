@@ -29,3 +29,4 @@
 - [App icon generation](app-icon-generation.md) — brand mark defined once as inline SVG (login+sidebar); regenerate all PNGs via `node .local/gen-icons.mjs` (sharp).
 - [AI neutrality guard](ai-neutrality-guard.md) — all AI must sell the CLIENT's products, never the B2B App; enforced centrally in getModel() via NEUTRALITY_GUARD.
 - [Analytics response keys](analytics-response-keys.md) — /api/analytics returns meta_alvo (not meta); match the exact res.json keys, frontend once silently fell back to hardcoded 50000.
+- [Empty-portal signup](empty-portal-signup.md) — per-owner isolation is correct; the "new portals have data" bug was seed.ts inserting demo sellers/settings (null owner → backfilled to admin). Never seed demo data; portals start empty. Signup captures `users.company`.
