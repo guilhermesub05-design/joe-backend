@@ -52,3 +52,7 @@ Thumbs.db
 .wpp-session/
 **/.wpp-session/
 artifacts/api-server/.wpp-session/
+
+# User-uploaded proposal attachments (runtime data)
+uploads/
+**/uploads/

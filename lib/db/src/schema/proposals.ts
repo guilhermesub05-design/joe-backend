@@ -1,6 +1,14 @@
-import { pgTable, serial, text, numeric, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, numeric, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+
+export interface ProposalAttachment {
+  name: string;      // nome do arquivo armazenado no servidor
+  filename: string;  // nome original enviado pelo usuário
+  url: string;       // caminho para download (/api/uploads/<name>)
+  size: number;
+  mime: string;
+}
 
 export const proposalsTable = pgTable("proposals", {
   id: serial("id").primaryKey(),
@@ -14,6 +22,7 @@ export const proposalsTable = pgTable("proposals", {
   validade: text("validade"),
   conteudo: text("conteudo"),
   observacoes: text("observacoes"),
+  attachments: jsonb("attachments").$type<ProposalAttachment[]>().default([]),
   operador: text("operador").notNull().default("Admin"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),

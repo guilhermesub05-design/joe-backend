@@ -197,7 +197,8 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "channels_label" text DEFAULT 'C
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "plan" text DEFAULT 'free' NOT NULL;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_ads_token" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "google_ads_token" text;--> statement-breakpoint
-ALTER TABLE "push_tokens" ADD COLUMN IF NOT EXISTS "platform" text DEFAULT 'unknown' NOT NULL;`;
+ALTER TABLE "push_tokens" ADD COLUMN IF NOT EXISTS "platform" text DEFAULT 'unknown' NOT NULL;--> statement-breakpoint
+ALTER TABLE "proposals" ADD COLUMN IF NOT EXISTS "attachments" jsonb DEFAULT '[]'::jsonb;`;
 
 // Postgres error codes safe to ignore on re-runs:
 // 42P07 duplicate_table, 42710 duplicate_object (enum type), 42P06 duplicate_schema.

@@ -344,6 +344,7 @@ textarea.inp{resize:vertical}
     <p id="team-summary" style="color:#64748b;font-size:12px;margin:0"></p>
     <div style="display:flex;gap:7px">
       <button class="btn-s btn-g" onclick="loadTeam()"><i class="fa-solid fa-rotate" style="margin-right:4px"></i>Atualizar</button>
+      <button class="btn-s btn-p" onclick="openFechamentoModal()" style="background:linear-gradient(135deg,#0f766e,#0891b2)"><i class="fa-solid fa-money-bill-transfer" style="margin-right:4px"></i>Fechamento &amp; Comissões</button>
       <button class="btn-s btn-p" onclick="openSellerModal()"><i class="fa-solid fa-user-plus" style="margin-right:4px"></i>Novo Vendedor</button>
     </div>
   </div>
@@ -1112,7 +1113,34 @@ textarea.inp{resize:vertical}
   </div>
   <div style="margin-bottom:10px"><label class="lbl">Conteúdo</label><textarea id="prop-conteudo" rows="6" class="inp" placeholder="Descreva serviços, condições, prazos e valores..."></textarea></div>
   <div style="margin-bottom:16px"><label class="lbl">Observações Internas</label><textarea id="prop-obs" rows="2" class="inp" placeholder="Notas internas (não aparecem no documento)"></textarea></div>
+  <div style="margin-bottom:16px">
+    <label class="lbl">Anexos</label>
+    <input type="file" id="prop-file-input" multiple style="display:none" onchange="handlePropAttach(this.files)">
+    <button type="button" class="btn-s btn-g" onclick="document.getElementById('prop-file-input').click()"><i class="fa-solid fa-paperclip" style="margin-right:5px"></i>Anexar arquivos</button>
+    <p style="color:#94a3b8;font-size:10.5px;margin:4px 0 0">Até 8 MB por arquivo. Anexos são enviados junto ao e-mail da proposta.</p>
+    <div id="prop-attach-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+  </div>
   <div style="display:flex;gap:8px"><button class="btn-p" style="flex:1;justify-content:center" onclick="saveProposal()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-wa" onclick="sendViaWhatsApp()"><i class="fa-brands fa-whatsapp" style="margin-right:4px"></i>WhatsApp</button><button class="btn-em" onclick="sendViaEmail()"><i class="fa-solid fa-envelope" style="margin-right:4px"></i>E-mail</button><button class="btn-g" onclick="closeModal('modal-proposal')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- ════ MODAL: FECHAMENTO & DISPARO DE COMISSÕES ═════════════════ -->
+<div id="modal-fechamento" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-fechamento')">
+  <div class="modal-box" style="max-width:640px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-money-bill-transfer" style="color:#0f766e;margin-right:8px"></i>Fechamento &amp; Disparo de Comissões</p><button onclick="closeModal('modal-fechamento')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+    <div><label class="lbl">Data inicial *</label><input id="fc-start" type="date" class="inp"></div>
+    <div><label class="lbl">Data final *</label><input id="fc-end" type="date" class="inp"></div>
+  </div>
+  <button class="btn-s btn-g" onclick="previewFechamento()" style="margin-bottom:8px"><i class="fa-solid fa-calculator" style="margin-right:5px"></i>Calcular prévia</button>
+  <div id="fc-preview" style="margin-bottom:12px"></div>
+  <div style="margin-bottom:10px"><label class="lbl">E-mails (separe por vírgula — cada setor recebe)</label><textarea id="fc-emails" rows="2" class="inp" placeholder="financeiro@empresa.com, rh@empresa.com, diretoria@empresa.com"></textarea></div>
+  <div style="margin-bottom:10px"><label class="lbl">WhatsApp (separe por vírgula)</label><textarea id="fc-wpp" rows="2" class="inp" placeholder="11999999999, 11888888888"></textarea></div>
+  <div style="display:flex;gap:16px;margin-bottom:10px;font-size:13px;color:#334155">
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="fc-ch-email" checked> Enviar por e-mail</label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="fc-ch-wpp" checked> Enviar por WhatsApp</label>
+  </div>
+  <div style="margin-bottom:16px"><label class="lbl">Mensagem adicional (opcional)</label><textarea id="fc-msg" rows="2" class="inp" placeholder="Ex: Segue o fechamento do período para conferência e pagamento."></textarea></div>
+  <div style="display:flex;gap:8px"><button class="btn-p" style="flex:1;justify-content:center" onclick="dispatchFechamento()"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Disparar</button><button class="btn-g" onclick="closeModal('modal-fechamento')">Cancelar</button></div>
   </div>
 </div>
 
@@ -2438,6 +2466,7 @@ function openProposalModal(tipo='proposta'){
   document.getElementById('prop-modal-title').textContent=`${tipo==='contrato'?'📋 Novo Contrato':'📄 Nova Proposta'}`;
   ['prop-empresa','prop-titulo','prop-contato','prop-wpp','prop-conteudo','prop-obs'].forEach(x=>document.getElementById(x).value='');
   document.getElementById('prop-valor').value='';document.getElementById('prop-validade').value='';
+  propAttachments=[];renderPropAttachments();
   document.getElementById('modal-proposal').style.display='flex';
   setTimeout(()=>document.getElementById('prop-titulo').focus(),50);
 }
@@ -2449,22 +2478,113 @@ function editProposal(id){
   document.getElementById('prop-contato').value=p.contato||'';document.getElementById('prop-wpp').value=p.whatsapp||'';
   document.getElementById('prop-valor').value=p.valor||'';document.getElementById('prop-validade').value=p.validade?.split('T')[0]||'';
   document.getElementById('prop-conteudo').value=p.conteudo||'';document.getElementById('prop-obs').value=p.obs||'';
+  propAttachments=Array.isArray(p.attachments)?p.attachments.slice():[];renderPropAttachments();
   document.getElementById('modal-proposal').style.display='flex';
 }
-async function saveProposal(){
+async function persistProposal(){
   const id=document.getElementById('prop-edit-id').value;const tipo=document.getElementById('prop-tipo-hidden').value||'proposta';
-  const body={empresa:document.getElementById('prop-empresa').value,titulo:document.getElementById('prop-titulo').value,contato:document.getElementById('prop-contato').value,whatsapp:document.getElementById('prop-wpp').value,valor:parseFloat(document.getElementById('prop-valor').value)||0,validade:document.getElementById('prop-validade').value||null,conteudo:document.getElementById('prop-conteudo').value,obs:document.getElementById('prop-obs').value,tipo,status:'rascunho'};
-  if(!body.empresa||!body.titulo){toast('Empresa e título são obrigatórios','error');return;}
+  const body={empresa:document.getElementById('prop-empresa').value,titulo:document.getElementById('prop-titulo').value,contato:document.getElementById('prop-contato').value,whatsapp:document.getElementById('prop-wpp').value,valor:parseFloat(document.getElementById('prop-valor').value)||0,validade:document.getElementById('prop-validade').value||null,conteudo:document.getElementById('prop-conteudo').value,obs:document.getElementById('prop-obs').value,tipo,status:'rascunho',attachments:propAttachments};
+  if(!body.empresa||!body.titulo){toast('Empresa e título são obrigatórios','error');return null;}
   let r;if(id){r=await api('PUT',`/api/proposals/${id}`,body);}else{r=await api('POST','/api/proposals',body);}
-  if(r.id){closeModal('modal-proposal');toast(`${tipo==='contrato'?'Contrato':'Proposta'} salvo!`,'success');loadProposals(tipo);}
-  else toast('Erro ao salvar','error');
+  if(r&&r.id){document.getElementById('prop-edit-id').value=r.id;if(Array.isArray(r.attachments))propAttachments=r.attachments;return r;}
+  toast(r&&r.error?r.error:'Erro ao salvar','error');return null;
+}
+async function saveProposal(){
+  const tipo=document.getElementById('prop-tipo-hidden').value||'proposta';
+  const r=await persistProposal();
+  if(r){closeModal('modal-proposal');toast(`${tipo==='contrato'?'Contrato':'Proposta'} salvo!`,'success');loadProposals(tipo);}
+}
+let propAttachments=[];
+function renderPropAttachments(){
+  const el=document.getElementById('prop-attach-list');if(!el)return;
+  el.innerHTML=propAttachments.map((a,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:6px 10px;font-size:12px"><span onclick="downloadPropAttach(${i})" title="Baixar" style="color:#0f172a;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><i class="fa-solid fa-file" style="color:#0f766e;margin-right:6px"></i>${esc(a.filename)} <span style="color:#94a3b8">(${(a.size/1024).toFixed(0)} KB)</span></span><button type="button" onclick="removePropAttach(${i})" title="Remover" style="background:none;border:none;color:#dc2626;cursor:pointer"><i class="fa-solid fa-trash"></i></button></div>`).join('');
+}
+function removePropAttach(i){propAttachments.splice(i,1);renderPropAttachments();}
+function downloadPropAttach(i){const a=propAttachments[i];if(a)downloadAttachment(a.url,a.filename);}
+async function downloadAttachment(url,filename){
+  try{
+    const r=await fetch(url);
+    if(!r.ok){toast('Falha ao baixar anexo','error');return;}
+    const blob=await r.blob();const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);link.download=filename||'arquivo';
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1500);
+  }catch{toast('Falha ao baixar anexo','error');}
+}
+async function handlePropAttach(files){
+  for(const f of files){
+    if(f.size>8*1024*1024){toast(`"${f.name}" excede 8 MB`,'error');continue;}
+    let dataBase64;try{dataBase64=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(rd.result);rd.onerror=rej;rd.readAsDataURL(f);});}catch{toast('Falha ao ler arquivo','error');continue;}
+    const r=await api('POST','/api/uploads',{filename:f.name,mime:f.type,dataBase64});
+    if(r&&r.name){propAttachments.push(r);renderPropAttachments();}
+    else toast(r&&r.error?r.error:'Falha ao enviar anexo','error');
+  }
+  const inp=document.getElementById('prop-file-input');if(inp)inp.value='';
 }
 async function updatePropStatus(id,status){await api('PUT',`/api/proposals/${id}`,{status});toast('Status atualizado','success');}
 async function deleteProposal(id){if(!confirm('Excluir?'))return;await api('DELETE',`/api/proposals/${id}`);const p=allProposals.find(x=>x.id===id);allProposals=allProposals.filter(x=>x.id!==id);renderProposals(allProposals.filter(x=>x.tipo===(p?.tipo||'proposta')),p?.tipo||'proposta');}
 async function sendViaWhatsApp(){const wpp=document.getElementById('prop-wpp').value.replace(/\D/g,'');if(!wpp){toast('Sem WhatsApp cadastrado','error');return;}const msg=`*${document.getElementById('prop-modal-title').textContent}*\n\n${document.getElementById('prop-conteudo').value}`;const send=await api('POST','/api/whatsapp/send',{to:wpp,message:msg,withLogo:true,operador:currentUser?.name});if(send&&send.success){toast('Enviado por WhatsApp com a logo!','success');return;}toast('Sessão WhatsApp indisponível — abrindo wa.me','error');const wtel=wpp.length<=11?'55'+wpp:wpp;window.open(`https://wa.me/${wtel}?text=${encodeURIComponent(msg)}`,'_blank');}
-function sendViaEmail(){const to=document.getElementById('prop-contato').value;const subject=encodeURIComponent(document.getElementById('prop-titulo').value);const body2=encodeURIComponent(document.getElementById('prop-conteudo').value);window.open(`mailto:${to}?subject=${subject}&body=${body2}`);}
+async function sendViaEmail(){
+  const to=document.getElementById('prop-contato').value.trim();
+  if(propAttachments.length){
+    if(!to){toast('Informe o e-mail do contato para enviar os anexos','error');return;}
+    const saved=await persistProposal();if(!saved)return;
+    const r=await api('POST',`/api/proposals/${saved.id}/email`,{to});
+    if(r&&r.success){toast(`Enviado por e-mail com ${r.attachments} anexo(s)!`,'success');return;}
+    toast(r&&r.error?r.error:'Falha ao enviar e-mail','error');return;
+  }
+  const subject=encodeURIComponent(document.getElementById('prop-titulo').value);const body2=encodeURIComponent(document.getElementById('prop-conteudo').value);window.open(`mailto:${to}?subject=${subject}&body=${body2}`);
+}
 async function sendPropWA(id){const p=allProposals.find(x=>x.id===id);if(!p||!p.whatsapp)return;const msg=`*${p.titulo}*\n\nOlá! Segue ${p.tipo==='contrato'?'o contrato':'a proposta'} referente a ${p.empresa}.\n\n${p.conteudo||''}`;const tel=p.whatsapp.replace(/\D/g,'');const send=await api('POST','/api/whatsapp/send',{to:tel,message:msg,withLogo:true,operador:currentUser?.name});if(send&&send.success){toast(`${p.tipo==='contrato'?'Contrato':'Proposta'} enviado(a) por WhatsApp com a logo!`,'success');return;}toast('Sessão WhatsApp indisponível — abrindo wa.me','error');const wtel=tel.length<=11?'55'+tel:tel;window.open(`https://wa.me/${wtel}?text=${encodeURIComponent(msg)}`,'_blank');}
-function sendPropEmail(id){const p=allProposals.find(x=>x.id===id);if(!p)return;window.open(`mailto:${p.contato||''}?subject=${encodeURIComponent(p.titulo)}&body=${encodeURIComponent(p.conteudo||'')}`);}
+async function sendPropEmail(id){const p=allProposals.find(x=>x.id===id);if(!p)return;
+  if(Array.isArray(p.attachments)&&p.attachments.length){
+    const to=(p.contato||'').trim()||prompt('E-mail de destino:');if(!to)return;
+    const r=await api('POST',`/api/proposals/${id}/email`,{to});
+    if(r&&r.success){toast(`Enviado por e-mail com ${r.attachments} anexo(s)!`,'success');loadProposals(p.tipo||'proposta');return;}
+    toast(r&&r.error?r.error:'Falha ao enviar e-mail','error');return;
+  }
+  window.open(`mailto:${p.contato||''}?subject=${encodeURIComponent(p.titulo)}&body=${encodeURIComponent(p.conteudo||'')}`);
+}
+// ── FECHAMENTO & DISPARO DE COMISSÕES ─────────────────────────────
+function openFechamentoModal(){
+  const now=new Date();const first=new Date(now.getFullYear(),now.getMonth(),1);
+  const iso=d=>d.toISOString().slice(0,10);
+  document.getElementById('fc-start').value=iso(first);
+  document.getElementById('fc-end').value=iso(now);
+  ['fc-emails','fc-wpp','fc-msg'].forEach(x=>document.getElementById(x).value='');
+  document.getElementById('fc-ch-email').checked=true;
+  document.getElementById('fc-ch-wpp').checked=true;
+  document.getElementById('fc-preview').innerHTML='';
+  document.getElementById('modal-fechamento').style.display='flex';
+}
+async function previewFechamento(){
+  const s=document.getElementById('fc-start').value,e=document.getElementById('fc-end').value;
+  if(!s||!e){toast('Informe as datas de início e fim','error');return;}
+  const r=await api('GET',`/api/commissions/closing?start=${s}&end=${e}`);
+  if(!r||r.error){toast(r&&r.error?r.error:'Erro ao calcular','error');return;}
+  const box=document.getElementById('fc-preview');
+  if(!r.vendedores||!r.vendedores.length){box.innerHTML='<p style="color:#64748b;font-size:12px;padding:8px 0">Nenhuma venda registrada no período selecionado.</p>';return;}
+  const rows=r.vendedores.map(v=>`<tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7">${esc(v.sellerName)}</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:center">${v.qtd}</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right">R$ ${fmt(v.totalVendas)}</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;color:#16a34a;font-weight:600">R$ ${fmt(v.totalComissao)}</td></tr>`).join('');
+  box.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden"><thead><tr style="background:#f1f5f9"><th style="padding:6px 8px;text-align:left">Vendedor</th><th style="padding:6px 8px">Vendas</th><th style="padding:6px 8px;text-align:right">Vendido</th><th style="padding:6px 8px;text-align:right">Comissão</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#f0fdf4;font-weight:700"><td style="padding:8px">TOTAL (${r.totais.qtd})</td><td></td><td style="padding:8px;text-align:right">R$ ${fmt(r.totais.vendas)}</td><td style="padding:8px;text-align:right;color:#16a34a">R$ ${fmt(r.totais.comissao)}</td></tr></tfoot></table>`;
+}
+async function dispatchFechamento(){
+  const s=document.getElementById('fc-start').value,e=document.getElementById('fc-end').value;
+  if(!s||!e){toast('Informe as datas de início e fim','error');return;}
+  const channels={email:document.getElementById('fc-ch-email').checked,whatsapp:document.getElementById('fc-ch-wpp').checked};
+  if(!channels.email&&!channels.whatsapp){toast('Selecione ao menos um canal (e-mail ou WhatsApp)','error');return;}
+  const emails=document.getElementById('fc-emails').value,whatsapps=document.getElementById('fc-wpp').value;
+  if(channels.email&&!emails.trim()&&(!channels.whatsapp||!whatsapps.trim())){toast('Informe os destinatários','error');return;}
+  const body={start:s,end:e,emails,whatsapps,channels,message:document.getElementById('fc-msg').value};
+  toast('Disparando fechamento...','info');
+  const r=await api('POST','/api/commissions/dispatch',body);
+  if(!r||r.error){toast(r&&r.error?r.error:'Erro no disparo','error');return;}
+  const parts=[];
+  if(channels.email)parts.push(`E-mail: ${r.email.sent.length} enviado(s)${r.email.error?' — '+r.email.error:''}`);
+  if(channels.whatsapp)parts.push(`WhatsApp: ${r.whatsapp.sent.length} enviado(s)${r.whatsapp.failed.length?' / '+r.whatsapp.failed.length+' falha(s)':''}`);
+  const hadError=(channels.email&&r.email.error)||(channels.whatsapp&&r.whatsapp.failed.length);
+  toast(parts.join(' | '),hadError?'info':'success');
+  if(!hadError)setTimeout(()=>closeModal('modal-fechamento'),1500);
+}
 
 // ── RANKING ───────────────────────────────────────────────────────
 async function loadRanking(){
