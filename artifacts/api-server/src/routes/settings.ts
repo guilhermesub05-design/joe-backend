@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, settingsTable, auditLogsTable } from "@workspace/db";
 import { desc, eq, and } from "drizzle-orm";
 import { ownerId, isAdmin } from "../lib/tenant";
+import { isEmailConfiguredForOwner, sendEmailForOwner } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -23,9 +24,33 @@ const DEFAULT_SETTINGS = {
   hubspot_token: null as string | null,
   meta_ads_token: null as string | null,
   google_ads_token: null as string | null,
+  email_provider: null as string | null,
+  email_user: null as string | null,
+  email_from: null as string | null,
+  email_host: null as string | null,
+  email_port: null as number | null,
+  email_configured: false,
   channels_label: "Canais",
   modules: { roleta: true, powerbi: true, disparo: true, automacao: true },
 };
+
+// Máscara usada quando o cliente carrega settings — a senha real nunca sai do
+// servidor, então uma senha igual à máscara significa "não mudou".
+const SECRET_MASK = "••••••••";
+
+// Verdadeiro só quando o valor é uma senha real digitada (não vazia, não máscara).
+function isRealSecret(v: unknown): boolean {
+  if (typeof v !== "string") return false;
+  const t = v.trim();
+  return !!t && t !== SECRET_MASK;
+}
+
+// Normaliza o provedor de e-mail para um dos valores aceitos.
+function normProvider(v: unknown): string | null {
+  const p = String(v ?? "").trim().toLowerCase();
+  if (p === "gmail" || p === "outlook" || p === "smtp") return p;
+  return null;
+}
 
 function mapSettings(s: typeof settingsTable.$inferSelect) {
   return {
@@ -46,6 +71,13 @@ function mapSettings(s: typeof settingsTable.$inferSelect) {
     hubspot_token: s.hubspotToken,
     meta_ads_token: s.metaAdsToken,
     google_ads_token: s.googleAdsToken,
+    email_provider: s.emailProvider,
+    email_user: s.emailUser,
+    email_from: s.emailFrom,
+    email_host: s.emailHost,
+    email_port: s.emailPort,
+    // Nunca devolve a senha em texto — apenas indica se há uma salva.
+    email_configured: !!(s.emailProvider && s.emailUser && s.emailPass),
     channels_label: s.channelsLabel,
     modules: {
       roleta: s.modulesRoleta,
@@ -122,6 +154,15 @@ router.post("/settings", async (req, res): Promise<void> => {
     hubspotToken: has("hubspot_token") ? ((b.hubspot_token as string) || null) : (e?.hubspotToken ?? null),
     metaAdsToken: has("meta_ads_token") ? ((b.meta_ads_token as string) || null) : (e?.metaAdsToken ?? null),
     googleAdsToken: has("google_ads_token") ? ((b.google_ads_token as string) || null) : (e?.googleAdsToken ?? null),
+    emailProvider: has("email_provider") ? (normProvider(b.email_provider)) : (e?.emailProvider ?? null),
+    emailUser: has("email_user") ? (((b.email_user as string) || "").trim() || null) : (e?.emailUser ?? null),
+    // Senha: só sobrescreve quando vier um valor real (não vazio e não a máscara).
+    emailPass: (has("email_pass") && isRealSecret(b.email_pass))
+      ? String(b.email_pass)
+      : (e?.emailPass ?? null),
+    emailFrom: has("email_from") ? (((b.email_from as string) || "").trim() || null) : (e?.emailFrom ?? null),
+    emailHost: has("email_host") ? (((b.email_host as string) || "").trim() || null) : (e?.emailHost ?? null),
+    emailPort: has("email_port") ? (b.email_port == null || b.email_port === "" ? null : intOr(b.email_port, 587)) : (e?.emailPort ?? null),
     channelsLabel: has("channels_label")
       ? ((typeof b.channels_label === "string" && b.channels_label.trim()) ? b.channels_label.trim().slice(0, 40) : "Canais")
       : (e?.channelsLabel ?? "Canais"),
@@ -137,6 +178,34 @@ router.post("/settings", async (req, res): Promise<void> => {
 
   await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "SETTINGS_ATUALIZADOS", detalhes: `Configurações atualizadas` });
   res.json(mapSettings(row));
+});
+
+// Envia um e-mail de teste usando a conta configurada do portal. Salva primeiro
+// (via POST /settings) e depois chama esta rota para validar a conexão SMTP.
+router.post("/settings/email/test", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const to = typeof req.body?.to === "string" && req.body.to.trim()
+    ? req.body.to.trim()
+    : (req.user?.email ?? "");
+  if (!to) {
+    res.status(400).json({ error: "Informe um e-mail de destino para o teste." });
+    return;
+  }
+  if (!(await isEmailConfiguredForOwner(oid))) {
+    res.status(400).json({ error: "E-mail não configurado. Salve uma conta Gmail/Outlook antes de testar." });
+    return;
+  }
+  try {
+    await sendEmailForOwner(oid, {
+      to: [to],
+      subject: "Teste de e-mail — B2B App",
+      text: "Este é um e-mail de teste do B2B App. Se você recebeu esta mensagem, sua integração de e-mail está funcionando. ✅",
+      html: `<div style="font-family:Arial,sans-serif;color:#0f172a"><h2 style="color:#0f766e">Integração de e-mail ativa ✅</h2><p>Este é um e-mail de teste do <strong>B2B App</strong>. Se você recebeu esta mensagem, sua integração de e-mail está funcionando.</p></div>`,
+    });
+    res.json({ ok: true, to });
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : "Falha ao enviar e-mail de teste." });
+  }
 });
 
 // Partial update — only the War Room "Canais" label. Admin/gestor only.

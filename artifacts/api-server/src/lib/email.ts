@@ -1,33 +1,19 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { db, settingsTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
 
-// Envio real de e-mail via SMTP. As credenciais vêm de variáveis de ambiente
-// (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM) — em produção (Hostinger)
-// elas precisam estar configuradas no painel do host, não só no Replit.
-let transporter: Transporter | null = null;
+// Envio de e-mail via SMTP. Duas fontes de credenciais, nesta ordem:
+//  1) Configuração por portal (tenant) salva em `settings` — o usuário conecta
+//     sua conta Gmail / Outlook / SMTP próprio pela tela de Configurações.
+//  2) Variáveis de ambiente globais (SMTP_HOST/PORT/USER/PASS/FROM) como fallback.
+// Assim cada cliente envia e-mails a partir da própria conta, sem depender de
+// uma configuração global no host (Hostinger).
 
-export function isEmailConfigured(): boolean {
-  return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-}
-
-function getTransporter(): Transporter {
-  if (transporter) return transporter;
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  if (!host || !user || !pass) {
-    throw new Error(
-      "E-mail não configurado. Defina SMTP_HOST, SMTP_USER, SMTP_PASS (e SMTP_PORT) nas variáveis de ambiente.",
-    );
-  }
-  const port = parseInt(process.env.SMTP_PORT || "587", 10);
-  transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465, // 465 = SSL implícito; 587/25 = STARTTLS
-    auth: { user, pass },
-  });
-  return transporter;
-}
+// Presets de provedores populares. Para "smtp" o usuário informa host/porta.
+export const EMAIL_PROVIDERS: Record<string, { host: string; port: number }> = {
+  gmail: { host: "smtp.gmail.com", port: 465 },
+  outlook: { host: "smtp-mail.outlook.com", port: 587 },
+};
 
 export interface MailAttachment {
   filename: string;
@@ -44,10 +30,110 @@ export interface SendEmailInput {
   attachments?: MailAttachment[];
 }
 
+interface ResolvedAccount {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  from: string;
+}
+
+// ── Fallback global (variáveis de ambiente) ───────────────────────────
+let envTransporter: Transporter | null = null;
+
+export function isEmailConfigured(): boolean {
+  return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+function resolveEnvAccount(): ResolvedAccount | null {
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!host || !user || !pass) return null;
+  const port = parseInt(process.env.SMTP_PORT || "587", 10);
+  return { host, port, user, pass, from: process.env.SMTP_FROM || user };
+}
+
+// ── Configuração por portal (settings) ────────────────────────────────
+function resolveOwnerAccount(s: typeof settingsTable.$inferSelect): ResolvedAccount | null {
+  const provider = (s.emailProvider || "").trim().toLowerCase();
+  const user = (s.emailUser || "").trim();
+  const pass = s.emailPass || "";
+  if (!provider || provider === "none" || !user || !pass) return null;
+
+  let host: string | undefined;
+  let port: number | undefined;
+  const preset = EMAIL_PROVIDERS[provider];
+  if (preset) {
+    host = preset.host;
+    port = preset.port;
+  } else {
+    // provider "smtp" (personalizado)
+    host = (s.emailHost || "").trim() || undefined;
+    port = s.emailPort ?? undefined;
+  }
+  if (!host || !port) return null;
+
+  const from = (s.emailFrom || "").trim() || user;
+  return { host, port, user, pass, from };
+}
+
+async function getOwnerSettingsRow(oid: number): Promise<typeof settingsTable.$inferSelect | null> {
+  const rows = await db
+    .select()
+    .from(settingsTable)
+    .where(eq(settingsTable.ownerId, oid))
+    .orderBy(desc(settingsTable.id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+// Indica se há envio de e-mail disponível para o portal (própria conta ou env).
+export async function isEmailConfiguredForOwner(oid: number): Promise<boolean> {
+  const s = await getOwnerSettingsRow(oid);
+  if (s && resolveOwnerAccount(s)) return true;
+  return isEmailConfigured();
+}
+
+function buildTransporter(acc: ResolvedAccount): Transporter {
+  return nodemailer.createTransport({
+    host: acc.host,
+    port: acc.port,
+    secure: acc.port === 465, // 465 = SSL implícito; 587/25 = STARTTLS
+    auth: { user: acc.user, pass: acc.pass },
+  });
+}
+
+// Envio usando a conta do portal quando configurada; senão cai no env global.
+export async function sendEmailForOwner(oid: number, input: SendEmailInput): Promise<void> {
+  const s = await getOwnerSettingsRow(oid);
+  const acc = (s && resolveOwnerAccount(s)) || resolveEnvAccount();
+  if (!acc) {
+    throw new Error(
+      "E-mail não configurado. Conecte uma conta Gmail/Outlook em Configurações ou defina as variáveis SMTP no servidor.",
+    );
+  }
+  await buildTransporter(acc).sendMail({
+    from: acc.from,
+    to: input.to.join(", "),
+    subject: input.subject,
+    text: input.text,
+    html: input.html,
+    attachments: input.attachments,
+  });
+}
+
+// Envio global (apenas variáveis de ambiente). Mantido para compatibilidade.
 export async function sendEmail(input: SendEmailInput): Promise<void> {
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER!;
-  await getTransporter().sendMail({
-    from,
+  const acc = resolveEnvAccount();
+  if (!acc) {
+    throw new Error(
+      "E-mail não configurado. Defina SMTP_HOST, SMTP_USER, SMTP_PASS (e SMTP_PORT) nas variáveis de ambiente.",
+    );
+  }
+  if (!envTransporter) envTransporter = buildTransporter(acc);
+  await envTransporter.sendMail({
+    from: acc.from,
     to: input.to.join(", "),
     subject: input.subject,
     text: input.text,

@@ -3,7 +3,7 @@ import { eq, and, gte, desc, asc } from "drizzle-orm";
 import { db, meetingsTable, notificationsTable, leadsTable, sellersTable, auditLogsTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
 import { isWppConnected, sendWppText } from "../lib/whatsapp";
-import { sendEmail, isEmailConfigured } from "../lib/email";
+import { sendEmailForOwner, isEmailConfiguredForOwner } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -40,9 +40,9 @@ async function notifyMeeting(
   const texto = linhas.join("\n");
 
   // E-mail
-  if (lead.email && isEmailConfigured()) {
+  if (lead.email && (await isEmailConfiguredForOwner(oid))) {
     try {
-      await sendEmail({
+      await sendEmailForOwner(oid, {
         to: [lead.email],
         subject: `Reunião ${action}: ${meeting.titulo} — ${quando}`,
         text: texto,

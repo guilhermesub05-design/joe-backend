@@ -230,6 +230,12 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "mrr" numeric(15, 2) DEFAULT '0'
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "custo_marketing" numeric(15, 2) DEFAULT '5000' NOT NULL;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_leads" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_reunioes" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_provider" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_user" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_pass" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_from" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_host" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_port" integer;--> statement-breakpoint
 UPDATE "leads" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
 UPDATE "sellers" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
 UPDATE "contacts" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint

@@ -954,6 +954,23 @@ textarea.inp{resize:vertical}
       <div><label class="lbl">Meta de Reuniões / mês</label><input id="cfg-meta-reunioes" type="number" class="inp" placeholder="0"></div>
     </div>
   </div>
+  <div class="card" style="margin-bottom:13px">
+    <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-envelope" style="margin-right:6px;color:#0f766e"></i>Integração de E-mail</p>
+    <p style="color:#94a3b8;font-size:11px;margin:0 0 13px">Conecte sua conta Gmail ou Outlook para enviar propostas, comissões e avisos de reunião a partir do seu próprio e-mail. <span id="email-status-badge"></span></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+      <div><label class="lbl">Provedor</label><select id="cfg-email-provider" class="inp" onchange="onEmailProviderChange()"><option value="">— Não configurado —</option><option value="gmail">Gmail (smtp.gmail.com)</option><option value="outlook">Outlook (smtp-mail.outlook.com)</option><option value="smtp">Outro SMTP</option></select></div>
+      <div><label class="lbl">E-mail (usuário)</label><input id="cfg-email-user" type="email" placeholder="voce@gmail.com" class="inp"></div>
+      <div><label class="lbl">Senha / Senha de app</label><input id="cfg-email-pass" type="password" placeholder="senha de aplicativo" class="inp" autocomplete="new-password"></div>
+      <div><label class="lbl">Remetente (opcional)</label><input id="cfg-email-from" type="text" placeholder="Sua Empresa &lt;voce@gmail.com&gt;" class="inp"></div>
+      <div id="cfg-email-host-wrap" style="display:none"><label class="lbl">Servidor SMTP</label><input id="cfg-email-host" type="text" placeholder="smtp.suaempresa.com" class="inp"></div>
+      <div id="cfg-email-port-wrap" style="display:none"><label class="lbl">Porta SMTP</label><input id="cfg-email-port" type="number" placeholder="587" class="inp"></div>
+    </div>
+    <p id="cfg-email-hint" style="color:#94a3b8;font-size:11px;margin:11px 0 0;line-height:1.5"></p>
+    <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn-p" onclick="saveEmailSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar e-mail</button>
+      <button class="btn-g" onclick="testEmailSettings()"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Enviar teste</button>
+    </div>
+  </div>
   <div style="display:flex;gap:9px"><button class="btn-p" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-g" onclick="showTab('dashboard')">Cancelar</button></div>
 </div>
 
@@ -2266,6 +2283,7 @@ function renderContacts(){
         <div style="display:flex;align-items:center;gap:9px;min-width:0"><div style="width:38px;height:38px;background:#ccfbf1;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#0d9488;font-size:15px;flex-shrink:0"><i class="fa-solid fa-building"></i></div>
         <div style="min-width:0"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.empresa)}</p><p style="color:#94a3b8;font-size:10px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.nome||c.segmento||'Cliente')}</p></div></div>
         <div style="display:flex;gap:5px;flex-shrink:0" onclick="event.stopPropagation()">
+          <button onclick="contactToCRM(${c.id})" class="btn-s" style="background:#f0fdfa;color:#0d9488;border:none" title="Enviar para o CRM"><i class="fa-solid fa-arrow-right-to-bracket"></i></button>
           <button onclick="openContactModal(${c.id})" class="btn-s" style="background:#eff6ff;color:#2563eb;border:none" title="Editar"><i class="fa-solid fa-pen"></i></button>
           <button onclick="deleteContact(${c.id})" class="btn-s" style="background:#fee2e2;color:#dc2626;border:none" title="Remover"><i class="fa-solid fa-trash"></i></button>
         </div>
@@ -2278,6 +2296,25 @@ function renderContacts(){
       <div style="background:#f0fdfa;border-radius:7px;padding:8px;text-align:center"><p style="color:#0d9488;font-weight:700;font-size:13px;margin:0">${linked}</p><p style="color:#94a3b8;font-size:9.5px;margin:1px 0 0">Negócios vinculados</p></div>
     </div>`;
   }).join('')||'<p style="color:#94a3b8;font-size:13px">Nenhum cliente cadastrado. Clique em "Novo Cliente".</p>';
+}
+async function contactToCRM(id){
+  const c=contacts.find(x=>x.id===id);if(!c)return;
+  const existente=leads.find(l=>l.contact_id===id);
+  if(existente&&!confirm(`Este cliente já tem negócio(s) no CRM. Criar um novo negócio para "${c.empresa}" mesmo assim?`))return;
+  if(!existente&&!confirm(`Enviar "${c.empresa}" para o CRM como novo negócio (Prospecção)?`))return;
+  const r=await api('POST','/api/leads',{
+    nome:c.nome||c.empresa,
+    empresa:c.empresa,
+    email:c.email||'',
+    telefone:c.telefone||'',
+    valor:'5000',
+    score:70,
+    estagio:'prospeccao',
+    segmento:c.segmento||c.cargo||'',
+    contact_id:id,
+  });
+  if(r.id){toast('Enviado para o CRM! 🎯','success');await loadKanban();renderContacts();}
+  else toast(r.error||'Erro ao enviar para o CRM','error');
 }
 function openContactModal(id){
   const t=document.getElementById('contact-modal-title');
@@ -2480,6 +2517,13 @@ async function loadWhatsapp(){
 
 // ── WHATSAPP INBOX ────────────────────────────────────────────────
 let wppChats=[],wppActiveJid=null,wppInboxTimer=null;
+let wppMediaToken='',wppMediaTokenExp=0;
+async function ensureMediaToken(){
+  if(wppMediaToken&&Date.now()<wppMediaTokenExp-60000)return wppMediaToken;
+  const r=await api('GET','/api/whatsapp/media-token');
+  if(r&&r.token){wppMediaToken=r.token;wppMediaTokenExp=Date.now()+(r.expires_in_ms||1800000);}
+  return wppMediaToken;
+}
 async function loadInbox(){
   const discEl=document.getElementById('wpp-inbox-disconnected'),bodyEl=document.getElementById('wpp-inbox-body');
   try{
@@ -2542,6 +2586,7 @@ async function openConv(jid,keepScroll){
   }
   let msgs=[];
   try{const r=await api('GET','/api/whatsapp/chats/messages?jid='+encodeURIComponent(jid));msgs=r.messages||[];}catch{}
+  await ensureMediaToken();
   const isGroup=chat?.isGroup;
   const senderColor=s=>{let h=0;for(let i=0;i<s.length;i++)h=s.charCodeAt(i)+((h<<5)-h);return`hsl(${Math.abs(h)%360},65%,42%)`;};
   thread.innerHTML=msgs.length?msgs.map(m=>{
@@ -2549,13 +2594,13 @@ async function openConv(jid,keepScroll){
     const senderTag=(!m.fromMe&&isGroup&&m.sender)?`<p style="color:${senderColor(m.sender)};font-size:9.5px;font-weight:800;margin:0 0 2px">${esc(m.sender)}</p>`:'';
     let media='',body='';
     if(m.mediaType==='image'||m.mediaType==='sticker'){
-      const src=`/api/whatsapp/media?jid=${encodeURIComponent(jid)}&id=${encodeURIComponent(m.id)}`;
+      const src=`/api/whatsapp/media?jid=${encodeURIComponent(jid)}&id=${encodeURIComponent(m.id)}${wppMediaToken?'&mtoken='+encodeURIComponent(wppMediaToken):''}`;
       const sz=m.mediaType==='sticker'?'max-width:120px':'max-width:240px';
       media=`<img src="${src}" loading="lazy" style="${sz};width:100%;border-radius:8px;display:block;cursor:pointer" onclick="window.open(this.src,'_blank')" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\'color:#94a3b8;font-size:11px\\'>🖼️ Imagem indisponível</span>')">`;
       const cap=(m.text||'').replace(/^🖼️ ?/,'').replace(/^🌟 ?/,'').trim();
       if(cap&&cap!=='Imagem'&&cap!=='Figurinha')body=`<p style="color:#0f172a;font-size:12px;margin:5px 0 0;white-space:pre-wrap;word-break:break-word">${esc(cap)}</p>`;
     }else if(m.mediaType==='video'){
-      const src=`/api/whatsapp/media?jid=${encodeURIComponent(jid)}&id=${encodeURIComponent(m.id)}`;
+      const src=`/api/whatsapp/media?jid=${encodeURIComponent(jid)}&id=${encodeURIComponent(m.id)}${wppMediaToken?'&mtoken='+encodeURIComponent(wppMediaToken):''}`;
       media=`<video src="${src}" controls preload="metadata" style="max-width:240px;width:100%;border-radius:8px;display:block" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\'color:#94a3b8;font-size:11px\\'>🎬 Vídeo indisponível</span>')"></video>`;
       const cap=(m.text||'').replace(/^🎬 ?/,'').trim();
       if(cap&&cap!=='Vídeo')body=`<p style="color:#0f172a;font-size:12px;margin:5px 0 0;white-space:pre-wrap;word-break:break-word">${esc(cap)}</p>`;
@@ -3071,7 +3116,53 @@ async function loadSettings(){
     if(s.custo_marketing!=null)document.getElementById('cfg-custo-mkt').value=s.custo_marketing;
     if(s.meta_leads!=null)document.getElementById('cfg-meta-leads').value=s.meta_leads;
     if(s.meta_reunioes!=null)document.getElementById('cfg-meta-reunioes').value=s.meta_reunioes;
+    // E-mail
+    document.getElementById('cfg-email-provider').value=s.email_provider||'';
+    document.getElementById('cfg-email-user').value=s.email_user||'';
+    document.getElementById('cfg-email-from').value=s.email_from||'';
+    document.getElementById('cfg-email-host').value=s.email_host||'';
+    document.getElementById('cfg-email-port').value=s.email_port!=null?s.email_port:'';
+    document.getElementById('cfg-email-pass').value=s.email_configured?'••••••••':'';
+    const badge=document.getElementById('email-status-badge');
+    badge.innerHTML=s.email_configured?'<span style="color:#16a34a;font-weight:700">✔ Conectado</span>':'<span style="color:#94a3b8">Não conectado</span>';
+    onEmailProviderChange();
   }catch{}
+}
+function onEmailProviderChange(){
+  const p=document.getElementById('cfg-email-provider').value;
+  const showHost=p==='smtp';
+  document.getElementById('cfg-email-host-wrap').style.display=showHost?'':'none';
+  document.getElementById('cfg-email-port-wrap').style.display=showHost?'':'none';
+  const hint=document.getElementById('cfg-email-hint');
+  if(p==='gmail'){hint.innerHTML='O Gmail exige uma <strong>Senha de app</strong> (não sua senha normal). Ative a verificação em 2 etapas e gere uma senha em: myaccount.google.com/apppasswords';}
+  else if(p==='outlook'){hint.innerHTML='Use o e-mail e a senha da sua conta Outlook/Microsoft 365. Se tiver 2FA, gere uma senha de app nas configurações de segurança da conta.';}
+  else if(p==='smtp'){hint.innerHTML='Informe o servidor SMTP e a porta do seu provedor (ex.: porta 465 para SSL, 587 para STARTTLS).';}
+  else{hint.innerHTML='';}
+}
+async function saveEmailSettings(){
+  const provider=document.getElementById('cfg-email-provider').value;
+  const user=document.getElementById('cfg-email-user').value.trim();
+  const pass=document.getElementById('cfg-email-pass').value;
+  const from=document.getElementById('cfg-email-from').value.trim();
+  const host=document.getElementById('cfg-email-host').value.trim();
+  const port=document.getElementById('cfg-email-port').value;
+  if(provider&&!user){toast('Informe o e-mail (usuário).','error');return;}
+  if(provider==='smtp'&&(!host||!port)){toast('Para SMTP informe servidor e porta.','error');return;}
+  const body={email_provider:provider||null,email_user:user||null,email_from:from||null,email_host:host||null,email_port:port===''?null:parseInt(port)};
+  // Só envia a senha quando o usuário digitou uma nova (diferente da máscara).
+  if(pass&&pass!=='••••••••')body.email_pass=pass;
+  const r=await api('POST','/api/settings',body);
+  if(r.error){toast(r.error,'error');return;}
+  toast('E-mail salvo!','success');
+  loadSettings();
+}
+async function testEmailSettings(){
+  const to=prompt('Enviar e-mail de teste para qual endereço?',document.getElementById('cfg-email-user').value.trim());
+  if(to===null)return;
+  toast('Enviando e-mail de teste...','info');
+  const r=await api('POST','/api/settings/email/test',{to:to.trim()});
+  if(r.error){toast(r.error,'error');return;}
+  toast('E-mail de teste enviado para '+r.to+' ✅','success');
 }
 async function saveSettings(){
   const pbi=document.getElementById('cfg-pbi').value;

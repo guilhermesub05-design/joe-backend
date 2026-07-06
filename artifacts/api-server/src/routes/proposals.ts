@@ -5,7 +5,7 @@ import { ownerId } from "../lib/tenant";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
-import { sendEmail, isEmailConfigured, splitList } from "../lib/email";
+import { sendEmailForOwner, isEmailConfiguredForOwner, splitList } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -136,8 +136,8 @@ router.post("/proposals/:id/email", async (req, res): Promise<void> => {
 
   const to = splitList(req.body?.to ?? prop.contato);
   if (to.length === 0) { res.status(400).json({ error: "Informe ao menos um e-mail de destino." }); return; }
-  if (!isEmailConfigured()) {
-    res.status(400).json({ error: "E-mail não configurado no servidor (SMTP). Configure SMTP_HOST/USER/PASS." });
+  if (!(await isEmailConfiguredForOwner(oid))) {
+    res.status(400).json({ error: "E-mail não configurado. Conecte uma conta Gmail/Outlook em Configurações." });
     return;
   }
 
@@ -149,7 +149,7 @@ router.post("/proposals/:id/email", async (req, res): Promise<void> => {
     .filter((a) => fs.existsSync(a.path));
 
   try {
-    await sendEmail({
+    await sendEmailForOwner(oid, {
       to,
       subject,
       text: message,

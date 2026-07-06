@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, leadsTable, auditLogsTable, settingsTable } from "@workspace/db";
+import { db, leadsTable, contactsTable, auditLogsTable, settingsTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
 import { ownerId } from "../lib/tenant";
 import {
@@ -14,6 +14,7 @@ import {
   getWppMediaInfo,
   markWppChatRead,
 } from "../lib/whatsapp";
+import { signMediaToken, MEDIA_TOKEN_TTL_MS } from "../lib/media-token";
 import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
@@ -192,7 +193,10 @@ router.get("/integrations/hubspot/status", async (req, res): Promise<void> => {
   }
 });
 
-// ── HubSpot: import the existing CONTACTS database and auto-save as leads ──
+// ── HubSpot: import the existing CONTACTS database into the CLIENT BASE ──
+// Os contatos entram na aba "Contatos" (base de clientes), NÃO diretamente no
+// funil (CRM). O usuário decide quais promover para o CRM depois, pelo botão
+// "Enviar para o CRM" em cada contato.
 router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const settings = await getSettings(oid);
@@ -204,15 +208,10 @@ router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> =>
 
   const MAX_CONTACTS = 1000;
   const props = "firstname,lastname,email,phone,company,jobtitle,lifecyclestage";
-  const lifecycleMap: Record<string, "prospeccao" | "qualificado" | "negociacao" | "ganho"> = {
-    subscriber: "prospeccao", lead: "prospeccao",
-    marketingqualifiedlead: "qualificado", salesqualifiedlead: "qualificado",
-    opportunity: "negociacao", customer: "ganho",
-  };
 
   try {
-    // Snapshot existing emails so contacts already in the funnel aren't duplicated.
-    const existingRows = await db.select({ email: leadsTable.email }).from(leadsTable).where(eq(leadsTable.ownerId, oid));
+    // Evita duplicar contatos já existentes na base de clientes (por e-mail).
+    const existingRows = await db.select({ email: contactsTable.email }).from(contactsTable).where(eq(contactsTable.ownerId, oid));
     const seen = new Set(
       existingRows.map((r) => (r.email ?? "").trim().toLowerCase()).filter(Boolean),
     );
@@ -250,18 +249,15 @@ router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> =>
         if (email) seen.add(emailKey);
 
         const nome = [p.firstname ?? "", p.lastname ?? ""].map((x) => x.trim()).filter(Boolean).join(" ")
-          || email || "Contato HubSpot";
-        const estagio = lifecycleMap[(p.lifecyclestage ?? "").toLowerCase()] ?? "prospeccao";
-        await db.insert(leadsTable).values({
+          || null;
+        await db.insert(contactsTable).values({
           ownerId: oid,
+          empresa: (p.company ?? "").trim() || nome || email || "—",
           nome,
-          empresa: (p.company ?? "").trim() || "—",
           email: email || null,
           telefone: (p.phone ?? "").trim() || null,
-          valor: "0",
-          score: estagio === "ganho" ? 90 : estagio === "negociacao" ? 80 : 70,
-          estagio,
-          segmento: (p.jobtitle ?? "").trim() || null,
+          cargo: (p.jobtitle ?? "").trim() || null,
+          observacoes: "Importado do HubSpot",
         });
         imported++;
       }
@@ -273,7 +269,7 @@ router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> =>
       ownerId: oid,
       operador: "Sistema",
       evento: "HUBSPOT_CONTACTS_SYNC",
-      detalhes: `${imported} contatos importados do HubSpot (${skipped} já existentes ignorados, ${fetched} avaliados)`,
+      detalhes: `${imported} contatos importados do HubSpot para a base de clientes (${skipped} já existentes ignorados, ${fetched} avaliados)`,
     });
 
     res.json({
@@ -281,7 +277,7 @@ router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> =>
       imported,
       skipped,
       fetched,
-      message: `${imported} contatos importados do HubSpot${skipped ? ` · ${skipped} já existiam` : ""}.`,
+      message: `${imported} contatos importados para a base de clientes${skipped ? ` · ${skipped} já existiam` : ""}.`,
       source: "hubspot_api",
     });
   } catch {
@@ -389,6 +385,14 @@ router.get("/whatsapp/chats/messages", async (req, res): Promise<void> => {
   if (!jid) { res.status(400).json({ error: "jid obrigatório" }); return; }
   markWppChatRead(jid);
   res.json({ messages: getWppMessages(jid) });
+});
+
+// ── WhatsApp Inbox: mint a short-lived media token ────────────────
+// Usado por <img>/<video> que não conseguem enviar o cabeçalho Authorization.
+// Escopo por owner, expira rápido — o token de sessão NUNCA vai na URL.
+router.get("/whatsapp/media-token", (req, res): void => {
+  const oid = ownerId(req);
+  res.json({ token: signMediaToken(oid), expires_in_ms: MEDIA_TOKEN_TTL_MS });
 });
 
 // ── WhatsApp Inbox: stream inline media (images / stickers) ───────

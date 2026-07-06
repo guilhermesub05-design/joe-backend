@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
 import { db, salesTable, auditLogsTable } from "@workspace/db";
-import { sendEmail, isEmailConfigured, splitList } from "../lib/email";
+import { sendEmailForOwner, isEmailConfiguredForOwner, splitList } from "../lib/email";
 import { sendWppText } from "../lib/whatsapp";
 import { ownerId } from "../lib/tenant";
 
@@ -162,12 +162,12 @@ router.post("/commissions/dispatch", async (req, res): Promise<void> => {
 
   // E-mail — um único envio com todos os destinatários (setores separados por vírgula).
   if (emailList.length) {
-    if (!isEmailConfigured()) {
-      result.email.error = "E-mail não configurado no servidor (SMTP). Configure SMTP_HOST/USER/PASS.";
+    if (!(await isEmailConfiguredForOwner(oid))) {
+      result.email.error = "E-mail não configurado. Conecte uma conta Gmail/Outlook em Configurações.";
       result.email.failed = emailList;
     } else {
       try {
-        await sendEmail({
+        await sendEmailForOwner(oid, {
           to: emailList,
           subject,
           text: intro + text,
