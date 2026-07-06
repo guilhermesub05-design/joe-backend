@@ -313,6 +313,10 @@ textarea.inp{resize:vertical}
 
 <!-- ══ DASHBOARD ═════════════════════════════════════════════════ -->
 <div id="tab-dashboard" class="tab-section active">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <p style="color:#64748b;font-size:12px;margin:0">Visão geral do seu negócio. Use <b>Editar dados</b> para inserir MRR e metas manualmente.</p>
+    <button class="btn-s btn-p" onclick="openMetricsModal()"><i class="fa-solid fa-pen-to-square" style="margin-right:5px"></i>Editar dados</button>
+  </div>
   <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px">
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#f0fdfa;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrows-rotate" style="color:#0d9488;font-size:13px"></i></div><span id="m-mrr-badge" class="badge bg">MRR</span></div><p id="m-mrr" class="kpi-num">R$0</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">MRR<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Receita Recorrente Mensal: faturamento previsível que se repete todo mês (assinaturas/contratos). Pode ser informado manualmente em Configurações.</span></span></p><div class="pbar-wrap"><div id="m-mrr-bar" class="pbar" style="width:0%;background:#0d9488"></div></div><p id="m-mrr-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Recorrente / mês</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#eff6ff;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-trophy" style="color:#2563eb;font-size:13px"></i></div><span id="m-wr-badge" class="badge bb">—</span></div><p id="m-wr" class="kpi-num">0%</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">Win Rate<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Taxa de vitória: percentual de leads que se tornam clientes (WIN) em relação ao total de leads.</span></span></p><div class="pbar-wrap"><div id="m-wr-bar" class="pbar" style="width:0%;background:#2563eb"></div></div><p id="m-wr-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Meta: 30%</p></div>
@@ -328,6 +332,20 @@ textarea.inp{resize:vertical}
   <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:12px">
     <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0">Receita por Vendedor</p><button class="btn-s" onclick="showTab('analytics')" style="background:#fce7f3;color:#db2777;border:none">Analytics →</button></div><canvas id="chart-dash-sellers" height="160"></canvas></div>
     <div class="card"><p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 11px">Atividade Recente</p><div id="dash-activity" style="display:flex;flex-direction:column;max-height:200px;overflow-y:auto"></div><div style="margin-top:12px;border-top:1px solid #f1f5f9;padding-top:12px;display:flex;gap:7px;flex-wrap:wrap"><button class="btn-s btn-p" onclick="openLeadModal()"><i class="fa-solid fa-plus" style="margin-right:3px"></i>Novo Lead</button><button class="btn-s" onclick="showTab('propostas')" style="background:#ffedd5;color:#c2410c;border:none"><i class="fa-solid fa-file-lines" style="margin-right:3px"></i>Proposta</button><button class="btn-s" onclick="showTab('team')" style="background:#eff6ff;color:#2563eb;border:none"><i class="fa-solid fa-user-plus" style="margin-right:3px"></i>Vendedor</button></div></div>
+  </div>
+  <!-- Power BI embed no dashboard -->
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:8px">
+      <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0"><i class="fa-solid fa-chart-column" style="color:#7c3aed;margin-right:7px"></i>Power BI</p>
+      <button class="btn-s btn-g" onclick="accessGuard('hubspot','standard')"><i class="fa-solid fa-gear" style="margin-right:4px"></i>Configurar</button>
+    </div>
+    <div id="dash-pbi-empty" style="text-align:center;padding:30px 16px;background:#faf5ff;border:1px dashed #ddd6fe;border-radius:10px">
+      <i class="fa-solid fa-chart-column" style="color:#a78bfa;font-size:26px"></i>
+      <p style="color:#6d28d9;font-weight:700;font-size:12.5px;margin:10px 0 3px">Conecte seu relatório do Power BI</p>
+      <p style="color:#94a3b8;font-size:11px;margin:0 0 12px">Publique o relatório na web e cole a URL para exibi-lo aqui.</p>
+      <button class="btn-s btn-p" onclick="accessGuard('hubspot','standard')" style="background:linear-gradient(135deg,#7c3aed,#6d28d9)"><i class="fa-solid fa-link" style="margin-right:5px"></i>Configurar Power BI</button>
+    </div>
+    <iframe id="dash-pbi-iframe" style="width:100%;height:520px;border:none;border-radius:10px;display:none" frameborder="0" allowfullscreen></iframe>
   </div>
 </div>
 
@@ -1161,6 +1179,21 @@ textarea.inp{resize:vertical}
   </div>
 </div>
 
+<!-- ════ MODAL: EDITAR DADOS DO DASHBOARD ═════════════════════════ -->
+<div id="modal-metrics" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-metrics')">
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-pen-to-square" style="color:#2563eb;margin-right:8px"></i>Editar dados do Dashboard</p><button onclick="closeModal('modal-metrics')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <p style="color:#94a3b8;font-size:11px;margin:0 0 14px">Insira manualmente os indicadores que aparecem no Dashboard. Deixe em branco para o cálculo automático pelos negócios.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+    <div><label class="lbl">MRR — Receita Recorrente (R$)</label><input id="mx-mrr" type="number" class="inp" placeholder="0"></div>
+    <div><label class="lbl">Meta Mensal (R$)</label><input id="mx-meta" type="number" class="inp" placeholder="50000"></div>
+    <div><label class="lbl">Custo de Marketing / mês (R$)</label><input id="mx-custo" type="number" class="inp" placeholder="5000"></div>
+    <div><label class="lbl">Meta de Leads / mês</label><input id="mx-meta-leads" type="number" class="inp" placeholder="0"></div>
+    <div><label class="lbl">Meta de Reuniões / mês</label><input id="mx-meta-reunioes" type="number" class="inp" placeholder="0"></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="saveMetrics()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-g" onclick="closeModal('modal-metrics')">Cancelar</button></div>
+  </div>
+</div>
+
 <!-- ════ MODAL: PROPOSTA/CONTRATO ═════════════════════════════════ -->
 <div id="modal-proposal" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-proposal')">
   <div class="modal-box" style="max-width:620px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p id="prop-modal-title" style="color:#0f172a;font-weight:700;font-size:15px;margin:0">Nova Proposta</p><button onclick="closeModal('modal-proposal')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
@@ -1562,6 +1595,7 @@ async function loadSysSettings(){
     if(sysSettings.wpp_phone_id){document.getElementById('wpp-phone-id').value=sysSettings.wpp_phone_id;if(sysSettings.wpp_token){wppSetStatus(true,'Business API ativa');}}
     if(sysSettings.hubspot_token){document.getElementById('hs-token').value='••••••••';document.getElementById('hs-dot').style.background='#16a34a';document.getElementById('hs-status-txt').textContent='Conectado';}
     if(sysSettings.pbi_url){document.getElementById('pbi-url-inp').value=sysSettings.pbi_url;showPBIPreview(sysSettings.pbi_url);}
+    renderDashPBI();
     if(sysSettings.wpp_token)document.getElementById('cfg-wpp-token').value='••••••••';
     if(sysSettings.wpp_phone_id)document.getElementById('cfg-wpp-pid').value=sysSettings.wpp_phone_id;
     if(sysSettings.hubspot_token)document.getElementById('cfg-hs').value='••••••••';
@@ -1935,6 +1969,31 @@ async function loadDashboard(){
   const top6=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,6);
   const ctx=document.getElementById('chart-dash-sellers')?.getContext('2d');
   if(ctx)chDashSellers=new Chart(ctx,{type:'bar',data:{labels:top6.map(v=>v.name.split(' ')[0]),datasets:[{data:top6.map(v=>parseFloat(v.revenue)||0),backgroundColor:'#dbeafe',borderColor:'#2563eb',borderWidth:2,borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'R$'+fmt(v),color:'#94a3b8',font:{size:10}},grid:{color:'#f1f5f9'}},x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}}}}});
+  renderDashPBI();
+}
+function renderDashPBI(){
+  const url=safePbiUrl(sysSettings.pbi_url),ifr=document.getElementById('dash-pbi-iframe'),empty=document.getElementById('dash-pbi-empty');
+  if(!ifr||!empty)return;
+  if(url){if(ifr.src!==url)ifr.src=url;ifr.style.display='block';empty.style.display='none';}
+  else{ifr.style.display='none';ifr.removeAttribute('src');empty.style.display='block';}
+}
+function openMetricsModal(){
+  const g=k=>sysSettings[k]!=null?sysSettings[k]:'';
+  document.getElementById('mx-mrr').value=g('mrr');
+  document.getElementById('mx-meta').value=g('meta_mensal');
+  document.getElementById('mx-custo').value=g('custo_marketing');
+  document.getElementById('mx-meta-leads').value=g('meta_leads');
+  document.getElementById('mx-meta-reunioes').value=g('meta_reunioes');
+  document.getElementById('modal-metrics').style.display='flex';
+}
+async function saveMetrics(){
+  const numOrNull=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
+  const body={mrr:numOrNull('mx-mrr'),meta_mensal:numOrNull('mx-meta'),custo_marketing:numOrNull('mx-custo'),meta_leads:numOrNull('mx-meta-leads'),meta_reunioes:numOrNull('mx-meta-reunioes')};
+  const r=await api('POST','/api/settings',body);
+  if(r?.error){toast('Erro ao salvar','error');return;}
+  Object.assign(sysSettings,body);
+  closeModal('modal-metrics');toast('Dados atualizados!','success');
+  loadDashboard();
 }
 
 // ── KANBAN ────────────────────────────────────────────────────────
@@ -2973,17 +3032,27 @@ async function runHubspotContacts(){
   toast(r.message||r.error||'Importado!',r.success?'success':'error');
   if(r.success&&currentTab==='kanban')loadKanban();
 }
+function safePbiUrl(url){
+  try{const u=new URL((url||'').trim());if(u.protocol!=='https:')return null;
+    const h=u.hostname.toLowerCase();
+    if(h==='app.powerbi.com'||h.endsWith('.powerbi.com'))return u.href;
+    return null;
+  }catch{return null;}
+}
 function savePBIUrl(){
-  const url=document.getElementById('pbi-url-inp').value.trim();
-  if(!url){toast('Insira a URL do Power BI','error');return;}
+  const raw=document.getElementById('pbi-url-inp').value.trim();
+  if(!raw){toast('Insira a URL do Power BI','error');return;}
+  const url=safePbiUrl(raw);
+  if(!url){toast('URL inválida. Use o link https://app.powerbi.com/...','error');return;}
   api('POST','/api/settings',{pbi_url:url});
   sysSettings.pbi_url=url;
-  showPBIPreview(url);
+  showPBIPreview(url);renderDashPBI();
   toast('URL Power BI salva!','success');
 }
 function showPBIPreview(url){
   const prev=document.getElementById('pbi-preview'),iframe=document.getElementById('pbi-iframe');
-  if(prev&&iframe){iframe.src=url;prev.style.display='block';}
+  const safe=safePbiUrl(url);
+  if(prev&&iframe&&safe){iframe.src=safe;prev.style.display='block';}
 }
 
 // ── SETTINGS ──────────────────────────────────────────────────────
