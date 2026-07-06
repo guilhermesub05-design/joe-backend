@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const notificationsTable = pgTable("notifications", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   sellerId: integer("seller_id"),
   tipo: text("tipo").notNull().default("info"),
   titulo: text("titulo").notNull(),

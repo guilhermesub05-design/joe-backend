@@ -1,17 +1,19 @@
 import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
 import { db, isDatabaseConfigured, leadsTable, sellersTable } from "@workspace/db";
 import { getModel, isGeminiConfigured } from "../lib/gemini";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
-async function buildCrmContext(): Promise<string> {
+async function buildCrmContext(oid: number): Promise<string> {
   if (!isDatabaseConfigured) {
     return "O banco de dados não está configurado neste ambiente, então não há dados do CRM disponíveis no momento.";
   }
   try {
     const [leads, sellers] = await Promise.all([
-      db.select().from(leadsTable),
-      db.select().from(sellersTable),
+      db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+      db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid)),
     ]);
 
     const estagios = ["prospeccao", "qualificado", "negociacao", "ganho"] as const;
@@ -83,7 +85,7 @@ router.post("/ai/chat", async (req, res): Promise<void> => {
     return;
   }
 
-  const crmContext = await buildCrmContext();
+  const crmContext = await buildCrmContext(ownerId(req));
 
   const model = getModel({
     systemInstruction: `${SYSTEM_PROMPT}\n\n### Contexto atual do CRM\n${crmContext}`,

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, proposalsTable, auditLogsTable, type ProposalAttachment } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
+import { ownerId } from "../lib/tenant";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
@@ -38,15 +39,18 @@ function sanitizeAttachments(value: unknown): ProposalAttachment[] {
     .filter((a) => a.name && /^[\w.\-]+$/.test(a.name) && a.url);
 }
 
-router.get("/proposals", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(proposalsTable).orderBy(desc(proposalsTable.createdAt));
+router.get("/proposals", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const rows = await db.select().from(proposalsTable).where(eq(proposalsTable.ownerId, oid)).orderBy(desc(proposalsTable.createdAt));
   res.json(rows.map(r => ({ ...r, valor: parseFloat(r.valor ?? "0"), attachments: r.attachments ?? [] })));
 });
 
 router.post("/proposals", async (req, res): Promise<void> => {
   const { leadId, titulo, empresa, contato, tipo, valor, validade, conteudo, observacoes, operador, attachments } = req.body;
+  const oid = ownerId(req);
   if (!titulo || !empresa) { res.status(400).json({ error: "titulo e empresa obrigatórios" }); return; }
   const [row] = await db.insert(proposalsTable).values({
+    ownerId: oid,
     leadId: leadId || null, titulo, empresa, contato: contato || null,
     tipo: tipo || "proposta", status: "rascunho",
     valor: String(parseFloat(valor) || 0),
@@ -54,12 +58,13 @@ router.post("/proposals", async (req, res): Promise<void> => {
     observacoes: observacoes || null, operador: operador || "Admin",
     attachments: sanitizeAttachments(attachments),
   }).returning();
-  await db.insert(auditLogsTable).values({ operador: operador || "Admin", evento: "PROPOSTA_CRIADA", detalhes: `${tipo || "Proposta"} criada para ${empresa}: ${titulo}` });
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador || "Admin", evento: "PROPOSTA_CRIADA", detalhes: `${tipo || "Proposta"} criada para ${empresa}: ${titulo}` });
   res.json({ ...row, valor: parseFloat(row.valor ?? "0"), attachments: row.attachments ?? [] });
 });
 
 router.put("/proposals/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
+  const oid = ownerId(req);
   const { status, conteudo, observacoes, valor, validade, titulo, contato, attachments } = req.body;
   const updates: Record<string, unknown> = {};
   if (status    !== undefined) updates.status     = status;
@@ -70,15 +75,16 @@ router.put("/proposals/:id", async (req, res): Promise<void> => {
   if (titulo    !== undefined) updates.titulo     = titulo;
   if (contato   !== undefined) updates.contato    = contato;
   if (attachments !== undefined) updates.attachments = sanitizeAttachments(attachments);
-  const [row] = await db.update(proposalsTable).set(updates).where(eq(proposalsTable.id, id)).returning();
+  const [row] = await db.update(proposalsTable).set(updates).where(and(eq(proposalsTable.id, id), eq(proposalsTable.ownerId, oid))).returning();
   if (!row) { res.status(404).json({ error: "não encontrado" }); return; }
-  await db.insert(auditLogsTable).values({ operador: req.body.operador || "Admin", evento: "PROPOSTA_ATUALIZADA", detalhes: `Proposta #${id} → status: ${status || "editada"}` });
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.body.operador || "Admin", evento: "PROPOSTA_ATUALIZADA", detalhes: `Proposta #${id} → status: ${status || "editada"}` });
   res.json({ ...row, valor: parseFloat(row.valor ?? "0"), attachments: row.attachments ?? [] });
 });
 
 router.delete("/proposals/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
-  await db.delete(proposalsTable).where(eq(proposalsTable.id, id));
+  const oid = ownerId(req);
+  await db.delete(proposalsTable).where(and(eq(proposalsTable.id, id), eq(proposalsTable.ownerId, oid)));
   res.json({ ok: true });
 });
 
@@ -124,7 +130,8 @@ router.get("/uploads/:name", (req, res): void => {
 // body: { to, subject?, message? }
 router.post("/proposals/:id/email", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
-  const [prop] = await db.select().from(proposalsTable).where(eq(proposalsTable.id, id));
+  const oid = ownerId(req);
+  const [prop] = await db.select().from(proposalsTable).where(and(eq(proposalsTable.id, id), eq(proposalsTable.ownerId, oid)));
   if (!prop) { res.status(404).json({ error: "Proposta não encontrada." }); return; }
 
   const to = splitList(req.body?.to ?? prop.contato);
@@ -154,8 +161,9 @@ router.post("/proposals/:id/email", async (req, res): Promise<void> => {
     return;
   }
 
-  await db.update(proposalsTable).set({ status: "enviado" }).where(eq(proposalsTable.id, id));
+  await db.update(proposalsTable).set({ status: "enviado" }).where(and(eq(proposalsTable.id, id), eq(proposalsTable.ownerId, oid)));
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: req.user?.name ?? "Admin",
     evento: "PROPOSTA_ENVIADA_EMAIL",
     detalhes: `Proposta #${id} (${prop.empresa}) enviada por e-mail para ${to.join(", ")} com ${attachments.length} anexo(s).`,

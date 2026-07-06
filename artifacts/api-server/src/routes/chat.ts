@@ -1,11 +1,13 @@
 import { Router, type IRouter } from "express";
-import { desc } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { db, chatMessagesTable } from "@workspace/db";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
-router.get("/chat", async (_req, res): Promise<void> => {
-  const messages = await db.select().from(chatMessagesTable).orderBy(desc(chatMessagesTable.createdAt)).limit(100);
+router.get("/chat", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const messages = await db.select().from(chatMessagesTable).where(eq(chatMessagesTable.ownerId, oid)).orderBy(desc(chatMessagesTable.createdAt)).limit(100);
 
   res.json(messages.reverse().map((m) => ({
     ...m,
@@ -20,6 +22,7 @@ router.post("/chat", async (req, res): Promise<void> => {
   // Accept both the DB-native names (user/text) and the frontend names (author/content).
   const user = req.body.user ?? req.body.author;
   const text = req.body.text ?? req.body.content;
+  const oid = ownerId(req);
 
   if (!user || !text) {
     res.status(400).json({ error: "author e content são obrigatórios" });
@@ -30,6 +33,7 @@ router.post("/chat", async (req, res): Promise<void> => {
   const time = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
   const [message] = await db.insert(chatMessagesTable).values({
+    ownerId: oid,
     user,
     text,
     time,

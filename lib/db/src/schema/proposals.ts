@@ -12,6 +12,7 @@ export interface ProposalAttachment {
 
 export const proposalsTable = pgTable("proposals", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   leadId: integer("lead_id"),
   titulo: text("titulo").notNull(),
   empresa: text("empresa").notNull(),

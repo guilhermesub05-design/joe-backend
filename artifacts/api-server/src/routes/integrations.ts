@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, leadsTable, auditLogsTable, settingsTable } from "@workspace/db";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { ownerId } from "../lib/tenant";
 import {
   startWppSession,
   disconnectWppSession,
@@ -26,9 +27,9 @@ const LOGO_PATH = path.resolve(workspaceRoot, "artifacts/api-server/public/logo.
 
 const router: IRouter = Router();
 
-// ── Helper: get current settings ─────────────────────────────────
-async function getSettings() {
-  const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
+// ── Helper: get current settings (por portal/owner) ──────────────
+async function getSettings(oid: number) {
+  const rows = await db.select().from(settingsTable).where(eq(settingsTable.ownerId, oid)).orderBy(desc(settingsTable.id)).limit(1);
   return rows[0] ?? null;
 }
 
@@ -42,8 +43,9 @@ const MOCK_HUBSPOT_LEADS = [
 ];
 
 router.post("/integrations/pull", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const body = (req.body ?? {}) as { token?: string; demo?: boolean };
-  const settings = await getSettings();
+  const settings = await getSettings(oid);
   const token = body.token || settings?.hubspotToken;
   let imported = 0;
 
@@ -51,10 +53,10 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
   // is no token configured — used purely to seed sample leads for a first look.
   if (body.demo === true && !(token && token.length > 10)) {
     for (const lead of MOCK_HUBSPOT_LEADS) {
-      await db.insert(leadsTable).values({ ...lead, valor: String(lead.valor), segmento: "Tecnologia" });
+      await db.insert(leadsTable).values({ ownerId: oid, ...lead, valor: String(lead.valor), segmento: "Tecnologia" });
       imported++;
     }
-    await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SIMULACAO", detalhes: `${imported} leads demo importados` });
+    await db.insert(auditLogsTable).values({ ownerId: oid, operador: "Sistema", evento: "HUBSPOT_SIMULACAO", detalhes: `${imported} leads demo importados` });
     res.json({ success: true, imported, message: `${imported} leads de demonstração importados.`, source: "demo" });
     return;
   }
@@ -115,6 +117,7 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
     if (!props) continue;
     const estagio = estagioMap[props.dealstage ?? ""] ?? "prospeccao";
     await db.insert(leadsTable).values({
+      ownerId: oid,
       nome: props.dealname ?? "Lead HubSpot",
       empresa: `${props.dealname ?? "Empresa"} [HubSpot]`,
       email: null,
@@ -126,13 +129,14 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
     imported++;
   }
 
-  await db.insert(auditLogsTable).values({ operador: "Sistema", evento: "HUBSPOT_SYNC", detalhes: `${imported} negócios importados da API real HubSpot` });
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: "Sistema", evento: "HUBSPOT_SYNC", detalhes: `${imported} negócios importados da API real HubSpot` });
   res.json({ success: true, imported, message: `${imported} negócios importados do HubSpot!`, source: "hubspot_api" });
 });
 
 // ── HubSpot: push single contact ──────────────────────────────────
 router.post("/integrations/hubspot/push", async (req, res): Promise<void> => {
-  const settings = await getSettings();
+  const oid = ownerId(req);
+  const settings = await getSettings(oid);
   const token = settings?.hubspotToken;
   const { nome, empresa, email, valor } = req.body as { nome?: string; empresa?: string; email?: string; valor?: number };
 
@@ -147,7 +151,7 @@ router.post("/integrations/hubspot/push", async (req, res): Promise<void> => {
 
     if (r.ok) {
       const d = await r.json() as { id?: string };
-      await db.insert(auditLogsTable).values({ operador: "Admin", evento: "HUBSPOT_PUSH", detalhes: `Contato ${nome} enviado ao HubSpot (ID: ${d.id ?? "?"})` });
+      await db.insert(auditLogsTable).values({ ownerId: oid, operador: "Admin", evento: "HUBSPOT_PUSH", detalhes: `Contato ${nome} enviado ao HubSpot (ID: ${d.id ?? "?"})` });
       res.json({ success: true, hubspot_id: d.id });
     } else {
       const err = await r.json() as { message?: string };
@@ -159,8 +163,8 @@ router.post("/integrations/hubspot/push", async (req, res): Promise<void> => {
 });
 
 // ── HubSpot: check connection status ─────────────────────────────
-router.get("/integrations/hubspot/status", async (_req, res): Promise<void> => {
-  const settings = await getSettings();
+router.get("/integrations/hubspot/status", async (req, res): Promise<void> => {
+  const settings = await getSettings(ownerId(req));
   const token = settings?.hubspotToken;
 
   if (!token) { res.json({ connected: false, reason: "no_token" }); return; }
@@ -190,7 +194,8 @@ router.get("/integrations/hubspot/status", async (_req, res): Promise<void> => {
 
 // ── HubSpot: import the existing CONTACTS database and auto-save as leads ──
 router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> => {
-  const settings = await getSettings();
+  const oid = ownerId(req);
+  const settings = await getSettings(oid);
   const token = (req.body as { token?: string }).token || settings?.hubspotToken;
   if (!token || token.length < 10) {
     res.status(400).json({ error: "Token HubSpot não configurado. Adicione-o nas Configurações." });
@@ -207,7 +212,7 @@ router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> =>
 
   try {
     // Snapshot existing emails so contacts already in the funnel aren't duplicated.
-    const existingRows = await db.select({ email: leadsTable.email }).from(leadsTable);
+    const existingRows = await db.select({ email: leadsTable.email }).from(leadsTable).where(eq(leadsTable.ownerId, oid));
     const seen = new Set(
       existingRows.map((r) => (r.email ?? "").trim().toLowerCase()).filter(Boolean),
     );
@@ -248,6 +253,7 @@ router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> =>
           || email || "Contato HubSpot";
         const estagio = lifecycleMap[(p.lifecyclestage ?? "").toLowerCase()] ?? "prospeccao";
         await db.insert(leadsTable).values({
+          ownerId: oid,
           nome,
           empresa: (p.company ?? "").trim() || "—",
           email: email || null,
@@ -264,6 +270,7 @@ router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> =>
     } while (after && imported + skipped < MAX_CONTACTS);
 
     await db.insert(auditLogsTable).values({
+      ownerId: oid,
       operador: "Sistema",
       evento: "HUBSPOT_CONTACTS_SYNC",
       detalhes: `${imported} contatos importados do HubSpot (${skipped} já existentes ignorados, ${fetched} avaliados)`,
@@ -295,14 +302,16 @@ router.get("/whatsapp/status", async (_req, res): Promise<void> => {
 
 // ── WhatsApp Web: disconnect / logout ─────────────────────────────
 router.post("/whatsapp/disconnect", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const { operador } = req.body as { operador?: string };
   await disconnectWppSession();
-  await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_DESCONECTADO", detalhes: "Sessão WhatsApp Web (QR) encerrada" });
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_DESCONECTADO", detalhes: "Sessão WhatsApp Web (QR) encerrada" });
   res.json({ success: true });
 });
 
 // ── WhatsApp: send message (unified — QR session first, then Cloud API) ──
 router.post("/whatsapp/send", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const { to, message, lead_id, operador, withLogo } = req.body as { to?: string; message?: string; lead_id?: number; operador?: string; withLogo?: boolean };
 
   const phone = String(to ?? "").replace(/\D/g, "");
@@ -320,7 +329,7 @@ router.post("/whatsapp/send", async (req, res): Promise<void> => {
       const msgId = sendLogo
         ? await sendWppImage(phone, LOGO_PATH, message)
         : await sendWppText(phone, message);
-      await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via sessão QR${sendLogo ? " (com logo)" : ""} (msg: ${msgId})` });
+      await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via sessão QR${sendLogo ? " (com logo)" : ""} (msg: ${msgId})` });
       res.json({ success: true, channel: "qr", message_id: msgId, to: phone });
       return;
     } catch (err) {
@@ -330,7 +339,7 @@ router.post("/whatsapp/send", async (req, res): Promise<void> => {
   }
 
   // 2. Fallback to WhatsApp Business Cloud API when credentials are set.
-  const settings = await getSettings();
+  const settings = await getSettings(oid);
   const token = settings?.wppToken;
   const phoneId = settings?.wppPhoneId;
 
@@ -358,7 +367,7 @@ router.post("/whatsapp/send", async (req, res): Promise<void> => {
     const d = await r.json() as { messages?: Array<{ id: string }>; error?: { message: string } };
 
     if (r.ok && d.messages?.[0]) {
-      await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via Business API (msg: ${d.messages[0].id})` });
+      await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via Business API (msg: ${d.messages[0].id})` });
       res.json({ success: true, channel: "api", message_id: d.messages[0].id, to: phone });
     } else {
       res.status(r.status).json({ error: d.error?.message ?? "Erro ao enviar mensagem" });
@@ -406,9 +415,10 @@ router.post("/whatsapp/chats/send", async (req, res): Promise<void> => {
   if (!jid) { res.status(400).json({ error: "jid obrigatório" }); return; }
   if (!message) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
   if (!isWppConnected()) { res.status(400).json({ error: "Sessão WhatsApp não conectada" }); return; }
+  const oid = ownerId(req);
   try {
     const msgId = await sendWppText(jid, message);
-    await db.insert(auditLogsTable).values({ operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `Resposta enviada no inbox para ${jid} (msg: ${msgId})` });
+    await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `Resposta enviada no inbox para ${jid} (msg: ${msgId})` });
     res.json({ success: true, message_id: msgId });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
@@ -453,6 +463,7 @@ router.post("/whatsapp/log", async (req, res): Promise<void> => {
     lead_id?: number; empresa?: string; telefone?: string; template?: string; operador?: string; mensagem?: string;
   };
   await db.insert(auditLogsTable).values({
+    ownerId: ownerId(req),
     operador: operador ?? "Sistema",
     evento: "WHATSAPP_ENVIADO",
     detalhes: `WhatsApp para ${empresa ?? "—"} (${telefone ?? "—"}) — Template: ${template ?? "custom"}`,

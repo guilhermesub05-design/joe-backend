@@ -23,7 +23,10 @@ import aiRouter from "./ai";
 import geminiRouter from "./gemini";
 import b2bAiRouter from "./b2b_ai";
 import b2bGestorRouter from "./b2b_gestor";
+import portalsRouter from "./portals";
+import supportRouter from "./support";
 import { requireAuth } from "../middlewares/require-auth";
+import { attachOwner } from "../lib/tenant";
 
 const router: IRouter = Router();
 
@@ -33,7 +36,11 @@ router.use(authRouter);
 
 // Everything below requires a valid session token.
 router.use(requireAuth);
+// Resolve the effective portal (tenant) for every authed request.
+router.use(attachOwner);
 
+router.use(portalsRouter);
+router.use(supportRouter);
 router.use(leadsRouter);
 router.use(sellersRouter);
 router.use(chatRouter);

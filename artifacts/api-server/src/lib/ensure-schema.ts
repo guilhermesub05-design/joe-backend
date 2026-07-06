@@ -198,7 +198,51 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "plan" text DEFAULT 'free' NOT N
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_ads_token" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "google_ads_token" text;--> statement-breakpoint
 ALTER TABLE "push_tokens" ADD COLUMN IF NOT EXISTS "platform" text DEFAULT 'unknown' NOT NULL;--> statement-breakpoint
-ALTER TABLE "proposals" ADD COLUMN IF NOT EXISTS "attachments" jsonb DEFAULT '[]'::jsonb;`;
+ALTER TABLE "proposals" ADD COLUMN IF NOT EXISTS "attachments" jsonb DEFAULT '[]'::jsonb;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "support_tickets" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "owner_id" integer,
+        "assunto" text NOT NULL,
+        "mensagem" text NOT NULL,
+        "categoria" text DEFAULT 'geral' NOT NULL,
+        "prioridade" text DEFAULT 'media' NOT NULL,
+        "status" text DEFAULT 'aberto' NOT NULL,
+        "autor" text NOT NULL,
+        "autor_email" text,
+        "resposta" text,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+        "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "sellers" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "contacts" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "proposals" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "meetings" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "chat_messages" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "private_messages" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "notifications" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "lead_history" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "audit_logs" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "owner_id" integer;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "mrr" numeric(15, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "custo_marketing" numeric(15, 2) DEFAULT '5000' NOT NULL;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_leads" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "meta_reunioes" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+UPDATE "leads" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "sellers" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "contacts" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "products" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "sales" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "proposals" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "meetings" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "chat_messages" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "private_messages" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "notifications" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "lead_history" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "audit_logs" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
+UPDATE "settings" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;`;
 
 // Postgres error codes safe to ignore on re-runs:
 // 42P07 duplicate_table, 42710 duplicate_object (enum type), 42P06 duplicate_schema.

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { db, contactsTable, leadsTable, auditLogsTable } from "@workspace/db";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
@@ -14,14 +15,16 @@ function formatContact(c: typeof contactsTable.$inferSelect) {
 }
 
 // GET /contacts — listar toda a base de clientes
-router.get("/contacts", async (_req, res): Promise<void> => {
-  const contacts = await db.select().from(contactsTable).orderBy(desc(contactsTable.createdAt));
+router.get("/contacts", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const contacts = await db.select().from(contactsTable).where(eq(contactsTable.ownerId, oid)).orderBy(desc(contactsTable.createdAt));
   res.json(contacts.map(formatContact));
 });
 
 // POST /contacts — cadastrar cliente
 router.post("/contacts", async (req, res): Promise<void> => {
   const { empresa, nome, email, telefone, documento, cargo, segmento, endereco, observacoes, seller_id, sellerId } = req.body;
+  const oid = ownerId(req);
 
   if (!empresa || !String(empresa).trim()) {
     res.status(400).json({ error: "empresa é obrigatória" });
@@ -29,6 +32,7 @@ router.post("/contacts", async (req, res): Promise<void> => {
   }
 
   const [contact] = await db.insert(contactsTable).values({
+    ownerId: oid,
     empresa: String(empresa).trim(),
     nome: nome || null,
     email: email || null,
@@ -42,6 +46,7 @@ router.post("/contacts", async (req, res): Promise<void> => {
   }).returning();
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Admin",
     evento: "CLIENTE_CADASTRADO",
     detalhes: `Cliente cadastrado: ${contact.empresa}${contact.nome ? ` (${contact.nome})` : ""}`,
@@ -54,11 +59,12 @@ router.post("/contacts", async (req, res): Promise<void> => {
 router.get("/contacts/:id", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
-  const [contact] = await db.select().from(contactsTable).where(eq(contactsTable.id, id));
+  const [contact] = await db.select().from(contactsTable).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid)));
   if (!contact) { res.status(404).json({ error: "Cliente não encontrado" }); return; }
 
-  const leads = await db.select().from(leadsTable).where(eq(leadsTable.contactId, id)).orderBy(desc(leadsTable.dataCriacao));
+  const leads = await db.select().from(leadsTable).where(and(eq(leadsTable.contactId, id), eq(leadsTable.ownerId, oid))).orderBy(desc(leadsTable.dataCriacao));
 
   res.json({
     ...formatContact(contact),
@@ -77,6 +83,7 @@ router.get("/contacts/:id", async (req, res): Promise<void> => {
 router.put("/contacts/:id", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
   const { empresa, nome, email, telefone, documento, cargo, segmento, endereco, observacoes, seller_id, sellerId } = req.body;
 
@@ -93,7 +100,7 @@ router.put("/contacts/:id", async (req, res): Promise<void> => {
   if (seller_id !== undefined) updateData.sellerId = seller_id;
   if (sellerId !== undefined) updateData.sellerId = sellerId;
 
-  const [contact] = await db.update(contactsTable).set(updateData).where(eq(contactsTable.id, id)).returning();
+  const [contact] = await db.update(contactsTable).set(updateData).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid))).returning();
   if (!contact) { res.status(404).json({ error: "Cliente não encontrado" }); return; }
 
   res.json(formatContact(contact));
@@ -103,13 +110,15 @@ router.put("/contacts/:id", async (req, res): Promise<void> => {
 router.delete("/contacts/:id", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
-  await db.update(leadsTable).set({ contactId: null }).where(eq(leadsTable.contactId, id));
+  await db.update(leadsTable).set({ contactId: null }).where(and(eq(leadsTable.contactId, id), eq(leadsTable.ownerId, oid)));
 
-  const [contact] = await db.delete(contactsTable).where(eq(contactsTable.id, id)).returning();
+  const [contact] = await db.delete(contactsTable).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid))).returning();
   if (!contact) { res.status(404).json({ error: "Cliente não encontrado" }); return; }
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Admin",
     evento: "CLIENTE_REMOVIDO",
     detalhes: `Cliente removido: ${contact.empresa} (ID: ${id})`,

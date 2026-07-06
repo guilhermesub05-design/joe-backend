@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, settingsTable, auditLogsTable } from "@workspace/db";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, and } from "drizzle-orm";
+import { ownerId, isAdmin } from "../lib/tenant";
 
 const router: IRouter = Router();
 
@@ -12,6 +13,10 @@ const DEFAULT_SETTINGS = {
   price_pro: 499,
   plan: "free",
   meta_mensal: 50000,
+  mrr: 0,
+  custo_marketing: 5000,
+  meta_leads: 0,
+  meta_reunioes: 0,
   wpp_token: null as string | null,
   wpp_phone_id: null as string | null,
   wpp_waba_id: null as string | null,
@@ -31,6 +36,10 @@ function mapSettings(s: typeof settingsTable.$inferSelect) {
     price_pro: s.pricePro,
     plan: s.plan,
     meta_mensal: s.metaMensal,
+    mrr: parseFloat(s.mrr),
+    custo_marketing: parseFloat(s.custoMarketing),
+    meta_leads: s.metaLeads,
+    meta_reunioes: s.metaReunioes,
     wpp_token: s.wppToken,
     wpp_phone_id: s.wppPhoneId,
     wpp_waba_id: s.wppWabaId,
@@ -47,38 +56,62 @@ function mapSettings(s: typeof settingsTable.$inferSelect) {
   };
 }
 
-router.get("/settings", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
-  if (rows.length === 0) { res.json(DEFAULT_SETTINGS); return; }
-  res.json(mapSettings(rows[0]));
+// Busca a linha de settings do portal (owner) atual.
+async function getOwnerSettings(oid: number) {
+  const rows = await db
+    .select()
+    .from(settingsTable)
+    .where(eq(settingsTable.ownerId, oid))
+    .orderBy(desc(settingsTable.id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+router.get("/settings", async (req, res): Promise<void> => {
+  const e = await getOwnerSettings(ownerId(req));
+  if (!e) { res.json(DEFAULT_SETTINGS); return; }
+  res.json(mapSettings(e));
 });
 
 router.post("/settings", async (req, res): Promise<void> => {
-  if (req.user?.role !== "admin") {
-    res.status(403).json({ error: "Você não tem permissão para alterar as configurações." });
-    return;
-  }
+  const oid = ownerId(req);
+  const admin = isAdmin(req);
 
   const b = (req.body ?? {}) as Record<string, unknown>;
   const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(b, k);
 
-  const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
-  const e = rows[0] ?? null;
+  const e = await getOwnerSettings(oid);
 
-  // Partial merge: only overwrite a column when its key is present in the request
-  // body. Missing keys keep the existing stored value (or the default when there
-  // is no row yet). This prevents a partial save — e.g. saving the WhatsApp
-  // settings without re-typing the masked HubSpot token — from wiping other
-  // fields such as the HubSpot token to null.
+  // Partial merge: só sobrescreve uma coluna quando a chave está presente no
+  // corpo da requisição. Chaves ausentes preservam o valor atual (ou o default
+  // quando não há linha ainda). Evita que salvar parcialmente apague os demais
+  // campos (ex.: salvar o WhatsApp sem reenviar o token HubSpot).
   const modules = b.modules as { roleta?: boolean; powerbi?: boolean; disparo?: boolean; automacao?: boolean } | undefined;
+  const numOr = (v: unknown, fallback: number): string => {
+    const n = typeof v === "number" ? v : parseFloat(String(v));
+    return String(Number.isFinite(n) ? n : fallback);
+  };
+  const intOr = (v: unknown, fallback: number): number => {
+    const n = typeof v === "number" ? v : parseInt(String(v), 10);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
   const updateData = {
+    ownerId: oid,
     color: has("color") ? ((b.color as string) || "#2563eb") : (e?.color ?? "#2563eb"),
     photo: has("photo") ? ((b.photo as string) || null) : (e?.photo ?? null),
     pbiUrl: has("pbi_url") ? ((b.pbi_url as string) || null) : (e?.pbiUrl ?? null),
     priceStandard: has("price_standard") ? ((b.price_standard as number) ?? 199) : (e?.priceStandard ?? 199),
     pricePro: has("price_pro") ? ((b.price_pro as number) ?? 499) : (e?.pricePro ?? 499),
-    plan: has("plan") ? (["free", "standard", "pro"].includes(b.plan as string) ? (b.plan as string) : (e?.plan ?? "free")) : (e?.plan ?? "free"),
-    metaMensal: has("meta_mensal") ? ((b.meta_mensal as number) ?? 50000) : (e?.metaMensal ?? 50000),
+    // O plano só pode ser alterado por um administrador (define quem é Pro).
+    plan: (admin && has("plan"))
+      ? (["free", "standard", "pro"].includes(b.plan as string) ? (b.plan as string) : (e?.plan ?? "free"))
+      : (e?.plan ?? "free"),
+    metaMensal: has("meta_mensal") ? intOr(b.meta_mensal, 50000) : (e?.metaMensal ?? 50000),
+    mrr: has("mrr") ? numOr(b.mrr, 0) : (e?.mrr ?? "0"),
+    custoMarketing: has("custo_marketing") ? numOr(b.custo_marketing, 5000) : (e?.custoMarketing ?? "5000"),
+    metaLeads: has("meta_leads") ? intOr(b.meta_leads, 0) : (e?.metaLeads ?? 0),
+    metaReunioes: has("meta_reunioes") ? intOr(b.meta_reunioes, 0) : (e?.metaReunioes ?? 0),
     modulesRoleta: has("modules") ? (modules?.roleta ?? e?.modulesRoleta ?? true) : (e?.modulesRoleta ?? true),
     modulesPowerbi: has("modules") ? (modules?.powerbi ?? e?.modulesPowerbi ?? true) : (e?.modulesPowerbi ?? true),
     modulesDisparo: has("modules") ? (modules?.disparo ?? e?.modulesDisparo ?? true) : (e?.modulesDisparo ?? true),
@@ -96,13 +129,13 @@ router.post("/settings", async (req, res): Promise<void> => {
 
   let row: typeof settingsTable.$inferSelect;
 
-  if (rows.length === 0) {
+  if (!e) {
     [row] = await db.insert(settingsTable).values(updateData).returning();
   } else {
-    [row] = await db.update(settingsTable).set(updateData).where(eq(settingsTable.id, rows[0].id)).returning();
+    [row] = await db.update(settingsTable).set(updateData).where(eq(settingsTable.id, e.id)).returning();
   }
 
-  await db.insert(auditLogsTable).values({ operador: "Admin", evento: "SETTINGS_ATUALIZADOS", detalhes: `Configurações atualizadas` });
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "SETTINGS_ATUALIZADOS", detalhes: `Configurações atualizadas` });
   res.json(mapSettings(row));
 });
 
@@ -121,16 +154,17 @@ router.post("/settings/channels-label", async (req, res): Promise<void> => {
     return;
   }
   const label = raw.slice(0, 40);
+  const oid = ownerId(req);
 
-  const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
+  const e = await getOwnerSettings(oid);
   let row: typeof settingsTable.$inferSelect;
-  if (rows.length === 0) {
-    [row] = await db.insert(settingsTable).values({ channelsLabel: label }).returning();
+  if (!e) {
+    [row] = await db.insert(settingsTable).values({ ownerId: oid, channelsLabel: label }).returning();
   } else {
-    [row] = await db.update(settingsTable).set({ channelsLabel: label }).where(eq(settingsTable.id, rows[0].id)).returning();
+    [row] = await db.update(settingsTable).set({ channelsLabel: label }).where(and(eq(settingsTable.id, e.id), eq(settingsTable.ownerId, oid))).returning();
   }
 
-  await db.insert(auditLogsTable).values({ operador: req.user?.name ?? "?", evento: "CANAIS_RENOMEADO", detalhes: `Nome dos canais alterado para "${label}"` });
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "?", evento: "CANAIS_RENOMEADO", detalhes: `Nome dos canais alterado para "${label}"` });
   res.json({ channels_label: row.channelsLabel });
 });
 

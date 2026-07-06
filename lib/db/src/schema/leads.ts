@@ -6,6 +6,7 @@ export const estagioEnum = pgEnum("estagio", ["prospeccao", "qualificado", "nego
 
 export const leadsTable = pgTable("leads", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   nome: text("nome").notNull(),
   empresa: text("empresa").notNull(),
   email: text("email"),

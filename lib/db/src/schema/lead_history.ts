@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const leadHistoryTable = pgTable("lead_history", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   leadId: integer("lead_id").notNull(),
   tipo: text("tipo").notNull(), // "nota", "ligacao", "email", "reuniao", "proposta", "contrato", "whatsapp", "estagio"
   titulo: text("titulo").notNull(),

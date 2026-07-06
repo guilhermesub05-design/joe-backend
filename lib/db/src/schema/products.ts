@@ -1,9 +1,10 @@
-import { pgTable, serial, text, numeric, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, numeric, integer, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const productsTable = pgTable("products", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   name: text("name").notNull(),
   category: text("category"),
   price: numeric("price", { precision: 15, scale: 2 }).notNull().default("0"),

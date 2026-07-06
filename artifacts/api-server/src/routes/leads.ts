@@ -1,20 +1,24 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { db, leadsTable, auditLogsTable } from "@workspace/db";
-import { logger } from "../lib/logger";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
 router.get("/leads", async (req, res): Promise<void> => {
-  const { estagio, seller_id } = req.query;
+  const { estagio } = req.query;
+  const oid = ownerId(req);
 
-  let query = db.select().from(leadsTable).$dynamic();
-
+  const conds = [eq(leadsTable.ownerId, oid)];
   if (estagio && typeof estagio === "string") {
-    query = query.where(eq(leadsTable.estagio, estagio as "prospeccao" | "qualificado" | "negociacao" | "ganho"));
+    conds.push(eq(leadsTable.estagio, estagio as "prospeccao" | "qualificado" | "negociacao" | "ganho"));
   }
 
-  const leads = await query.orderBy(desc(leadsTable.dataCriacao));
+  const leads = await db
+    .select()
+    .from(leadsTable)
+    .where(and(...conds))
+    .orderBy(desc(leadsTable.dataCriacao));
 
   res.json(leads.map((l) => ({
     ...l,
@@ -28,6 +32,7 @@ router.get("/leads", async (req, res): Promise<void> => {
 
 router.post("/leads", async (req, res): Promise<void> => {
   const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id, contact_id } = req.body;
+  const oid = ownerId(req);
 
   if (!nome || !empresa) {
     res.status(400).json({ error: "nome e empresa são obrigatórios" });
@@ -35,6 +40,7 @@ router.post("/leads", async (req, res): Promise<void> => {
   }
 
   const [lead] = await db.insert(leadsTable).values({
+    ownerId: oid,
     nome,
     empresa,
     email: email || null,
@@ -50,6 +56,7 @@ router.post("/leads", async (req, res): Promise<void> => {
   }).returning();
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Sistema",
     evento: "LEAD_CRIADO",
     detalhes: `Lead criado: ${empresa} (${nome}) - Estágio: ${lead.estagio}`,
@@ -66,10 +73,12 @@ router.post("/leads", async (req, res): Promise<void> => {
 });
 
 // DELETE /leads/all — reset completo (alias usado pelo frontend)
-router.delete("/leads/all", async (_req, res): Promise<void> => {
-  await db.delete(leadsTable);
+router.delete("/leads/all", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  await db.delete(leadsTable).where(eq(leadsTable.ownerId, oid));
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Admin",
     evento: "FUNIL_RESETADO",
     detalhes: "Todos os leads foram removidos do CRM (reset completo)",
@@ -81,6 +90,7 @@ router.delete("/leads/all", async (_req, res): Promise<void> => {
 // POST /leads/sync — importação em massa de leads mock
 router.post("/leads/sync", async (req, res): Promise<void> => {
   const { mockLeads } = req.body;
+  const oid = ownerId(req);
 
   if (!Array.isArray(mockLeads) || mockLeads.length === 0) {
     res.status(400).json({ error: "mockLeads deve ser um array não vazio" });
@@ -91,6 +101,7 @@ router.post("/leads/sync", async (req, res): Promise<void> => {
   for (const ml of mockLeads) {
     if (!ml.nome && !ml.empresa) continue;
     await db.insert(leadsTable).values({
+      ownerId: oid,
       nome: ml.nome || ml.name || "Decisor",
       empresa: ml.empresa || ml.company || "Empresa",
       email: ml.email || null,
@@ -107,6 +118,7 @@ router.post("/leads/sync", async (req, res): Promise<void> => {
   }
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Sistema",
     evento: "LEADS_SINCRONIZADOS",
     detalhes: `${imported} leads importados via sync`,
@@ -124,7 +136,7 @@ router.get("/leads/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [lead] = await db.select().from(leadsTable).where(eq(leadsTable.id, id));
+  const [lead] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, ownerId(req))));
 
   if (!lead) {
     res.status(404).json({ error: "Lead não encontrado" });
@@ -166,7 +178,8 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
   if (seller_id !== undefined) updateData.sellerId = seller_id;
   if (contact_id !== undefined) updateData.contactId = contact_id;
 
-  const [lead] = await db.update(leadsTable).set(updateData).where(eq(leadsTable.id, id)).returning();
+  const oid = ownerId(req);
+  const [lead] = await db.update(leadsTable).set(updateData).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid))).returning();
 
   if (!lead) {
     res.status(404).json({ error: "Lead não encontrado" });
@@ -175,6 +188,7 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
 
   if (estagio) {
     await db.insert(auditLogsTable).values({
+      ownerId: oid,
       operador: "Sistema",
       evento: "LEAD_ATUALIZADO",
       detalhes: `Lead ID ${id} movido para estágio: ${estagio}`,
@@ -200,7 +214,8 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [lead] = await db.delete(leadsTable).where(eq(leadsTable.id, id)).returning();
+  const oid = ownerId(req);
+  const [lead] = await db.delete(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid))).returning();
 
   if (!lead) {
     res.status(404).json({ error: "Lead não encontrado" });
@@ -208,6 +223,7 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
   }
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Sistema",
     evento: "LEAD_DELETADO",
     detalhes: `Lead ${lead.empresa} (ID: ${id}) removido do CRM`,
@@ -217,10 +233,12 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
 });
 
 // DELETE /leads — reset completo
-router.delete("/leads", async (_req, res): Promise<void> => {
-  await db.delete(leadsTable);
+router.delete("/leads", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  await db.delete(leadsTable).where(eq(leadsTable.ownerId, oid));
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Admin",
     evento: "FUNIL_RESETADO",
     detalhes: "Todos os leads foram removidos do CRM (reset completo)",

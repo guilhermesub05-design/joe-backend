@@ -263,6 +263,7 @@ textarea.inp{resize:vertical}
       <button id="nav-hubspot" class="nav-btn" onclick="showTab('hubspot')"><i class="fa-solid fa-plug ic" style="color:#7c3aed"></i>Integrações</button>
       <button id="nav-planos" class="nav-btn" onclick="showTab('planos')"><i class="fa-solid fa-crown ic" style="color:#d97706"></i>Planos</button>
       <button id="nav-users" class="nav-btn" onclick="showTab('users')"><i class="fa-solid fa-user-shield ic" style="color:#0f766e"></i>Usuários & Acessos</button>
+      <button id="nav-suporte" class="nav-btn" onclick="showTab('suporte')"><i class="fa-solid fa-headset ic" style="color:#0ea5e9"></i>Suporte<span id="sup-badge" style="margin-left:auto;background:#dc2626;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;display:none">0</span></button>
       <button id="nav-settings" class="nav-btn" onclick="showTab('settings')"><i class="fa-solid fa-gear ic" style="color:#64748b"></i>Configurações</button>
     </nav>
     <div style="padding:10px;border-top:1px solid #f1f5f9;flex-shrink:0">
@@ -281,7 +282,12 @@ textarea.inp{resize:vertical}
   <div id="main-col">
     <div id="topbar">
       <button class="icon-btn hamburger" onclick="toggleSidebar()" title="Menu"><i class="fa-solid fa-bars"></i></button>
-      <h2 id="page-title" style="color:#0f172a;font-weight:700;font-size:13px;flex:1;margin:0">Dashboard</h2>
+      <h2 id="page-title" style="color:#0f172a;font-weight:700;font-size:13px;margin:0">Dashboard</h2>
+      <div id="portal-switch" style="display:none;align-items:center;gap:6px;margin-left:14px">
+        <i class="fa-solid fa-building-user" style="color:#7c3aed;font-size:12px"></i>
+        <select id="portal-select" class="inp" style="width:auto;min-width:170px;padding:5px 9px;font-size:11.5px;font-weight:700" onchange="switchPortal(this.value)"></select>
+      </div>
+      <div style="flex:1"></div>
       <span id="last-update" style="color:#94a3b8;font-size:10px"></span>
       <div class="notif-wrap">
         <button class="icon-btn" onclick="toggleNotif()" title="Notificações"><i class="fa-solid fa-bell"></i><span id="notif-badge" class="notif-badge">0</span></button>
@@ -307,7 +313,8 @@ textarea.inp{resize:vertical}
 
 <!-- ══ DASHBOARD ═════════════════════════════════════════════════ -->
 <div id="tab-dashboard" class="tab-section active">
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px">
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px">
+    <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#f0fdfa;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrows-rotate" style="color:#0d9488;font-size:13px"></i></div><span id="m-mrr-badge" class="badge bg">MRR</span></div><p id="m-mrr" class="kpi-num">R$0</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">MRR<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Receita Recorrente Mensal: faturamento previsível que se repete todo mês (assinaturas/contratos). Pode ser informado manualmente em Configurações.</span></span></p><div class="pbar-wrap"><div id="m-mrr-bar" class="pbar" style="width:0%;background:#0d9488"></div></div><p id="m-mrr-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Recorrente / mês</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#eff6ff;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-trophy" style="color:#2563eb;font-size:13px"></i></div><span id="m-wr-badge" class="badge bb">—</span></div><p id="m-wr" class="kpi-num">0%</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">Win Rate<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Taxa de vitória: percentual de leads que se tornam clientes (WIN) em relação ao total de leads.</span></span></p><div class="pbar-wrap"><div id="m-wr-bar" class="pbar" style="width:0%;background:#2563eb"></div></div><p id="m-wr-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Meta: 30%</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#fee2e2;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrow-trend-down" style="color:#dc2626;font-size:13px"></i></div><span id="m-cac-badge" class="badge br">—</span></div><p id="m-cac" class="kpi-num">R$0</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">CAC<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Custo de Aquisição de Cliente: investimento médio (marketing + vendas) para conquistar cada novo cliente.</span></span></p><div class="pbar-wrap"><div id="m-cac-bar" class="pbar" style="width:0%;background:#dc2626"></div></div><p id="m-cac-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Benchmark: R$8.000</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#dcfce7;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-coins" style="color:#16a34a;font-size:13px"></i></div><span id="m-ltv-badge" class="badge bg">—</span></div><p id="m-ltv" class="kpi-num">R$0</p><p style="font-size:10px;color:#94a3b8;margin:0 0 7px">LTV Médio<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Lifetime Value: receita total que um cliente gera, em média, durante todo o relacionamento com a empresa.</span></span></p><div class="pbar-wrap"><div id="m-ltv-bar" class="pbar" style="width:0%;background:#16a34a"></div></div><p id="m-ltv-hint" style="font-size:9px;color:#94a3b8;margin:4px 0 0">Alvo: R$50.000</p></div>
@@ -371,6 +378,7 @@ textarea.inp{resize:vertical}
     <div style="display:flex;gap:7px">
       <input id="contact-search" oninput="renderContacts()" placeholder="Buscar cliente..." style="border:1px solid #e2e8f0;border-radius:8px;padding:7px 11px;font-size:12px;outline:none;min-width:180px">
       <button class="btn-s btn-g" onclick="loadContacts()"><i class="fa-solid fa-rotate" style="margin-right:4px"></i>Atualizar</button>
+      <button class="btn-s btn-g" style="color:#ea580c;border-color:#fed7aa" onclick="importHubspotContacts()"><i class="fa-brands fa-hubspot" style="margin-right:4px"></i>Importar do HubSpot</button>
       <button class="btn-s btn-p" onclick="openContactModal()"><i class="fa-solid fa-plus" style="margin-right:4px"></i>Novo Cliente</button>
     </div>
   </div>
@@ -874,6 +882,34 @@ textarea.inp{resize:vertical}
   </div>
 </div>
 
+<!-- ══ SUPORTE & JOE ══════════════════════════════════════════════ -->
+<div id="tab-suporte" class="tab-section">
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:13px;align-items:start">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0"><i class="fa-solid fa-ticket" style="color:#0ea5e9;margin-right:6px"></i>Central de Chamados</p>
+        <div style="display:flex;gap:7px">
+          <button class="btn-s btn-g" onclick="loadSupport()"><i class="fa-solid fa-rotate" style="margin-right:4px"></i>Atualizar</button>
+          <button class="btn-s btn-p" onclick="openTicketModal()"><i class="fa-solid fa-plus" style="margin-right:4px"></i>Abrir Chamado</button>
+        </div>
+      </div>
+      <p id="sup-hint" style="color:#94a3b8;font-size:11px;margin:0 0 12px"></p>
+      <div id="sup-tickets" style="display:flex;flex-direction:column;gap:9px"></div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;height:520px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#0ea5e9,#2563eb);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-headset" style="color:#fff;font-size:14px"></i></div>
+        <div><p style="margin:0;font-weight:700;font-size:13px;color:#0f172a">JOE Suporte</p><p style="margin:0;font-size:10.5px;color:#94a3b8">Tire dúvidas de uso da plataforma</p></div>
+      </div>
+      <div id="sup-chat" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:8px;background:#f8fafc;border-radius:9px;border:1px solid #f1f5f9"></div>
+      <div style="display:flex;gap:7px;margin-top:10px">
+        <input id="sup-q" class="inp" placeholder="Como faço para..." onkeydown="if(event.key==='Enter')askSupport()" style="flex:1">
+        <button class="btn-p" onclick="askSupport()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══ CONFIGURAÇÕES ══════════════════════════════════════════════ -->
 <div id="tab-settings" class="tab-section" style="max-width:600px">
   <div class="card" style="margin-bottom:13px">
@@ -885,6 +921,16 @@ textarea.inp{resize:vertical}
       <div><label class="lbl">WhatsApp Token</label><input id="cfg-wpp-token" type="password" placeholder="EAAxxxxxxx..." class="inp"></div>
       <div><label class="lbl">Meta Mensal (R$)</label><input id="cfg-meta" type="number" class="inp" value="50000"></div>
       <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" onchange="applyPlan(this.value)"><option value="free">Gratuito</option><option value="standard">Standard</option><option value="pro">Pro</option></select></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:13px">
+    <p style="color:#0f172a;font-weight:700;font-size:13px;margin:0 0 4px">Metas &amp; Indicadores (manual)</p>
+    <p style="color:#94a3b8;font-size:11px;margin:0 0 13px">Informe manualmente os valores que aparecem no Dashboard. Deixe em branco para calcular automaticamente pelos negócios.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+      <div><label class="lbl">MRR — Receita Recorrente (R$)</label><input id="cfg-mrr" type="number" class="inp" placeholder="0"></div>
+      <div><label class="lbl">Custo de Marketing / mês (R$)</label><input id="cfg-custo-mkt" type="number" class="inp" placeholder="5000"></div>
+      <div><label class="lbl">Meta de Leads / mês</label><input id="cfg-meta-leads" type="number" class="inp" placeholder="0"></div>
+      <div><label class="lbl">Meta de Reuniões / mês</label><input id="cfg-meta-reunioes" type="number" class="inp" placeholder="0"></div>
     </div>
   </div>
   <div style="display:flex;gap:9px"><button class="btn-p" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar</button><button class="btn-g" onclick="showTab('dashboard')">Cancelar</button></div>
@@ -1081,7 +1127,7 @@ textarea.inp{resize:vertical}
 
 <!-- ════ MODAL: NOVA REUNIÃO ══════════════════════════════════════ -->
 <div id="modal-meeting" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-meeting')">
-  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-calendar-plus" style="color:#0ea5e9;margin-right:8px"></i>Nova Reunião</p><button onclick="closeModal('modal-meeting')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p id="mt-modal-title" style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-calendar-plus" style="color:#0ea5e9;margin-right:8px"></i>Nova Reunião</p><button onclick="closeModal('modal-meeting')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
   <div style="display:flex;flex-direction:column;gap:10px">
     <div><label class="lbl">Título *</label><input id="mt-titulo" type="text" class="inp" placeholder="Reunião de apresentação"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -1094,8 +1140,24 @@ textarea.inp{resize:vertical}
     </div>
     <div><label class="lbl">Local / Link</label><input id="mt-local" type="text" class="inp" placeholder="Google Meet, escritório..."></div>
     <div><label class="lbl">Observações</label><textarea id="mt-desc" rows="2" class="inp"></textarea></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;cursor:pointer;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px 11px"><input id="mt-notify" type="checkbox" checked style="width:15px;height:15px;cursor:pointer"><span><i class="fa-solid fa-paper-plane" style="color:#0ea5e9;margin-right:5px"></i>Notificar lead e vendedor por e-mail e WhatsApp</span></label>
   </div>
-  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="createMeeting()"><i class="fa-solid fa-calendar-check" style="margin-right:5px"></i>Agendar</button><button class="btn-g" onclick="closeModal('modal-meeting')">Cancelar</button></div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button id="mt-save-btn" class="btn-p" style="flex:1;justify-content:center" onclick="saveMeeting()"><i class="fa-solid fa-calendar-check" style="margin-right:5px"></i>Agendar</button><button class="btn-g" onclick="closeModal('modal-meeting')">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- ════ MODAL: ABRIR CHAMADO ═════════════════════════════════════ -->
+<div id="modal-ticket" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-ticket')">
+  <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#0f172a;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-ticket" style="color:#0ea5e9;margin-right:8px"></i>Abrir Chamado</p><button onclick="closeModal('modal-ticket')" style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px">✕</button></div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div><label class="lbl">Assunto *</label><input id="tk-assunto" type="text" class="inp" placeholder="Ex.: Dúvida sobre importação de leads"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="lbl">Categoria</label><select id="tk-cat" class="inp"><option value="geral">Geral</option><option value="duvida">Dúvida de uso</option><option value="bug">Erro / Bug</option><option value="cobranca">Cobrança / Plano</option><option value="sugestao">Sugestão</option></select></div>
+      <div><label class="lbl">Prioridade</label><select id="tk-prio" class="inp"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select></div>
+    </div>
+    <div><label class="lbl">Mensagem *</label><textarea id="tk-msg" rows="4" class="inp" placeholder="Descreva sua solicitação..."></textarea></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="submitTicket()"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Enviar Chamado</button><button class="btn-g" onclick="closeModal('modal-ticket')">Cancelar</button></div>
   </div>
 </div>
 
@@ -1196,15 +1258,19 @@ textarea.inp{resize:vertical}
 // ── STATE ─────────────────────────────────────────────────────────
 let currentUser=null,currentTab='dashboard';
 let authToken=null;
+// Portal (owner) que o admin está visualizando. null = próprio portal.
+let currentPortalId=localStorage.getItem('b2b_portal')||null;
 // Attach the session token to every same-origin /api request.
 (function(){
   const _fetch=window.fetch.bind(window);
   window.fetch=function(input,init){
     init=init||{};
     let url=typeof input==='string'?input:(input&&input.url)||'';
-    if(authToken&&url.indexOf('/api/')!==-1&&url.indexOf('/api/login')===-1){
+    if(url.indexOf('/api/')!==-1&&url.indexOf('/api/login')===-1){
       const headers=new Headers(init.headers||(typeof input!=='string'&&input.headers)||{});
-      if(!headers.has('Authorization'))headers.set('Authorization','Bearer '+authToken);
+      if(authToken&&!headers.has('Authorization'))headers.set('Authorization','Bearer '+authToken);
+      // Admin impersona um portal específico via header x-portal-id.
+      if(currentPortalId&&!headers.has('x-portal-id'))headers.set('x-portal-id',currentPortalId);
       init.headers=headers;
     }
     return _fetch(input,init);
@@ -1248,7 +1314,7 @@ const PRIZES=[
   {emoji:'🍽️',name:'Jantar Especial',desc:'Jantar para 2 em restaurante parceiro'}
 ];
 const PLAN_PERMS={free:{whatsapp:false,contratos:false,ranking:false,b2bai:false},standard:{whatsapp:true,contratos:true,ranking:true,b2bai:false},pro:{whatsapp:true,contratos:true,ranking:true,b2bai:true}};
-const PT={dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',b2bai:'B2B AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',settings:'Configurações'};
+const PT={dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',b2bai:'B2B AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',suporte:'Suporte & JOE',settings:'Configurações'};
 
 // ── UTILS ─────────────────────────────────────────────────────────
 const fmt=n=>{const v=parseFloat(n)||0;return v>=1000?v.toLocaleString('pt-BR',{maximumFractionDigits:0}):v.toFixed(0)};
@@ -1256,9 +1322,9 @@ function api(method,url,body){const h={'Content-Type':'application/json'};if(cur
 // ── ROLE-BASED ACCESS ─────────────────────────────────────────────
 const ROLE_LABELS={admin:'Administrador',gestor:'Gestor',vendedor:'Vendedor'};
 const PERMS={
-  admin:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','hubspot','planos','settings','users'],
-  gestor:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking'],
-  vendedor:['dashboard','kanban','contatos','agenda','chat','whatsapp','propostas']
+  admin:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','hubspot','planos','suporte','settings','users'],
+  gestor:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','suporte'],
+  vendedor:['dashboard','kanban','contatos','agenda','chat','whatsapp','propostas','suporte']
 };
 function allowedTabs(){return PERMS[currentUser?.role]||PERMS.vendedor;}
 function canAccess(tab){return allowedTabs().includes(tab);}
@@ -1313,11 +1379,34 @@ function enterApp(user){
   document.getElementById('app').style.display='flex';
   applyPermissions();
   applyPlan(currentPlan);
+  loadPortals();
   loadSysSettings();
   showTab('dashboard');
   pollDMUnread();
   pollNotif();notifTimer=setInterval(pollNotif,30000);
   document.getElementById('ai-fab').style.display='flex';
+}
+// ── PORTAIS (multi-tenant) — admin acessa/gerencia qualquer portal ──
+let portalsList=[];
+async function loadPortals(){
+  const wrap=document.getElementById('portal-switch');
+  if(currentUser?.role!=='admin'){if(wrap)wrap.style.display='none';currentPortalId=null;localStorage.removeItem('b2b_portal');return;}
+  try{portalsList=await api('GET','/api/portals')||[];}catch{portalsList=[];}
+  if(!Array.isArray(portalsList)||!portalsList.length){if(wrap)wrap.style.display='none';return;}
+  // Se o portal salvo não existe mais, volta ao próprio.
+  if(currentPortalId&&!portalsList.some(p=>String(p.id)===String(currentPortalId))){currentPortalId=null;localStorage.removeItem('b2b_portal');}
+  const sel=document.getElementById('portal-select');
+  sel.innerHTML='<option value="">🏠 Meu portal</option>'+portalsList.map(p=>`<option value="${p.id}">${esc(p.name)}${p.role==='admin'?' 👑':''} — ${esc(p.email)}</option>`).join('');
+  sel.value=currentPortalId||'';
+  wrap.style.display='flex';
+}
+function switchPortal(id){
+  currentPortalId=id||null;
+  if(currentPortalId)localStorage.setItem('b2b_portal',currentPortalId);else localStorage.removeItem('b2b_portal');
+  const p=portalsList.find(x=>String(x.id)===String(currentPortalId));
+  toast(currentPortalId?('Visualizando o portal de '+(p?p.name:'usuário')):'De volta ao seu portal','success');
+  loadSysSettings();
+  refreshTab();
 }
 function renderUserAvatar(){
   const el=document.getElementById('user-av');
@@ -1513,7 +1602,7 @@ function showTab(tab){
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
-  const loaders={dashboard:loadDashboard,kanban:loadKanban,contatos:loadContacts,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},settings:loadSettings,users:loadUsers};
+  const loaders={dashboard:loadDashboard,kanban:loadKanban,contatos:loadContacts,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},suporte:loadSupport,settings:loadSettings,users:loadUsers};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -1636,30 +1725,59 @@ function sellerName(id){const s=sellers.find(x=>x.id===id);return s?s.name:'—'
 function mtRow(m){
   const when=new Date(m.scheduledAt||m.scheduled_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   const st=MST[m.status]||MST.agendada;const sid=m.sellerId??m.seller_id;
-  return`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:11px 13px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:12.5px;font-weight:700;color:#0f172a">${esc(m.titulo)}</p><p style="margin:3px 0 0;font-size:11px;color:#64748b"><i class="fa-regular fa-clock" style="margin-right:4px"></i>${when}${sid?' · '+esc(sellerName(sid)):''}</p>${m.local?`<p style="margin:2px 0 0;font-size:11px;color:#94a3b8"><i class="fa-solid fa-location-dot" style="margin-right:4px"></i>${esc(m.local)}</p>`:''}</div><span class="badge ${st.c}">${st.t}</span></div><div style="display:flex;gap:6px;margin-top:9px">${m.status==='agendada'?`<button class="btn-s btn-g" onclick="setMeetingStatus(${m.id},'concluida')"><i class="fa-solid fa-check" style="margin-right:3px"></i>Concluir</button><button class="btn-s btn-g" onclick="setMeetingStatus(${m.id},'cancelada')">Cancelar</button>`:''}<button class="btn-s btn-g" onclick="deleteMeeting(${m.id})" style="color:#dc2626"><i class="fa-solid fa-trash"></i></button></div></div>`;
+  return`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:11px 13px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:12.5px;font-weight:700;color:#0f172a">${esc(m.titulo)}</p><p style="margin:3px 0 0;font-size:11px;color:#64748b"><i class="fa-regular fa-clock" style="margin-right:4px"></i>${when}${sid?' · '+esc(sellerName(sid)):''}</p>${m.local?`<p style="margin:2px 0 0;font-size:11px;color:#94a3b8"><i class="fa-solid fa-location-dot" style="margin-right:4px"></i>${esc(m.local)}</p>`:''}</div><span class="badge ${st.c}">${st.t}</span></div><div style="display:flex;gap:6px;margin-top:9px">${m.status==='agendada'?`<button class="btn-s btn-g" onclick="setMeetingStatus(${m.id},'concluida')"><i class="fa-solid fa-check" style="margin-right:3px"></i>Concluir</button><button class="btn-s btn-g" onclick="setMeetingStatus(${m.id},'cancelada')">Cancelar</button>`:''}<button class="btn-s btn-g" onclick="editMeeting(${m.id})"><i class="fa-solid fa-pen" style="margin-right:3px"></i>Editar</button><button class="btn-s btn-g" onclick="deleteMeeting(${m.id})" style="color:#dc2626"><i class="fa-solid fa-trash"></i></button></div></div>`;
 }
-async function openMeetingModal(){
-  document.getElementById('mt-titulo').value='';
-  document.getElementById('mt-local').value='';
-  document.getElementById('mt-desc').value='';
-  document.getElementById('mt-remind').value='30';
-  const d=new Date(Date.now()+3600000);d.setMinutes(0);
-  document.getElementById('mt-when').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+let editingMeetingId=null;
+async function openMeetingModal(m){
+  editingMeetingId=(m&&m.id)?m.id:null;
   try{if(!leads.length)leads=await api('GET','/api/leads')||[];}catch{}
   try{sellers=await api('GET','/api/sellers')||[];}catch{}
   document.getElementById('mt-lead').innerHTML='<option value="">— Nenhum —</option>'+leads.map(l=>`<option value="${l.id}">${esc(l.empresa||l.nome||('Lead '+l.id))}</option>`).join('');
   document.getElementById('mt-seller').innerHTML='<option value="">— Nenhum —</option>'+sellers.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  const title=document.getElementById('mt-modal-title'),btn=document.getElementById('mt-save-btn');
+  if(m){
+    document.getElementById('mt-titulo').value=m.titulo||'';
+    document.getElementById('mt-local').value=m.local||'';
+    document.getElementById('mt-desc').value=m.descricao||'';
+    document.getElementById('mt-remind').value=String(m.reminderMinutes??m.reminder_minutes??30);
+    document.getElementById('mt-lead').value=String(m.leadId??m.lead_id??'');
+    document.getElementById('mt-seller').value=String(m.sellerId??m.seller_id??'');
+    const dt=new Date(m.scheduledAt||m.scheduled_at);
+    document.getElementById('mt-when').value=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    title.innerHTML='<i class="fa-solid fa-pen-to-square" style="color:#0ea5e9;margin-right:8px"></i>Editar Reunião';
+    btn.innerHTML='<i class="fa-solid fa-floppy-disk" style="margin-right:5px"></i>Salvar';
+  }else{
+    document.getElementById('mt-titulo').value='';
+    document.getElementById('mt-local').value='';
+    document.getElementById('mt-desc').value='';
+    document.getElementById('mt-remind').value='30';
+    document.getElementById('mt-lead').value='';
+    document.getElementById('mt-seller').value='';
+    const d=new Date(Date.now()+3600000);d.setMinutes(0);
+    document.getElementById('mt-when').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    title.innerHTML='<i class="fa-solid fa-calendar-plus" style="color:#0ea5e9;margin-right:8px"></i>Nova Reunião';
+    btn.innerHTML='<i class="fa-solid fa-calendar-check" style="margin-right:5px"></i>Agendar';
+  }
+  document.getElementById('mt-notify').checked=true;
   document.getElementById('modal-meeting').style.display='flex';
 }
-async function createMeeting(){
+function editMeeting(id){
+  const m=meetings.find(x=>x.id===id);
+  if(!m){toast('Reunião não encontrada','error');return;}
+  openMeetingModal(m);
+}
+async function saveMeeting(){
   const titulo=document.getElementById('mt-titulo').value.trim();
   const when=document.getElementById('mt-when').value;
   if(!titulo){toast('Informe o título','error');return;}
   if(!when){toast('Informe data e hora','error');return;}
-  const body={titulo,scheduled_at:new Date(when).toISOString(),lead_id:document.getElementById('mt-lead').value||null,seller_id:document.getElementById('mt-seller').value||null,reminder_minutes:parseInt(document.getElementById('mt-remind').value,10),local:document.getElementById('mt-local').value.trim()||null,descricao:document.getElementById('mt-desc').value.trim()||null};
-  const r=await api('POST','/api/meetings',body);
+  const notify=document.getElementById('mt-notify').checked;
+  const body={titulo,scheduled_at:new Date(when).toISOString(),lead_id:document.getElementById('mt-lead').value||null,seller_id:document.getElementById('mt-seller').value||null,reminder_minutes:parseInt(document.getElementById('mt-remind').value,10),local:document.getElementById('mt-local').value.trim()||null,descricao:document.getElementById('mt-desc').value.trim()||null,notify};
+  const r=editingMeetingId?await api('PUT','/api/meetings/'+editingMeetingId,body):await api('POST','/api/meetings',body);
   if(r&&r.error){toast(r.error,'error');return;}
-  closeModal('modal-meeting');toast('Reunião agendada!','success');
+  closeModal('modal-meeting');
+  toast(editingMeetingId?'Reunião atualizada!':'Reunião agendada!','success');
+  editingMeetingId=null;
   loadAgenda();pollNotif();
 }
 async function setMeetingStatus(id,status){
@@ -1672,6 +1790,107 @@ async function deleteMeeting(id){
   const r=await api('DELETE','/api/meetings/'+id);
   if(r&&r.error){toast(r.error,'error');return;}
   toast('Reunião excluída','success');loadAgenda();pollNotif();
+}
+
+// ── HUBSPOT — importar base de contatos/clientes ───────────────────
+async function importHubspotContacts(){
+  if(!confirm('Importar contatos do HubSpot para a sua base de clientes?\n\nContatos já existentes (mesmo e-mail/empresa) não são duplicados.'))return;
+  toast('Importando contatos do HubSpot...','info');
+  const r=await api('POST','/api/integrations/hubspot/contacts',{});
+  if(r&&r.error){toast(r.error,'error');return;}
+  const imp=r?.importados??r?.imported??0,dup=r?.duplicados??r?.skipped??0;
+  toast(`Importação concluída: ${imp} novo(s), ${dup} já existente(s).`,'success');
+  loadContacts();
+}
+
+// ── SUPORTE & JOE ──────────────────────────────────────────────────
+const SUP_ST={aberto:{t:'Aberto',c:'bb'},em_andamento:{t:'Em andamento',c:'ba'},respondido:{t:'Respondido',c:'bg'},fechado:{t:'Fechado',c:'br'}};
+const SUP_PRIO={baixa:{t:'Baixa',c:'#16a34a'},media:{t:'Média',c:'#d97706'},alta:{t:'Alta',c:'#dc2626'}};
+let supTickets=[];
+async function loadSupport(){
+  const isAdm=currentUser?.role==='admin';
+  document.getElementById('sup-hint').textContent=isAdm?'Central de suporte: você vê e responde os chamados de todos os portais.':'Abra um chamado e nossa equipe responde por aqui.';
+  const box=document.getElementById('sup-tickets');
+  box.innerHTML='<p style="color:#94a3b8;font-size:12px">Carregando...</p>';
+  const r=await api('GET','/api/support/tickets');
+  supTickets=Array.isArray(r)?r:[];
+  renderTickets();
+  if(!document.getElementById('sup-chat').childElementCount)supBubble('bot','Olá! 👋 Eu sou o JOE Suporte. Pergunte qualquer coisa sobre como usar a plataforma.');
+}
+function renderTickets(){
+  const box=document.getElementById('sup-tickets'),isAdm=currentUser?.role==='admin';
+  if(!supTickets.length){box.innerHTML='<p style="color:#94a3b8;font-size:12px">Nenhum chamado ainda.</p>';return;}
+  box.innerHTML=supTickets.map(t=>{
+    const st=SUP_ST[t.status]||SUP_ST.aberto,pr=SUP_PRIO[t.prioridade]||SUP_PRIO.media;
+    const when=new Date(t.createdAt||t.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+    return`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:11px 13px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:12.5px;font-weight:700;color:#0f172a">${esc(t.assunto)}</p><p style="margin:3px 0 0;font-size:11px;color:#64748b">${esc(t.mensagem)}</p></div>
+        <span class="badge ${st.c}">${st.t}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap"><span style="font-size:9.5px;font-weight:700;color:${pr.c}"><i class="fa-solid fa-flag" style="margin-right:3px"></i>${pr.t}</span><span style="font-size:9.5px;color:#94a3b8">${esc(t.categoria||'geral')} · ${when}${isAdm&&t.autor?' · '+esc(t.autor):''}</span></div>
+      ${t.resposta?`<div style="margin-top:8px;background:#f0fdf4;border:1px solid #dcfce7;border-radius:8px;padding:8px 10px"><p style="margin:0;font-size:10px;font-weight:700;color:#16a34a"><i class="fa-solid fa-headset" style="margin-right:4px"></i>Resposta do suporte</p><p style="margin:3px 0 0;font-size:11.5px;color:#166534">${esc(t.resposta)}</p></div>`:''}
+      <div style="display:flex;gap:6px;margin-top:9px">
+        ${isAdm?`<button class="btn-s btn-p" onclick="respondTicket(${t.id})"><i class="fa-solid fa-reply" style="margin-right:3px"></i>Responder</button><select class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="setTicketStatus(${t.id},this.value)"><option value="aberto"${t.status==='aberto'?' selected':''}>Aberto</option><option value="em_andamento"${t.status==='em_andamento'?' selected':''}>Em andamento</option><option value="respondido"${t.status==='respondido'?' selected':''}>Respondido</option><option value="fechado"${t.status==='fechado'?' selected':''}>Fechado</option></select>`:''}
+        <button class="btn-s btn-g" onclick="deleteTicket(${t.id})" style="color:#dc2626"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function openTicketModal(){
+  document.getElementById('tk-assunto').value='';
+  document.getElementById('tk-msg').value='';
+  document.getElementById('tk-cat').value='geral';
+  document.getElementById('tk-prio').value='media';
+  document.getElementById('modal-ticket').style.display='flex';
+}
+async function submitTicket(){
+  const assunto=document.getElementById('tk-assunto').value.trim();
+  const mensagem=document.getElementById('tk-msg').value.trim();
+  if(!assunto||!mensagem){toast('Preencha assunto e mensagem','error');return;}
+  const body={assunto,mensagem,categoria:document.getElementById('tk-cat').value,prioridade:document.getElementById('tk-prio').value};
+  const r=await api('POST','/api/support/tickets',body);
+  if(r&&r.error){toast(r.error,'error');return;}
+  closeModal('modal-ticket');toast('Chamado aberto!','success');loadSupport();
+}
+async function respondTicket(id){
+  const t=supTickets.find(x=>x.id===id);
+  const resposta=prompt('Resposta do suporte:',t?.resposta||'');
+  if(resposta===null)return;
+  const r=await api('PUT','/api/support/tickets/'+id,{resposta,status:'respondido'});
+  if(r&&r.error){toast(r.error,'error');return;}
+  toast('Resposta enviada','success');loadSupport();
+}
+async function setTicketStatus(id,status){
+  const r=await api('PUT','/api/support/tickets/'+id,{status});
+  if(r&&r.error){toast(r.error,'error');return;}
+  loadSupport();
+}
+async function deleteTicket(id){
+  if(!confirm('Excluir este chamado?'))return;
+  const r=await api('DELETE','/api/support/tickets/'+id);
+  if(r&&r.error){toast(r.error,'error');return;}
+  toast('Chamado excluído','success');loadSupport();
+}
+function supBubble(who,text){
+  const box=document.getElementById('sup-chat');
+  const mine=who==='me';
+  const d=document.createElement('div');
+  d.style.cssText='max-width:88%;align-self:'+(mine?'flex-end':'flex-start');
+  d.innerHTML=`<div style="background:${mine?'#2563eb':'#fff'};color:${mine?'#fff':'#0f172a'};border:1px solid ${mine?'#2563eb':'#e2e8f0'};border-radius:11px;padding:8px 11px;font-size:12px;line-height:1.5;white-space:pre-wrap">${esc(text)}</div>`;
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+  return d;
+}
+async function askSupport(){
+  const inp=document.getElementById('sup-q'),q=inp.value.trim();
+  if(!q)return;
+  inp.value='';
+  supBubble('me',q);
+  const loading=supBubble('bot','JOE está digitando...');
+  const r=await api('POST','/api/support/ai',{pergunta:q});
+  loading.remove();
+  if(r&&r.error){supBubble('bot','⚠️ '+r.error);return;}
+  supBubble('bot',r?.reply||'Não consegui responder agora.');
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────
@@ -1689,7 +1908,10 @@ async function loadDashboard(){
   const roi=parseFloat(ar.roi)||0;
   document.getElementById('m-roi').textContent=roi.toFixed(1)+'x';document.getElementById('m-roi-bar').style.width=Math.min(100,roi/3*100)+'%';
   document.getElementById('m-roi-badge').textContent=roi>=3?'✓ Meta':roi.toFixed(1)+'x';document.getElementById('m-roi-badge').className='badge '+(roi>=3?'bg':'ba');
-  const meta=parseFloat(ar.meta)||50000,receita=parseFloat(ar.receita_total)||0,pct=meta>0?Math.round(receita/meta*100):0;
+  const mrr=parseFloat(ar.mrr)||0;
+  document.getElementById('m-mrr').textContent='R$'+fmt(mrr);document.getElementById('m-mrr-bar').style.width=Math.min(100,mrr>0?100:0)+'%';
+  document.getElementById('m-mrr-badge').textContent=mrr>0?'✓':'MRR';document.getElementById('m-mrr-badge').className='badge '+(mrr>0?'bg':'bb');
+  const meta=parseFloat(ar.meta_alvo??ar.meta)||50000,receita=parseFloat(ar.receita_total)||0,pct=meta>0?Math.round(receita/meta*100):0;
   document.getElementById('dash-meta-pct').textContent=pct+'%';document.getElementById('dash-meta-bar').style.width=Math.min(100,pct)+'%';
   document.getElementById('dash-meta-atual').textContent='R$'+fmt(receita);document.getElementById('dash-meta-alvo').textContent='R$'+fmt(meta);
   document.getElementById('dash-total').textContent=ar.total_leads||0;document.getElementById('dash-ganhos').textContent=ar.leads_ganhos||0;
@@ -2773,6 +2995,10 @@ async function loadSettings(){
     if(s.wpp_phone_id)document.getElementById('cfg-wpp-pid').value=s.wpp_phone_id;
     if(s.wpp_token)document.getElementById('cfg-wpp-token').value='••••••••';
     if(s.hubspot_token)document.getElementById('cfg-hs').value='••••••••';
+    if(s.mrr!=null)document.getElementById('cfg-mrr').value=s.mrr;
+    if(s.custo_marketing!=null)document.getElementById('cfg-custo-mkt').value=s.custo_marketing;
+    if(s.meta_leads!=null)document.getElementById('cfg-meta-leads').value=s.meta_leads;
+    if(s.meta_reunioes!=null)document.getElementById('cfg-meta-reunioes').value=s.meta_reunioes;
   }catch{}
 }
 async function saveSettings(){
@@ -2785,6 +3011,11 @@ async function saveSettings(){
   if(hs&&hs!=='••••••••')body.hubspot_token=hs;
   if(wppPid)body.wpp_phone_id=wppPid;
   if(wppTok&&wppTok!=='••••••••')body.wpp_token=wppTok;
+  const numOrNull=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
+  body.mrr=numOrNull('cfg-mrr');
+  body.custo_marketing=numOrNull('cfg-custo-mkt');
+  body.meta_leads=numOrNull('cfg-meta-leads');
+  body.meta_reunioes=numOrNull('cfg-meta-reunioes');
   await api('POST','/api/settings',body);
   Object.assign(sysSettings,body);
   toast('Configurações salvas!','success');

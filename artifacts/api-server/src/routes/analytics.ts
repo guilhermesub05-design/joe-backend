@@ -1,34 +1,45 @@
 import { Router, type IRouter } from "express";
-import { eq, sum, count } from "drizzle-orm";
-import { db, leadsTable, sellersTable } from "@workspace/db";
+import { eq, desc } from "drizzle-orm";
+import { db, leadsTable, sellersTable, settingsTable } from "@workspace/db";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
-const META_ALVO = 100000;
+const META_ALVO_DEFAULT = 100000;
 
-router.get("/analytics", async (_req, res): Promise<void> => {
-  const leads = await db.select().from(leadsTable);
+router.get("/analytics", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+
+  const leads = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
 
   const totalLeads = leads.length;
   const leadsGanhos = leads.filter((l) => l.estagio === "ganho");
   const receitaLeads = leadsGanhos.reduce((acc, l) => acc + parseFloat(l.valor), 0);
 
-  const sellers = await db.select().from(sellersTable);
+  const sellers = await db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid));
   const receitaEquipe = sellers.reduce((acc, s) => acc + parseFloat(s.revenue), 0);
 
   const receitaTotal = receitaLeads + receitaEquipe;
   const ticketMedio = leadsGanhos.length > 0 ? receitaLeads / leadsGanhos.length : 0;
   const winRate = totalLeads > 0 ? (leadsGanhos.length / totalLeads) * 100 : 0;
 
+  // Metas e custos vêm das configurações manuais do portal (Dashboard).
+  const [cfg] = await db.select().from(settingsTable).where(eq(settingsTable.ownerId, oid)).orderBy(desc(settingsTable.id)).limit(1);
+  const metaAlvo = cfg?.metaMensal ?? META_ALVO_DEFAULT;
+  const custoMarketing = cfg ? parseFloat(cfg.custoMarketing) : 5000;
+  const mrr = cfg ? parseFloat(cfg.mrr) : 0;
+  const metaLeads = cfg?.metaLeads ?? 0;
+  const metaReunioes = cfg?.metaReunioes ?? 0;
+
   const leadsPorEstagio = totalLeads || 1;
-  const cac = 5000 / leadsPorEstagio;
+  const cac = custoMarketing / leadsPorEstagio;
   const ltv = leadsGanhos.length > 0 ? (receitaLeads / leadsGanhos.length) * 3 : 0;
   const roi = receitaTotal > 0 ? Math.max(1.2, receitaTotal / 15000) : 1.2;
 
   const metaAtual = receitaTotal;
-  const metaPct = Math.min(100, Math.floor((metaAtual / META_ALVO) * 100));
-  const falta = Math.max(0, META_ALVO - metaAtual);
-  const ratio = falta / META_ALVO;
+  const metaPct = metaAlvo > 0 ? Math.min(100, Math.floor((metaAtual / metaAlvo) * 100)) : 0;
+  const falta = Math.max(0, metaAlvo - metaAtual);
+  const ratio = metaAlvo > 0 ? falta / metaAlvo : 0;
 
   res.json({
     total_leads: totalLeads,
@@ -39,17 +50,21 @@ router.get("/analytics", async (_req, res): Promise<void> => {
     cac: Math.floor(cac),
     ltv: Math.floor(ltv),
     roi: Math.round(roi * 10) / 10,
-    meta_alvo: META_ALVO,
+    mrr,
+    meta_alvo: metaAlvo,
     meta_atual: metaAtual,
     meta_pct: metaPct,
+    meta_leads: metaLeads,
+    meta_reunioes: metaReunioes,
     calls_necessarias: Math.ceil(ratio * 120),
     demos_necessarias: Math.ceil(ratio * 25),
   });
 });
 
-router.get("/analytics/funnel", async (_req, res): Promise<void> => {
+router.get("/analytics/funnel", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const estagios = ["prospeccao", "qualificado", "negociacao", "ganho"] as const;
-  const leads = await db.select().from(leadsTable);
+  const leads = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
 
   const funnel = estagios.map((estagio) => {
     const leadsNoEstagio = leads.filter((l) => l.estagio === estagio);

@@ -1,9 +1,10 @@
-import { pgTable, serial, text, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const privateMessagesTable = pgTable("private_messages", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   fromUser: text("from_user").notNull(),
   toUser: text("to_user").notNull(),
   text: text("text").notNull(),

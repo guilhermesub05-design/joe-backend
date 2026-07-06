@@ -1,8 +1,9 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { and, gte, lte, desc } from "drizzle-orm";
+import { eq, and, gte, lte, desc } from "drizzle-orm";
 import { db, salesTable, auditLogsTable } from "@workspace/db";
 import { sendEmail, isEmailConfigured, splitList } from "../lib/email";
 import { sendWppText } from "../lib/whatsapp";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
@@ -39,11 +40,11 @@ interface Closing {
   totais: { vendas: number; comissao: number; qtd: number };
 }
 
-async function computeClosing(range: Range): Promise<Closing> {
+async function computeClosing(range: Range, oid: number): Promise<Closing> {
   const rows = await db
     .select()
     .from(salesTable)
-    .where(and(gte(salesTable.createdAt, range.start), lte(salesTable.createdAt, range.end)))
+    .where(and(eq(salesTable.ownerId, oid), gte(salesTable.createdAt, range.start), lte(salesTable.createdAt, range.end)))
     .orderBy(desc(salesTable.createdAt));
 
   const bySeller = new Map<number, SellerRow>();
@@ -122,15 +123,17 @@ function escHtml(s: string): string {
 
 // GET /commissions/closing?start=YYYY-MM-DD&end=YYYY-MM-DD — prévia do fechamento.
 router.get("/commissions/closing", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const range = parseRange(req.query.start, req.query.end);
   if (!range) { res.status(400).json({ error: "Informe datas válidas (início e fim) no formato AAAA-MM-DD." }); return; }
-  const closing = await computeClosing(range);
+  const closing = await computeClosing(range, oid);
   res.json(closing);
 });
 
 // POST /commissions/dispatch — calcula o fechamento e dispara por e-mail e/ou WhatsApp.
 // body: { start, end, emails, whatsapps, channels:{email,whatsapp}, message? }
 router.post("/commissions/dispatch", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const { start, end, emails, whatsapps, channels, message } = req.body ?? {};
   const range = parseRange(start, end);
   if (!range) { res.status(400).json({ error: "Informe datas válidas (início e fim) no formato AAAA-MM-DD." }); return; }
@@ -145,7 +148,7 @@ router.post("/commissions/dispatch", async (req, res): Promise<void> => {
     return;
   }
 
-  const closing = await computeClosing(range);
+  const closing = await computeClosing(range, oid);
   const text = buildReportText(closing);
   const html = buildReportHtml(closing);
   const intro = typeof message === "string" && message.trim() ? `${message.trim()}\n\n` : "";
@@ -190,6 +193,7 @@ router.post("/commissions/dispatch", async (req, res): Promise<void> => {
   }
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: req.user?.name ?? "Sistema",
     evento: "COMISSAO_FECHAMENTO_DISPARO",
     detalhes: `Fechamento ${brDate(closing.periodo.start)}–${brDate(closing.periodo.end)}: comissão total ${brl(closing.totais.comissao)}. E-mails: ${result.email.sent.length} ok / ${result.email.failed.length} falha. WhatsApp: ${result.whatsapp.sent.length} ok / ${result.whatsapp.failed.length} falha.`,

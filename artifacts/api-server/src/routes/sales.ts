@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import { eq, sql, desc } from "drizzle-orm";
+import { eq, and, sql, desc } from "drizzle-orm";
 import { db, salesTable, sellersTable, productsTable, auditLogsTable } from "@workspace/db";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
@@ -32,14 +33,15 @@ function formatSale(s: typeof salesTable.$inferSelect) {
 
 // GET /sales?sellerId= — lista de vendas (histórico), opcionalmente por vendedor
 router.get("/sales", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const sellerIdRaw = req.query.sellerId;
   let rows;
   if (sellerIdRaw !== undefined) {
     const sellerId = parseInt(String(sellerIdRaw), 10);
     if (isNaN(sellerId)) { res.status(400).json({ error: "sellerId inválido" }); return; }
-    rows = await db.select().from(salesTable).where(eq(salesTable.sellerId, sellerId)).orderBy(desc(salesTable.createdAt));
+    rows = await db.select().from(salesTable).where(and(eq(salesTable.sellerId, sellerId), eq(salesTable.ownerId, oid))).orderBy(desc(salesTable.createdAt));
   } else {
-    rows = await db.select().from(salesTable).orderBy(desc(salesTable.createdAt));
+    rows = await db.select().from(salesTable).where(eq(salesTable.ownerId, oid)).orderBy(desc(salesTable.createdAt));
   }
   res.json(rows.map(formatSale));
 });
@@ -47,11 +49,12 @@ router.get("/sales", async (req, res): Promise<void> => {
 // POST /sales — registrar venda com cálculo automático de comissão pelo produto
 router.post("/sales", async (req, res): Promise<void> => {
   const { sellerId, productId, quantity, value } = req.body;
+  const oid = ownerId(req);
 
   const sid = parseInt(String(sellerId), 10);
   if (isNaN(sid)) { res.status(400).json({ error: "sellerId é obrigatório" }); return; }
 
-  const [seller] = await db.select().from(sellersTable).where(eq(sellersTable.id, sid));
+  const [seller] = await db.select().from(sellersTable).where(and(eq(sellersTable.id, sid), eq(sellersTable.ownerId, oid)));
   if (!seller) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
 
   const qty = Math.max(1, parseInt(String(quantity ?? 1), 10) || 1);
@@ -61,7 +64,7 @@ router.post("/sales", async (req, res): Promise<void> => {
   if (productId !== undefined && productId !== null && String(productId) !== "") {
     const pid = parseInt(String(productId), 10);
     if (!isNaN(pid)) {
-      [product] = await db.select().from(productsTable).where(eq(productsTable.id, pid));
+      [product] = await db.select().from(productsTable).where(and(eq(productsTable.id, pid), eq(productsTable.ownerId, oid)));
       if (!product) { res.status(404).json({ error: "Produto não encontrado" }); return; }
     }
   }
@@ -87,6 +90,7 @@ router.post("/sales", async (req, res): Promise<void> => {
   // atômica (revenue = revenue + valor, sem race condition) e grava a auditoria.
   const sale = await db.transaction(async (tx) => {
     const [inserted] = await tx.insert(salesTable).values({
+      ownerId: oid,
       sellerId: sid,
       sellerName: seller.name,
       productId: product ? product.id : null,
@@ -99,9 +103,10 @@ router.post("/sales", async (req, res): Promise<void> => {
 
     await tx.update(sellersTable)
       .set({ revenue: sql`${sellersTable.revenue} + ${saleValue}` })
-      .where(eq(sellersTable.id, sid));
+      .where(and(eq(sellersTable.id, sid), eq(sellersTable.ownerId, oid)));
 
     await tx.insert(auditLogsTable).values({
+      ownerId: oid,
       operador: req.user?.name ?? "Sistema",
       evento: "VENDA_REGISTRADA",
       detalhes: `Venda de R$ ${saleValue.toFixed(2)}${product ? ` (${product.name} x${qty})` : ""} para ${seller.name}. Comissão: R$ ${commissionValue.toFixed(2)} (${rate}%).`,

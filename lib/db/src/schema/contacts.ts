@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const contactsTable = pgTable("contacts", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   empresa: text("empresa").notNull(),
   nome: text("nome"),
   email: text("email"),

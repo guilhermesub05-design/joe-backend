@@ -30,6 +30,15 @@ function getClient(): GoogleGenerativeAI | null {
   return client;
 }
 
+// Modelo dedicado ao SUPORTE (JOE Suporte). Diferente do getModel de vendas,
+// aqui a IA PODE e DEVE explicar como usar a plataforma — não se aplica a regra
+// de imparcialidade (que existe para o JOE de vendas não vender o próprio B2B App).
+export function getSupportModel(systemInstruction: string): GenerativeModel | null {
+  const c = getClient();
+  if (!c) return null;
+  return c.getGenerativeModel({ model: GEMINI_MODEL, systemInstruction });
+}
+
 export function getModel(params: Omit<ModelParams, "model"> = {}): GenerativeModel | null {
   const c = getClient();
   if (!c) return null;

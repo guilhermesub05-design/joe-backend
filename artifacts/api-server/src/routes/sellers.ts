@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db, sellersTable, auditLogsTable } from "@workspace/db";
+import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
@@ -18,13 +19,15 @@ function formatSeller(s: typeof sellersTable.$inferSelect) {
   };
 }
 
-router.get("/sellers", async (_req, res): Promise<void> => {
-  const sellers = await db.select().from(sellersTable).orderBy(sellersTable.createdAt);
+router.get("/sellers", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const sellers = await db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid)).orderBy(sellersTable.createdAt);
   res.json(sellers.map(formatSeller));
 });
 
 router.post("/sellers", async (req, res): Promise<void> => {
   const { name, role, email, status, target, commissionRate, commission_rate, discProfile, disc_profile, avatar } = req.body;
+  const oid = ownerId(req);
 
   if (!name || !role) {
     res.status(400).json({ error: "name e role são obrigatórios" });
@@ -32,6 +35,7 @@ router.post("/sellers", async (req, res): Promise<void> => {
   }
 
   const [seller] = await db.insert(sellersTable).values({
+    ownerId: oid,
     name,
     role,
     email: email || null,
@@ -43,6 +47,7 @@ router.post("/sellers", async (req, res): Promise<void> => {
   }).returning();
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Admin",
     evento: "VENDEDOR_ADICIONADO",
     detalhes: `Vendedor integrado: ${name} (${role})`,
@@ -54,8 +59,9 @@ router.post("/sellers", async (req, res): Promise<void> => {
 router.get("/sellers/:id", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
-  const [seller] = await db.select().from(sellersTable).where(eq(sellersTable.id, id));
+  const [seller] = await db.select().from(sellersTable).where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid)));
   if (!seller) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
 
   res.json(formatSeller(seller));
@@ -64,6 +70,7 @@ router.get("/sellers/:id", async (req, res): Promise<void> => {
 router.put("/sellers/:id", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
   const { name, role, email, status, revenue, target, commissionRate, commission_rate, discProfile, disc_profile, avatar } = req.body;
 
@@ -80,7 +87,7 @@ router.put("/sellers/:id", async (req, res): Promise<void> => {
   if (disc_profile !== undefined) updateData.discProfile = disc_profile;
   if (avatar !== undefined) updateData.avatar = avatar;
 
-  const [seller] = await db.update(sellersTable).set(updateData).where(eq(sellersTable.id, id)).returning();
+  const [seller] = await db.update(sellersTable).set(updateData).where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid))).returning();
   if (!seller) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
 
   res.json(formatSeller(seller));
@@ -90,13 +97,14 @@ router.put("/sellers/:id", async (req, res): Promise<void> => {
 router.put("/sellers/:id/status", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
   const { status } = req.body;
   if (!status) { res.status(400).json({ error: "status é obrigatório" }); return; }
 
   const [seller] = await db.update(sellersTable)
     .set({ status })
-    .where(eq(sellersTable.id, id))
+    .where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid)))
     .returning();
 
   if (!seller) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
@@ -107,11 +115,13 @@ router.put("/sellers/:id/status", async (req, res): Promise<void> => {
 router.delete("/sellers/:id", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
-  const [seller] = await db.delete(sellersTable).where(eq(sellersTable.id, id)).returning();
+  const [seller] = await db.delete(sellersTable).where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid))).returning();
   if (!seller) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Admin",
     evento: "VENDEDOR_REMOVIDO",
     detalhes: `Vendedor removido: ${seller.name} (ID: ${id})`,
@@ -123,6 +133,7 @@ router.delete("/sellers/:id", async (req, res): Promise<void> => {
 router.post("/sellers/:id/venda", async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
+  const oid = ownerId(req);
 
   const { valor } = req.body;
   if (!valor || isNaN(parseFloat(valor))) {
@@ -130,16 +141,17 @@ router.post("/sellers/:id/venda", async (req, res): Promise<void> => {
     return;
   }
 
-  const [current] = await db.select().from(sellersTable).where(eq(sellersTable.id, id));
+  const [current] = await db.select().from(sellersTable).where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid)));
   if (!current) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
 
   const newRevenue = parseFloat(current.revenue) + parseFloat(valor);
   const [seller] = await db.update(sellersTable)
     .set({ revenue: String(newRevenue) })
-    .where(eq(sellersTable.id, id))
+    .where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid)))
     .returning();
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Sistema",
     evento: "VENDA_COMPUTADA",
     detalhes: `Venda de R$ ${parseFloat(valor).toFixed(2)} para ${seller.name}. Total: R$ ${newRevenue.toFixed(2)}`,
@@ -151,6 +163,7 @@ router.post("/sellers/:id/venda", async (req, res): Promise<void> => {
 // POST /vender — registrar venda via {sellerId, value} (chamado pelo frontend)
 router.post("/vender", async (req, res): Promise<void> => {
   const { sellerId, value } = req.body;
+  const oid = ownerId(req);
 
   if (!sellerId || !value || isNaN(parseFloat(value))) {
     res.status(400).json({ error: "sellerId e value são obrigatórios" });
@@ -158,16 +171,17 @@ router.post("/vender", async (req, res): Promise<void> => {
   }
 
   const id = parseInt(String(sellerId), 10);
-  const [current] = await db.select().from(sellersTable).where(eq(sellersTable.id, id));
+  const [current] = await db.select().from(sellersTable).where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid)));
   if (!current) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
 
   const newRevenue = parseFloat(current.revenue) + parseFloat(value);
   const [seller] = await db.update(sellersTable)
     .set({ revenue: String(newRevenue) })
-    .where(eq(sellersTable.id, id))
+    .where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid)))
     .returning();
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Sistema",
     evento: "VENDA_COMPUTADA",
     detalhes: `Venda de R$ ${parseFloat(value).toFixed(2)} para ${seller.name}. Total: R$ ${newRevenue.toFixed(2)}`,
@@ -177,16 +191,18 @@ router.post("/vender", async (req, res): Promise<void> => {
 });
 
 // POST /atualizar-equipe — simular sync de presença corporativa
-router.post("/atualizar-equipe", async (_req, res): Promise<void> => {
-  const sellers = await db.select().from(sellersTable);
+router.post("/atualizar-equipe", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const sellers = await db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid));
   const statuses: Array<"online" | "busy" | "offline"> = ["online", "online", "busy", "offline"];
 
   for (const s of sellers) {
     const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
-    await db.update(sellersTable).set({ status: randomStatus }).where(eq(sellersTable.id, s.id));
+    await db.update(sellersTable).set({ status: randomStatus }).where(and(eq(sellersTable.id, s.id), eq(sellersTable.ownerId, oid)));
   }
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Sistema",
     evento: "PRESENCA_SINCRONIZADA",
     detalhes: `Presença da equipe atualizada via rede corporativa`,

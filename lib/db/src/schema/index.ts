@@ -14,3 +14,4 @@ export * from "./products";
 export * from "./sales";
 export * from "./push_tokens";
 export * from "./contacts";
+export * from "./support_tickets";

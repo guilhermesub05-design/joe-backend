@@ -1,8 +1,9 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { db, isDatabaseConfigured, leadsTable, sellersTable, auditLogsTable, settingsTable } from "@workspace/db";
-import { desc, inArray } from "drizzle-orm";
+import { desc, inArray, eq, and } from "drizzle-orm";
 import { getModel, isGeminiConfigured } from "../lib/gemini";
 import { isWppConnected, sendWppText } from "../lib/whatsapp";
+import { ownerId } from "../lib/tenant";
 
 // ── Módulo b2b.ai — agente inteligente do Plano Pro ─────────────────
 // Rotas agrupadas sob /api/b2b/*
@@ -12,13 +13,13 @@ const router: IRouter = Router();
 // Guarda de plano: o módulo B2B AI é exclusivo do Plano Pro. O plano ativo é
 // persistido em `settings.plan` (fonte de verdade no servidor). Bloqueio
 // puramente client-side pode ser contornado chamando os endpoints diretamente.
-async function requirePro(_req: Request, res: Response, next: NextFunction): Promise<void> {
+async function requirePro(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (!isDatabaseConfigured) {
     res.status(503).json({ error: "Banco de dados indisponível." });
     return;
   }
   try {
-    const rows = await db.select().from(settingsTable).orderBy(desc(settingsTable.id)).limit(1);
+    const rows = await db.select().from(settingsTable).where(eq(settingsTable.ownerId, ownerId(req))).orderBy(desc(settingsTable.id)).limit(1);
     const plan = rows[0]?.plan ?? "free";
     if (plan !== "pro") {
       res.status(403).json({ error: "O módulo B2B AI é exclusivo do plano Pro." });
@@ -259,9 +260,9 @@ interface LeadLite {
   temTelefone: boolean;
 }
 
-async function fetchLeadsLite(): Promise<LeadLite[]> {
+async function fetchLeadsLite(oid: number): Promise<LeadLite[]> {
   if (!isDatabaseConfigured) return [];
-  const rows = await db.select().from(leadsTable);
+  const rows = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
   return rows.map((l) => ({
     id: l.id,
     nome: l.nome,
@@ -299,7 +300,7 @@ router.post("/b2b/segmentacao", async (req, res): Promise<void> => {
     res.status(503).json({ error: UNAVAILABLE });
     return;
   }
-  const leads = await fetchLeadsLite();
+  const leads = await fetchLeadsLite(ownerId(req));
   if (leads.length === 0) {
     res.status(400).json({ error: "Não há leads na base para segmentar. Cadastre leads no CRM primeiro." });
     return;
@@ -420,7 +421,7 @@ router.post("/b2b/trafego-pago", async (req, res): Promise<void> => {
   const canalPref = str(req.body?.canal);
 
   try {
-    const leads = await fetchLeadsLite();
+    const leads = await fetchLeadsLite(ownerId(req));
     const model = getModel({
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
@@ -475,7 +476,8 @@ router.post("/b2b/disparo", async (req, res): Promise<void> => {
   }
   if (!isDatabaseConfigured) { res.status(503).json({ error: "Banco de dados indisponível." }); return; }
 
-  const leads = await fetchLeadsLite();
+  const oid = ownerId(req);
+  const leads = await fetchLeadsLite(oid);
   const alvo = leads.filter((l) => leadIds.includes(l.id) && l.temTelefone);
   if (alvo.length === 0) {
     res.status(400).json({ error: "Nenhum dos leads selecionados possui telefone válido." });
@@ -501,6 +503,7 @@ router.post("/b2b/disparo", async (req, res): Promise<void> => {
   const enviados = resultados.filter((r) => r.ok).length;
   const falhas = resultados.length - enviados;
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador,
     evento: "B2B_AI_DISPARO",
     detalhes: `Disparo em massa B2B AI: ${enviados} enviado(s), ${falhas} falha(s) de ${resultados.length} alvo(s).`,
@@ -559,8 +562,9 @@ router.post("/b2b/distribuicao-disc", async (req, res): Promise<void> => {
     ? (req.body.lead_ids as unknown[]).map((n) => Number(n)).filter((n) => Number.isFinite(n))
     : null;
   const apenasSemDono = req.body?.apenas_sem_dono === true;
+  const oid = ownerId(req);
 
-  const leadRows = await db.select().from(leadsTable);
+  const leadRows = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
   let leads = leadRows.map((l) => ({
     id: l.id,
     empresa: l.empresa,
@@ -581,7 +585,7 @@ router.post("/b2b/distribuicao-disc", async (req, res): Promise<void> => {
     return;
   }
 
-  const sellerRows = await db.select().from(sellersTable);
+  const sellerRows = await db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid));
   const cargaAtual = new Map<number, number>();
   for (const l of leadRows) if (l.sellerId != null) cargaAtual.set(l.sellerId, (cargaAtual.get(l.sellerId) ?? 0) + 1);
 
@@ -676,10 +680,11 @@ router.post("/b2b/distribuicao-disc/aplicar", async (req, res): Promise<void> =>
   const atribuicoes = Array.isArray(req.body?.atribuicoes) ? (req.body.atribuicoes as unknown[]) : [];
   if (atribuicoes.length === 0) { res.status(400).json({ error: "Nenhuma atribuição para aplicar." }); return; }
   const operador = str(req.body?.operador) ?? req.user?.name ?? "Sistema";
+  const oid = ownerId(req);
 
-  const sellerRows = await db.select({ id: sellersTable.id }).from(sellersTable);
+  const sellerRows = await db.select({ id: sellersTable.id }).from(sellersTable).where(eq(sellersTable.ownerId, oid));
   const sellerIds = new Set(sellerRows.map((s) => s.id));
-  const leadRows = await db.select({ id: leadsTable.id }).from(leadsTable);
+  const leadRows = await db.select({ id: leadsTable.id }).from(leadsTable).where(eq(leadsTable.ownerId, oid));
   const leadIdSet = new Set(leadRows.map((l) => l.id));
 
   let atualizados = 0;
@@ -692,11 +697,12 @@ router.post("/b2b/distribuicao-disc/aplicar", async (req, res): Promise<void> =>
       .filter((n) => leadIdSet.has(n) && !usados.has(n));
     ids.forEach((id) => usados.add(id));
     if (ids.length === 0) continue;
-    await db.update(leadsTable).set({ sellerId: sid }).where(inArray(leadsTable.id, ids));
+    await db.update(leadsTable).set({ sellerId: sid }).where(and(inArray(leadsTable.id, ids), eq(leadsTable.ownerId, oid)));
     atualizados += ids.length;
   }
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador,
     evento: "B2B_AI_DISTRIBUICAO_DISC",
     detalhes: `Distribuição inteligente por DISC aplicada: ${atualizados} lead(s) atribuído(s) à equipe.`,

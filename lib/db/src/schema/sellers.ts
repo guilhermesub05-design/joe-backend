@@ -1,4 +1,4 @@
-import { pgTable, serial, text, numeric, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, numeric, integer, timestamp, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -6,6 +6,7 @@ export const sellerStatusEnum = pgEnum("seller_status", ["online", "busy", "offl
 
 export const sellersTable = pgTable("sellers", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   name: text("name").notNull(),
   role: text("role").notNull(),
   email: text("email"),

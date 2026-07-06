@@ -1,9 +1,10 @@
-import { pgTable, serial, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, numeric, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const settingsTable = pgTable("settings", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   color: text("color").notNull().default("#2563eb"),
   photo: text("photo"),
   pbiUrl: text("pbi_url"),
@@ -22,6 +23,10 @@ export const settingsTable = pgTable("settings", {
   googleAdsToken: text("google_ads_token"),
   channelsLabel: text("channels_label").notNull().default("Canais"),
   metaMensal: integer("meta_mensal").notNull().default(50000),
+  mrr: numeric("mrr", { precision: 15, scale: 2 }).notNull().default("0"),
+  custoMarketing: numeric("custo_marketing", { precision: 15, scale: 2 }).notNull().default("5000"),
+  metaLeads: integer("meta_leads").notNull().default(0),
+  metaReunioes: integer("meta_reunioes").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 

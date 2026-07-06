@@ -6,6 +6,7 @@ export const meetingStatusEnum = pgEnum("meeting_status", ["agendada", "concluid
 
 export const meetingsTable = pgTable("meetings", {
   id: serial("id").primaryKey(),
+  ownerId: integer("owner_id"),
   leadId: integer("lead_id"),
   sellerId: integer("seller_id"),
   titulo: text("titulo").notNull(),

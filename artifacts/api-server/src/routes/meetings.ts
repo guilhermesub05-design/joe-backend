@@ -1,6 +1,9 @@
 import { Router, type IRouter } from "express";
 import { eq, and, gte, desc, asc } from "drizzle-orm";
 import { db, meetingsTable, notificationsTable, leadsTable, sellersTable, auditLogsTable } from "@workspace/db";
+import { ownerId } from "../lib/tenant";
+import { isWppConnected, sendWppText } from "../lib/whatsapp";
+import { sendEmail, isEmailConfigured } from "../lib/email";
 
 const router: IRouter = Router();
 
@@ -10,13 +13,64 @@ function toInt(v: unknown): number | null {
   return isNaN(n) ? null : n;
 }
 
+// Notifica o lead (cliente) por e-mail e/ou WhatsApp sobre a reunião.
+// Best-effort: nunca lança — falha de canal não deve derrubar o agendamento.
+async function notifyMeeting(
+  oid: number,
+  meeting: typeof meetingsTable.$inferSelect,
+  action: "agendada" | "atualizada",
+): Promise<{ email: boolean; whatsapp: boolean }> {
+  const out = { email: false, whatsapp: false };
+  if (meeting.leadId == null) return out;
+
+  const [lead] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, meeting.leadId), eq(leadsTable.ownerId, oid)));
+  if (!lead) return out;
+
+  const quando = new Date(meeting.scheduledAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  const nome = lead.nome || lead.empresa || "";
+  const verbo = action === "agendada" ? "foi agendada" : "foi atualizada";
+  const linhas = [
+    nome ? `Olá, ${nome}!` : "Olá!",
+    ``,
+    `Sua reunião "${meeting.titulo}" ${verbo}.`,
+    `📅 Data/hora: ${quando}`,
+    meeting.local ? `📍 Local: ${meeting.local}` : "",
+    meeting.descricao ? `\n${meeting.descricao}` : "",
+  ].filter(Boolean);
+  const texto = linhas.join("\n");
+
+  // E-mail
+  if (lead.email && isEmailConfigured()) {
+    try {
+      await sendEmail({
+        to: [lead.email],
+        subject: `Reunião ${action}: ${meeting.titulo} — ${quando}`,
+        text: texto,
+      });
+      out.email = true;
+    } catch { /* best-effort */ }
+  }
+
+  // WhatsApp (sessão QR conectada)
+  const phone = String(lead.telefone ?? "").replace(/\D/g, "");
+  if (phone.length >= 10 && isWppConnected()) {
+    try {
+      await sendWppText(phone, texto);
+      out.whatsapp = true;
+    } catch { /* best-effort */ }
+  }
+
+  return out;
+}
+
 // ── List meetings (optional ?seller_id, ?lead_id, ?upcoming=1) ─────
 router.get("/meetings", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const sellerId = toInt(req.query.seller_id);
   const leadId = toInt(req.query.lead_id);
   const upcoming = String(req.query.upcoming ?? "") === "1";
 
-  const conds = [];
+  const conds = [eq(meetingsTable.ownerId, oid)];
   if (sellerId !== null) conds.push(eq(meetingsTable.sellerId, sellerId));
   if (leadId !== null) conds.push(eq(meetingsTable.leadId, leadId));
   if (upcoming) conds.push(gte(meetingsTable.scheduledAt, new Date()));
@@ -24,7 +78,7 @@ router.get("/meetings", async (req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(meetingsTable)
-    .where(conds.length ? and(...conds) : undefined)
+    .where(and(...conds))
     .orderBy(upcoming ? asc(meetingsTable.scheduledAt) : desc(meetingsTable.scheduledAt));
 
   res.json(rows);
@@ -32,6 +86,7 @@ router.get("/meetings", async (req, res): Promise<void> => {
 
 // ── Create meeting + auto reminder notification ───────────────────
 router.post("/meetings", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const { titulo, descricao, local, scheduled_at, scheduledAt, lead_id, seller_id, reminder_minutes } = req.body as Record<string, unknown>;
 
   const when = scheduled_at ?? scheduledAt;
@@ -46,6 +101,7 @@ router.post("/meetings", async (req, res): Promise<void> => {
   const reminderMinutes = toInt(reminder_minutes) ?? 30;
 
   const [meeting] = await db.insert(meetingsTable).values({
+    ownerId: oid,
     leadId,
     sellerId,
     titulo: String(titulo),
@@ -58,7 +114,7 @@ router.post("/meetings", async (req, res): Promise<void> => {
   // Resolve names for a friendlier reminder message.
   let leadName = "";
   if (leadId !== null) {
-    const [l] = await db.select().from(leadsTable).where(eq(leadsTable.id, leadId));
+    const [l] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, leadId), eq(leadsTable.ownerId, oid)));
     leadName = l?.empresa || l?.nome || "";
   }
 
@@ -66,6 +122,7 @@ router.post("/meetings", async (req, res): Promise<void> => {
   const quando = scheduled.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
   await db.insert(notificationsTable).values({
+    ownerId: oid,
     sellerId,
     tipo: "reuniao",
     titulo: "Lembrete de reunião",
@@ -75,20 +132,23 @@ router.post("/meetings", async (req, res): Promise<void> => {
   });
 
   await db.insert(auditLogsTable).values({
+    ownerId: oid,
     operador: "Sistema",
     evento: "REUNIAO_AGENDADA",
     detalhes: `Reunião "${meeting.titulo}" agendada para ${quando}${leadName ? " com " + leadName : ""}`,
   });
 
-  res.json(meeting);
+  const notified = await notifyMeeting(oid, meeting, "agendada");
+  res.json({ ...meeting, notificado: notified });
 });
 
 // ── Update meeting ────────────────────────────────────────────────
 router.put("/meetings/:id", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const id = toInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (id === null) { res.status(400).json({ error: "ID inválido" }); return; }
 
-  const { titulo, descricao, local, scheduled_at, scheduledAt, lead_id, seller_id, reminder_minutes, status } = req.body as Record<string, unknown>;
+  const { titulo, descricao, local, scheduled_at, scheduledAt, lead_id, seller_id, reminder_minutes, status, notify } = req.body as Record<string, unknown>;
   const upd: Record<string, unknown> = {};
   if (titulo !== undefined) upd.titulo = String(titulo);
   if (descricao !== undefined) upd.descricao = descricao ? String(descricao) : null;
@@ -104,17 +164,29 @@ router.put("/meetings/:id", async (req, res): Promise<void> => {
   if (reminder_minutes !== undefined) upd.reminderMinutes = toInt(reminder_minutes) ?? 30;
   if (status !== undefined) upd.status = status;
 
-  const [meeting] = await db.update(meetingsTable).set(upd).where(eq(meetingsTable.id, id)).returning();
+  const [meeting] = await db.update(meetingsTable).set(upd).where(and(eq(meetingsTable.id, id), eq(meetingsTable.ownerId, oid))).returning();
   if (!meeting) { res.status(404).json({ error: "Reunião não encontrada" }); return; }
-  res.json(meeting);
+
+  await db.insert(auditLogsTable).values({
+    ownerId: oid,
+    operador: "Sistema",
+    evento: "REUNIAO_ATUALIZADA",
+    detalhes: `Reunião "${meeting.titulo}" (ID ${id}) atualizada`,
+  });
+
+  // Notifica o cliente sobre a mudança quando solicitado (default: sim).
+  const shouldNotify = notify === undefined ? true : Boolean(notify);
+  const notified = shouldNotify ? await notifyMeeting(oid, meeting, "atualizada") : { email: false, whatsapp: false };
+  res.json({ ...meeting, notificado: notified });
 });
 
 // ── Delete meeting (and its reminders) ────────────────────────────
 router.delete("/meetings/:id", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const id = toInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
   if (id === null) { res.status(400).json({ error: "ID inválido" }); return; }
-  await db.delete(notificationsTable).where(eq(notificationsTable.meetingId, id));
-  const [meeting] = await db.delete(meetingsTable).where(eq(meetingsTable.id, id)).returning();
+  await db.delete(notificationsTable).where(and(eq(notificationsTable.meetingId, id), eq(notificationsTable.ownerId, oid)));
+  const [meeting] = await db.delete(meetingsTable).where(and(eq(meetingsTable.id, id), eq(meetingsTable.ownerId, oid))).returning();
   if (!meeting) { res.status(404).json({ error: "Reunião não encontrada" }); return; }
   res.json({ success: true });
 });
