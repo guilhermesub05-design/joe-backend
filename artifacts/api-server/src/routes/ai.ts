@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, isDatabaseConfigured, leadsTable, sellersTable } from "@workspace/db";
-import { getModel, isGeminiConfigured } from "../lib/gemini";
+import { getModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
 import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
@@ -121,10 +121,11 @@ router.post("/ai/chat", async (req, res): Promise<void> => {
   } catch (err) {
     req.log.error({ err }, "Falha ao gerar resposta do assistente de IA");
     if (!res.headersSent) {
-      res.status(500).json({ error: "Falha ao gerar resposta da IA" });
+      { const ge = geminiUserError(err, "Falha ao gerar resposta da IA"); res.status(ge.status).json({ error: ge.error }); }
       return;
     }
-    res.write(`data: ${JSON.stringify({ error: "Falha ao gerar resposta da IA" })}\n\n`);
+    const ge = geminiUserError(err, "Falha ao gerar resposta da IA");
+    res.write(`data: ${JSON.stringify({ error: ge.error })}\n\n`);
     res.end();
   }
 });

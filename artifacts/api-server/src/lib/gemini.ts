@@ -16,6 +16,27 @@ export const NEUTRALITY_GUARD = `IMPORTANTE — Imparcialidade e foco no cliente
 - Nunca sugira que o usuário ou os leads dele contratem, assinem ou conheçam o B2B App. Se perguntarem diretamente sobre a plataforma em si, seja neutro e breve, sem qualquer argumento de venda.
 - Trate os produtos e serviços do usuário como o único produto em foco, com total imparcialidade.`;
 
+// Converte erros do Gemini em mensagens claras para o usuário final (PT-BR).
+// 429/quota = limite do plano gratuito da chave; 503/overloaded = alta demanda do Google.
+export function geminiUserError(err: unknown, fallback: string): { status: number; error: string } {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/429|quota|resource[_\s-]?exhausted/i.test(msg)) {
+    return {
+      status: 429,
+      error:
+        "Limite de uso do plano gratuito da chave Gemini (Google) atingido — não é um defeito do sistema. Aguarde alguns minutos e tente de novo, ou faça upgrade da chave em ai.google.dev.",
+    };
+  }
+  if (/503|overloaded|high demand|unavailable|try again later/i.test(msg)) {
+    return {
+      status: 503,
+      error:
+        "O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e tente novamente.",
+    };
+  }
+  return { status: 500, error: fallback };
+}
+
 let client: GoogleGenerativeAI | null = null;
 
 export function isGeminiConfigured(): boolean {

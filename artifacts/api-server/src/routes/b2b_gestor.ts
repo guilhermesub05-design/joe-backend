@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { getModel, isGeminiConfigured } from "../lib/gemini";
+import { getModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
 
 // ── Módulo b2b.ai / Gestor — Planejamento e Gestão Comercial ────────
 // Rotas agrupadas sob /api/b2b/gestor/*
@@ -135,18 +135,17 @@ ${JSON.stringify(negocios, null, 2)}`;
 
     if (!dados) {
       req.log.error({ raw }, "b2b.ai gestor: forecast com JSON fora do contrato");
-      res.status(502).json({
-        error: "A IA não retornou um JSON válido no formato esperado. Tente novamente.",
-      });
+      res.status(500).json({ error: "A IA não retornou um JSON válido no formato esperado. Tente novamente." });
       return;
     }
 
     res.json(dados);
   } catch (err) {
     req.log.error({ err }, "b2b.ai gestor: falha no forecast");
-    res.status(500).json({
-      error: "Falha ao gerar o forecast. Tente novamente em instantes.",
-    });
+    {
+      const ge = geminiUserError(err, "Falha ao gerar o forecast. Tente novamente em instantes.");
+      res.status(ge.status).json({ error: ge.error });
+    }
   }
 });
 
@@ -211,18 +210,17 @@ ${historico}
 
     if (!dados) {
       req.log.error({ raw }, "b2b.ai gestor: auditoria com JSON fora do contrato");
-      res.status(502).json({
-        error: "A IA não retornou um JSON válido no formato esperado. Tente novamente.",
-      });
+      res.status(500).json({ error: "A IA não retornou um JSON válido no formato esperado. Tente novamente." });
       return;
     }
 
     res.json(dados);
   } catch (err) {
     req.log.error({ err }, "b2b.ai gestor: falha na auditoria de vendedor");
-    res.status(500).json({
-      error: "Falha ao auditar o vendedor. Tente novamente em instantes.",
-    });
+    {
+      const ge = geminiUserError(err, "Falha ao auditar o vendedor. Tente novamente em instantes.");
+      res.status(ge.status).json({ error: ge.error });
+    }
   }
 });
 
@@ -277,18 +275,17 @@ Contexto adicional: ${contexto?.trim() || "nenhum"}`;
 
     if (!dados) {
       req.log.error({ raw }, "b2b.ai gestor: sprint com JSON fora do contrato");
-      res.status(502).json({
-        error: "A IA não retornou um JSON válido no formato esperado. Tente novamente.",
-      });
+      res.status(500).json({ error: "A IA não retornou um JSON válido no formato esperado. Tente novamente." });
       return;
     }
 
     res.json(dados);
   } catch (err) {
     req.log.error({ err }, "b2b.ai gestor: falha no planejamento de sprint");
-    res.status(500).json({
-      error: "Falha ao gerar o planejamento. Tente novamente em instantes.",
-    });
+    {
+      const ge = geminiUserError(err, "Falha ao gerar o planejamento. Tente novamente em instantes.");
+      res.status(ge.status).json({ error: ge.error });
+    }
   }
 });
 

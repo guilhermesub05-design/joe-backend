@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { db, isDatabaseConfigured, leadsTable, sellersTable, auditLogsTable, settingsTable } from "@workspace/db";
 import { desc, inArray, eq, and } from "drizzle-orm";
-import { getModel, isGeminiConfigured } from "../lib/gemini";
+import { getModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
 import { isWppConnected, sendWppText } from "../lib/whatsapp";
 import { ownerId } from "../lib/tenant";
 
@@ -117,9 +117,10 @@ Dados do lead:
     res.json(dados);
   } catch (err) {
     req.log.error({ err }, "b2b.ai: falha na triagem de lead");
-    res.status(500).json({
-      error: "Falha ao processar a triagem. Tente novamente em instantes.",
-    });
+    {
+      const ge = geminiUserError(err, "Falha ao processar a triagem. Tente novamente em instantes.");
+      res.status(ge.status).json({ error: ge.error });
+    }
   }
 });
 
@@ -176,9 +177,10 @@ ${transcricao}
     res.json(dados);
   } catch (err) {
     req.log.error({ err }, "b2b.ai: falha ao analisar reunião");
-    res.status(500).json({
-      error: "Falha ao analisar a reunião. Tente novamente em instantes.",
-    });
+    {
+      const ge = geminiUserError(err, "Falha ao analisar a reunião. Tente novamente em instantes.");
+      res.status(ge.status).json({ error: ge.error });
+    }
   }
 });
 
@@ -241,9 +243,10 @@ Objetivo: quebrar a objeção informada e chamar para o fechamento (próximo pas
     res.json({ texto });
   } catch (err) {
     req.log.error({ err }, "b2b.ai: falha no redator estratégico");
-    res.status(500).json({
-      error: "Falha ao redigir o texto. Tente novamente em instantes.",
-    });
+    {
+      const ge = geminiUserError(err, "Falha ao redigir o texto. Tente novamente em instantes.");
+      res.status(ge.status).json({ error: ge.error });
+    }
   }
 });
 
@@ -341,7 +344,7 @@ ${listagem}`;
     const result = await model.generateContent(prompt);
     const dados = parseJsonResponse(result.response.text()) as { segmentos?: unknown } | null;
     const raw = Array.isArray(dados?.segmentos) ? (dados!.segmentos as unknown[]) : null;
-    if (!raw) { res.status(502).json({ error: "A IA não retornou segmentos válidos." }); return; }
+    if (!raw) { res.status(500).json({ error: "A IA não retornou segmentos válidos." }); return; }
 
     const validId = new Set(leads.map((l) => l.id));
     const byId = new Map(leads.map((l) => [l.id, l]));
@@ -365,7 +368,7 @@ ${listagem}`;
     res.json({ segmentos });
   } catch (err) {
     req.log.error({ err }, "b2b.ai: falha na segmentação");
-    res.status(500).json({ error: "Falha ao segmentar a base. Tente novamente em instantes." });
+    { const ge = geminiUserError(err, "Falha ao segmentar a base. Tente novamente em instantes."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 
@@ -400,7 +403,7 @@ Canal: ${canal}`;
     const result = await model.generateContent(prompt);
     const dados = parseJsonResponse(result.response.text()) as { variacoes?: unknown } | null;
     const arr = Array.isArray(dados?.variacoes) ? (dados!.variacoes as unknown[]) : null;
-    if (!arr) { res.status(502).json({ error: "A IA não retornou variações válidas." }); return; }
+    if (!arr) { res.status(500).json({ error: "A IA não retornou variações válidas." }); return; }
     const variacoes = arr.map((v) => {
       const o = v as Record<string, unknown>;
       return { titulo: str(o.titulo) ?? "Variação", mensagem: str(o.mensagem) ?? "" };
@@ -408,7 +411,7 @@ Canal: ${canal}`;
     res.json({ variacoes });
   } catch (err) {
     req.log.error({ err }, "b2b.ai: falha ao gerar copy");
-    res.status(500).json({ error: "Falha ao gerar as mensagens. Tente novamente em instantes." });
+    { const ge = geminiUserError(err, "Falha ao gerar as mensagens. Tente novamente em instantes."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 
@@ -450,13 +453,13 @@ ${crmStats(leads)}`;
     const result = await model.generateContent(prompt);
     const dados = parseJsonResponse(result.response.text());
     if (!dados || typeof dados !== "object") {
-      res.status(502).json({ error: "A IA não retornou um plano válido." });
+      res.status(500).json({ error: "A IA não retornou um plano válido." });
       return;
     }
     res.json(dados);
   } catch (err) {
     req.log.error({ err }, "b2b.ai: falha no plano de tráfego pago");
-    res.status(500).json({ error: "Falha ao gerar o plano. Tente novamente em instantes." });
+    { const ge = geminiUserError(err, "Falha ao gerar o plano. Tente novamente em instantes."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 
@@ -635,7 +638,7 @@ Regras: cada lead deve aparecer em no máximo uma atribuição; use apenas selle
     const result = await model.generateContent(prompt);
     const dados = parseJsonResponse(result.response.text()) as { atribuicoes?: unknown; resumo?: unknown } | null;
     const raw = Array.isArray(dados?.atribuicoes) ? (dados!.atribuicoes as unknown[]) : null;
-    if (!raw) { res.status(502).json({ error: "A IA não retornou uma distribuição válida." }); return; }
+    if (!raw) { res.status(500).json({ error: "A IA não retornou uma distribuição válida." }); return; }
 
     const vendById = new Map(vendedores.map((v) => [v.id, v]));
     const validLead = new Set(leads.map((l) => l.id));
@@ -670,7 +673,7 @@ Regras: cada lead deve aparecer em no máximo uma atribuição; use apenas selle
     });
   } catch (err) {
     req.log.error({ err }, "b2b.ai: falha na distribuição por DISC");
-    res.status(500).json({ error: "Falha ao distribuir os leads. Tente novamente em instantes." });
+    { const ge = geminiUserError(err, "Falha ao distribuir os leads. Tente novamente em instantes."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 

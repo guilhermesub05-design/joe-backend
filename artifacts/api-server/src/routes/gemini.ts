@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { getModel, isGeminiConfigured } from "../lib/gemini";
+import { getModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
 
 const router: IRouter = Router();
 
@@ -65,7 +65,7 @@ ${texto}
     res.json({ dados });
   } catch (err) {
     req.log.error({ err }, "Falha ao analisar lead com Gemini");
-    res.status(500).json({ error: "Falha ao analisar o lead." });
+    { const ge = geminiUserError(err, "Falha ao analisar o lead."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 
@@ -110,7 +110,7 @@ router.post("/chat-comercial", async (req, res): Promise<void> => {
     res.json({ resposta });
   } catch (err) {
     req.log.error({ err }, "Falha no chat comercial com Gemini");
-    res.status(500).json({ error: "Falha ao gerar a resposta comercial." });
+    { const ge = geminiUserError(err, "Falha ao gerar a resposta comercial."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 
@@ -169,7 +169,7 @@ Entregue o texto final formatado e pronto para publicar.`;
     res.json({ copy });
   } catch (err) {
     req.log.error({ err }, "Falha ao gerar copy com Gemini");
-    res.status(500).json({ error: "Falha ao gerar o texto." });
+    { const ge = geminiUserError(err, "Falha ao gerar o texto."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 

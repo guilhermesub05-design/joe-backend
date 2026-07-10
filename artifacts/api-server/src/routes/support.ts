@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
 import { db, supportTicketsTable, auditLogsTable } from "@workspace/db";
-import { getSupportModel, isGeminiConfigured } from "../lib/gemini";
+import { getSupportModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
 import { isAdmin, ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
@@ -137,7 +137,7 @@ router.post("/support/ai", async (req, res): Promise<void> => {
     res.json({ reply: result.response.text() });
   } catch (err) {
     req.log.error({ err }, "Falha no JOE Suporte");
-    res.status(502).json({ error: "Não foi possível gerar a resposta agora. Tente novamente." });
+    { const ge = geminiUserError(err, "Não foi possível gerar a resposta agora. Tente novamente."); res.status(ge.status).json({ error: ge.error }); }
   }
 });
 
