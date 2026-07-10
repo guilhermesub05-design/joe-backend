@@ -3338,10 +3338,20 @@ async function joeAsk(){
   wrap.style.display='block';term.textContent='> '+duvida+'\n\n';
   joeState('processing');
   try{
-    const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
-    const r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nomeUsuario:currentUser?.name||'Visitante',moduloDoSistema:'Chat Web',duvida}),signal:ctrl.signal});
-    clearTimeout(tm);
-    if(!r.ok)throw new Error('HTTP '+r.status);
+    const payload=JSON.stringify({nomeUsuario:currentUser?.name||'Visitante',moduloDoSistema:'Chat Web',duvida});
+    let r=null;
+    for(let tent=1;tent<=3;tent++){
+      const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
+      r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl.signal});
+      clearTimeout(tm);
+      if(r.ok)break;
+      let corpo='';try{corpo=await r.text();}catch{}
+      // O Gemini às vezes devolve 503 "high demand" (sobrecarga temporária do Google).
+      const sobrecarga=r.status>=500&&/high demand|overloaded|503|resource_exhausted|try again later|unavailable/i.test(corpo);
+      if(!sobrecarga||tent===3){const err=new Error('HTTP '+r.status);err.sobrecarga=sobrecarga;throw err;}
+      term.textContent+='[!] O modelo de IA do Google está com alta demanda. Tentando novamente ('+tent+'/3)...\n';
+      await new Promise(res=>setTimeout(res,2500*tent));
+    }
     const data=await r.json();
     let resposta=(typeof data==='string'?data:(data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
     if(typeof data==='object'&&data&&data.passoAPasso)resposta+='\n\n'+data.passoAPasso;
@@ -3357,7 +3367,7 @@ async function joeAsk(){
   }catch(e){
     joeState('idle');
     const span=document.createElement('span');span.style.color='#ff8fb0';
-    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java no Render.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o backend Java (Render) e o CORS.';
+    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java no Render.':(e.sobrecarga?'[AVISO] O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e envie sua pergunta novamente.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o backend Java (Render) e o CORS.');
     term.appendChild(span);
   }
   joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
