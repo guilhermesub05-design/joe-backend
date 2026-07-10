@@ -77,3 +77,9 @@ id = "76qkCNLi_mCQazGwu2vpk"
 uri = "file://exports/pom.xml"
 type = "unspecified"
 title = "pom.xml — sem pgvector (chat funciona já); substitua e faça o push"
+
+[[outputs]]
+id = "s64HyhL_oeUUFZFnDs6ns"
+uri = "file://exports/JoeBrainService.zip"
+type = "unspecified"
+title = "JoeBrainService.java (zip) — sem VectorStore, pronto para substituir"

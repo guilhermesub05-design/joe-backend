@@ -1,0 +1,69 @@
+package com.seusistema.joe.service;
+
+import com.seusistema.joe.dto.HelpdeskRequest;
+import com.seusistema.joe.dto.HelpdeskResponse;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class JoeBrainService {
+
+    private final ChatClient chatClient;
+    private final VectorStore vectorStore;
+
+    public JoeBrainService(ChatClient.Builder chatClientBuilder, VectorStore vectorStore) {
+        this.chatClient = chatClientBuilder.build();
+        this.vectorStore = vectorStore;
+    }
+
+    public HelpdeskResponse responderDuvidaUsuario(HelpdeskRequest request) {
+        
+        // CORREÇÃO 1: Usando o método simplificado de busca que funciona em todas as versões
+        List<Document> documentosSemelhantes = vectorStore.similaritySearch(request.duvida());
+
+        // CORREÇÃO 2: Extraindo o texto com lambda. 
+        // ATENÇÃO: Se "doc.getContent()" ficar sublinhado de vermelho no VS Code, mude para "doc.getText()"
+        String memoriasRecuperadas = documentosSemelhantes.stream()
+                .map(doc -> doc.getText()) 
+                .collect(Collectors.joining("\n\n"));
+
+        System.out.println("====== MEMÓRIA RECUPERADA DA SUPABASE ======");
+        System.out.println(memoriasRecuperadas.isEmpty() ? "Nenhuma memória encontrada." : memoriasRecuperadas);
+        System.out.println("============================================");
+
+        String systemInstruction = """
+            Você é o JOE, o Copiloto de Inteligência Comercial e Logística B2B integrado ao sistema.
+            Sua postura é estritamente C-Level (Diretoria Executiva): analítico, direto, pragmático e focado em métricas frias.
+            
+            REGRAS INVIOLÁVEIS DE COMPORTAMENTO:
+            1. NUNCA use jargões motivacionais, conselhos vagos ou aja como 'coach'.
+            2. Se o usuário fizer perguntas excessivamente vagas, exija os dados operacionais para poder realizar um diagnóstico.
+            3. Use as 'Memórias Operacionais' fornecidas abaixo como sua única fonte de verdade para guiar as decisões.
+            
+            CONTEXTO DO USUÁRIO:
+            - Usuário Logado: %s
+            - Módulo Aberto: %s
+            
+            MEMÓRIAS OPERACIONAIS RECUPERADAS:
+            %s
+            """.formatted(request.nomeUsuario(), request.moduloDoSistema(), 
+                          memoriasRecuperadas.isEmpty() ? "Nenhuma regra específica encontrada." : memoriasRecuperadas);
+
+        return chatClient.prompt()
+                .system(systemInstruction)
+                .user(request.duvida())
+                .call()
+                .entity(HelpdeskResponse.class);
+    }
+
+    public void guardarExperiencia(String conteudo, String categoria) {
+        Document doc = new Document(conteudo);
+        doc.getMetadata().put("categoria", categoria);
+        vectorStore.accept(List.of(doc));
+    }
+}
