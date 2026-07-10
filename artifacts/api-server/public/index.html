@@ -268,6 +268,7 @@ textarea.inp{resize:vertical}
       <button id="nav-hubspot" class="nav-btn" onclick="showTab('hubspot')"><i class="fa-solid fa-plug ic" style="color:#8b5cf6"></i>Integrações</button>
       <button id="nav-planos" class="nav-btn" onclick="showTab('planos')"><i class="fa-solid fa-crown ic" style="color:#fbbf24"></i>Planos</button>
       <button id="nav-users" class="nav-btn" onclick="showTab('users')"><i class="fa-solid fa-user-shield ic" style="color:#14b8a6"></i>Usuários & Acessos</button>
+      <button id="nav-treinar" class="nav-btn" onclick="showTab('treinar')"><i class="fa-solid fa-graduation-cap ic" style="color:#8b5cf6"></i>Treinar JOE<span style="margin-left:6px;background:#1a1430;color:#8b5cf6;font-size:8px;font-weight:800;padding:1px 5px;border-radius:99px;letter-spacing:.03em">ADMIN</span></button>
       <button id="nav-suporte" class="nav-btn" onclick="showTab('suporte')"><i class="fa-solid fa-headset ic" style="color:#38bdf8"></i>Suporte<span id="sup-badge" style="margin-left:auto;background:#ff5470;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;display:none">0</span></button>
       <button id="nav-settings" class="nav-btn" onclick="showTab('settings')"><i class="fa-solid fa-gear ic" style="color:#a1a1a1"></i>Configurações</button>
     </nav>
@@ -925,6 +926,48 @@ textarea.inp{resize:vertical}
 </div>
 
 <!-- ══ SUPORTE & JOE ══════════════════════════════════════════════ -->
+<div id="tab-treinar" class="tab-section">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:13px;margin-bottom:13px">
+    <div class="card">
+      <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-graduation-cap" style="margin-right:6px;color:#8b5cf6"></i>Ensinar estratégia comercial</p>
+      <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">O conhecimento é gravado direto na memória do JOE (Supabase, via servidor na Render) e passa a valer imediatamente nas respostas.</p>
+      <label class="lbl">Categoria</label>
+      <input id="tj-cat" type="text" class="inp" placeholder="Ex.: Comercial - Regra de Margem" style="margin-bottom:10px">
+      <label class="lbl">Conteúdo / estratégia</label>
+      <textarea id="tj-txt" class="inp" rows="7" placeholder="Descreva a regra, estratégia ou conhecimento que o JOE deve usar nas respostas..." style="resize:vertical;min-height:110px"></textarea>
+      <div style="display:flex;gap:9px;margin-top:12px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-primary" id="tj-send-btn" onclick="treinarEnsinar()"><i class="fa-solid fa-brain" style="margin-right:6px"></i>Ensinar JOE</button>
+        <span id="tj-status" style="font-size:11px;color:#8a8a8a"></span>
+      </div>
+    </div>
+    <div class="card">
+      <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-vial" style="margin-right:6px;color:#00e5ff"></i>Testar o que o JOE aprendeu</p>
+      <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">Faça uma pergunta e veja se o JOE responde usando o conhecimento ensinado.</p>
+      <label class="lbl">Pergunta de teste</label>
+      <div style="display:flex;gap:8px">
+        <input id="tj-q" type="text" class="inp" placeholder="Ex.: Qual o desconto máximo sem aprovação?" style="flex:1" onkeydown="if(event.key==='Enter')treinarTestar()">
+        <button class="btn btn-primary" id="tj-test-btn" onclick="treinarTestar()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+      <div id="tj-resp" style="display:none;margin-top:12px;background:#0d0d14;border:1px solid #1f1f2e;border-radius:10px;padding:12px;font-size:12px;line-height:1.6;color:#d4d4e0;white-space:pre-wrap;max-height:320px;overflow-y:auto"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:13px">
+    <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-file-import" style="margin-right:6px;color:#2fe08a"></i>Importar pacote de treinamento (em lote)</p>
+    <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">Cole aqui o pacote de testes completo (aquele texto com vários blocos <code style="color:#8b5cf6">POST /aprender</code>). O sistema encontra todas as cargas sozinho e envia uma a uma — sem precisar de VS Code.</p>
+    <textarea id="tj-lote" class="inp" rows="6" placeholder='Cole o pacote inteiro aqui... (blocos com {"categoria": "...", "conteudo": "..."})' style="resize:vertical;font-family:monospace;font-size:11px"></textarea>
+    <div style="display:flex;gap:9px;margin-top:12px;align-items:center;flex-wrap:wrap">
+      <button class="btn" style="background:#1a1430;color:#8b5cf6;border:1px solid #2d2354" onclick="treinarAnalisarLote()"><i class="fa-solid fa-magnifying-glass" style="margin-right:6px"></i>Analisar pacote</button>
+      <button class="btn btn-primary" id="tj-lote-btn" onclick="treinarEnviarLote()" style="display:none"><i class="fa-solid fa-rocket" style="margin-right:6px"></i>Enviar tudo</button>
+      <span id="tj-lote-status" style="font-size:11px;color:#8a8a8a"></span>
+    </div>
+    <div id="tj-lote-prev" style="display:none;margin-top:10px;font-size:11px;color:#a5a5b5;max-height:150px;overflow-y:auto;background:#0d0d14;border:1px solid #1f1f2e;border-radius:8px;padding:10px"></div>
+  </div>
+  <div class="card">
+    <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-clock-rotate-left" style="margin-right:6px;color:#fbbf24"></i>Histórico de treinos (este navegador)</p>
+    <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">Registro local do que você já ensinou ao JOE por aqui.</p>
+    <div id="tj-hist" style="font-size:12px;color:#d4d4e0"></div>
+  </div>
+</div>
 <div id="tab-suporte" class="tab-section">
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:13px;align-items:start">
     <div class="card">
@@ -1388,7 +1431,7 @@ const PRIZES=[
   {emoji:'🍽️',name:'Jantar Especial',desc:'Jantar para 2 em restaurante parceiro'}
 ];
 const PLAN_PERMS={free:{whatsapp:false,contratos:false,ranking:false,b2bai:false},standard:{whatsapp:true,contratos:true,ranking:true,b2bai:false},pro:{whatsapp:true,contratos:true,ranking:true,b2bai:true}};
-const PT={dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',b2bai:'JOE AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',suporte:'Suporte & JOE',settings:'Configurações'};
+const PT={dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',team:'Equipe & Comissões',produtos:'Produtos & Comissões',agenda:'Agenda & Reuniões',chat:'Team War Room',analytics:'Analytics BI',b2bai:'JOE AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',planos:'Planos',suporte:'Suporte & JOE',settings:'Configurações',treinar:'Treinar JOE — Inteligência Comercial'};
 
 // ── UTILS ─────────────────────────────────────────────────────────
 const fmt=n=>{const v=parseFloat(n)||0;return v>=1000?v.toLocaleString('pt-BR',{maximumFractionDigits:0}):v.toFixed(0)};
@@ -1396,7 +1439,7 @@ function api(method,url,body){const h={'Content-Type':'application/json'};if(cur
 // ── ROLE-BASED ACCESS ─────────────────────────────────────────────
 const ROLE_LABELS={admin:'Administrador',gestor:'Gestor',vendedor:'Vendedor'};
 const PERMS={
-  admin:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','hubspot','planos','suporte','settings','users'],
+  admin:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','hubspot','planos','suporte','settings','users','treinar'],
   gestor:['dashboard','kanban','contatos','team','produtos','agenda','chat','analytics','b2bai','whatsapp','propostas','contratos','ranking','suporte'],
   vendedor:['dashboard','kanban','contatos','agenda','chat','whatsapp','propostas','suporte']
 };
@@ -1681,7 +1724,7 @@ function showTab(tab){
   document.getElementById('page-title').textContent=PT[tab]||tab;
   document.getElementById('last-update').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR');
   if(chatTimer)clearInterval(chatTimer);
-  const loaders={dashboard:loadDashboard,kanban:loadKanban,contatos:loadContacts,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},suporte:loadSupport,settings:loadSettings,users:loadUsers};
+  const loaders={dashboard:loadDashboard,kanban:loadKanban,contatos:loadContacts,team:loadTeam,produtos:loadProducts,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);},planos:()=>{},suporte:loadSupport,settings:loadSettings,users:loadUsers,treinar:loadTreinar};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -3346,11 +3389,12 @@ async function joeAsk(){
       clearTimeout(tm);
       if(r.ok)break;
       let corpo='';try{corpo=await r.text();}catch{}
-      // O Gemini às vezes devolve 503 "high demand" (sobrecarga temporária do Google).
-      const sobrecarga=r.status>=500&&/high demand|overloaded|503|resource_exhausted|try again later|unavailable/i.test(corpo);
-      if(!sobrecarga||tent===3){const err=new Error('HTTP '+r.status);err.sobrecarga=sobrecarga;throw err;}
-      term.textContent+='[!] O modelo de IA do Google está com alta demanda. Tentando novamente ('+tent+'/3)...\n';
-      await new Promise(res=>setTimeout(res,2500*tent));
+      // O Gemini às vezes devolve 503 "high demand" (sobrecarga) ou 429 "quota" (limite do plano gratuito).
+      const limite=r.status===429||/429|quota/i.test(corpo);
+      const sobrecarga=r.status===429||(r.status>=500&&(limite||/high demand|overloaded|503|resource_exhausted|try again later|unavailable/i.test(corpo)));
+      if(!sobrecarga||tent===3){const err=new Error('HTTP '+r.status);err.sobrecarga=sobrecarga;err.limite=limite;throw err;}
+      term.textContent+=limite?'[!] Limite de uso gratuito do Google atingido. Aguardando ~25s para tentar de novo ('+tent+'/3)...\n':'[!] O modelo de IA do Google está com alta demanda. Tentando novamente ('+tent+'/3)...\n';
+      await new Promise(res=>setTimeout(res,limite?25000:2500*tent));
     }
     const data=await r.json();
     let resposta=(typeof data==='string'?data:(data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
@@ -3367,10 +3411,144 @@ async function joeAsk(){
   }catch(e){
     joeState('idle');
     const span=document.createElement('span');span.style.color='#ff8fb0';
-    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java no Render.':(e.sobrecarga?'[AVISO] O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e envie sua pergunta novamente.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o backend Java (Render) e o CORS.');
+    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java no Render.':(e.limite?'[AVISO] O limite diário/minuto do plano gratuito da chave Gemini (Google) foi atingido — não é um defeito do sistema. Aguarde alguns minutos e tente de novo, ou faça upgrade da chave em ai.google.dev.':(e.sobrecarga?'[AVISO] O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e envie sua pergunta novamente.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o backend Java (Render) e o CORS.'));
     term.appendChild(span);
   }
   joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
+}
+// ── TREINAR JOE (módulo admin — grava conhecimento na Supabase via Render) ──
+const JOE_APRENDER_URL=JOE_AGENT_URL.replace('/suporte','/aprender');
+let tjLote=[],tjEnviando=false;
+function tjHist(){try{return JSON.parse(localStorage.getItem('joe_treinos')||'[]');}catch{return [];}}
+function tjHistAdd(cat,txt){
+  const h=tjHist();
+  h.unshift({cat,txt:String(txt).slice(0,300),quando:new Date().toISOString()});
+  localStorage.setItem('joe_treinos',JSON.stringify(h.slice(0,100)));
+}
+function loadTreinar(){
+  const box=document.getElementById('tj-hist');if(!box)return;
+  const h=tjHist();
+  if(!h.length){box.innerHTML='<span style="color:#8a8a8a;font-size:11px">Nenhum treino registrado ainda. Ensine a primeira estratégia acima!</span>';return;}
+  box.innerHTML=h.map(t=>`<div style="padding:9px 0;border-bottom:1px solid #1a1a24">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <b style="color:#8b5cf6;font-size:11px">${esc(t.cat)}</b>
+      <span style="color:#555;font-size:10px">${new Date(t.quando).toLocaleString('pt-BR')}</span>
+    </div>
+    <div style="color:#a5a5b5;font-size:11px;margin-top:3px">${esc(t.txt)}${t.txt.length>=300?'…':''}</div>
+  </div>`).join('');
+}
+async function tjPostAprender(categoria,conteudo){
+  const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),90000);
+  try{
+    const r=await fetch(JOE_APRENDER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({categoria,conteudo}),signal:ctrl.signal});
+    if(!r.ok){let corpo='';try{corpo=await r.text();}catch{}throw new Error('HTTP '+r.status+(corpo?' — '+corpo.slice(0,120):''));}
+    return true;
+  }finally{clearTimeout(tm);}
+}
+async function treinarEnsinar(){
+  const cat=document.getElementById('tj-cat').value.trim();
+  const txt=document.getElementById('tj-txt').value.trim();
+  const st=document.getElementById('tj-status'),btn=document.getElementById('tj-send-btn');
+  if(!cat||!txt){toast('Preencha a categoria e o conteúdo.','error');return;}
+  btn.disabled=true;st.textContent='Enviando para o cérebro do JOE... (se o servidor estava dormindo, pode levar até 1 min)';st.style.color='#8b5cf6';
+  try{
+    await tjPostAprender(cat,txt);
+    tjHistAdd(cat,txt);loadTreinar();
+    document.getElementById('tj-cat').value='';document.getElementById('tj-txt').value='';
+    st.textContent='✔ O JOE assimilou este conhecimento! Teste ao lado.';st.style.color='#2fe08a';
+    toast('Conhecimento gravado na memória do JOE!','success');
+  }catch(e){
+    st.textContent='Falha: '+e.message;st.style.color='#ff5470';
+    toast('Não foi possível ensinar o JOE. Verifique o servidor na Render.','error');
+  }
+  btn.disabled=false;
+}
+async function treinarTestar(){
+  const q=document.getElementById('tj-q').value.trim();
+  const box=document.getElementById('tj-resp'),btn=document.getElementById('tj-test-btn');
+  if(!q){toast('Digite uma pergunta de teste.','error');return;}
+  btn.disabled=true;box.style.display='block';box.textContent='O JOE está pensando... (o servidor pode levar até 1 min para acordar)';
+  try{
+    const payload=JSON.stringify({nomeUsuario:currentUser?.name||'Administrador',moduloDoSistema:'Treinamento JOE',duvida:q});
+    let r=null;
+    for(let tent=1;tent<=3;tent++){
+      const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),90000);
+      r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl.signal});
+      clearTimeout(tm);
+      if(r.ok)break;
+      let corpo='';try{corpo=await r.text();}catch{}
+      const limite=r.status===429||/429|quota/i.test(corpo);
+      const sobrecarga=r.status===429||(r.status>=500&&(limite||/high demand|overloaded|503|resource_exhausted|try again later|unavailable/i.test(corpo)));
+      if(!sobrecarga||tent===3){const err=new Error('HTTP '+r.status);err.sobrecarga=sobrecarga;err.limite=limite;throw err;}
+      box.textContent=limite?'Limite de uso gratuito do Google atingido. Aguardando ~25s para tentar de novo ('+tent+'/3)...':'O modelo de IA do Google está com alta demanda. Tentando novamente ('+tent+'/3)...';
+      await new Promise(res=>setTimeout(res,limite?25000:2500*tent));
+    }
+    const d=await r.json();
+    let out=d.respostaAmigavel||d.resposta||d.mensagem||'(sem resposta)';
+    if(d.passoAPasso)out+='\n\nPasso a passo:\n'+d.passoAPasso;
+    if(d.acaoSugeridaUI)out+='\n\nAção sugerida: '+d.acaoSugeridaUI;
+    box.textContent=out;
+  }catch(e){
+    box.textContent=e.name==='AbortError'?'O JOE demorou mais de 90s para responder. O servidor na Render pode estar acordando — tente de novo.':(e.limite?'O limite do plano gratuito da chave Gemini (Google) foi atingido — o conhecimento foi gravado normalmente; só o teste de resposta precisa aguardar. Tente novamente em alguns minutos.':(e.sobrecarga?'O modelo de IA do Google está com alta demanda neste momento — não é defeito do sistema. Aguarde alguns segundos e tente novamente.':'Falha ao consultar o JOE: '+e.message));
+  }
+  btn.disabled=false;
+}
+function treinarAnalisarLote(){
+  const raw=document.getElementById('tj-lote').value;
+  const st=document.getElementById('tj-lote-status'),prev=document.getElementById('tj-lote-prev'),btn=document.getElementById('tj-lote-btn');
+  tjLote=[];
+  // Varre o texto atrás de blocos {...} balanceados e guarda os que têm categoria+conteudo
+  let i=0;
+  while(i<raw.length){
+    if(raw[i]==='{'){
+      let depth=0,inStr=false,escN=false,j=i;
+      for(;j<raw.length;j++){
+        const c=raw[j];
+        if(escN){escN=false;continue;}
+        if(c==='\\'&&inStr){escN=true;continue;}
+        if(c==='"')inStr=!inStr;
+        if(!inStr){if(c==='{')depth++;else if(c==='}'){depth--;if(depth===0)break;}}
+      }
+      if(j<raw.length){
+        try{
+          const o=JSON.parse(raw.slice(i,j+1));
+          if(o&&typeof o.categoria==='string'&&typeof o.conteudo==='string'&&o.categoria.trim()&&o.conteudo.trim())tjLote.push({categoria:o.categoria.trim(),conteudo:o.conteudo.trim()});
+        }catch{}
+        i=j+1;continue;
+      }
+    }
+    i++;
+  }
+  if(!tjLote.length){
+    st.textContent='Nenhuma carga encontrada. O texto precisa conter blocos {"categoria": "...", "conteudo": "..."}.';st.style.color='#ff5470';
+    prev.style.display='none';btn.style.display='none';return;
+  }
+  st.textContent=tjLote.length+' carga(s) encontrada(s). Confira abaixo e clique em "Enviar tudo".';st.style.color='#2fe08a';
+  prev.style.display='block';
+  prev.innerHTML=tjLote.map((p,k)=>`<div style="padding:3px 0">${k+1}. <b style="color:#8b5cf6">${esc(p.categoria)}</b> — ${esc(p.conteudo.slice(0,90))}…</div>`).join('');
+  btn.style.display='inline-flex';
+}
+async function treinarEnviarLote(){
+  if(tjEnviando||!tjLote.length)return;
+  tjEnviando=true;
+  const st=document.getElementById('tj-lote-status'),btn=document.getElementById('tj-lote-btn');
+  btn.disabled=true;
+  let ok=0;const falhas=[];
+  for(let k=0;k<tjLote.length;k++){
+    const p=tjLote[k];
+    st.textContent='Enviando '+(k+1)+' de '+tjLote.length+' — '+p.categoria+'...';st.style.color='#8b5cf6';
+    try{await tjPostAprender(p.categoria,p.conteudo);ok++;tjHistAdd(p.categoria,p.conteudo);}
+    catch{falhas.push(p);}
+    if(k<tjLote.length-1)await new Promise(res=>setTimeout(res,800));
+  }
+  loadTreinar();
+  const fail=falhas.length;
+  st.textContent='Concluído: '+ok+' gravada(s) na memória do JOE'+(fail?', '+fail+' falha(s) — clique em "Enviar tudo" para reenviar só as que falharam':'')+'.';
+  st.style.color=fail?'#fbbf24':'#2fe08a';
+  tjLote=falhas;
+  if(!fail){document.getElementById('tj-lote').value='';document.getElementById('tj-lote-prev').style.display='none';btn.style.display='none';toast('Pacote completo assimilado pelo JOE!','success');}
+  else{const prev=document.getElementById('tj-lote-prev');prev.style.display='block';prev.innerHTML=falhas.map((p,k)=>`<div style="padding:3px 0">${k+1}. <b style="color:#fbbf24">${esc(p.categoria)}</b> — ${esc(p.conteudo.slice(0,90))}…</div>`).join('');}
+  btn.disabled=false;tjEnviando=false;
 }
 function baiTab(name){
   document.querySelectorAll('#tab-b2bai .bai-tab').forEach(b=>b.classList.toggle('active',b.dataset.bai===name));
