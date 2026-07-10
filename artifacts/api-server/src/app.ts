@@ -51,6 +51,11 @@ app.get("/landing", (_req, res) => {
   res.sendFile(path.join(publicDir, "landing.html"));
 });
 
+// Demo do Agente JOE conectado a backend Java externo (túnel ngrok).
+app.get("/agente", (_req, res) => {
+  res.sendFile(path.join(publicDir, "agente.html"));
+});
+
 app.get("/{*splat}", (_req, res) => {
   res.sendFile(path.join(publicDir, "index.html"));
 });
