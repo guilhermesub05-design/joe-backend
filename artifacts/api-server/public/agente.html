@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-serif;background:#0a0b1a radial-gradient(ellipse 120% 90% at 50% -10%,#101336 0%,#0a0b1a 45%,#05060f 100%) fixed;color:#e8ecff}
+html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-serif;background:#0a0b1a radial-gradient(ellipse 120% 90% at 50% -10%,#241457 0%,#161042 35%,#0a0b1a 65%,#05060f 100%) fixed;color:#e8ecff}
 .brandmark{font-family:'Orbitron','Inter',sans-serif;font-weight:700;color:#f2f4ff;text-shadow:0 0 14px rgba(0,242,254,.6),0 0 38px rgba(0,242,254,.28)}
 .card{background:#12162f;border:1px solid #262c55;border-radius:14px}
 .lbl{display:block;font-size:10.5px;font-weight:700;color:#8b93c0;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
@@ -22,21 +22,24 @@ html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-
 .btn-p:hover{filter:brightness(1.08)}
 .btn-p:active{transform:scale(.98)}
 .btn-p:disabled{opacity:.55;cursor:not-allowed}
-/* chat */
-#chat-box{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
-.bub{max-width:78%;border-radius:12px;padding:10px 13px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
-.bub.me{align-self:flex-end;background:#0b2b36;border:1px solid #145261;color:#c9f6ff}
-.bub.joe{align-self:flex-start;background:#151936;border:1px solid #262c55;color:#e8ecff}
-.bub.err{align-self:flex-start;background:#2b1020;border:1px solid #7a1f4e;color:#ff9ecb}
-.typing{display:inline-flex;gap:4px;align-items:center}
-.typing span{width:6px;height:6px;border-radius:99px;background:#00f2fe;animation:blink 1.2s infinite}
-.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
-@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
-/* toast neon */
-#toast-acao{position:fixed;top:22px;left:50%;transform:translateX(-50%) translateY(-140%);z-index:99;max-width:92vw;width:480px;background:#12082a;border:1px solid #e33fc7;border-radius:14px;padding:16px 18px;box-shadow:0 0 24px rgba(227,63,199,.55),0 0 70px rgba(227,63,199,.25),inset 0 0 18px rgba(227,63,199,.12);transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s;opacity:0;pointer-events:none}
-#toast-acao.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
-@keyframes pulseNeon{0%,100%{box-shadow:0 0 24px rgba(227,63,199,.55),0 0 70px rgba(227,63,199,.25)}50%{box-shadow:0 0 38px rgba(227,63,199,.85),0 0 100px rgba(227,63,199,.4)}}
-#toast-acao.show{animation:pulseNeon 1.4s ease-in-out infinite}
+/* ── JOE (interface Jarvis) ── */
+.joe-brain{width:220px;height:220px;object-fit:contain;user-select:none;-webkit-user-drag:none;animation:joeIdle 3.4s ease-in-out infinite}
+@keyframes joeIdle{0%,100%{transform:scale(1);filter:drop-shadow(0 0 14px rgba(0,242,254,.35))}50%{transform:scale(1.045);filter:drop-shadow(0 0 30px rgba(0,242,254,.65))}}
+.joe-brain.processing{animation:joeProc .5s ease-in-out infinite}
+@keyframes joeProc{0%,100%{transform:scale(1.02);filter:drop-shadow(0 0 34px rgba(0,242,254,.95))}50%{transform:scale(1.09);filter:drop-shadow(0 0 46px rgba(227,63,199,.95))}}
+.joe-brain.speaking{animation:joeSpeak .85s ease-in-out infinite}
+@keyframes joeSpeak{0%,100%{transform:scale(1.01);filter:drop-shadow(0 0 26px rgba(227,63,199,.8))}50%{transform:scale(1.06);filter:drop-shadow(0 0 44px rgba(227,63,199,1))}}
+.joe-term{font-family:ui-monospace,'Cascadia Code','Courier New',monospace;font-size:13.5px;line-height:1.7;color:#aef6ff;text-shadow:0 0 8px rgba(0,242,254,.35);white-space:pre-wrap;word-wrap:break-word}
+.joe-term .cur{display:inline-block;width:8px;height:14px;background:#00f2fe;vertical-align:-2px;animation:joeCur .8s step-end infinite;margin-left:2px}
+@keyframes joeCur{0%,100%{opacity:1}50%{opacity:0}}
+.joe-glass{background:rgba(18,22,47,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(0,242,254,.3);border-radius:14px;box-shadow:0 0 24px rgba(0,242,254,.12),inset 0 0 22px rgba(0,242,254,.05)}
+.joe-glass input{flex:1;background:transparent;border:none;outline:none;color:#e8ecff;font-size:14px;font-family:inherit;padding:14px 16px;min-width:0}
+.joe-glass input::placeholder{color:#6d76a6}
+.joe-send{width:46px;height:46px;margin:4px;border:none;border-radius:11px;background:linear-gradient(135deg,#00f2fe,#00c8d6);color:#04222b;font-size:16px;cursor:pointer;box-shadow:0 0 16px rgba(0,242,254,.5);transition:filter .2s,transform .1s;flex-shrink:0}
+.joe-send:hover{filter:brightness(1.1)}.joe-send:active{transform:scale(.95)}.joe-send:disabled{opacity:.45;cursor:not-allowed}
+#joe-hud{display:none;margin-top:16px;border:2px solid #e33fc7;border-radius:12px;padding:14px 18px;background:rgba(46,8,38,.85);text-align:center;animation:hudBlink .55s step-end infinite;width:100%;max-width:680px}
+@keyframes hudBlink{0%,100%{border-color:#e33fc7;box-shadow:0 0 30px rgba(227,63,199,.7),inset 0 0 20px rgba(227,63,199,.2)}50%{border-color:#ff2d55;box-shadow:0 0 44px rgba(255,45,85,.8),inset 0 0 26px rgba(255,45,85,.25)}}
+#joe-hud p{margin:0;font-family:ui-monospace,'Courier New',monospace;font-weight:800;letter-spacing:.14em;font-size:14px;color:#ff8fe0;text-shadow:0 0 12px rgba(227,63,199,.8)}
 .fadein{animation:fadein .35s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
@@ -63,9 +66,9 @@ html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-
   </div>
 </div>
 
-<!-- ══ DASHBOARD PRINCIPAL ══ -->
+<!-- ══ DASHBOARD PRINCIPAL — INTERFACE JARVIS ══ -->
 <div id="dash-screen" style="display:none;min-height:100vh;flex-direction:column">
-  <header style="display:flex;align-items:center;gap:12px;padding:14px 22px;background:#12162f;border-bottom:1px solid #262c55">
+  <header style="display:flex;align-items:center;gap:12px;padding:14px 22px;background:rgba(18,22,47,.7);backdrop-filter:blur(8px);border-bottom:1px solid #262c55">
     <div style="width:38px;height:38px;background:linear-gradient(135deg,#0b2b36,#0d3642);border-radius:11px;display:flex;align-items:center;justify-content:center;border:1px solid #145261">
       <img src="joe-logo.png" alt="JOE" style="width:84%;height:84%;object-fit:contain">
     </div>
@@ -79,40 +82,27 @@ html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-
     </div>
   </header>
 
-  <main style="flex:1;display:flex;align-items:stretch;justify-content:center;padding:22px 16px">
-    <div class="card fadein" style="width:100%;max-width:760px;display:flex;flex-direction:column;overflow:hidden">
-      <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #262c55;background:#151936">
-        <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#00c8d6,#5ff7ff);display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(0,242,254,.4)"><i class="fa-solid fa-robot" style="color:#04222b;font-size:15px"></i></div>
-        <div>
-          <p style="margin:0;font-weight:800;font-size:13.5px;color:#e8ecff">Agente JOE</p>
-          <p style="margin:0;font-size:10.5px;color:#6d76a6">Pergunte qualquer coisa — conectado ao backend Java</p>
-        </div>
-      </div>
-      <div id="chat-box" style="min-height:340px;max-height:56vh">
-        <div class="bub joe">Olá, Leandro! 👋 Eu sou o <b style="color:#00f2fe">JOE</b>. Digite sua dúvida abaixo e clique em <b>Perguntar ao JOE</b>.</div>
-      </div>
-      <div style="display:flex;gap:10px;padding:14px 16px;border-top:1px solid #262c55;background:#151936">
-        <input id="pergunta" class="inp" placeholder="Digite sua pergunta ou dúvida..." style="flex:1" onkeydown="if(event.key==='Enter')perguntar()">
-        <button id="ask-btn" class="btn-p" style="padding:10px 18px;font-size:12.5px;white-space:nowrap" onclick="perguntar()"><i class="fa-solid fa-paper-plane" style="margin-right:6px"></i>Perguntar ao JOE</button>
-      </div>
-    </div>
-  </main>
-</div>
+  <main class="fadein" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 16px 40px">
+    <img id="joe-brain" src="joe-logo.png" class="joe-brain" alt="JOE">
+    <p class="brandmark" style="font-size:24px;margin:12px 0 2px;letter-spacing:.14em">JOE</p>
+    <p id="joe-status" style="margin:0 0 20px;font-size:10.5px;font-weight:800;letter-spacing:.24em;color:#39d7ea;font-family:ui-monospace,'Courier New',monospace">● ONLINE — AGUARDANDO COMANDO</p>
 
-<!-- ══ TOAST NEON DE AÇÃO ══ -->
-<div id="toast-acao">
-  <div style="display:flex;align-items:center;gap:12px">
-    <div style="width:40px;height:40px;border-radius:11px;background:rgba(227,63,199,.16);border:1px solid #e33fc7;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid fa-bolt" style="color:#e33fc7;font-size:17px"></i></div>
-    <div style="min-width:0">
-      <p style="margin:0;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#ff8fe0">AÇÃO DO SISTEMA EXECUTADA</p>
-      <p id="toast-acao-cmd" style="margin:3px 0 0;font-size:14px;font-weight:800;color:#fff;font-family:'Orbitron',monospace;letter-spacing:.05em;word-break:break-all"></p>
+    <div id="joe-term-wrap" style="display:none;width:100%;max-width:680px;background:rgba(5,8,20,.6);border:1px solid rgba(0,242,254,.18);border-radius:12px;padding:16px 18px;margin-bottom:18px;max-height:38vh;overflow-y:auto">
+      <p class="joe-term" id="joe-term" style="margin:0"></p>
     </div>
-    <button onclick="document.getElementById('toast-acao').classList.remove('show')" style="margin-left:auto;background:none;border:none;color:#ff8fe0;cursor:pointer;font-size:15px;flex-shrink:0"><i class="fa-solid fa-xmark"></i></button>
-  </div>
+
+    <div class="joe-glass" style="display:flex;align-items:center;width:100%;max-width:680px">
+      <input id="joe-inp" placeholder="Pergunte ao JOE..." onkeydown="if(event.key==='Enter')joeAsk()">
+      <button id="joe-send" class="joe-send" onclick="joeAsk()" title="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+
+    <div id="joe-hud"><p>COMANDO EXECUTADO: <span id="joe-hud-cmd"></span></p></div>
+  </main>
 </div>
 
 <script>
 const API_URL='https://spyglass-iphone-conch.ngrok-free.dev/api/joe/suporte';
+let joeBusy=false;
 
 function fakeLogin(){
   const b=document.getElementById('lg-btn');
@@ -120,74 +110,74 @@ function fakeLogin(){
   setTimeout(()=>{
     document.getElementById('login-screen').style.display='none';
     const d=document.getElementById('dash-screen');d.style.display='flex';
-    document.getElementById('pergunta').focus();
+    document.getElementById('joe-inp').focus();
   },900);
 }
 
-function bub(cls,text){
-  const box=document.getElementById('chat-box');
-  const d=document.createElement('div');
-  d.className='bub '+cls+' fadein';
-  d.textContent=text;
-  box.appendChild(d);box.scrollTop=box.scrollHeight;
-  return d;
+function joeState(s){
+  const b=document.getElementById('joe-brain');
+  b.classList.remove('processing','speaking');
+  if(s!=='idle')b.classList.add(s);
+  const st=document.getElementById('joe-status');
+  if(s==='processing'){st.textContent='● PROCESSANDO DADOS...';st.style.color='#e33fc7';}
+  else if(s==='speaking'){st.textContent='● RESPONDENDO';st.style.color='#ff8fe0';}
+  else{st.textContent='● ONLINE — AGUARDANDO COMANDO';st.style.color='#39d7ea';}
 }
 
-function typewriter(el,text){
+function joeType(el,text,done){
   el.textContent='';let i=0;
-  const box=document.getElementById('chat-box');
+  const wrap=document.getElementById('joe-term-wrap');
+  const cur=document.createElement('span');cur.className='cur';el.after(cur);
   (function tick(){
-    if(i<text.length){
-      el.textContent+=text.slice(i,i+2);i+=2;
-      box.scrollTop=box.scrollHeight;
-      setTimeout(tick,18);
-    }
+    if(i<text.length){el.textContent+=text.slice(i,i+2);i+=2;wrap.scrollTop=wrap.scrollHeight;setTimeout(tick,18);}
+    else{cur.remove();if(done)done();}
   })();
 }
 
-function toastAcao(cmd){
-  document.getElementById('toast-acao-cmd').textContent=cmd;
-  const t=document.getElementById('toast-acao');
-  t.classList.add('show');
-  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),9000);
-}
-
-async function perguntar(){
-  const inp=document.getElementById('pergunta');
-  const duvida=inp.value.trim();
-  if(!duvida)return;
-  inp.value='';
-  const btn=document.getElementById('ask-btn');btn.disabled=true;
-  bub('me',duvida);
-  const load=bub('joe','');
-  load.innerHTML='<span class="typing"><span></span><span></span><span></span></span>&nbsp; JOE está digitando...';
+async function joeAsk(){
+  if(joeBusy)return;
+  const inp=document.getElementById('joe-inp');
+  const duvida=inp.value.trim();if(!duvida)return;
+  joeBusy=true;inp.value='';
+  const btn=document.getElementById('joe-send');btn.disabled=true;inp.disabled=true;
+  document.getElementById('joe-hud').style.display='none';
+  const wrap=document.getElementById('joe-term-wrap'),term=document.getElementById('joe-term');
+  wrap.style.display='block';term.textContent='> '+duvida+'\n\n';
+  joeState('processing');
   try{
-    const ctrl=new AbortController();
-    const tm=setTimeout(()=>ctrl.abort(),60000);
+    const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
     const r=await fetch(API_URL,{
       method:'POST',
       headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},
-      body:JSON.stringify({nomeUsuario:'Leandro',moduloDoSistema:'Dashboard Principal',duvida}),
+      body:JSON.stringify({nomeUsuario:'Leandro',moduloDoSistema:'Jarvis Interface',duvida}),
       signal:ctrl.signal
     });
     clearTimeout(tm);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const data=await r.json();
-    const resposta=data.respostaAmigavel||'(o backend respondeu, mas sem o campo respostaAmigavel)';
-    load.innerHTML='';
-    typewriter(load,resposta);
-    if(data.acaoSugeridaUI&&String(data.acaoSugeridaUI).trim()){
-      setTimeout(()=>toastAcao(String(data.acaoSugeridaUI).trim()),600);
-    }
+    const resposta=data.respostaAmigavel||'(sem resposta do núcleo de IA)';
+    joeState('speaking');
+    const span=document.createElement('span');term.appendChild(span);
+    joeType(span,resposta,()=>{
+      joeState('idle');
+      const acao=data.acaoSugeridaUI&&String(data.acaoSugeridaUI).trim();
+      if(acao){
+        document.getElementById('joe-hud-cmd').textContent=acao;
+        document.getElementById('joe-hud').style.display='block';
+        setTimeout(()=>{document.getElementById('joe-hud').style.display='none';},10000);
+      }
+      joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
+    });
+    return;
   }catch(e){
-    load.remove();
-    const msg=e.name==='AbortError'
-      ?'O backend demorou mais de 60s para responder. Verifique se o serviço Java está rodando no túnel.'
-      :'Não consegui falar com o backend ('+e.message+'). Verifique se o túnel ngrok está ativo e se o backend Java permite CORS (cabeçalho Access-Control-Allow-Origin).';
-    bub('err','⚠️ '+msg);
-  }finally{
-    btn.disabled=false;inp.focus();
+    joeState('idle');
+    const span=document.createElement('span');span.style.color='#ff8fb0';
+    span.textContent=e.name==='AbortError'
+      ?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique se o backend Java está rodando no túnel.'
+      :'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o túnel ngrok e o CORS.';
+    term.appendChild(span);
   }
+  joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
 }
 </script>
 </body>

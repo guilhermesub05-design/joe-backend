@@ -34,7 +34,9 @@ router.get("/analytics", async (req, res): Promise<void> => {
   const leadsPorEstagio = totalLeads || 1;
   const cac = custoMarketing / leadsPorEstagio;
   const ltv = leadsGanhos.length > 0 ? (receitaLeads / leadsGanhos.length) * 3 : 0;
-  const roi = receitaTotal > 0 ? Math.max(1.2, receitaTotal / 15000) : 1.2;
+  // ROI real: LTV ÷ CAC (mesma definição exibida no tooltip do painel).
+  // Sem dados suficientes (nenhum lead ganho ou CAC zerado), o ROI é 0 — nada de valor fictício.
+  const roi = cac > 0 && ltv > 0 ? ltv / cac : 0;
 
   const metaAtual = receitaTotal;
   const metaPct = metaAlvo > 0 ? Math.min(100, Math.floor((metaAtual / metaAlvo) * 100)) : 0;

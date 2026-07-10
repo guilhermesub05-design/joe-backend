@@ -24,7 +24,7 @@
 <style>
 *,*::before,*::after{box-sizing:border-box}
 .brandmark{font-family:'Orbitron','Inter',system-ui,sans-serif;font-weight:700;color:#f2f4ff;text-shadow:0 0 14px rgba(0,242,254,.6),0 0 38px rgba(0,242,254,.28)}
-html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;background:#0a0b1a radial-gradient(ellipse 120% 90% at 50% -10%,#101336 0%,#0a0b1a 45%,#05060f 100%) fixed;color:#e8ecff}
+html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;background:#0a0b1a radial-gradient(ellipse 120% 90% at 50% -10%,#241457 0%,#161042 35%,#0a0b1a 65%,#05060f 100%) fixed;color:#e8ecff}
 #app{display:flex;height:100vh;width:100vw;overflow:hidden}
 #sidebar{width:224px;min-width:224px;height:100vh;overflow-y:auto;overflow-x:hidden;background:#12162f;border-right:1px solid #262c55;display:flex;flex-direction:column;flex-shrink:0}
 #main-col{flex:1;min-width:0;height:100vh;display:flex;flex-direction:column;overflow:hidden}
@@ -38,6 +38,24 @@ html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-sy
 .bai-tab{background:#1a1f42;color:#8b93c0;border:none;font-weight:700;font-size:12px;padding:8px 15px;border-radius:9px;cursor:pointer;transition:all .13s}
 .bai-tab:hover{background:#2e0f2a;color:#e33fc7}
 .bai-tab.active{background:linear-gradient(135deg,#e33fc7,#b5109b);color:#fff;box-shadow:0 4px 12px rgba(124,58,237,.28)}
+/* ── JOE (interface Jarvis) ── */
+.joe-brain{width:200px;height:200px;object-fit:contain;user-select:none;-webkit-user-drag:none;animation:joeIdle 3.4s ease-in-out infinite}
+@keyframes joeIdle{0%,100%{transform:scale(1);filter:drop-shadow(0 0 14px rgba(0,242,254,.35))}50%{transform:scale(1.045);filter:drop-shadow(0 0 30px rgba(0,242,254,.65))}}
+.joe-brain.processing{animation:joeProc .5s ease-in-out infinite}
+@keyframes joeProc{0%,100%{transform:scale(1.02);filter:drop-shadow(0 0 34px rgba(0,242,254,.95))}50%{transform:scale(1.09);filter:drop-shadow(0 0 46px rgba(227,63,199,.95))}}
+.joe-brain.speaking{animation:joeSpeak .85s ease-in-out infinite}
+@keyframes joeSpeak{0%,100%{transform:scale(1.01);filter:drop-shadow(0 0 26px rgba(227,63,199,.8))}50%{transform:scale(1.06);filter:drop-shadow(0 0 44px rgba(227,63,199,1))}}
+.joe-term{font-family:ui-monospace,'Cascadia Code','Courier New',monospace;font-size:13px;line-height:1.7;color:#aef6ff;text-shadow:0 0 8px rgba(0,242,254,.35);white-space:pre-wrap;word-wrap:break-word}
+.joe-term .cur{display:inline-block;width:8px;height:14px;background:#00f2fe;vertical-align:-2px;animation:joeCur .8s step-end infinite;margin-left:2px}
+@keyframes joeCur{0%,100%{opacity:1}50%{opacity:0}}
+.joe-glass{background:rgba(18,22,47,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(0,242,254,.3);border-radius:14px;box-shadow:0 0 24px rgba(0,242,254,.12),inset 0 0 22px rgba(0,242,254,.05)}
+.joe-glass input{flex:1;background:transparent;border:none;outline:none;color:#e8ecff;font-size:13.5px;font-family:inherit;padding:13px 16px}
+.joe-glass input::placeholder{color:#6d76a6}
+.joe-send{width:44px;height:44px;margin:4px;border:none;border-radius:11px;background:linear-gradient(135deg,#00f2fe,#00c8d6);color:#04222b;font-size:15px;cursor:pointer;box-shadow:0 0 16px rgba(0,242,254,.5);transition:filter .2s,transform .1s;flex-shrink:0}
+.joe-send:hover{filter:brightness(1.1)}.joe-send:active{transform:scale(.95)}.joe-send:disabled{opacity:.45;cursor:not-allowed}
+#joe-hud{display:none;margin-top:14px;border:2px solid #e33fc7;border-radius:12px;padding:14px 18px;background:rgba(46,8,38,.85);text-align:center;animation:hudBlink .55s step-end infinite}
+@keyframes hudBlink{0%,100%{border-color:#e33fc7;box-shadow:0 0 30px rgba(227,63,199,.7),inset 0 0 20px rgba(227,63,199,.2)}50%{border-color:#ff2d55;box-shadow:0 0 44px rgba(255,45,85,.8),inset 0 0 26px rgba(255,45,85,.25)}}
+#joe-hud p{margin:0;font-family:ui-monospace,'Courier New',monospace;font-weight:800;letter-spacing:.14em;font-size:14px;color:#ff8fe0;text-shadow:0 0 12px rgba(227,63,199,.8)}
 .card{background:#12162f;border:1px solid #262c55;border-radius:13px;padding:18px}
 .tab-section{display:none}.tab-section.active{display:block}
 .tab-chat-section{display:none}.tab-chat-section.active{display:flex;flex-direction:column}
@@ -182,7 +200,7 @@ textarea.inp{resize:vertical}
 <div id="toast"></div>
 
 <!-- ══ LOGIN ═════════════════════════════════════════════════════ -->
-<div id="login-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse 120% 90% at 50% -10%,#101336 0%,#0a0b1a 55%,#05060f 100%)">
+<div id="login-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse 120% 90% at 50% -10%,#241457 0%,#161042 40%,#0a0b1a 70%,#05060f 100%)">
   <div style="width:100%;max-width:360px">
     <div style="text-align:center;margin-bottom:28px">
       <div style="width:86px;height:86px;background:linear-gradient(135deg,#0b2b36 0%,#0d3642 100%);border-radius:24px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(0,242,254,.24),inset 0 1px 0 rgba(255,255,255,.7);border:1px solid #145261">
@@ -481,13 +499,31 @@ textarea.inp{resize:vertical}
   </div>
 
   <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
-    <button class="bai-tab active" data-bai="consultor" onclick="baiTab('consultor')"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:6px"></i>Consultor de IA</button>
+    <button class="bai-tab active" data-bai="joe" onclick="baiTab('joe')"><i class="fa-solid fa-brain" style="margin-right:6px"></i>JOE</button>
+    <button class="bai-tab" data-bai="consultor" onclick="baiTab('consultor')"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:6px"></i>Consultor de IA</button>
     <button class="bai-tab" data-bai="disparo" onclick="baiTab('disparo')"><i class="fa-brands fa-whatsapp" style="margin-right:6px"></i>Disparo em Massa</button>
     <button class="bai-tab" data-bai="trafego" onclick="baiTab('trafego')"><i class="fa-solid fa-bullhorn" style="margin-right:6px"></i>Tráfego Pago</button>
   </div>
 
+  <!-- JOE (interface Jarvis) -->
+  <div id="bai-joe" class="bai-pane">
+    <div class="card" style="display:flex;flex-direction:column;align-items:center;padding:34px 22px 26px;background:radial-gradient(ellipse 90% 80% at 50% 0%,#1b1247 0%,#12162f 60%,#0e1128 100%);border-color:#33306b">
+      <img id="joe-brain" src="joe-logo.png" class="joe-brain" alt="JOE">
+      <p class="brandmark" style="font-size:20px;margin:10px 0 2px;letter-spacing:.14em">JOE</p>
+      <p id="joe-status" style="margin:0 0 16px;font-size:10px;font-weight:800;letter-spacing:.22em;color:#39d7ea;font-family:ui-monospace,'Courier New',monospace">● ONLINE — AGUARDANDO COMANDO</p>
+      <div id="joe-term-wrap" style="display:none;width:100%;max-width:680px;background:rgba(5,8,20,.6);border:1px solid rgba(0,242,254,.18);border-radius:12px;padding:16px 18px;margin-bottom:16px;max-height:300px;overflow-y:auto">
+        <p class="joe-term" id="joe-term" style="margin:0"></p>
+      </div>
+      <div class="joe-glass" style="display:flex;align-items:center;width:100%;max-width:680px">
+        <input id="joe-inp" placeholder="Pergunte ao JOE..." onkeydown="if(event.key==='Enter')joeAsk()">
+        <button id="joe-send" class="joe-send" onclick="joeAsk()" title="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+      <div id="joe-hud" style="width:100%;max-width:680px"><p>COMANDO EXECUTADO: <span id="joe-hud-cmd"></span></p></div>
+    </div>
+  </div>
+
   <!-- CONSULTOR -->
-  <div id="bai-consultor" class="bai-pane">
+  <div id="bai-consultor" class="bai-pane" style="display:none">
     <div class="card" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
         <div><p style="color:#e8ecff;font-weight:700;font-size:13px;margin:0">Segmentação inteligente da base</p><p style="color:#6d76a6;font-size:11px;margin:3px 0 0">A IA analisa seus leads e cria segmentos prontos para campanha.</p></div>
@@ -3274,6 +3310,63 @@ async function loadB2bAi(){
   }
   try{const l=await api('GET','/api/leads');if(Array.isArray(l))leads=l;}catch{}
   baiUpdateAlvo();
+}
+// ── JOE (interface Jarvis, conectada ao backend Java externo) ──
+const JOE_AGENT_URL='https://spyglass-iphone-conch.ngrok-free.dev/api/joe/suporte';
+let joeBusy=false;
+function joeState(s){
+  const b=document.getElementById('joe-brain');if(!b)return;
+  b.classList.remove('processing','speaking');
+  if(s!=='idle')b.classList.add(s);
+  const st=document.getElementById('joe-status');
+  if(st){
+    if(s==='processing'){st.textContent='● PROCESSANDO DADOS...';st.style.color='#e33fc7';}
+    else if(s==='speaking'){st.textContent='● RESPONDENDO';st.style.color='#ff8fe0';}
+    else{st.textContent='● ONLINE — AGUARDANDO COMANDO';st.style.color='#39d7ea';}
+  }
+}
+function joeType(el,text,done){
+  el.textContent='';let i=0;
+  const wrap=document.getElementById('joe-term-wrap');
+  const cur=document.createElement('span');cur.className='cur';el.after(cur);
+  (function tick(){
+    if(i<text.length){el.textContent+=text.slice(i,i+2);i+=2;if(wrap)wrap.scrollTop=wrap.scrollHeight;setTimeout(tick,18);}
+    else{cur.remove();if(done)done();}
+  })();
+}
+async function joeAsk(){
+  if(joeBusy)return;
+  const inp=document.getElementById('joe-inp');
+  const duvida=inp.value.trim();if(!duvida)return;
+  joeBusy=true;inp.value='';
+  const btn=document.getElementById('joe-send');btn.disabled=true;inp.disabled=true;
+  document.getElementById('joe-hud').style.display='none';
+  const wrap=document.getElementById('joe-term-wrap'),term=document.getElementById('joe-term');
+  wrap.style.display='block';term.textContent='> '+duvida+'\n\n';
+  joeState('processing');
+  try{
+    const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
+    const r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify({nomeUsuario:currentUser?.name||'Leandro',moduloDoSistema:'Jarvis Interface',duvida}),signal:ctrl.signal});
+    clearTimeout(tm);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    const resposta=data.respostaAmigavel||'(sem resposta do núcleo de IA)';
+    joeState('speaking');
+    const span=document.createElement('span');term.appendChild(span);
+    joeType(span,resposta,()=>{
+      joeState('idle');
+      const acao=data.acaoSugeridaUI&&String(data.acaoSugeridaUI).trim();
+      if(acao){document.getElementById('joe-hud-cmd').textContent=acao;document.getElementById('joe-hud').style.display='block';setTimeout(()=>{document.getElementById('joe-hud').style.display='none';},10000);}
+      joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
+    });
+    return;
+  }catch(e){
+    joeState('idle');
+    const span=document.createElement('span');span.style.color='#ff8fb0';
+    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java / túnel ngrok.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o túnel ngrok e o CORS.';
+    term.appendChild(span);
+  }
+  joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
 }
 function baiTab(name){
   document.querySelectorAll('#tab-b2bai .bai-tab').forEach(b=>b.classList.toggle('active',b.dataset.bai===name));

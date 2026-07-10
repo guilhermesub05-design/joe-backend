@@ -1,0 +1,35 @@
+"Atue como um Engenheiro Front-end Sênior especialista em React, Tailwind CSS e animações (Framer Motion ou CSS puro). Vamos evoluir o Dashboard Principal do sistema para uma interface interativa de Inteligência Artificial inspirada no 'Jarvis' do Homem de Ferro.
+
+    O Componente Central (O Cérebro do JOE):
+
+        Remova a interface de chat tradicional. No centro da tela, coloque a imagem do cérebro neural que já fizemos upload.
+
+        Crie um sistema de 'Estados de Animação' para o cérebro usando React States ('idle', 'processing', 'speaking'):
+
+            Idle (Ocioso): O cérebro fica com um efeito de 'respiração' suave (pulse) com um brilho neon ciano levíssimo.
+
+            Processing (Pensando): Quando o usuário envia a pergunta, o cérebro deve pulsar rapidamente, alternando o brilho (box-shadow/drop-shadow) entre ciano e magenta intenso, indicando alto processamento de dados.
+
+            Speaking (Respondendo): O cérebro estabiliza em um brilho magenta forte e começa a pulsar de acordo com a velocidade em que o texto aparece na tela.
+
+    A Interação com o Usuário:
+
+        Abaixo do cérebro, crie um input de texto minimalista com visual futurista e fundo translúcido (Glassmorphism), e um botão de envio com ícone neon.
+
+        Quando o usuário enviar a pergunta, altere o estado para 'processing' e faça uma requisição POST exata para:
+        [https://spyglass-iphone-conch.ngrok-free.dev/api/joe/suporte](https://spyglass-iphone-conch.ngrok-free.dev/api/joe/suporte)
+
+        O 'body' da requisição (JSON) deve ser:
+        { "nomeUsuario": "Leandro", "moduloDoSistema": "Jarvis Interface", "duvida": "TEXTO_DO_INPUT" }
+
+    A Resposta (Efeito Máquina de Escrever):
+
+        Quando o backend responder, mude o estado para 'speaking'.
+
+        Exiba o texto de respostaAmigavel pouco a pouco na tela, letra por letra (Typewriter effect), logo acima ou abaixo do cérebro, com uma fonte de terminal de computador.
+
+        Se o campo acaoSugeridaUI não for nulo nem vazio, ao final da digitação, dispare um alerta visual tecnológico e agressivo (HUD Alert) na tela exibindo: 'COMANDO EXECUTADO: [valor de acaoSugeridaUI]', piscando em vermelho ou magenta.
+
+    Faça o código ser totalmente funcional, lidando com os estados de carregamento (loading) para não permitir duplo clique."
+
+Quando o Replit terminar de gerar isso, a imagem estática do cérebro vai se transformar no coração pulsante do seu aplicativo, reagindo visualmente enquanto o seu Spring Boot processa a inteligência no fundo.
