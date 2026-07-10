@@ -15,25 +15,33 @@ async function seedAdminPasswordHash(): Promise<string> {
 }
 
 export async function seed() {
-  // Seed admin user (B2B APP — accept both new and old email for backward compat)
+  // Seed admin user (JOE — accept current and legacy emails for backward compat)
   const existing = await db.select().from(usersTable).where(
-    or(eq(usersTable.email, "admin@b2bapp.com"), eq(usersTable.email, "admin@ialead.com"))
+    or(
+      eq(usersTable.email, "admin@joeapp.com"),
+      eq(usersTable.email, "admin@b2bapp.com"),
+      eq(usersTable.email, "admin@ialead.com"),
+    )
   );
 
   if (existing.length === 0) {
     await db.insert(usersTable).values({
       name: "Administrador",
-      email: "admin@b2bapp.com",
+      email: "admin@joeapp.com",
       password: await seedAdminPasswordHash(),
       role: "admin",
     });
-    logger.info("Usuário admin criado: admin@b2bapp.com");
-  } else if (existing[0].email === "admin@ialead.com") {
-    // Migrate old email to new one
-    await db.update(usersTable)
-      .set({ email: "admin@b2bapp.com", name: "Administrador" })
-      .where(eq(usersTable.email, "admin@ialead.com"));
-    logger.info("Email admin migrado: admin@ialead.com → admin@b2bapp.com");
+    logger.info("Usuário admin criado: admin@joeapp.com");
+  } else {
+    // Migrate any legacy admin email to the current one
+    const current = existing.find((u) => u.email === "admin@joeapp.com");
+    if (!current) {
+      const legacy = existing[0];
+      await db.update(usersTable)
+        .set({ email: "admin@joeapp.com", name: "Administrador" })
+        .where(eq(usersTable.id, legacy.id));
+      logger.info(`Email admin migrado: ${legacy.email} → admin@joeapp.com`);
+    }
   }
 
   // Migrate any legacy plaintext passwords to bcrypt hashes so no plaintext

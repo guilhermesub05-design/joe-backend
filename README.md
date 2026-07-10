@@ -43,7 +43,7 @@ pnpm --filter @workspace/api-server run dev
 O servidor sobe na porta **8080** (ou na porta definida em `PORT`).
 Acesse `http://localhost:8080`.
 
-**Login padrão:** `admin@b2bapp.com` / `admin123`
+**Login padrão:** `admin@joeapp.com` / `admin123`
 
 ### Produção
 
