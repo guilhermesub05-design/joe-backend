@@ -3314,7 +3314,7 @@ async function loadB2bAi(){
   baiUpdateAlvo();
 }
 // ── JOE (interface Jarvis, conectada ao backend Java externo) ──
-const JOE_AGENT_URL='https://spyglass-iphone-conch.ngrok-free.dev/api/joe/suporte';
+const JOE_AGENT_URL='https://joe-ai-service.onrender.com/api/joe/suporte';
 let joeBusy=false;
 function joeState(s){
   const b=document.getElementById('joe-brain');if(!b)return;
@@ -3348,11 +3348,11 @@ async function joeAsk(){
   joeState('processing');
   try{
     const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
-    const r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify({nomeUsuario:currentUser?.name||'Leandro',moduloDoSistema:'Jarvis Interface',duvida}),signal:ctrl.signal});
+    const r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensagem:duvida}),signal:ctrl.signal});
     clearTimeout(tm);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const data=await r.json();
-    const resposta=data.respostaAmigavel||'(sem resposta do núcleo de IA)';
+    const resposta=(typeof data==='string'?data:(data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
     joeState('speaking');
     const span=document.createElement('span');term.appendChild(span);
     joeType(span,resposta,()=>{
@@ -3365,7 +3365,7 @@ async function joeAsk(){
   }catch(e){
     joeState('idle');
     const span=document.createElement('span');span.style.color='#ff8fb0';
-    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java / túnel ngrok.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o túnel ngrok e o CORS.';
+    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java no Render.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o backend Java (Render) e o CORS.';
     term.appendChild(span);
   }
   joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();

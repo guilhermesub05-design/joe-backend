@@ -103,7 +103,7 @@ html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-
 </div>
 
 <script>
-const API_URL='https://spyglass-iphone-conch.ngrok-free.dev/api/joe/suporte';
+const API_URL='https://joe-ai-service.onrender.com/api/joe/suporte';
 let joeBusy=false;
 
 function fakeLogin(){
@@ -150,14 +150,14 @@ async function joeAsk(){
     const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
     const r=await fetch(API_URL,{
       method:'POST',
-      headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},
-      body:JSON.stringify({nomeUsuario:'Leandro',moduloDoSistema:'Jarvis Interface',duvida}),
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mensagem:duvida}),
       signal:ctrl.signal
     });
     clearTimeout(tm);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const data=await r.json();
-    const resposta=data.respostaAmigavel||'(sem resposta do núcleo de IA)';
+    const resposta=(typeof data==='string'?data:(data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
     joeState('speaking');
     const span=document.createElement('span');term.appendChild(span);
     joeType(span,resposta,()=>{
@@ -175,8 +175,8 @@ async function joeAsk(){
     joeState('idle');
     const span=document.createElement('span');span.style.color='#ff8fb0';
     span.textContent=e.name==='AbortError'
-      ?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique se o backend Java está rodando no túnel.'
-      :'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o túnel ngrok e o CORS.';
+      ?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique se o backend Java está rodando no Render.'
+      :'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o backend Java (Render) e o CORS.';
     term.appendChild(span);
   }
   joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
