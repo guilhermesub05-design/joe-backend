@@ -157,7 +157,7 @@ textarea.inp{resize:vertical}
   .kpi-num{font-size:22px}
 }
 /* AI Assistant */
-#ai-fab{position:fixed;bottom:22px;right:22px;width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:#00e5ff;color:#fff;font-size:20px;box-shadow:0 8px 28px rgba(0,229,255,.4);z-index:180;align-items:center;justify-content:center;transition:transform .15s}
+#ai-fab{position:fixed;bottom:22px;right:22px;width:54px;height:54px;border-radius:50%;border:1px solid #1e4a52;cursor:pointer;background:linear-gradient(135deg,#0f2327 0%,#12282c 100%);box-shadow:0 8px 28px rgba(0,229,255,.4);z-index:180;align-items:center;justify-content:center;transition:transform .15s;padding:0}
 #ai-fab:hover{transform:scale(1.07)}
 #ai-panel{position:fixed;bottom:88px;right:22px;width:384px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 130px);background:#141414;border:1px solid #262626;border-radius:16px;box-shadow:0 20px 60px rgba(15,23,42,.22);z-index:181;flex-direction:column;overflow:hidden}
 .ai-head{background:#00e5ff;color:#fff;padding:13px 15px;display:flex;align-items:center;justify-content:space-between}
@@ -173,18 +173,10 @@ textarea.inp{resize:vertical}
 .ai-bot pre{background:#0b0e22;color:#d4d4d4;padding:10px;border-radius:8px;overflow-x:auto;font-size:11px}.ai-bot pre code{background:none;color:inherit;padding:0}
 .ai-bot h1,.ai-bot h2,.ai-bot h3{font-size:13px;margin:6px 0 4px}.ai-bot strong{font-weight:700}
 .ai-typing{color:#8a8a8a;letter-spacing:3px}
-/* JOE — avatar animado (pisca, "fala", antena pulsante, leve balanço) */
-.joe-ava{display:block;overflow:visible}
-.joe-ava .joe-head{transform-box:fill-box;transform-origin:center;animation:joeBob 3.4s ease-in-out infinite}
-.joe-ava .joe-eye{transform-box:fill-box;transform-origin:center;animation:joeBlink 4s infinite}
-.joe-ava .joe-mouth{transform-box:fill-box;transform-origin:center;animation:joeTalk 2.6s ease-in-out infinite}
-.joe-ava .joe-ant{transform-box:fill-box;transform-origin:center;animation:joeAnt 1.6s ease-in-out infinite}
+/* JOE — logomarca animada (leve balanço + halo pulsante no botão) */
 @keyframes joeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
-@keyframes joeBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
-@keyframes joeTalk{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.62)}}
-@keyframes joeAnt{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.3)}}
 #ai-fab{animation:joeFab 2.6s ease-in-out infinite}
-#ai-fab i{display:inline-block;animation:joeBob 3.4s ease-in-out infinite}
+#ai-fab img{display:inline-block;width:72%;height:72%;object-fit:contain;animation:joeBob 3.4s ease-in-out infinite}
 @keyframes joeFab{0%,100%{box-shadow:0 8px 28px rgba(0,229,255,.4),0 0 0 0 rgba(0,229,255,.45)}50%{box-shadow:0 8px 28px rgba(0,229,255,.4),0 0 0 11px rgba(0,229,255,0)}}
 .ai-suggest{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px;background:#1a1a1a}
 .ai-chip{font-size:10.5px;font-weight:600;color:#00e5ff;background:#0f2327;border:1px solid #1e4a52;border-radius:99px;padding:5px 10px;cursor:pointer;transition:all .13s}
@@ -215,7 +207,6 @@ textarea.inp{resize:vertical}
       <form id="login-form" style="display:flex;flex-direction:column;gap:14px" onsubmit="doLogin();return false">
         <div><label class="lbl">E-mail</label><input id="login-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
         <div><label class="lbl">Senha</label><input id="login-pass" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" class="inp"></div>
-        <label for="login-keep" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#b3b3b3;font-weight:600;cursor:pointer;user-select:none"><input type="checkbox" id="login-keep" style="width:15px;height:15px;accent-color:#00e5ff;cursor:pointer">Manter-me conectado neste aparelho</label>
         <button type="submit" class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
         <p style="text-align:center;font-size:11px;color:#a1a1a1;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#00b8cc;font-weight:700;text-decoration:none">Criar conta</a></p>
       </form>
@@ -891,7 +882,7 @@ textarea.inp{resize:vertical}
     <h2 style="color:#ededed;font-weight:900;font-size:26px;margin:0;letter-spacing:-.5px">O CRM que transforma esforço em receita</h2>
     <p style="color:#a1a1a1;font-size:13.5px;margin:10px auto 0;max-width:580px;line-height:1.6">Pipeline inteligente, disparo por WhatsApp e IA comercial num só lugar. Comece grátis e faça upgrade quando o time acelerar — sem fidelidade, sem burocracia.</p>
     <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:18px auto 0;max-width:640px;color:#b3b3b3;font-size:11.5px;font-weight:600">
-      <span><i class="fa-solid fa-robot" style="color:#8b5cf6;margin-right:5px"></i>JOE, assistente de IA, em todos os planos</span>
+      <span><img src="joe-logo.png" alt="JOE" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:5px">JOE, assistente de IA, em todos os planos</span>
       <span><i class="fa-solid fa-bolt" style="color:#f59e0b;margin-right:5px"></i>Setup em minutos</span>
       <span><i class="fa-solid fa-shield-halved" style="color:#2fe08a;margin-right:5px"></i>Conformidade LGPD</span>
     </div>
@@ -1561,7 +1552,7 @@ async function doSignup(){
   try{
     const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,name,email,password:pass})});
     let d={};try{d=await r.json();}catch{d={};}
-    if(d.success){persistToken(d.token,false);savePasswordCredential(email,pass);toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
+    if(d.success){persistToken(d.token);savePasswordCredential(email,pass);clearLoginFields();toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
     else toast(d.error||'Não foi possível criar a conta','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
@@ -1573,43 +1564,42 @@ async function doLogin(){
     let d={};
     try{d=await r.json();}catch{d={};}
     if(d.success){
-      const keep=!!(document.getElementById('login-keep')&&document.getElementById('login-keep').checked);
-      persistToken(d.token,keep);
+      persistToken(d.token);
       savePasswordCredential(email,pass);
+      clearLoginFields();
       enterApp(d.user);
     }else toast(d.error||'Credenciais inválidas','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
-// Salva o token conforme a preferência do usuário:
-// - keep=true  -> localStorage (continua conectado ao reabrir o app)
-// - keep=false -> sessionStorage (sobrevive ao refresh, mas pede login ao reabrir)
-function persistToken(token,keep){
+// A sessão fica sempre salva no aparelho (localStorage): sobrevive a refresh e
+// a fechar/reabrir o app. Só sai ao clicar em "Sair" ou quando o servidor
+// expira a sessão (30 dias).
+function persistToken(token){
   authToken=token;
   try{
-    if(keep){
-      localStorage.setItem('b2b_keep','1');
-      localStorage.setItem('b2b_token',token);
-      sessionStorage.removeItem('b2b_token');
-    }else{
-      localStorage.removeItem('b2b_keep');
-      localStorage.removeItem('b2b_token');
-      sessionStorage.setItem('b2b_token',token);
-    }
+    localStorage.setItem('b2b_token',token);
+    sessionStorage.removeItem('b2b_token');
   }catch(e){}
 }
 function clearToken(){
   authToken=null;
-  try{localStorage.removeItem('b2b_token');sessionStorage.removeItem('b2b_token');}catch(e){}
+  try{localStorage.removeItem('b2b_token');localStorage.removeItem('b2b_keep');sessionStorage.removeItem('b2b_token');}catch(e){}
+}
+// Limpa os campos da tela de login/cadastro (não deixa credenciais para trás).
+function clearLoginFields(){
+  ['login-email','login-pass','signup-company','signup-name','signup-email','signup-pass'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.value='';
+  });
 }
 // Restaura a sessão após um refresh: valida o token salvo contra o servidor.
 async function restoreSession(){
-  // Migração: token salvo sem a opção "manter conectado" vira sessão temporária
-  // (refresh continua funcionando, mas ao reabrir o app pede login).
+  // Migração: tokens antigos guardados como "sessão temporária" passam a ser
+  // permanentes — atualizar a página nunca mais desloga.
   try{
-    const legacy=localStorage.getItem('b2b_token');
-    if(legacy&&localStorage.getItem('b2b_keep')!=='1'){
-      sessionStorage.setItem('b2b_token',legacy);
-      localStorage.removeItem('b2b_token');
+    const tmp=sessionStorage.getItem('b2b_token');
+    if(tmp&&!localStorage.getItem('b2b_token')){
+      localStorage.setItem('b2b_token',tmp);
+      sessionStorage.removeItem('b2b_token');
     }
   }catch(e){}
   const token=localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token');
@@ -1632,6 +1622,7 @@ function logout(){
   const token=authToken;
   currentUser=null;
   clearToken();
+  clearLoginFields();
   if(token){try{fetch('/api/logout',{method:'POST',headers:{'Authorization':'Bearer '+token}}).catch(()=>{});}catch{}}
   if(chatTimer)clearInterval(chatTimer);
   if(notifTimer)clearInterval(notifTimer);
@@ -3563,11 +3554,11 @@ async function baiSaveAdTokens(){
 }
 </script>
 <!-- ══ ASSISTENTE DE IA ═══════════════════════════════════════════ -->
-<button id="ai-fab" onclick="aiToggle()" style="display:none" title="Falar com o JOE"><i class="fa-solid fa-robot"></i></button>
+<button id="ai-fab" onclick="aiToggle()" style="display:none" title="Falar com o JOE"><img src="joe-logo.png" alt="JOE"></button>
 <div id="ai-panel" style="display:none">
   <div class="ai-head">
     <div style="display:flex;align-items:center;gap:9px">
-      <div class="ai-logo" style="overflow:visible;padding:0;background:rgba(255,255,255,.2)"><svg class="joe-ava" width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#1e4a52"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#00b8cc"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#00b8cc"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#00b8cc"/></g></svg></div>
+      <div class="ai-logo" style="padding:0;background:rgba(0,0,0,.35);cursor:pointer" onclick="aiToggle()" title="JOE"><img src="joe-logo.png" alt="JOE" style="width:78%;height:78%;object-fit:contain"></div>
       <div><div style="font-weight:800;font-size:13px;line-height:1.1">JOE</div><div style="font-size:10px;opacity:.85">Copiloto comercial • IA</div></div>
     </div>
     <button class="ai-x" onclick="aiToggle()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
@@ -3598,7 +3589,7 @@ function aiRenderSuggest(){
 function aiChip(b){document.getElementById('ai-input').value=b.textContent;aiSend();}
 function aiRender(){
   const box=document.getElementById('ai-msgs');if(!box)return;
-  if(aiMessages.length===0){box.innerHTML='<div style="text-align:center;padding:22px 12px"><div style="width:60px;height:60px;margin:0 auto 12px;border-radius:16px;background:#00e5ff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,229,255,.32)"><svg class="joe-ava" width="46" height="46" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="18.9" y="5" width="2.2" height="4.6" rx="1.1" fill="#fff"/><circle class="joe-ant" cx="20" cy="4.3" r="2.1" fill="#1e4a52"/><g class="joe-head"><rect x="7.5" y="10.5" width="25" height="19.5" rx="7" fill="#fff"/><rect x="4.6" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><rect x="32.8" y="17" width="2.6" height="6" rx="1.3" fill="#fff" opacity=".9"/><circle class="joe-eye" cx="15" cy="19" r="2.6" fill="#00b8cc"/><circle class="joe-eye" cx="25" cy="19" r="2.6" fill="#00b8cc"/><rect class="joe-mouth" x="15.4" y="24" width="9.2" height="2.6" rx="1.3" fill="#00b8cc"/></g></svg></div><div style="color:#a1a1a1;font-size:12.5px;line-height:1.6">Oi! Eu sou o <b style="color:#00b8cc">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div></div>';return;}
+  if(aiMessages.length===0){box.innerHTML='<div style="text-align:center;padding:22px 12px"><div style="width:60px;height:60px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#0f2327 0%,#12282c 100%);border:1px solid #1e4a52;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,229,255,.32)"><img src="joe-logo.png" alt="JOE" style="width:74%;height:74%;object-fit:contain;animation:joeBob 3.4s ease-in-out infinite"></div><div style="color:#a1a1a1;font-size:12.5px;line-height:1.6">Oi! Eu sou o <b style="color:#00b8cc">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div></div>';return;}
   box.innerHTML=aiMessages.map(m=>{
     if(m.role==='user')return '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="ai-bubble ai-user">'+aiEsc(m.content)+'</div></div>';
     const body=m.content?(window.marked?marked.parse(m.content):aiEsc(m.content)):'<span class="ai-typing">•••</span>';
@@ -3683,12 +3674,10 @@ function initPasswordToggles(){
   var m=(location.hash||'').match(/(?:^#|&)access_token=([^&]+)/);
   if(m&&m[1]){
     var t=decodeURIComponent(m[1]);
-    persistToken(t,true);
+    persistToken(t);
     // Remove o token da URL/histórico por segurança.
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}
   }
-  // Reflete no checkbox a preferência salva de "manter conectado".
-  try{var kc=document.getElementById('login-keep');if(kc)kc.checked=localStorage.getItem('b2b_keep')==='1';}catch(e){}
   // Sempre tenta restaurar a sessão a partir do token salvo (sobrevive a refresh).
   restoreSession();
 })();

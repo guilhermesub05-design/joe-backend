@@ -2,7 +2,7 @@
 // Estratégia: network-first para conteúdo do próprio site (mantém tudo sempre
 // atualizado durante os testes) com fallback ao cache quando offline. As rotas
 // /api NUNCA são cacheadas — os dados do CRM são sempre buscados na rede.
-const CACHE = "b2bapp-v7";
+const CACHE = "b2bapp-v8";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./logo.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
