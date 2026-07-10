@@ -6,7 +6,8 @@ description: User's separate Java backend for the JOE chat — quirks needed to 
 The JOE chat in the frontend calls the user's own Java Spring service at `https://joe-ai-service.onrender.com/api/joe/suporte` (POST `{nomeUsuario, moduloDoSistema, duvida}`). Response is `{respostaAmigavel, passoAPasso, acaoSugeridaUI}`; the frontend shows `respostaAmigavel` + `passoAPasso`.
 
 Durable lessons:
-- Spring AI 1.1.0 + Boot 3.5.x with `spring-ai-starter-model-google-genai`; pgvector/VectorStore was removed (no EmbeddingModel bean) — RAG is a future step, `guardarExperiencia` is a no-op.
+- Spring AI 1.1.0 + Boot 3.5.x with `spring-ai-starter-model-google-genai`. The user later re-enabled learning: `POST /api/joe/aprender {categoria, conteudo}` now persists to Supabase (returns "assimilou esta nova experiência na Supabase"). Bulk-training works: parse the user's `.http` test packages and POST each payload with ~800ms throttle.
+- Google-side 503 "high demand" on gemini-2.5-flash is intermittent (can persist for minutes); the frontend retries 3x with backoff and shows a friendly PT-BR notice. When validating, retry a few times before concluding failure.
 - **Why the 500s happened:** Spring AI's default model is `gemini-2.0-flash`, which has **zero free-tier quota** (429, limit: 0). Fix: env var `SPRING_AI_GOOGLE_GENAI_CHAT_OPTIONS_MODEL=gemini-2.5-flash` on Render.
 - Google's newer API keys can start with `AQ.` (not only `AIza`) and DO work with the generativelanguage API — verify via `GET /v1beta/models?key=` instead of judging by prefix.
 - Debugging tip that worked: set `SERVER_ERROR_INCLUDE_MESSAGE=always` + `SERVER_ERROR_INCLUDE_STACKTRACE=always` on Render so the 500 body carries the full `Caused by:` (Render's log UI truncates stack traces). Remove after diagnosis.

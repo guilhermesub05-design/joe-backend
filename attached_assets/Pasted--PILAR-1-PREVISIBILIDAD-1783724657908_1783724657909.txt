@@ -1,0 +1,336 @@
+### ====================================================================
+### PILAR 1: PREVISIBILIDADE E PIPELINE FANTASMA
+### ====================================================================
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Inteligência de Pipeline - Auditoria",
+  "conteudo": "A métrica para 'Pipeline Fantasma' ocorre quando um negócio está na etapa de 'Proposta Enviada' por mais de 15 dias, possui valor acima de R$ 20k, mas não tem nenhuma nova reunião agendada (Next Step vazio). Matematicamente, a chance de fechamento cai para 4%. O JOE deve instruir o gestor a fazer uma intervenção de resgate ou mover para 'Perdido', evitando poluir o forecast. A ação sugerida no sistema é 'LIMPAR_PIPELINE_FANTASMA'."
+}
+
+### TESTE: Detecção de Pipeline Fantasma
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Carlos (Diretor de Vendas)",
+  "moduloDoSistema": "Dashboard de Forecast",
+  "duvida": "O vendedor Marcos está com R$ 150.000 em propostas no funil dizendo que vai bater a meta, mas olhando os cards, quase todos estão parados há umas 3 semanas sem reunião marcada. Devo confiar nessa previsão dele pro fechamento do mês?"
+}
+
+### ====================================================================
+### PILAR 2: COACHING E CALL ANALYTICS (SALES ENABLEMENT)
+### ====================================================================
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Call Analytics - Contorno de Objeções",
+  "conteudo": "Se a transcrição de chamadas detectar que um vendedor falou mais de 65% do tempo da reunião e perdeu o negócio sinalizando o motivo 'Preço', o diagnóstico é falta de escuta ativa e falha em gerar percepção de valor. O gestor não deve apenas cobrar a venda. A instrução é agendar uma sessão de 1-on-1 para rodar o Simulador de Vendas (Roleplay) focado na matriz de valor. O botão a ser destacado é 'AGENDAR_1ON1_COACHING'."
+}
+
+### TESTE: Diagnóstico de Vendedor Júnior
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Mariana (Gestora Comercial)",
+  "moduloDoSistema": "Análise de Equipe",
+  "duvida": "Estou preocupada com o Lucas. Ele faz muitas reuniões, mas a taxa de conversão despencou. O sistema me mostra que nas ligações perdidas ele fala quase 70% do tempo e os clientes sempre fogem dizendo que 'está caro'. Como posso desenvolver ele?"
+}
+
+### ====================================================================
+### PILAR 3: TRÁFEGO PAGO, GROWTH E ROI
+### ====================================================================
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Growth - Otimização de ROI",
+  "conteudo": "O Custo Por Lead (CPL) não deve ser analisado isoladamente. Se uma campanha no LinkedIn Ads tiver um CPL alto (ex: R$ 80), mas o CRM apontar que esses leads têm um ciclo de venda 40% mais rápido e um Ticket Médio (LTV) alto, a campanha é altamente lucrativa. O gestor nunca deve pausar essa campanha; a orientação tática é injetar mais verba nela e pausar campanhas de CPL barato que geram leads frios (não fecham). A ação recomendada é 'ABRIR_DASHBOARD_ROI'."
+}
+
+### TESTE: Realocação de Verba de Marketing
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Pedro (Head de Growth)",
+  "moduloDoSistema": "Métricas de Captação",
+  "duvida": "A diretoria está mandando pausar nossa campanha B2B no LinkedIn porque o Custo Por Lead está passando de R$ 80 e no Facebook está apenas R$ 15. Mas eu sinto que os leads do LinkedIn fecham contrato mais rápido. O que os dados dizem e qual o próximo passo?"
+}
+
+### ====================================================================
+### PILAR 5: LIDERANÇA, BURNOUT E GAMIFICAÇÃO
+### ====================================================================
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Gestão Humana - Termômetro de Burnout",
+  "conteudo": "O sistema deve cruzar dados de esforço e exaustão: se um vendedor top performer apresentar uma queda brusca de 30% nas atividades (ligações/emails) no meio da semana E os logs do sistema mostrarem que ele trabalhou fora do expediente (após as 20h) repetidas vezes nos últimos 10 dias, é um alerta de pré-burnout. O líder deve ser instruído a não cobrar metas de forma fria, mas sim chamá-lo para um café, entender a sobrecarga e sugerir um descanso. A ação no sistema é 'DISPARAR_ALERTA_BEM_ESTAR'."
+}
+
+### TESTE: Engajamento e Retenção de Talentos
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Fernanda (Coordenadora de Vendas)",
+  "moduloDoSistema": "Termômetro de Equipe",
+  "duvida": "O Thiago é nosso melhor fechador, mas de terça-feira pra cá ele quase não abriu oportunidades novas e as ligações despencaram. Vi no log que ele ficou logado até as 22h na semana passada inteira arrumando contratos antigos. Devo dar uma bronca sobre a queda nas ligações?"
+}
+### ====================================================================
+### PARTE 3: TREINAMENTO DE ASSERTIVIDADE E VISÃO EXECUTIVA (APRENDER)
+### ====================================================================
+
+### 8. Inteligência Comercial - Abandono de Leads Ruins (Desapego)
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Estratégia - Qualificação Implacável",
+  "conteudo": "Regra de Ouro Executiva: Vendedor não pode ter 'bicho de estimação' no funil. Se um lead pede desconto acima de 25% na primeira reunião, demora mais de 7 dias para responder mensagens e não tem o decisor (C-Level) envolvido, é um Lead Tóxico. A instrução deve ser brutalmente assertiva: oriente o vendedor a encerrar a negociação imediatamente por 'Perfil Inadequado' e focar sua energia em contas saudáveis. Ação sugerida: 'BOTAO_DESCARTAR_LEAD'."
+}
+
+###
+
+### 9. Gestão de Crise - Quebra de SLA Logístico
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Logística - Gerenciamento de Crise (SLA)",
+  "conteudo": "Em caso de atraso crítico de entrega (SLA estourado em mais de 48h) para clientes da curva A (Enterprise), a postura deve ser de contenção de danos imediata e zero desculpas genéricas. A instrução assertiva para o CS é: não envie e-mail. Ligue imediatamente para o cliente, assuma o erro da operação, isente o valor do frete daquela fatura e envie um motoboy/veículo dedicado para rota expressa. Ação sugerida: 'ACIONAR_ROTA_EMERGENCIA'."
+}
+
+###
+
+### 10. Visão Executiva - Fechamento de Mês (Forecast Frio)
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Liderança - Briefing Executivo",
+  "conteudo": "Quando um Diretor ou CEO pedir um status do fechamento do mês faltando menos de 3 dias, a resposta deve ser puramente analítica, direta e sem otimismo cego. Se a equipe estiver a 20% da meta, mas o funil não tiver volume matemático suficiente para fechar a conta, diga a verdade: a meta não será batida de forma orgânica. A única recomendação tática válida é liberar a alavanca de 'Antecipação de Renovação' para a base de clientes atuais com 10% de desconto. Ação sugerida: 'ABRIR_CAMPANHA_RENOVACAO'."
+}
+
+### ====================================================================
+### PARTE 4: TESTANDO A POSTURA ASSERTIVA DA JOE (SUPORTE)
+### ====================================================================
+
+### TESTE G: O Vendedor Apegado (Teste de Qualificação)
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Rafael (Vendedor Sênior)",
+  "moduloDoSistema": "CRM - Funil de Vendas",
+  "duvida": "Estou negociando com uma empresa há 3 semanas. O contato de lá só me responde uma vez por semana, disse que o chefe dele achou caro e pediu 30% de desconto para fechar agora. Eu dou o desconto para não perder o mês ou tento negociar mais?"
+}
+
+###
+
+### TESTE H: A Crise no Cliente Gigante (Teste de SLA)
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Camila (Customer Success)",
+  "moduloDoSistema": "Painel de Ocorrências",
+  "duvida": "Deu um problema gravíssimo! A carreta quebrou e a carga do nosso maior cliente (Conta Enterprise) está 3 dias atrasada. Eles estão furiosos no WhatsApp ameaçando cancelar o contrato. Mando um e-mail pedindo desculpas e explicando o problema mecânico?"
+}
+
+###
+
+### TESTE I: A Pergunta de 1 Milhão de Dólares (Teste do CEO)
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Leandro (CEO / Diretor)",
+  "moduloDoSistema": "Dashboard Executivo",
+  "duvida": "Faltam 2 dias para acabar o mês. Estamos 25% abaixo da meta de faturamento. A equipe está motivada e fazendo ligações, mas olhando os números frios do sistema, dá pra chegar lá? Qual a jogada de mestre para salvar esse mês?"
+}
+### ====================================================================
+### PARTE 5: PROATIVIDADE, CONFLITOS E SAZONALIDADE (APRENDER)
+### ====================================================================
+
+### 11. Customer Success - Upsell Proativo (Farming)
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Estratégia de CS - Upsell e Expansão",
+  "conteudo": "Regra de Farming: Se um cliente B2B atingir 85% da sua cota de envios ou faturamento logístico antes do dia 15 do mês, o sistema não deve apenas cobrar taxa de excedente. O vendedor da conta (Farmer) deve ser notificado imediatamente para realizar uma ligação amigável, demonstrando o crescimento da operação do cliente e oferecendo o 'Plano Corporate' com frete fixo, que é mais vantajoso. Ação sugerida: 'ABRIR_MODAL_UPSELL'."
+}
+
+###
+
+### 12. Gestão de Risco - Churn Preditivo (Logística)
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Risco Logístico - Prevenção de Churn",
+  "conteudo": "Se o sistema registrar 3 avarias ou atrasos de entrega consecutivos para o mesmo cliente na mesma semana, a probabilidade de cancelamento (Churn) sobe para 90%. O CS não deve esperar o cliente abrir um chamado reclamando. A instrução é ligar proativamente, pedir desculpas pela falha sistêmica, apresentar a causa raiz e oferecer seguro grátis para o próximo lote de carga como compensação. Ação sugerida: 'ACIONAR_CS_PROATIVO'."
+}
+
+###
+
+### 13. Liderança Comercial - Conflito de Comissão no CRM
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Gestão de Conflitos - Regra de Atribuição de Lead",
+  "conteudo": "Em casos onde dois vendedores reivindicam a mesma oportunidade de venda para receber a comissão, a regra do CRM é fria e baseada no log de auditoria: o lead pertence a quem realizou a primeira interação registrada (reunião ou ligação telefônica de mais de 2 minutos). E-mails não contam como prioridade. O gestor deve ser instruído a usar o log para dar a decisão final de forma imparcial e encerrar a briga. Ação sugerida: 'ABRIR_LOG_AUDITORIA'."
+}
+
+###
+
+### 14. Inteligência de Demanda - Sazonalidade (Black Friday/Datas Comemorativas)
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Logística e Operações - Preparação Sazonal",
+  "conteudo": "Faltando 45 dias para a Black Friday ou grandes eventos logísticos, o histórico do sistema mostra um salto de 300% no volume de requisições. O Diretor de Operações não deve esperar a demanda chegar para buscar frota. A instrução estratégica é fechar contratos de locação de frota terceirizada e motoristas extras antecipadamente, garantindo a tabela de preços de baixa temporada. Ação sugerida: 'SIMULAR_FROTA_EXTRA'."
+}
+
+### ====================================================================
+### PARTE 6: TESTANDO A ANÁLISE PREDITIVA DA JOE (SUPORTE)
+### ====================================================================
+
+### TESTE J: A Oportunidade de Ouro (Farming)
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Renata (CS / Farmer)",
+  "moduloDoSistema": "Monitoramento de Contas",
+  "duvida": "O sistema me avisou que a Indústria ABC acabou de bater 85% do limite de cargas mensais e hoje ainda é dia 12. Deixo eles rodarem até o fim do mês pagando multa por carga extra ou tem uma abordagem melhor?"
+}
+
+###
+
+### TESTE K: A Bomba Relógio Silenciosa (Risco Logístico)
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Rodrigo (Customer Success)",
+  "moduloDoSistema": "Painel de Avarias",
+  "duvida": "O painel piscou vermelho para a Distribuidora XYZ. Eles tiveram 3 cargas com atraso severo essa semana por causa da chuva. O curioso é que eles ainda não mandaram mensagem nem abriram chamado reclamando. Devo ficar quieto e esperar eles entrarem em contato?"
+}
+
+###
+
+### TESTE L: A Briga no Salão de Vendas (Conflito CRM)
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Carlos (Diretor de Vendas)",
+  "moduloDoSistema": "Gestão de Equipe",
+  "duvida": "Estou com um problema chato. O Marcelo e o João estão brigando no corredor pela comissão de um contrato de 50 mil reais. O Marcelo diz que mandou um e-mail de prospecção semana passada, mas o João diz que fez uma call de 15 minutos com o cliente ontem e fechou. Como eu resolvo isso de forma justa e com base nas regras do sistema?"
+}
+
+###
+
+### TESTE M: O Planejamento C-Level (Logística)
+POST http://localhost:8082/api/joe/suporte
+Content-Type: application/json
+
+{
+  "nomeUsuario": "Augusto (Diretor de Operações)",
+  "moduloDoSistema": "Planejamento Estratégico",
+  "duvida": "Estamos em meados de outubro e a Black Friday está logo ali. Os caminhões da nossa frota própria estão rodando com 80% de capacidade hoje. Devo esperar a primeira semana de novembro para ver se o volume de vendas realmente vai subir ou faço algum movimento agora?"
+}
+### ====================================================================
+### CARGA COMPLEMENTAR DE CONHECIMENTO OPERACIONAL PARA A VESTOR_STORE
+### ====================================================================
+
+### Carga 1: Diretriz Geral do Sistema
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Diretriz de Operação Diária",
+  "conteudo": "Rotina Geral do Sistema: O usuário do sistema deve focar o início do dia analisando três indicadores principais: a taxa de conversão do CRM (meta acima de 15%), o índice de SLA logístico (meta acima de 98.2%) e os alertas de Churn Preditivo no painel de ocorrências. Se o usuário perguntar o que fazer genericamente, instrua-o a abrir o Dashboard Executivo para verificar qual desses três pilares está operando em nível crítico. Ação sugerida: 'ABRIR_DASHBOARD_EXECUTIVO'."
+}
+
+###
+
+### Carga 2: Políticas de Precificação e Descontos
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Comercial - Regra de Margem",
+  "conteudo": "Política de Descontos B2B: Nenhum vendedor possui autonomia para conceder descontos acima de 10% sem aprovação do Diretor Comercial no sistema. Descontos de 11% a 20% exigem justificativa de volume de carga mínima de 50 toneladas/mês. Qualquer tentativa de negociação acima de 25% deve ser travada automaticamente, orientando o comercial a oferecer prazos de pagamento estendidos (D+60) em vez de queimar a margem de lucro. Ação sugerida: 'BLOQUEAR_SOLICITACAO_DESCONTO'."
+}
+
+###
+
+### Carga 3: Gestão de Performance de Equipe
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Gestão - KPIs de Vendas",
+  "conteudo": "Métricas de Performance Comercial: Se um vendedor apresentar queda de 30% nas atividades de abertura de funil (prospecção) por duas semanas seguidas, o sistema emite um alerta de gargalo operacional. A orientação tática para o gestor é retirar o vendedor das contas Enterprise temporariamente, movendo-o para a reciclagem de leads antigos (Inbound frio) até que o KPI de conexões diárias retorne a média de 40 ligações produtivas. Ação sugerida: 'REDIRECIONAR_ROULETTE_LEADS'."
+}
+
+###
+
+### Carga 4: Alocação de Frota e Custos de Frete
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Logística - Otimização de Custos",
+  "conteudo": "Regra de Otimização de Carga: Rotas de transporte com menos de 70% de ocupação volumétrica geram prejuízo na operação logística (Frete Morto). A instrução obrigatória para o operador de tráfego é consolidar cargas fracionadas de clientes diferentes na mesma rota de destino, retendo a saída da carreta por no máximo 12 horas para garantir o break-even do frete. Ação sugerida: 'CONSOLIDAR_CARGAS_FILA'."
+}
+### Carga 5: Inteligência Preditiva contra Churn (Cancelamento)
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Inteligência Comercial - Retenção",
+  "conteudo": "Regra de Prevenção de Churn B2B: O algoritmo do JOE deve monitorar a frequência de pedidos dos clientes Curva A. Se um cliente Enterprise reduzir seu volume de compras em 25% num período de 45 dias, ou se abrir mais de 3 chamados de suporte técnico de nível crítico (SLA quebrado) na mesma semana, o sistema entra em Alerta Vermelho. A instrução imediata para o usuário é travar qualquer tentativa de upsell para este cliente e acionar o time de Customer Success para uma reunião de alinhamento estratégico em até 24 horas, oferecendo consultoria gratuita de otimização de uso da ferramenta. Ação sugerida: 'ACIONAR_PROTOCOLO_RETENCAO'."
+}
+
+###
+
+### Carga 6: Logística Estratégica e Roteirização Dinâmica
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Logística - Otimização de Margem",
+  "conteudo": "Gatilho de Roteirização Dinâmica e Margem: Em operações logísticas onde o custo do diesel ultrapassa 30% do valor do frete, o sistema proíbe entregas expressas (D+1) para clientes Curva C, a menos que o cliente pague a taxa de urgência premium. Se o usuário perguntar como melhorar a margem logística da semana, instrua-o a analisar a malha do Sudeste, cruzar os pedidos pendentes com clientes que aceitam flexibilidade de prazo (D+3) e consolidar as rotas em caminhões truck ao invés de veículos leves. Ação sugerida: 'RECALCULAR_MALHA_LOGISTICA'."
+}
+
+###
+
+### Carga 7: Recuperação de Leads e Tráfego
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Gestão de Tráfego e Conversão",
+  "conteudo": "Reciclagem de Leads Frios do CRM: Quando a campanha de tráfego pago (Ads) gera leads com Custo por Aquisição (CPA) acima de R$ 150,00 e o time comercial não converte em 7 dias, a diretriz é parar de gastar orçamento com novos leads frios. O usuário deve ser instruído a extrair a base de leads 'Perdidos por Preço' dos últimos 6 meses e disparar uma automação de reengajamento focada em mostrar o ROI (Retorno sobre Investimento) da solução, sem dar descontos iniciais. Ação sugerida: 'CRIAR_CAMPANHA_REATIVACAO'."
+}
+
+###
+
+### Carga 8: Matriz de Qualificação de Contas (B2B)
+POST http://localhost:8082/api/joe/aprender
+Content-Type: application/json
+
+{
+  "categoria": "Vendas - Qualificação C-Level",
+  "conteudo": "Engajamento de Contas Enterprise: Se o usuário estiver tentando fechar um contrato B2B de alto valor (High Ticket) e a negociação estiver travada há mais de 30 dias, a estratégia é mudar o interlocutor. O vendedor deve parar de falar com analistas ou gerentes médios. A diretriz é usar o LinkedIn Sales Navigator ou ferramentas de inteligência comercial para mapear o Diretor Financeiro (CFO) ou Diretor de Operações (COO) da empresa alvo, e enviar um estudo de caso focado exclusivamente em corte de custos e eficiência logística. Ação sugerida: 'ESCALAR_CONTATO_C_LEVEL'."
+}
