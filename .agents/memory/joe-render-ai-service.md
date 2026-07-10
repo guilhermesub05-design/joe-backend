@@ -1,0 +1,15 @@
+---
+name: JOE AI service on Render (Java/Spring AI)
+description: User's separate Java backend for the JOE chat — quirks needed to keep it working end-to-end
+---
+
+The JOE chat in the frontend calls the user's own Java Spring service at `https://joe-ai-service.onrender.com/api/joe/suporte` (POST `{nomeUsuario, moduloDoSistema, duvida}`). Response is `{respostaAmigavel, passoAPasso, acaoSugeridaUI}`; the frontend shows `respostaAmigavel` + `passoAPasso`.
+
+Durable lessons:
+- Spring AI 1.1.0 + Boot 3.5.x with `spring-ai-starter-model-google-genai`; pgvector/VectorStore was removed (no EmbeddingModel bean) — RAG is a future step, `guardarExperiencia` is a no-op.
+- **Why the 500s happened:** Spring AI's default model is `gemini-2.0-flash`, which has **zero free-tier quota** (429, limit: 0). Fix: env var `SPRING_AI_GOOGLE_GENAI_CHAT_OPTIONS_MODEL=gemini-2.5-flash` on Render.
+- Google's newer API keys can start with `AQ.` (not only `AIza`) and DO work with the generativelanguage API — verify via `GET /v1beta/models?key=` instead of judging by prefix.
+- Debugging tip that worked: set `SERVER_ERROR_INCLUDE_MESSAGE=always` + `SERVER_ERROR_INCLUDE_STACKTRACE=always` on Render so the 500 body carries the full `Caused by:` (Render's log UI truncates stack traces). Remove after diagnosis.
+- Render free tier spins down on inactivity — first request can take ~50s.
+
+**How to apply:** if JOE chat 500s again, curl the endpoint from here, read `trace` in the JSON body (if the debug vars are still set), and check quota/model first.

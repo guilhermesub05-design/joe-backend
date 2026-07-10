@@ -3352,7 +3352,8 @@ async function joeAsk(){
     clearTimeout(tm);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const data=await r.json();
-    const resposta=(typeof data==='string'?data:(data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
+    let resposta=(typeof data==='string'?data:(data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
+    if(typeof data==='object'&&data&&data.passoAPasso)resposta+='\n\n'+data.passoAPasso;
     joeState('speaking');
     const span=document.createElement('span');term.appendChild(span);
     joeType(span,resposta,()=>{

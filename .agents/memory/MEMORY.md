@@ -29,4 +29,5 @@
 - [App icon generation](app-icon-generation.md) — regenerate all PNGs via `node .local/gen-icons.mjs` (sharp) after any brand color change.
 - [AI neutrality guard](ai-neutrality-guard.md) — all AI must sell the CLIENT's products, never the B2B App; enforced centrally in getModel() via NEUTRALITY_GUARD.
 - [Analytics response keys](analytics-response-keys.md) — /api/analytics returns meta_alvo (not meta); match the exact res.json keys, frontend once silently fell back to hardcoded 50000.
+- [JOE AI service on Render](joe-render-ai-service.md) — Java backend for JOE chat; default gemini-2.0-flash has 0 free quota → set CHAT_OPTIONS_MODEL=gemini-2.5-flash; AQ. keys are valid.
 - [Empty-portal signup](empty-portal-signup.md) — per-owner isolation is correct; the "new portals have data" bug was seed.ts inserting demo sellers/settings (null owner → backfilled to admin). Never seed demo data; portals start empty. Signup captures `users.company`.
