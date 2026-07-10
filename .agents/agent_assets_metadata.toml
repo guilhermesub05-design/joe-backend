@@ -71,3 +71,9 @@ id = "eftBF8bhQZrXcG6s2h9yc"
 uri = "file://screenshots/logo-seta.jpg"
 type = "image"
 title = "Opção A — 3 tratamentos de seta"
+
+[[outputs]]
+id = "76qkCNLi_mCQazGwu2vpk"
+uri = "file://exports/pom.xml"
+type = "unspecified"
+title = "pom.xml — completo e validado (substitua o do seu projeto Java)"

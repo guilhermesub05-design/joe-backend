@@ -1,0 +1,38 @@
+#14 1.150 [ERROR] [ERROR] Some problems were encountered while processing the POMs:
+#14 1.150 [FATAL] Non-readable POM /app/pom.xml: no more data available - expected end tags </scope></dependency></dependencies></dependencyManagement></project> to close start tag <scope> from line 59 and start tag <dependency> from line 54 and start tag <dependencies> from line 53 and start tag <dependencyManagement> from line 52 and start tag <project> from line 2, parser stopped on START_TAG seen ...</type>\r\n                <scope>import... @59:30 @ 
+#14 1.150  @ 
+#14 1.151 [ERROR] The build could not read 1 project -> [Help 1]
+#14 1.151 [ERROR]   
+#14 1.151 [ERROR]   The project  (/app/pom.xml) has 1 error
+#14 1.152 [ERROR]     Non-readable POM /app/pom.xml: no more data available - expected end tags </scope></dependency></dependencies></dependencyManagement></project> to close start tag <scope> from line 59 and start tag <dependency> from line 54 and start tag <dependencies> from line 53 and start tag <dependencyManagement> from line 52 and start tag <project> from line 2, parser stopped on START_TAG seen ...</type>\r\n                <scope>import... @59:30
+#14 1.152 [ERROR] 
+#14 1.153 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+#14 1.153 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+#14 1.153 [ERROR] 
+#14 1.153 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+#14 1.153 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+#14 ERROR: process "/bin/sh -c mvn clean package -DskipTests" did not complete successfully: exit code: 1
+------
+ > [build 5/5] RUN mvn clean package -DskipTests:
+1.151 [ERROR] The build could not read 1 project -> [Help 1]
+1.151 [ERROR]   
+1.151 [ERROR]   The project  (/app/pom.xml) has 1 error
+1.152 [ERROR]     Non-readable POM /app/pom.xml: no more data available - expected end tags </scope></dependency></dependencies></dependencyManagement></project> to close start tag <scope> from line 59 and start tag <dependency> from line 54 and start tag <dependencies> from line 53 and start tag <dependencyManagement> from line 52 and start tag <project> from line 2, parser stopped on START_TAG seen ...</type>\r\n                <scope>import... @59:30
+1.152 [ERROR] 
+1.153 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+1.153 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+1.153 [ERROR] 
+1.153 [ERROR] For more information about the errors and possible solutions, please read the following articles:
+1.153 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/ProjectBuildingException
+------
+Dockerfile:5
+--------------------
+   3 |     COPY pom.xml .
+   4 |     COPY src ./src
+   5 | >>> RUN mvn clean package -DskipTests
+   6 |     
+   7 |     FROM eclipse-temurin:17-jre
+--------------------
+error: failed to solve: process "/bin/sh -c mvn clean package -DskipTests" did not complete successfully: exit code: 1
+
+Need better ways to work with logs? T
