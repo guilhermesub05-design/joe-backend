@@ -46,6 +46,11 @@ app.use((_req, res, next) => {
 
 app.use(express.static(publicDir));
 
+// Landing page pública de marketing (dark mode, neon) — não faz parte do app.
+app.get("/landing", (_req, res) => {
+  res.sendFile(path.join(publicDir, "landing.html"));
+});
+
 app.get("/{*splat}", (_req, res) => {
   res.sendFile(path.join(publicDir, "index.html"));
 });

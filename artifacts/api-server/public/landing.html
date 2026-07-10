@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JOE — Inteligência Comercial</title>
+  <meta name="description" content="JOE: A Inteligência Comercial que Evolui com Seus Dados. Antecipe tendências e converta mais com nosso algoritmo neural proprietário." />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          colors: {
+            "joe-cyan": "#00f2fe",
+            "joe-magenta": "#b5109b",
+            "joe-navy": "#0a0b1a",
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #000;
+      background-image: radial-gradient(ellipse 120% 90% at 50% -10%, #101336 0%, #0a0b1a 45%, #030308 80%, #000 100%);
+      min-height: 100vh;
+    }
+    /* Grade fina de "painel de dados" */
+    .grid-overlay {
+      background-image:
+        linear-gradient(rgba(0, 242, 254, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 254, 0.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 90% 70% at 50% 20%, black 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 20%, black 30%, transparent 75%);
+    }
+    /* Ruído sutil */
+    .noise-overlay {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    }
+    .glow-text-cyan { text-shadow: 0 0 18px rgba(0, 242, 254, 0.55); }
+    .glow-text-magenta { text-shadow: 0 0 18px rgba(181, 16, 155, 0.6); }
+    .img-fluid { max-width: 100%; height: auto; }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="font-sans text-slate-200 antialiased overflow-x-hidden">
+  <!-- Camadas de fundo -->
+  <div class="fixed inset-0 grid-overlay pointer-events-none" aria-hidden="true"></div>
+  <div class="fixed inset-0 noise-overlay pointer-events-none" aria-hidden="true"></div>
+  <!-- Brilhos ambientes -->
+  <div class="fixed -top-40 -left-40 w-[480px] h-[480px] rounded-full bg-joe-cyan/10 blur-[140px] pointer-events-none" aria-hidden="true"></div>
+  <div class="fixed top-1/3 -right-48 w-[520px] h-[520px] rounded-full bg-joe-magenta/10 blur-[160px] pointer-events-none" aria-hidden="true"></div>
+
+  <div class="relative z-10">
+    <!-- ============ HEADER ============ -->
+    <header class="max-w-7xl mx-auto px-6 lg:px-8 py-5 flex items-center justify-between">
+      <a href="#" class="text-2xl font-extrabold tracking-tight text-white select-none">
+        J<span class="text-joe-cyan glow-text-cyan">O</span>E
+      </a>
+
+      <!-- Navegação desktop -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium">
+        <a href="#recursos" class="text-slate-300 hover:text-joe-cyan transition-colors duration-300">Recursos</a>
+        <a href="#tecnologia" class="text-slate-300 hover:text-joe-cyan transition-colors duration-300">Tecnologia</a>
+        <a href="#demonstracao" class="text-slate-300 hover:text-joe-cyan transition-colors duration-300">Demonstração</a>
+        <a href="/" class="px-5 py-2 rounded-lg border border-joe-cyan/60 text-joe-cyan hover:bg-joe-cyan/10 hover:border-joe-cyan hover:shadow-[0_0_15px_rgba(0,242,254,0.35)] transition-all duration-300">
+          Login
+        </a>
+      </nav>
+
+      <!-- Botão menu mobile -->
+      <button id="menu-btn" class="md:hidden p-2 text-slate-300 hover:text-joe-cyan transition-colors" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </header>
+
+    <!-- Menu mobile -->
+    <nav id="mobile-menu" class="hidden md:hidden px-6 pb-4 flex flex-col gap-3 text-sm font-medium bg-joe-navy/80 backdrop-blur-md border-b border-white/5">
+      <a href="#recursos" class="py-2 text-slate-300 hover:text-joe-cyan transition-colors">Recursos</a>
+      <a href="#tecnologia" class="py-2 text-slate-300 hover:text-joe-cyan transition-colors">Tecnologia</a>
+      <a href="#demonstracao" class="py-2 text-slate-300 hover:text-joe-cyan transition-colors">Demonstração</a>
+      <a href="/" class="mt-1 px-5 py-2.5 rounded-lg border border-joe-cyan/60 text-joe-cyan text-center hover:bg-joe-cyan/10 transition-all">Login</a>
+    </nav>
+
+    <!-- ============ HERO ============ -->
+    <main class="max-w-7xl mx-auto px-6 lg:px-8">
+      <section class="grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-16 py-14 md:py-20 lg:py-28">
+        <!-- Coluna esquerda: texto -->
+        <div class="text-center lg:text-left">
+          <p class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-joe-cyan/90 border border-joe-cyan/30 rounded-full px-4 py-1.5 mb-6 bg-joe-cyan/5">
+            <span class="w-1.5 h-1.5 rounded-full bg-joe-cyan animate-pulse"></span>
+            B2B SaaS · Algoritmo Neural
+          </p>
+
+          <h1 class="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-[1.1] tracking-tight text-white">
+            JOE: A <span class="text-joe-cyan glow-text-cyan">Inteligência Comercial</span>, que Evolui com <span class="text-joe-magenta glow-text-magenta" style="color:#e33fc7">Seus Dados</span>.
+          </h1>
+
+          <p class="mt-6 text-lg md:text-xl text-slate-400 max-w-xl mx-auto lg:mx-0">
+            Antecipe tendências e converta mais com nosso algoritmo neural proprietário.
+          </p>
+
+          <div class="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+            <a href="#demonstracao"
+               class="inline-block px-8 py-4 rounded-xl bg-cyan-400 text-slate-950 font-bold text-base md:text-lg shadow-[0_0_15px_rgba(0,242,254,0.6)] hover:shadow-[0_0_30px_rgba(0,242,254,0.8)] hover:scale-105 active:scale-95 transition-all duration-300">
+              Solicitar Demonstração
+            </a>
+          </div>
+
+          <div class="mt-8 flex items-center justify-center lg:justify-start gap-6 text-xs text-slate-500">
+            <span class="flex items-center gap-1.5"><span class="text-joe-cyan">✓</span> Setup em minutos</span>
+            <span class="flex items-center gap-1.5"><span class="text-joe-cyan">✓</span> Dados protegidos (LGPD)</span>
+          </div>
+        </div>
+
+        <!-- Coluna direita: imagem -->
+        <div id="tecnologia" class="relative flex items-center justify-center">
+          <div class="absolute inset-0 m-auto w-3/4 h-3/4 rounded-full bg-joe-cyan/10 blur-[100px] pointer-events-none" aria-hidden="true"></div>
+          <img src="/landing-hero.jpeg"
+               alt="Cérebro neural brilhante conectado a gráficos de dados de vendas"
+               class="img-fluid relative rounded-2xl border border-white/10 shadow-[0_0_40px_rgba(0,242,254,0.15),0_0_80px_rgba(181,16,155,0.12)] hover:shadow-[0_0_60px_rgba(0,242,254,0.25),0_0_100px_rgba(181,16,155,0.18)] transition-shadow duration-500"
+               width="1600" height="900" loading="eager" />
+        </div>
+      </section>
+
+      <!-- Âncoras de navegação (placeholders de seção) -->
+      <section id="recursos" class="py-16 border-t border-white/5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 hover:border-joe-cyan/40 hover:bg-joe-cyan/[0.04] transition-all duration-300">
+            <div class="text-joe-cyan text-2xl mb-3">◆</div>
+            <h3 class="font-bold text-white mb-2">Pipeline Inteligente</h3>
+            <p class="text-sm text-slate-400">Kanban com score neural de qualificação que prioriza os leads certos, na hora certa.</p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 hover:border-joe-magenta/40 hover:bg-joe-magenta/[0.05] transition-all duration-300">
+            <div class="text-joe-magenta text-2xl mb-3" style="color:#e33fc7">◆</div>
+            <h3 class="font-bold text-white mb-2">Analytics Preditivo</h3>
+            <p class="text-sm text-slate-400">CAC, LTV, ROI e win rate em tempo real, com cálculo reverso de esforço de vendas.</p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 hover:border-joe-cyan/40 hover:bg-joe-cyan/[0.04] transition-all duration-300">
+            <div class="text-joe-cyan text-2xl mb-3">◆</div>
+            <h3 class="font-bold text-white mb-2">IA de Distribuição</h3>
+            <p class="text-sm text-slate-400">Leads distribuídos automaticamente pelo perfil DISC de cada vendedor da equipe.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA final -->
+      <section id="demonstracao" class="py-20 text-center border-t border-white/5">
+        <h2 class="text-3xl md:text-4xl font-extrabold text-white">Pronto para <span class="text-joe-cyan glow-text-cyan">evoluir</span> suas vendas?</h2>
+        <p class="mt-4 text-slate-400 max-w-lg mx-auto">Veja o JOE em ação com os dados da sua operação.</p>
+        <a href="/"
+           class="mt-8 inline-block px-8 py-4 rounded-xl bg-cyan-400 text-slate-950 font-bold shadow-[0_0_15px_rgba(0,242,254,0.6)] hover:shadow-[0_0_30px_rgba(0,242,254,0.8)] hover:scale-105 active:scale-95 transition-all duration-300">
+          Solicitar Demonstração
+        </a>
+      </section>
+    </main>
+
+    <footer class="border-t border-white/5 py-8 text-center text-xs text-slate-600">
+      © 2026 J<span class="text-joe-cyan">O</span>E — Inteligência Comercial. Todos os direitos reservados.
+    </footer>
+  </div>
+
+  <script>
+    const btn = document.getElementById("menu-btn");
+    const menu = document.getElementById("mobile-menu");
+    function setMenu(open) {
+      menu.classList.toggle("hidden", !open);
+      btn.setAttribute("aria-expanded", String(open));
+    }
+    btn.addEventListener("click", () => setMenu(menu.classList.contains("hidden")));
+    menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+  </script>
+</body>
+</html>
