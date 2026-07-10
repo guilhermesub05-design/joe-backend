@@ -8,14 +8,14 @@
   <link rel="icon" href="/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Quicksand:wght@500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: "class",
       theme: {
         extend: {
-          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"], brand: ["Quicksand", "Inter", "sans-serif"] },
           colors: {
             "joe-cyan": "#00f2fe",
             "joe-magenta": "#b5109b",
@@ -61,8 +61,8 @@
   <div class="relative z-10">
     <!-- ============ HEADER ============ -->
     <header class="max-w-7xl mx-auto px-6 lg:px-8 py-5 flex items-center justify-between">
-      <a href="#" class="text-2xl font-extrabold tracking-tight text-white select-none">
-        J<span class="text-joe-cyan glow-text-cyan">O</span>E
+      <a href="#" class="font-brand text-2xl font-bold tracking-wide text-white select-none" style="text-shadow:0 0 14px rgba(0,242,254,.6),0 0 38px rgba(0,242,254,.28)">
+        JOE
       </a>
 
       <!-- Navegação desktop -->
@@ -100,7 +100,7 @@
           </p>
 
           <h1 class="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-[1.1] tracking-tight text-white">
-            JOE: A <span class="text-joe-cyan glow-text-cyan">Inteligência Comercial</span>, que Evolui com <span class="text-joe-magenta glow-text-magenta" style="color:#e33fc7">Seus Dados</span>.
+            <span class="font-brand tracking-wide" style="text-shadow:0 0 16px rgba(0,242,254,.5)">JOE</span>: A <span class="text-joe-cyan glow-text-cyan">Inteligência Comercial</span>, que Evolui com <span class="text-joe-magenta glow-text-magenta" style="color:#e33fc7">Seus Dados</span>.
           </h1>
 
           <p class="mt-6 text-lg md:text-xl text-slate-400 max-w-xl mx-auto lg:mx-0">
@@ -163,7 +163,7 @@
     </main>
 
     <footer class="border-t border-white/5 py-8 text-center text-xs text-slate-600">
-      © 2026 J<span class="text-joe-cyan">O</span>E — Inteligência Comercial. Todos os direitos reservados.
+      © 2026 <span class="font-brand" style="text-shadow:0 0 10px rgba(0,242,254,.45)">JOE</span> — Inteligência Comercial. Todos os direitos reservados.
     </footer>
   </div>
 

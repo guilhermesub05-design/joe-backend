@@ -13,6 +13,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -20,6 +23,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
+.brandmark{font-family:'Quicksand','Inter',system-ui,sans-serif;font-weight:700;color:#f2f4ff;text-shadow:0 0 14px rgba(0,242,254,.6),0 0 38px rgba(0,242,254,.28)}
 html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;background:#0a0b1a radial-gradient(ellipse 120% 90% at 50% -10%,#101336 0%,#0a0b1a 45%,#05060f 100%) fixed;color:#e8ecff}
 #app{display:flex;height:100vh;width:100vw;overflow:hidden}
 #sidebar{width:224px;min-width:224px;height:100vh;overflow-y:auto;overflow-x:hidden;background:#12162f;border-right:1px solid #262c55;display:flex;flex-direction:column;flex-shrink:0}
@@ -184,8 +188,8 @@ textarea.inp{resize:vertical}
       <div style="width:86px;height:86px;background:linear-gradient(135deg,#0b2b36 0%,#0d3642 100%);border-radius:24px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(0,242,254,.24),inset 0 1px 0 rgba(255,255,255,.7);border:1px solid #145261">
         <img src="joe-logo.png" alt="Joe" style="width:80%;height:80%;object-fit:contain">
       </div>
-      <h1 style="font-size:26px;font-weight:900;color:#eef1ff;margin:0;letter-spacing:-.5px">Jo<span style="color:#00f2fe">e</span></h1>
-      <p style="color:#8b93c0;font-size:11px;margin:4px 0 0;letter-spacing:2.5px;text-transform:uppercase;font-weight:600">Inteligência Comercial</p>
+      <h1 class="brandmark" style="font-size:34px;margin:0;letter-spacing:.06em">JOE</h1>
+      <p style="color:#9fd8e6;font-size:11px;margin:5px 0 0;letter-spacing:3.5px;text-transform:uppercase;font-weight:600;font-family:'Quicksand','Inter',sans-serif">Inteligência Comercial</p>
     </div>
     <div class="card" style="padding:24px">
       <form id="login-form" style="display:flex;flex-direction:column;gap:14px" onsubmit="doLogin();return false">
@@ -229,7 +233,7 @@ textarea.inp{resize:vertical}
           <img src="joe-logo.png" alt="Joe" style="width:84%;height:84%;object-fit:contain">
         </div>
         <div>
-          <p style="color:#eef1ff;font-weight:900;font-size:14px;margin:0;letter-spacing:-.3px">Jo<span style="color:#00f2fe">e</span></p>
+          <p class="brandmark" style="font-size:15px;margin:0;letter-spacing:.06em">JOE</p>
           <p id="plan-label" style="color:#00f2fe;font-size:9.5px;margin:0;font-weight:700">Plano Gratuito</p>
         </div>
       </div>
