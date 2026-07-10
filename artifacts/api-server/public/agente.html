@@ -151,7 +151,7 @@ async function joeAsk(){
     const r=await fetch(API_URL,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({mensagem:duvida}),
+      body:JSON.stringify({nomeUsuario:'Visitante',moduloDoSistema:'Chat Web',duvida}),
       signal:ctrl.signal
     });
     clearTimeout(tm);

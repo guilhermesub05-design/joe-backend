@@ -3348,7 +3348,7 @@ async function joeAsk(){
   joeState('processing');
   try{
     const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
-    const r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensagem:duvida}),signal:ctrl.signal});
+    const r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nomeUsuario:currentUser?.name||'Visitante',moduloDoSistema:'Chat Web',duvida}),signal:ctrl.signal});
     clearTimeout(tm);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const data=await r.json();
