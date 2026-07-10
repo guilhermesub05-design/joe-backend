@@ -1,0 +1,45 @@
+"Atue como um Engenheiro Front-end Sênior e Lead UI/UX. Vamos fazer um redesign completo e radical da interface atual. Apague qualquer estilo visual amador, gradientes exagerados ou elementos que pareçam genéricos. O objetivo é criar uma aplicação B2B de altíssimo padrão, com estética 'Deep Tech', inspirada no design system impecável da Vercel, Linear, OpenAI e Stripe.
+
+    Siga estas especificações rigorosas usando React e Tailwind CSS:
+
+    1. Tipografia (Requisito Crítico):
+
+        Remova as fontes atuais. Importe o Google Fonts.
+
+        Use a fonte 'Inter' (ou 'Geist') para toda a interface de usuário estrutural (títulos, menus, botões).
+
+        Use a fonte monospace 'JetBrains Mono' estritamente para o texto das mensagens do chat, inputs e dados. Isso é obrigatório para garantir o aspecto 'Neural/Terminal' de alto nível.
+
+    2. Paleta de Cores (Deep Dark Tech):
+
+        Background da página: #0A0A0A (Preto profundo absoluto).
+
+        Superfícies dos Cards/Containers: #141414 ou #1A1A1A.
+
+        Bordas (Bento Box): Extremamente finas, usando 1px solid rgba(255, 255, 255, 0.08) para separar os elementos com elegância.
+
+        Cor de Destaque (Accent): Um azul-ciano vibrante (#00E5FF) utilizado apenas em micro-detalhes, como o ícone de envio, o cursor piscando ou a borda do input quando estiver em foco (focus:ring). Proibido usar brilhos enormes que poluam a tela.
+
+    3. Layout 'Bento Box' e Estrutura:
+
+        Organize a interface em um grid centralizado, com cantos levemente arredondados (rounded-xl ou rounded-2xl).
+
+        O histórico de mensagens não deve ter formato de 'balões de WhatsApp'. Deve se parecer com um log de terminal corporativo limpo.
+
+        O input de texto deve ser minimalista, fixado na parte inferior, dentro de uma barra com um efeito de vidro fosco ultra-sutil (Glassmorphism: backdrop-blur-md e fundo rgba(0,0,0,0.4)).
+
+    4. O Cérebro Neural (Status do Agente):
+
+        Reduza drasticamente o tamanho da imagem do cérebro. Ele não deve ser um pôster gigante na tela, mas sim um ícone de status de hardware sofisticado.
+
+        Mantenha os estados de animação ('idle', 'processing', 'speaking'), mas faça as transições de brilho serem contidas e profissionais, não um pisca-pisca de festa.
+
+    5. Interações e Alertas:
+
+        Botão de envio 'Flat', sem sombras 3D, contendo apenas um ícone geométrico.
+
+        O efeito de máquina de escrever (Typewriter) da resposta deve usar a fonte JetBrains Mono.
+
+        Se a resposta trouxer uma acaoSugeridaUI, exiba-a no topo da tela como um Toast elegante no estilo console de comando (ex: > SYSTEM_OVERRIDE: [ação]).
+
+    Refatore o código aplicando essa nova identidade visual. Mantenha a integração com o backend via fetch exatamente como está, não altere as URLs ou o payload."
