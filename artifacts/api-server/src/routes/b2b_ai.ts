@@ -10,7 +10,7 @@ import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
 
-// Guarda de plano: o módulo B2B AI é exclusivo do Plano Pro. O plano ativo é
+// Guarda de plano: o módulo JOE AI é exclusivo do Plano Pro. O plano ativo é
 // persistido em `settings.plan` (fonte de verdade no servidor). Bloqueio
 // puramente client-side pode ser contornado chamando os endpoints diretamente.
 async function requirePro(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -22,7 +22,7 @@ async function requirePro(req: Request, res: Response, next: NextFunction): Prom
     const rows = await db.select().from(settingsTable).where(eq(settingsTable.ownerId, ownerId(req))).orderBy(desc(settingsTable.id)).limit(1);
     const plan = rows[0]?.plan ?? "free";
     if (plan !== "pro") {
-      res.status(403).json({ error: "O módulo B2B AI é exclusivo do plano Pro." });
+      res.status(403).json({ error: "O módulo JOE AI é exclusivo do plano Pro." });
       return;
     }
     next();
@@ -506,7 +506,7 @@ router.post("/b2b/disparo", async (req, res): Promise<void> => {
     ownerId: oid,
     operador,
     evento: "B2B_AI_DISPARO",
-    detalhes: `Disparo em massa B2B AI: ${enviados} enviado(s), ${falhas} falha(s) de ${resultados.length} alvo(s).`,
+    detalhes: `Disparo em massa JOE AI: ${enviados} enviado(s), ${falhas} falha(s) de ${resultados.length} alvo(s).`,
   });
 
   res.json({ enviados, falhas, total: resultados.length, resultados });

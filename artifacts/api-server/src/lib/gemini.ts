@@ -6,7 +6,7 @@ import {
 
 export const GEMINI_MODEL = "gemini-2.5-flash";
 
-// Regra de imparcialidade aplicada a TODA resposta de IA (JOE e B2B AI).
+// Regra de imparcialidade aplicada a TODA resposta de IA (JOE e JOE AI).
 // A plataforma existe para o USUÁRIO vender os produtos DELE — nunca para vender
 // o próprio "B2B App". Injetada automaticamente em todo systemInstruction.
 export const NEUTRALITY_GUARD = `IMPORTANTE — Imparcialidade e foco no cliente:
@@ -43,7 +43,7 @@ export function getModel(params: Omit<ModelParams, "model"> = {}): GenerativeMod
   const c = getClient();
   if (!c) return null;
   // Anexa a regra de imparcialidade a qualquer systemInstruction (string) — garante
-  // que JOE e toda a B2B AI foquem no produto do cliente, nunca no B2B App.
+  // que JOE e toda a JOE AI foquem no produto do cliente, nunca no B2B App.
   const si = params.systemInstruction;
   const systemInstruction =
     typeof si === "string" ? `${si}\n\n${NEUTRALITY_GUARD}` : (si ?? NEUTRALITY_GUARD);
