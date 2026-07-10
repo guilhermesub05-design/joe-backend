@@ -22,11 +22,11 @@
 - [Contacts module](contacts-module.md) — client base + nullable leads.contact_id soft link; delete nulls leads first (never cascades); lead modals lazy-load contacts.
 - [Plan gating server-side](plan-gating-server-side.md) — plan lives in `settings.plan` (source of truth); Pro-only routes need a server 403 guard, client nav locks are bypassable.
 - [Mobile WebView wrapper](mobile-webview-wrapper.md) — the mobile app wraps the web SPA; native login SSOs via `#access_token` hash + the global fetch patch. CRM features stay web-only.
-- [Product rename & domain](product-rename-domain.md) — product is now "B2B App" at b2bapp.com.br (was IALEAD / ialeadapp.com.br); older memory/replit.md may still say IALEAD.
+- [Product rename & domain](product-rename-domain.md) — product is "Joe" at b2bapp.com.br; identity is now DARK neon (cyan #00f2fe / magenta) — orange-era notes are stale.
 - [DISC value format](disc-value-format.md) — seller disc_profile is stored as either `D` or `Dominante (D)`; always normalize to a single letter (discLetter) before matching.
 - [PWA service worker](pwa-service-worker.md) — CRM is an installable PWA; SW must stay network-first and NEVER cache /api or stale index.html returns (old refresh-logout bug).
 - [ensure-schema drift](ensure-schema-drift.md) — adding a lib/db column requires an idempotent ALTER in ensure-schema.ts or prod writes 500 (dev hides it via drizzle push).
-- [App icon generation](app-icon-generation.md) — brand mark defined once as inline SVG (login+sidebar); regenerate all PNGs via `node .local/gen-icons.mjs` (sharp).
+- [App icon generation](app-icon-generation.md) — regenerate all PNGs via `node .local/gen-icons.mjs` (sharp) after any brand color change.
 - [AI neutrality guard](ai-neutrality-guard.md) — all AI must sell the CLIENT's products, never the B2B App; enforced centrally in getModel() via NEUTRALITY_GUARD.
 - [Analytics response keys](analytics-response-keys.md) — /api/analytics returns meta_alvo (not meta); match the exact res.json keys, frontend once silently fell back to hardcoded 50000.
 - [Empty-portal signup](empty-portal-signup.md) — per-owner isolation is correct; the "new portals have data" bug was seed.ts inserting demo sellers/settings (null owner → backfilled to admin). Never seed demo data; portals start empty. Signup captures `users.company`.
