@@ -7,39 +7,41 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700&family=Montserrat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-serif;background:#0a0b1a radial-gradient(ellipse 120% 90% at 50% -10%,#241457 0%,#161042 35%,#0a0b1a 65%,#05060f 100%) fixed;color:#e8ecff}
-.brandmark{font-family:'Orbitron','Inter',sans-serif;font-weight:700;color:#f2f4ff;text-shadow:0 0 14px rgba(0,242,254,.6),0 0 38px rgba(0,242,254,.28)}
-.card{background:#12162f;border:1px solid #262c55;border-radius:14px}
-.lbl{display:block;font-size:10.5px;font-weight:700;color:#8b93c0;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
-.inp{width:100%;background:#151936;border:1px solid #39406e;border-radius:9px;padding:10px 12px;font-size:13px;color:#e8ecff;outline:none;font-family:inherit}
-.inp:focus{border-color:#00f2fe;box-shadow:0 0 0 3px rgba(0,242,254,.14)}
-.inp::placeholder{color:#6d76a6}
-.btn-p{display:inline-flex;align-items:center;border:none;border-radius:10px;background:linear-gradient(135deg,#00f2fe,#00c8d6);color:#04222b;font-weight:700;cursor:pointer;font-family:inherit;transition:filter .2s,transform .1s}
-.btn-p:hover{filter:brightness(1.08)}
+html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-serif;background:#0a0a0a;color:#ededed}
+.brandmark{font-family:'Inter',sans-serif;font-weight:600;color:#fafafa;letter-spacing:-.02em}
+.card{background:#141414;border:1px solid #262626;border-radius:14px}
+.lbl{display:block;font-size:10.5px;font-weight:700;color:#a1a1a1;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.inp{width:100%;background:#1a1a1a;border:1px solid #333333;border-radius:9px;padding:10px 12px;font-size:13px;color:#ededed;outline:none;font-family:inherit}
+.inp:focus{border-color:#00e5ff;box-shadow:0 0 0 3px rgba(0,229,255,.14)}
+.inp::placeholder{color:#8a8a8a}
+.btn-p{display:inline-flex;align-items:center;border:none;border-radius:10px;background:#00e5ff;color:#041418;font-weight:600;cursor:pointer;font-family:inherit;transition:background .2s,transform .1s}
+.btn-p:hover{background:#4deaff}
 .btn-p:active{transform:scale(.98)}
 .btn-p:disabled{opacity:.55;cursor:not-allowed}
-/* ── JOE (interface Jarvis) ── */
-.joe-brain{width:220px;height:220px;object-fit:contain;user-select:none;-webkit-user-drag:none;animation:joeIdle 3.4s ease-in-out infinite}
-@keyframes joeIdle{0%,100%{transform:scale(1);filter:drop-shadow(0 0 14px rgba(0,242,254,.35))}50%{transform:scale(1.045);filter:drop-shadow(0 0 30px rgba(0,242,254,.65))}}
-.joe-brain.processing{animation:joeProc .5s ease-in-out infinite}
-@keyframes joeProc{0%,100%{transform:scale(1.02);filter:drop-shadow(0 0 34px rgba(0,242,254,.95))}50%{transform:scale(1.09);filter:drop-shadow(0 0 46px rgba(227,63,199,.95))}}
-.joe-brain.speaking{animation:joeSpeak .85s ease-in-out infinite}
-@keyframes joeSpeak{0%,100%{transform:scale(1.01);filter:drop-shadow(0 0 26px rgba(227,63,199,.8))}50%{transform:scale(1.06);filter:drop-shadow(0 0 44px rgba(227,63,199,1))}}
-.joe-term{font-family:ui-monospace,'Cascadia Code','Courier New',monospace;font-size:13.5px;line-height:1.7;color:#aef6ff;text-shadow:0 0 8px rgba(0,242,254,.35);white-space:pre-wrap;word-wrap:break-word}
-.joe-term .cur{display:inline-block;width:8px;height:14px;background:#00f2fe;vertical-align:-2px;animation:joeCur .8s step-end infinite;margin-left:2px}
+/* ── JOE (interface neural) ── */
+.joe-brain{width:120px;height:120px;object-fit:contain;user-select:none;-webkit-user-drag:none;cursor:pointer;animation:joeIdle 4s ease-in-out infinite;transition:transform .15s}
+.joe-brain:hover{transform:scale(1.04)}
+@keyframes joeIdle{0%,100%{filter:drop-shadow(0 0 6px rgba(0,229,255,.25))}50%{filter:drop-shadow(0 0 14px rgba(0,229,255,.45))}}
+.joe-brain.processing{animation:joeProc 1s ease-in-out infinite}
+@keyframes joeProc{0%,100%{filter:drop-shadow(0 0 10px rgba(0,229,255,.55))}50%{filter:drop-shadow(0 0 18px rgba(139,92,246,.6))}}
+.joe-brain.speaking{animation:joeSpeak 1.4s ease-in-out infinite}
+@keyframes joeSpeak{0%,100%{filter:drop-shadow(0 0 8px rgba(139,92,246,.45))}50%{filter:drop-shadow(0 0 16px rgba(139,92,246,.65))}}
+.joe-term{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:1.75;color:#d4d4d4;white-space:pre-wrap;word-wrap:break-word}
+.joe-term .cur{display:inline-block;width:7px;height:13px;background:#00e5ff;vertical-align:-2px;animation:joeCur .8s step-end infinite;margin-left:2px}
 @keyframes joeCur{0%,100%{opacity:1}50%{opacity:0}}
-.joe-glass{background:rgba(18,22,47,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(0,242,254,.3);border-radius:14px;box-shadow:0 0 24px rgba(0,242,254,.12),inset 0 0 22px rgba(0,242,254,.05)}
-.joe-glass input{flex:1;background:transparent;border:none;outline:none;color:#e8ecff;font-size:14px;font-family:inherit;padding:14px 16px;min-width:0}
-.joe-glass input::placeholder{color:#6d76a6}
-.joe-send{width:46px;height:46px;margin:4px;border:none;border-radius:11px;background:linear-gradient(135deg,#00f2fe,#00c8d6);color:#04222b;font-size:16px;cursor:pointer;box-shadow:0 0 16px rgba(0,242,254,.5);transition:filter .2s,transform .1s;flex-shrink:0}
-.joe-send:hover{filter:brightness(1.1)}.joe-send:active{transform:scale(.95)}.joe-send:disabled{opacity:.45;cursor:not-allowed}
-#joe-hud{display:none;margin-top:16px;border:2px solid #e33fc7;border-radius:12px;padding:14px 18px;background:rgba(46,8,38,.85);text-align:center;animation:hudBlink .55s step-end infinite;width:100%;max-width:680px}
-@keyframes hudBlink{0%,100%{border-color:#e33fc7;box-shadow:0 0 30px rgba(227,63,199,.7),inset 0 0 20px rgba(227,63,199,.2)}50%{border-color:#ff2d55;box-shadow:0 0 44px rgba(255,45,85,.8),inset 0 0 26px rgba(255,45,85,.25)}}
-#joe-hud p{margin:0;font-family:ui-monospace,'Courier New',monospace;font-weight:800;letter-spacing:.14em;font-size:14px;color:#ff8fe0;text-shadow:0 0 12px rgba(227,63,199,.8)}
+.joe-glass{background:rgba(0,0,0,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08);border-radius:12px;transition:border-color .15s}
+.joe-glass:focus-within{border-color:#00e5ff}
+.joe-glass input{flex:1;background:transparent;border:none;outline:none;color:#ededed;font-size:13.5px;font-family:'JetBrains Mono',ui-monospace,monospace;padding:14px 16px;min-width:0}
+.joe-glass input::placeholder{color:#8a8a8a}
+.joe-send{width:42px;height:42px;margin:5px;border:none;border-radius:9px;background:#00e5ff;color:#041418;font-size:15px;cursor:pointer;transition:background .15s,transform .1s;flex-shrink:0}
+.joe-send:hover{background:#4deaff}.joe-send:active{transform:scale(.96)}.joe-send:disabled{opacity:.45;cursor:not-allowed}
+#joe-hud{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:400;border:1px solid rgba(0,229,255,.4);border-radius:10px;padding:10px 20px;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);text-align:center;animation:hudIn .25s ease;max-width:min(680px,calc(100vw - 24px))}
+@keyframes hudIn{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#joe-hud p{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:600;letter-spacing:.06em;font-size:12.5px;color:#00e5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fadein{animation:fadein .35s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
@@ -50,11 +52,11 @@ html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-
 <div id="login-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px">
   <div style="width:100%;max-width:360px">
     <div style="text-align:center;margin-bottom:28px">
-      <div style="width:86px;height:86px;background:linear-gradient(135deg,#0b2b36 0%,#0d3642 100%);border-radius:24px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(0,242,254,.24);border:1px solid #145261">
+      <div style="width:86px;height:86px;background:linear-gradient(135deg,#0f2327 0%,#12282c 100%);border-radius:24px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(0,229,255,.24);border:1px solid #1e4a52">
         <img src="joe-logo.png" alt="JOE" style="width:80%;height:80%;object-fit:contain">
       </div>
       <h1 class="brandmark" style="font-size:32px;margin:0;letter-spacing:.12em">JOE</h1>
-      <p style="color:#9fd8e6;font-size:11px;margin:5px 0 0;letter-spacing:3.5px;text-transform:uppercase;font-weight:600;font-family:'Montserrat','Inter',sans-serif">Inteligência Comercial</p>
+      <p style="color:#8fd3de;font-size:11px;margin:5px 0 0;letter-spacing:3.5px;text-transform:uppercase;font-weight:600;font-family:'Inter',sans-serif">Inteligência Comercial</p>
     </div>
     <div class="card" style="padding:24px">
       <form style="display:flex;flex-direction:column;gap:14px" onsubmit="fakeLogin();return false">
@@ -68,26 +70,26 @@ html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-
 
 <!-- ══ DASHBOARD PRINCIPAL — INTERFACE JARVIS ══ -->
 <div id="dash-screen" style="display:none;min-height:100vh;flex-direction:column">
-  <header style="display:flex;align-items:center;gap:12px;padding:14px 22px;background:rgba(18,22,47,.7);backdrop-filter:blur(8px);border-bottom:1px solid #262c55">
-    <div style="width:38px;height:38px;background:linear-gradient(135deg,#0b2b36,#0d3642);border-radius:11px;display:flex;align-items:center;justify-content:center;border:1px solid #145261">
+  <header style="display:flex;align-items:center;gap:12px;padding:14px 22px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)">
+    <div style="width:38px;height:38px;background:linear-gradient(135deg,#0f2327,#12282c);border-radius:11px;display:flex;align-items:center;justify-content:center;border:1px solid #1e4a52">
       <img src="joe-logo.png" alt="JOE" style="width:84%;height:84%;object-fit:contain">
     </div>
     <div>
       <p class="brandmark" style="font-size:14px;margin:0;letter-spacing:.12em">JOE</p>
-      <p style="color:#00f2fe;font-size:10px;margin:0;font-weight:700">Dashboard Principal</p>
+      <p style="color:#00e5ff;font-size:10px;margin:0;font-weight:700">Dashboard Principal</p>
     </div>
     <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
       <span style="width:8px;height:8px;border-radius:99px;background:#2fe08a;box-shadow:0 0 8px #2fe08a"></span>
-      <span style="font-size:11.5px;color:#8b93c0;font-weight:600">Leandro</span>
+      <span style="font-size:11.5px;color:#a1a1a1;font-weight:600">Leandro</span>
     </div>
   </header>
 
   <main class="fadein" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 16px 40px">
-    <img id="joe-brain" src="joe-logo.png" class="joe-brain" alt="JOE">
-    <p class="brandmark" style="font-size:24px;margin:12px 0 2px;letter-spacing:.14em">JOE</p>
-    <p id="joe-status" style="margin:0 0 20px;font-size:10.5px;font-weight:800;letter-spacing:.24em;color:#39d7ea;font-family:ui-monospace,'Courier New',monospace">● ONLINE — AGUARDANDO COMANDO</p>
+    <img id="joe-brain" src="joe-logo.png" class="joe-brain" alt="JOE" title="Ir para o Dashboard" onclick="window.location.href='/'">
+    <p class="brandmark" style="font-size:19px;margin:12px 0 2px;letter-spacing:.1em;font-family:'JetBrains Mono',ui-monospace,monospace">JOE</p>
+    <p id="joe-status" style="margin:0 0 20px;font-size:10.5px;font-weight:500;letter-spacing:.22em;color:#00e5ff;font-family:'JetBrains Mono',ui-monospace,monospace">● ONLINE — AGUARDANDO COMANDO</p>
 
-    <div id="joe-term-wrap" style="display:none;width:100%;max-width:680px;background:rgba(5,8,20,.6);border:1px solid rgba(0,242,254,.18);border-radius:12px;padding:16px 18px;margin-bottom:18px;max-height:38vh;overflow-y:auto">
+    <div id="joe-term-wrap" style="display:none;width:100%;max-width:680px;background:#0a0a0a;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;margin-bottom:18px;max-height:38vh;overflow-y:auto">
       <p class="joe-term" id="joe-term" style="margin:0"></p>
     </div>
 
@@ -96,7 +98,7 @@ html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,sans-
       <button id="joe-send" class="joe-send" onclick="joeAsk()" title="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
     </div>
 
-    <div id="joe-hud"><p>COMANDO EXECUTADO: <span id="joe-hud-cmd"></span></p></div>
+    <div id="joe-hud"><p>&gt; SYSTEM_OVERRIDE: <span id="joe-hud-cmd"></span></p></div>
   </main>
 </div>
 
@@ -119,9 +121,9 @@ function joeState(s){
   b.classList.remove('processing','speaking');
   if(s!=='idle')b.classList.add(s);
   const st=document.getElementById('joe-status');
-  if(s==='processing'){st.textContent='● PROCESSANDO DADOS...';st.style.color='#e33fc7';}
-  else if(s==='speaking'){st.textContent='● RESPONDENDO';st.style.color='#ff8fe0';}
-  else{st.textContent='● ONLINE — AGUARDANDO COMANDO';st.style.color='#39d7ea';}
+  if(s==='processing'){st.textContent='● PROCESSANDO DADOS...';st.style.color='#8b5cf6';}
+  else if(s==='speaking'){st.textContent='● RESPONDENDO';st.style.color='#c4b5fd';}
+  else{st.textContent='● ONLINE — AGUARDANDO COMANDO';st.style.color='#00e5ff';}
 }
 
 function joeType(el,text,done){
