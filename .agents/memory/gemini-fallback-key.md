@@ -1,6 +1,6 @@
 ---
-name: Gemini key config (primary + daily-quota fallback)
-description: How Gemini API keys are configured, made platform-global, and auto-fail over on 429.
+name: Gemini key config (primary + same-request reserve failover)
+description: How Gemini API keys are configured, made platform-global, and fail over to the reserve key.
 ---
 Gemini keys are a PLATFORM-GLOBAL resource, not per-tenant. Only the platform
 owner's (lowest-id admin, `getPlatformOwnerId()`) settings row controls the active
@@ -15,10 +15,22 @@ override + add a backup from the UI.
 
 **How to apply:**
 - Runtime key state lives in `lib/gemini.ts`: `primaryKey` (defaults to env),
-  `fallbackKey`, `quotaExhaustedDay`. `activeKey()` returns the fallback only for the
-  rest of the calendar day after a 429, then auto-resets to primary next day.
-- On a 429/quota error, `geminiUserError()` calls `markGeminiQuotaExhausted()` and
-  returns a switch-aware PT-BR message (switching / both-exhausted / no-fallback).
+  `fallbackKey`, `quotaExhaustedDay`.
+- `getModel()`/`getSupportModel()` return a transparent FAILOVER PROXY
+  (`makeFailoverModel`) that wraps the only call patterns used in routes
+  (`generateContent`, `startChat().sendMessage`, `startChat().sendMessageStream`).
+  On a key-related failure it retries with the OTHER key in the SAME request via
+  `withKeyFallback()` — so the reserve key just works with zero call-site changes.
+- Failover triggers for ANY key-resolvable error, classified by `isKeyFailure()`:
+  429/quota, invalid/expired key, and 403/permission-denied. NOT generic 400s
+  (those are prompt bugs and must surface). **Why:** the old logic only switched on
+  429 and only on the NEXT request, so an invalid/expired primary key never used the
+  reserve — the exact "chave reserva não funciona" bug.
+- `activeKey()` still returns the fallback for the rest of the calendar day after a
+  primary key-failure marks `quotaExhaustedDay` (set inside `withKeyFallback`), so
+  subsequent requests skip the known-bad primary; auto-resets to primary next day.
+- On a final 429/quota error, `geminiUserError()` returns a switch-aware PT-BR
+  message (switching / both-exhausted / no-fallback).
 - Changing the primary key clears `quotaExhaustedDay` so a rotated key retries the
   same day instead of staying on fallback.
 - Keys load at boot via `loadGeminiKeysFromDb()` (called in index.ts after seed).

@@ -94,9 +94,7 @@ export function isGeminiConfigured(): boolean {
   return Boolean(primaryKey || fallbackKey);
 }
 
-function getClient(): GoogleGenerativeAI | null {
-  const key = activeKey();
-  if (!key) return null;
+function clientFor(key: string): GoogleGenerativeAI {
   let c = clients.get(key);
   if (!c) {
     c = new GoogleGenerativeAI(key);
@@ -105,22 +103,99 @@ function getClient(): GoogleGenerativeAI | null {
   return c;
 }
 
+// Erro em que a chave RESERVA tem chance de resolver: cota estourada (429),
+// chave inválida/expirada, ou permissão negada. Nesses casos vale tentar a outra
+// chave dentro da MESMA requisição. Erros de "bad request" comuns (prompt inválido)
+// NÃO entram aqui para não mascarar bugs reais.
+function isKeyFailure(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    /429|quota|resource[_\s-]?exhausted/i.test(msg) ||
+    /api[_\s-]?key not valid|api[_\s-]?key[_\s-]?invalid|invalid api key/i.test(msg) ||
+    /permission[_\s-]?denied|\b403\b/i.test(msg)
+  );
+}
+
+// Ordem de tentativa das chaves: a chave ativa primeiro e, em seguida, a outra
+// (reserva ou principal) — sem duplicar nem incluir vazias.
+function orderedKeys(): string[] {
+  const active = activeKey();
+  const other = active === primaryKey ? fallbackKey : primaryKey;
+  return [active, other].filter((k, i, arr) => Boolean(k) && arr.indexOf(k) === i);
+}
+
+// Executa `run` com a chave ativa e, se falhar por um problema resolvível pela
+// outra chave, tenta AUTOMATICAMENTE com a chave reserva na mesma requisição.
+// É isso que faz a chave reserva "simplesmente funcionar" quando a principal está
+// inválida/sem cota — antes só trocava no próximo request e apenas em 429.
+async function withKeyFallback<T>(
+  build: (key: string) => GenerativeModel,
+  run: (model: GenerativeModel) => Promise<T>,
+): Promise<T> {
+  const keys = orderedKeys();
+  let lastErr: unknown;
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    try {
+      return await run(build(key));
+    } catch (err) {
+      lastErr = err;
+      // Principal falhou por problema de chave e há reserva: marca o dia para que
+      // os próximos requests já comecem pela reserva (evita gastar tentativa na
+      // principal quebrada) até a virada do dia, quando a principal é retestada.
+      if (key === primaryKey && fallbackKey && isKeyFailure(err)) {
+        quotaExhaustedDay = today();
+      }
+      const hasAnother = i < keys.length - 1;
+      if (hasAnother && isKeyFailure(err)) continue;
+      throw err;
+    }
+  }
+  throw lastErr ?? new Error("Gemini não configurado (nenhuma chave disponível).");
+}
+
+// Cria um "modelo" que expõe as mesmas operações usadas no código
+// (generateContent / startChat → sendMessage / sendMessageStream), mas com
+// failover transparente entre a chave principal e a reserva. Os call sites não
+// mudam — apenas ganham a troca automática de chave.
+function makeFailoverModel(build: (key: string) => GenerativeModel): GenerativeModel {
+  type ChatParams = Parameters<GenerativeModel["startChat"]>[0];
+  type Chat = ReturnType<GenerativeModel["startChat"]>;
+  type GenReq = Parameters<GenerativeModel["generateContent"]>[0];
+  type MsgReq = Parameters<Chat["sendMessage"]>[0];
+
+  const proxy = {
+    generateContent: (request: GenReq) =>
+      withKeyFallback(build, (m) => m.generateContent(request)),
+    startChat: (startParams?: ChatParams) =>
+      ({
+        sendMessage: (request: MsgReq) =>
+          withKeyFallback(build, (m) => m.startChat(startParams).sendMessage(request)),
+        sendMessageStream: (request: MsgReq) =>
+          withKeyFallback(build, (m) => m.startChat(startParams).sendMessageStream(request)),
+      }) as unknown as Chat,
+  };
+  return proxy as unknown as GenerativeModel;
+}
+
 // Modelo dedicado ao SUPORTE (JOE Suporte). Diferente do getModel de vendas,
 // aqui a IA PODE e DEVE explicar como usar a plataforma — não se aplica a regra
 // de imparcialidade (que existe para o JOE de vendas não vender o próprio B2B App).
 export function getSupportModel(systemInstruction: string): GenerativeModel | null {
-  const c = getClient();
-  if (!c) return null;
-  return c.getGenerativeModel({ model: GEMINI_MODEL, systemInstruction });
+  if (orderedKeys().length === 0) return null;
+  return makeFailoverModel((key) =>
+    clientFor(key).getGenerativeModel({ model: GEMINI_MODEL, systemInstruction }),
+  );
 }
 
 export function getModel(params: Omit<ModelParams, "model"> = {}): GenerativeModel | null {
-  const c = getClient();
-  if (!c) return null;
+  if (orderedKeys().length === 0) return null;
   // Anexa a regra de imparcialidade a qualquer systemInstruction (string) — garante
   // que JOE e toda a JOE AI foquem no produto do cliente, nunca no B2B App.
   const si = params.systemInstruction;
   const systemInstruction =
     typeof si === "string" ? `${si}\n\n${NEUTRALITY_GUARD}` : (si ?? NEUTRALITY_GUARD);
-  return c.getGenerativeModel({ model: GEMINI_MODEL, ...params, systemInstruction });
+  return makeFailoverModel((key) =>
+    clientFor(key).getGenerativeModel({ model: GEMINI_MODEL, ...params, systemInstruction }),
+  );
 }
