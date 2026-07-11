@@ -239,6 +239,17 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_host" text;--> statement-
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_port" integer;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "gemini_key" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "gemini_fallback_key" text;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "board_lists" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "owner_id" integer,
+        "title" text NOT NULL,
+        "color" text DEFAULT '#00e5ff' NOT NULL,
+        "position" integer DEFAULT 0 NOT NULL,
+        "is_won" boolean DEFAULT false NOT NULL,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "list_id" integer;--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "position" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 UPDATE "leads" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
 UPDATE "sellers" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
 UPDATE "contacts" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint

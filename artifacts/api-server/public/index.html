@@ -1076,7 +1076,7 @@ textarea.inp{resize:vertical}
         <div><label class="lbl">WhatsApp</label><input id="dt-telefone" type="text" class="inp"></div>
         <div><label class="lbl">Valor (R$)</label><input id="dt-valor" type="number" class="inp"></div>
         <div><label class="lbl">Score (0–100)</label><input id="dt-score" type="number" min="0" max="100" class="inp"></div>
-        <div><label class="lbl">Estágio</label><select id="dt-estagio" class="inp"><option value="prospeccao">Prospecção</option><option value="qualificado">Qualificado</option><option value="negociacao">Negociação</option><option value="ganho">WIN</option></select></div>
+        <div><label class="lbl">Lista</label><select id="dt-estagio" class="inp"></select></div>
         <div><label class="lbl">Segmento</label><input id="dt-segmento" type="text" class="inp"></div>
         <div><label class="lbl">Faturamento Anual</label><input id="dt-faturamento" type="text" placeholder="Ex: R$2M/ano" class="inp"></div>
         <div><label class="lbl">Decisor / Cargo</label><input id="dt-decisor" type="text" placeholder="CEO, Diretor..." class="inp"></div>
@@ -1118,7 +1118,7 @@ textarea.inp{resize:vertical}
     <div><label class="lbl">WhatsApp</label><input id="l-telefone" type="text" class="inp" placeholder="+5511999999999"></div>
     <div><label class="lbl">Valor (R$)</label><input id="l-valor" type="number" value="5000" class="inp"></div>
     <div><label class="lbl">Score (0–100)</label><input id="l-score" type="number" value="70" min="0" max="100" class="inp"></div>
-    <div><label class="lbl">Estágio</label><select id="l-estagio" class="inp"><option value="prospeccao">Prospecção</option><option value="qualificado">Qualificado</option><option value="negociacao">Negociação</option><option value="ganho">WIN</option></select></div>
+    <div><label class="lbl">Lista</label><select id="l-estagio" class="inp"></select></div>
     <div><label class="lbl">Segmento</label><input id="l-segmento" type="text" placeholder="SaaS, Indústria..." class="inp"></div>
     <div style="grid-column:span 2"><label class="lbl">Cliente vinculado</label><select id="l-contact" class="inp"><option value="">— Sem cliente vinculado —</option></select></div>
     <div style="grid-column:span 2"><label class="lbl">Observações</label><textarea id="l-obs" rows="2" class="inp" placeholder="Contexto inicial do lead..."></textarea></div>
@@ -1420,6 +1420,12 @@ let sysSettings={};
 const STAGES=['prospeccao','qualificado','negociacao','ganho'];
 const SNAMES={prospeccao:'Prospecção',qualificado:'Qualificado',negociacao:'Negociação',ganho:'WIN 🏆'};
 const SCOLORS={prospeccao:'#00e5ff',qualificado:'#22d3ee',negociacao:'#fbbf24',ganho:'#2fe08a'};
+// Listas (colunas) customizáveis do Kanban estilo Trello — carregadas do backend.
+let boardLists=[];
+let dragLeadId=null;
+async function ensureBoardLists(force){if(force||!boardLists.length){boardLists=(await api('GET','/api/board/lists'))||[];}return boardLists;}
+function listOptionsHtml(sel){return boardLists.map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.title)}</option>`).join('');}
+function canManageLists(){return currentUser&&(currentUser.role==='admin'||currentUser.role==='gestor');}
 const HICONS={nota:'📝',ligacao:'📞',email:'📧',reuniao:'📅',proposta:'📄',whatsapp:'💬',contrato:'📋'};
 const WPP_TPLS={
   followup:'Olá {nome}, tudo bem? 👋\n\nFazendo um follow-up sobre nossa conversa referente à {empresa}.\n\nTenho novidades que podem ser interessantes. Quando tem 15 min para uma call rápida?\n\nAguardo!',
@@ -2051,10 +2057,9 @@ async function loadDashboard(){
   document.getElementById('dash-total').textContent=ar.total_leads||0;document.getElementById('dash-ganhos').textContent=ar.leads_ganhos||0;
   document.getElementById('dash-receita').textContent='R$'+fmt(receita);
   const ganhos=parseInt(ar.leads_ganhos)||0;document.getElementById('dash-ticket').textContent=ganhos>0?'R$'+fmt(receita/ganhos):'R$0';
-  const stageData={};STAGES.forEach(s=>stageData[s]={count:0,valor:0});
-  (lr||[]).forEach(l=>{const s=l.estagio||'prospeccao';if(stageData[s]){stageData[s].count++;stageData[s].valor+=parseFloat(l.valor)||0;}});
-  const total=lr?.length||1;
-  document.getElementById('dash-funnel').innerHTML=STAGES.map(s=>`<div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11.5px;color:#b3b3b3;font-weight:600">${SNAMES[s]}</span><span style="font-size:11px;color:#ededed;font-weight:700">${stageData[s].count} <span style="color:#8a8a8a;font-weight:400">(R$${fmt(stageData[s].valor)})</span></span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.round(stageData[s].count/total*100)}%;background:${SCOLORS[s]}"></div></div></div>`).join('');
+  const fr=await fetch('/api/analytics/funnel').then(r=>r.json()).catch(()=>[]);
+  const total=(fr||[]).reduce((s,row)=>s+(parseInt(row.count)||0),0)||1;
+  document.getElementById('dash-funnel').innerHTML=(fr||[]).map(row=>{const cnt=parseInt(row.count)||0,val=parseFloat(row.valor_total)||0,col=row.color||'#00e5ff';return`<div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11.5px;color:#b3b3b3;font-weight:600">${esc(row.title||row.estagio)}</span><span style="font-size:11px;color:#ededed;font-weight:700">${cnt} <span style="color:#8a8a8a;font-weight:400">(R$${fmt(val)})</span></span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.round(cnt/total*100)}%;background:${esc(col)}"></div></div></div>`;}).join('');
   const sr=await fetch('/api/sellers').then(r=>r.json());sellers=sr;
   const sorted=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,4);
   document.getElementById('dash-top-sellers').innerHTML=sorted.length?sorted.map((v,i)=>{
@@ -2098,43 +2103,103 @@ async function saveMetrics(){
 
 // ── KANBAN ────────────────────────────────────────────────────────
 async function loadKanban(){
-  const r=await fetch('/api/leads');leads=await r.json();
+  const [lists,ls]=await Promise.all([api('GET','/api/board/lists'),fetch('/api/leads').then(r=>r.json())]);
+  boardLists=lists||[];leads=ls||[];
   document.getElementById('k-total').textContent=leads.length;
   renderKanban(leads);
 }
-function filterKanban(){const q=document.getElementById('k-search').value.toLowerCase();renderKanban(leads.filter(l=>(l.nome+' '+(l.empresa||'')).toLowerCase().includes(q)));}
+function filterKanban(){const q=document.getElementById('k-search').value.toLowerCase();renderKanban(q?leads.filter(l=>(l.nome+' '+(l.empresa||'')).toLowerCase().includes(q)):leads);}
+function refreshKanban(){filterKanban();}
 function renderKanban(list){
-  document.getElementById('kanban-board').innerHTML=STAGES.map(stage=>{
-    const cards=list.filter(l=>l.estagio===stage);
+  const manage=canManageLists();
+  const cols=boardLists.map(L=>{
+    const cards=list.filter(l=>l.list_id===L.id).sort((a,b)=>(a.position||0)-(b.position||0));
     const total=cards.reduce((s,l)=>s+(parseFloat(l.valor)||0),0);
-    return`<div style="min-width:240px;max-width:260px;flex:1;display:flex;flex-direction:column">
+    return`<div class="kb-col" data-list="${L.id}" ondragover="colDragOver(event)" ondragleave="colDragLeave(event)" ondrop="colDrop(event,${L.id})" style="min-width:250px;max-width:270px;flex:0 0 auto;display:flex;flex-direction:column;background:#0f0f0f;border:1px solid #1f1f1f;border-radius:12px;padding:10px 9px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px">
-        <div style="display:flex;align-items:center;gap:6px"><div style="width:9px;height:9px;border-radius:99px;background:${SCOLORS[stage]}"></div><span style="font-weight:700;font-size:12px;color:#ededed">${SNAMES[stage]}</span><span style="font-size:10px;font-weight:700;background:#1f1f1f;color:#b3b3b3;padding:1px 7px;border-radius:99px">${cards.length}</span></div>
-        <span style="font-size:10px;color:#8a8a8a">R$${fmt(total)}</span>
+        <div style="display:flex;align-items:center;gap:6px;min-width:0"><div style="width:9px;height:9px;border-radius:99px;background:${esc(L.color)};flex-shrink:0"></div><span style="font-weight:700;font-size:11.5px;color:#ededed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(L.title)}">${esc(L.title)}</span>${L.is_won?'<span title="Lista de ganho/fechado" style="font-size:10px">🏆</span>':''}<span style="font-size:10px;font-weight:700;background:#1f1f1f;color:#b3b3b3;padding:1px 7px;border-radius:99px">${cards.length}</span></div>
+        <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+          <span style="font-size:9.5px;color:#8a8a8a;margin-right:2px">R$${fmt(total)}</span>
+          ${manage?`<button onclick="listMenu(${L.id})" title="Opções da lista" style="background:none;border:none;color:#8a8a8a;cursor:pointer;font-size:12px;padding:2px 4px">⋯</button>`:''}
+        </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;min-height:80px">
-        ${cards.slice(0,20).map(l=>{
+      <div class="kb-cards" style="display:flex;flex-direction:column;gap:8px;min-height:60px;flex:1">
+        ${cards.map(l=>{
           const score=parseInt(l.score)||0;
           const sc=score>=80?'#2fe08a':score>=60?'#fbbf24':'#ff5470';
-          return`<div onclick="openDetail(${l.id})" style="background:#141414;border:1px solid #262626;border-radius:10px;padding:11px 12px;cursor:pointer;transition:all .15s;border-left:3px solid ${SCOLORS[stage]}" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.08)'" onmouseout="this.style.boxShadow='none'">
+          return`<div draggable="true" ondragstart="cardDragStart(event,${l.id})" ondragend="cardDragEnd(event)" ondragover="cardDragOver(event)" ondrop="cardDrop(event,${L.id},${l.id})" onclick="openDetail(${l.id})" style="background:#141414;border:1px solid #262626;border-radius:10px;padding:11px 12px;cursor:grab;transition:box-shadow .15s;border-left:3px solid ${esc(L.color)}" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.3)'" onmouseout="this.style.boxShadow='none'">
             <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:6px">
-              <p style="color:#ededed;font-weight:700;font-size:12px;margin:0;line-height:1.3">${l.empresa||l.nome}</p>
+              <p style="color:#ededed;font-weight:700;font-size:12px;margin:0;line-height:1.3">${esc(l.empresa||l.nome)}</p>
               <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;background:${sc+'22'};color:${sc};flex-shrink:0;margin-left:5px">${score}</span>
             </div>
-            <p style="color:#a1a1a1;font-size:10px;margin:0 0 7px">${l.nome}</p>
+            <p style="color:#a1a1a1;font-size:10px;margin:0 0 7px">${esc(l.nome)}</p>
             <div style="display:flex;align-items:center;justify-content:space-between">
               <span style="color:#2fe08a;font-weight:700;font-size:11px">R$${fmt(l.valor)}</span>
               ${l.telefone?`<button class="btn-wa" onclick="event.stopPropagation();wppKanban(${l.id})" style="padding:3px 7px;font-size:9px"><i class="fa-brands fa-whatsapp"></i></button>`:''}
             </div>
-            <div style="display:flex;gap:5px;margin-top:9px;padding-top:8px;border-top:1px solid #1f1f1f">
-              <button onclick="event.stopPropagation();moveLead(${l.id},-1)" ${stage==='prospeccao'?'disabled':''} title="Voltar estágio" style="flex:1;display:flex;align-items:center;justify-content:center;gap:3px;padding:5px;font-size:10px;font-weight:700;border-radius:7px;border:1px solid #262626;background:#1a1a1a;color:#a1a1a1;cursor:${stage==='prospeccao'?'not-allowed':'pointer'};opacity:${stage==='prospeccao'?'.4':'1'}"><i class="fa-solid fa-chevron-left" style="font-size:9px"></i>Voltar</button>
-              <button onclick="event.stopPropagation();moveLead(${l.id},1)" ${stage==='ganho'?'disabled':''} title="Avançar estágio" style="flex:1;display:flex;align-items:center;justify-content:center;gap:3px;padding:5px;font-size:10px;font-weight:700;border-radius:7px;border:1px solid ${stage==='ganho'?'#262626':'#1d4d35'};background:${stage==='ganho'?'#1a1a1a':'#0b241a'};color:${stage==='ganho'?'#a1a1a1':'#2fe08a'};cursor:${stage==='ganho'?'not-allowed':'pointer'};opacity:${stage==='ganho'?'.4':'1'}">Avançar<i class="fa-solid fa-chevron-right" style="font-size:9px"></i></button>
-            </div>
           </div>`;
         }).join('')}
       </div>
+      <button onclick="openLeadModal(${L.id})" style="margin-top:8px;width:100%;background:none;border:1px dashed #2b2b2b;color:#8a8a8a;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer"><i class="fa-solid fa-plus" style="font-size:9px;margin-right:4px"></i>Adicionar card</button>
     </div>`;
   }).join('');
+  const addCol=manage?`<div style="min-width:200px;flex:0 0 auto"><button onclick="addBoardList()" style="width:100%;background:#0f0f0f;border:1px dashed #2b2b2b;color:#b3b3b3;border-radius:12px;padding:14px;font-size:12px;font-weight:700;cursor:pointer"><i class="fa-solid fa-plus" style="margin-right:6px"></i>Adicionar lista</button></div>`:'';
+  document.getElementById('kanban-board').innerHTML=cols+addCol;
+}
+// ── Drag & drop dos cards ─────────────────────────────────────────
+function cardDragStart(e,id){dragLeadId=id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(id));}catch(_){}}
+function cardDragEnd(e){dragLeadId=null;document.querySelectorAll('.kb-col').forEach(c=>c.style.background='#0f0f0f');}
+function cardDragOver(e){e.preventDefault();e.dataTransfer.dropEffect='move';}
+function colDragOver(e){e.preventDefault();e.dataTransfer.dropEffect='move';const col=e.currentTarget;if(col)col.style.background='#15201f';}
+function colDragLeave(e){const col=e.currentTarget;if(col)col.style.background='#0f0f0f';}
+function cardDrop(e,listId,beforeId){e.preventDefault();e.stopPropagation();moveCard(dragLeadId,listId,beforeId);}
+function colDrop(e,listId){e.preventDefault();moveCard(dragLeadId,listId,null);}
+async function moveCard(id,listId,beforeId){
+  if(!id)return;const l=leads.find(x=>x.id===id);if(!l)return;
+  if(l.list_id===listId&&id===beforeId)return;
+  l.list_id=listId;
+  const target=leads.filter(x=>x.list_id===listId&&x.id!==id).sort((a,b)=>(a.position||0)-(b.position||0));
+  let ordered=target.map(x=>x.id);
+  if(beforeId&&beforeId!==id){const i=ordered.indexOf(beforeId);ordered.splice(i<0?ordered.length:i,0,id);}else ordered.push(id);
+  ordered.forEach((cid,i)=>{const c=leads.find(x=>x.id===cid);if(c)c.position=i;});
+  refreshKanban();
+  const r=await api('POST','/api/leads/move',{id,list_id:listId,ordered_ids:ordered});
+  if(r&&r.error){toast(r.error,'error');loadKanban();}
+}
+// ── Gestão de listas (Trello) ─────────────────────────────────────
+async function addBoardList(){
+  const title=prompt('Nome da nova lista:');if(title==null)return;const t=title.trim();if(!t)return;
+  const r=await api('POST','/api/board/lists',{title:t});
+  if(r&&r.id){boardLists.push(r);refreshKanban();toast('Lista criada','success');}else toast((r&&r.error)||'Falha ao criar lista','error');
+}
+function listMenu(id){
+  const l=boardLists.find(x=>x.id===id);if(!l)return;
+  const opt=prompt(`Lista "${l.title}"\n\nDigite uma opção:\n1 = Renomear\n2 = Mudar cor\n3 = ${l.is_won?'Desmarcar':'Marcar'} como Ganho 🏆\n4 = Excluir lista`,'1');
+  if(opt==null)return;
+  if(opt.trim()==='1')renameBoardList(id);
+  else if(opt.trim()==='2')recolorBoardList(id);
+  else if(opt.trim()==='3')toggleWonList(id);
+  else if(opt.trim()==='4')deleteBoardList(id);
+}
+async function renameBoardList(id){
+  const l=boardLists.find(x=>x.id===id);const title=prompt('Novo nome da lista:',l?l.title:'');if(title==null)return;const t=title.trim();if(!t)return;
+  const r=await api('PUT','/api/board/lists/'+id,{title:t});
+  if(r&&r.id){Object.assign(l,r);refreshKanban();}else toast((r&&r.error)||'Falha','error');
+}
+async function recolorBoardList(id){
+  const l=boardLists.find(x=>x.id===id);const color=prompt('Cor da lista (hex, ex: #00e5ff):',l?l.color:'#00e5ff');if(color==null)return;const c=color.trim();if(!c)return;
+  const r=await api('PUT','/api/board/lists/'+id,{color:c});
+  if(r&&r.id){Object.assign(l,r);refreshKanban();}else toast((r&&r.error)||'Falha','error');
+}
+async function toggleWonList(id){
+  const l=boardLists.find(x=>x.id===id);if(!l)return;
+  const r=await api('PUT','/api/board/lists/'+id,{is_won:!l.is_won});
+  if(r&&r.id){Object.assign(l,r);refreshKanban();toast(r.is_won?'Lista marcada como Ganho 🏆':'Marcação de ganho removida','info');}else toast((r&&r.error)||'Falha','error');
+}
+async function deleteBoardList(id){
+  if(!confirm('Excluir esta lista? Os cards serão movidos para outra lista.'))return;
+  const r=await api('DELETE','/api/board/lists/'+id);
+  if(r&&r.success){await loadKanban();toast('Lista excluída','info');}else toast((r&&r.error)||'Falha ao excluir','error');
 }
 function wppKanban(id){
   const l=leads.find(x=>x.id===id);if(!l||!l.telefone)return;
@@ -2152,9 +2217,12 @@ async function openDetail(id){
   document.getElementById('detail-initial').textContent=(l.empresa||l.nome||'L')[0].toUpperCase();
   document.getElementById('detail-empresa').textContent=l.empresa||l.nome||'—';
   document.getElementById('detail-nome').textContent=l.nome||'';
-  document.getElementById('detail-stage-badge').textContent=SNAMES[l.estagio]||l.estagio;
+  const curList=boardLists.find(x=>x.id===l.list_id);
+  document.getElementById('detail-stage-badge').textContent=curList?curList.title:(SNAMES[l.estagio]||l.estagio||'—');
   document.getElementById('detail-stage-badge').className='badge bb';
-  ['nome','empresa','email','telefone','valor','score','estagio','segmento','faturamento','decisor','obs'].forEach(f=>{const el=document.getElementById('dt-'+f);if(el)el.value=l[f]||'';});
+  ['nome','empresa','email','telefone','valor','score','segmento','faturamento','decisor','obs'].forEach(f=>{const el=document.getElementById('dt-'+f);if(el)el.value=l[f]||'';});
+  await ensureBoardLists();
+  document.getElementById('dt-estagio').innerHTML=listOptionsHtml(l.list_id);
   await ensureContactsLoaded();
   fillContactSelect('dt-contact',l.contact_id);
   // Show last interaction
@@ -2203,7 +2271,7 @@ async function addHistory(){
 }
 async function saveLead(){
   const id=currentDetailId;if(!id)return;
-  const body={nome:document.getElementById('dt-nome').value,empresa:document.getElementById('dt-empresa').value,email:document.getElementById('dt-email').value,telefone:document.getElementById('dt-telefone').value,valor:document.getElementById('dt-valor').value,score:parseInt(document.getElementById('dt-score').value)||70,estagio:document.getElementById('dt-estagio').value,segmento:document.getElementById('dt-segmento').value,faturamento:document.getElementById('dt-faturamento').value,decisor:document.getElementById('dt-decisor').value,obs:document.getElementById('dt-obs').value,contact_id:parseInt(document.getElementById('dt-contact').value)||null};
+  const body={nome:document.getElementById('dt-nome').value,empresa:document.getElementById('dt-empresa').value,email:document.getElementById('dt-email').value,telefone:document.getElementById('dt-telefone').value,valor:document.getElementById('dt-valor').value,score:parseInt(document.getElementById('dt-score').value)||70,list_id:parseInt(document.getElementById('dt-estagio').value)||null,segmento:document.getElementById('dt-segmento').value,faturamento:document.getElementById('dt-faturamento').value,decisor:document.getElementById('dt-decisor').value,obs:document.getElementById('dt-obs').value,contact_id:parseInt(document.getElementById('dt-contact').value)||null};
   const r=await api('PUT',`/api/leads/${id}`,body);
   if(r.id){leads=leads.map(l=>l.id===id?r:l);toast('Lead salvo!','success');closeModal('modal-detail');if(currentTab==='kanban')renderKanban(leads);}
   else toast('Erro ao salvar','error');
@@ -2229,11 +2297,11 @@ function openProposalFromLead(tipo='proposta'){
   if(lead){document.getElementById('prop-empresa').value=lead.empresa||lead.nome;document.getElementById('prop-contato').value=lead.email||lead.nome;document.getElementById('prop-wpp').value=lead.telefone||'';}
 }
 // LEAD CRUD
-async function openLeadModal(){document.getElementById('modal-lead').style.display='flex';['l-nome','l-empresa','l-email','l-telefone','l-segmento','l-obs'].forEach(x=>document.getElementById(x).value='');document.getElementById('l-valor').value='5000';document.getElementById('l-score').value='70';await ensureContactsLoaded();fillContactSelect('l-contact','');setTimeout(()=>document.getElementById('l-nome').focus(),50);}
+async function openLeadModal(presetListId){document.getElementById('modal-lead').style.display='flex';['l-nome','l-empresa','l-email','l-telefone','l-segmento','l-obs'].forEach(x=>document.getElementById(x).value='');document.getElementById('l-valor').value='5000';document.getElementById('l-score').value='70';await ensureBoardLists();const presetId=(typeof presetListId==='number')?presetListId:(boardLists[0]&&boardLists[0].id);document.getElementById('l-estagio').innerHTML=listOptionsHtml(presetId);await ensureContactsLoaded();fillContactSelect('l-contact','');setTimeout(()=>document.getElementById('l-nome').focus(),50);}
 async function createLead(){
   const nome=document.getElementById('l-nome').value.trim();const empresa=document.getElementById('l-empresa').value.trim();
   if(!nome||!empresa){toast('Nome e empresa são obrigatórios','error');return;}
-  const r=await api('POST','/api/leads',{nome,empresa,email:document.getElementById('l-email').value,telefone:document.getElementById('l-telefone').value,valor:document.getElementById('l-valor').value||'5000',score:parseInt(document.getElementById('l-score').value)||70,estagio:document.getElementById('l-estagio').value,segmento:document.getElementById('l-segmento').value,obs:document.getElementById('l-obs').value,contact_id:parseInt(document.getElementById('l-contact').value)||null});
+  const r=await api('POST','/api/leads',{nome,empresa,email:document.getElementById('l-email').value,telefone:document.getElementById('l-telefone').value,valor:document.getElementById('l-valor').value||'5000',score:parseInt(document.getElementById('l-score').value)||70,list_id:parseInt(document.getElementById('l-estagio').value)||null,segmento:document.getElementById('l-segmento').value,obs:document.getElementById('l-obs').value,contact_id:parseInt(document.getElementById('l-contact').value)||null});
   if(r.id){leads.push(r);closeModal('modal-lead');toast('Lead criado!','success');if(currentTab==='kanban')renderKanban(leads);}
   else toast('Erro ao criar','error');
 }
@@ -2559,20 +2627,21 @@ async function loadAnalytics(){
   document.getElementById('an-ltv').textContent='R$'+fmt(ltv);document.getElementById('an-ltv-bar').style.width=Math.min(100,ltv/50000*100)+'%';document.getElementById('an-ltv-sub').textContent='Ticket médio × ciclo de vida';document.getElementById('an-ltv-badge').className='badge '+(ltv>=50000?'bg':'bb');
   const roi=parseFloat(ar.roi)||0;
   document.getElementById('an-roi').textContent=roi.toFixed(1)+'x';document.getElementById('an-roi-bar').style.width=Math.min(100,roi/3*100)+'%';document.getElementById('an-roi-sub').textContent=roi>=3?'Meta atingida':'Alvo: 3x';document.getElementById('an-roi-badge').className='badge '+(roi>=3?'bg':'ba');
-  // Funnel table
-  const stMap={prospeccao:{cnt:0,rev:0},qualificado:{cnt:0,rev:0},negociacao:{cnt:0,rev:0},ganho:{cnt:0,rev:0}};
-  let totalLeads=0;(fr||[]).forEach(row=>{const s=row.estagio;if(stMap[s]){stMap[s].cnt=parseInt(row.count)||0;stMap[s].rev=parseFloat(row.valor_total)||0;totalLeads+=parseInt(row.count)||0;}});
-  document.getElementById('funnel-tbody').innerHTML=STAGES.map(stage=>{
-    const cnt=stMap[stage].cnt,rev=stMap[stage].rev;
+  // Funnel table — baseado nas listas customizáveis do Kanban
+  const rows=fr||[];
+  const totalLeads=rows.reduce((s,row)=>s+(parseInt(row.count)||0),0);
+  const firstCnt=rows.length?parseInt(rows[0].count)||0:0;
+  document.getElementById('funnel-tbody').innerHTML=rows.map(row=>{
+    const cnt=parseInt(row.count)||0,rev=parseFloat(row.valor_total)||0;
     const pct=totalLeads>0?Math.round(cnt/totalLeads*100):0;
     const tk=cnt>0?rev/cnt:0;
-    const conv=stage==='ganho'&&stMap.prospeccao.cnt>0?(cnt/stMap.prospeccao.cnt*100).toFixed(1)+'%':'—';
-    return`<tr style="border-bottom:1px solid #1f1f1f"><td style="padding:8px 0;color:#ededed;font-weight:600">${SNAMES[stage]||stage}</td><td style="text-align:right;color:#00e5ff;font-weight:700">${cnt}</td><td style="text-align:right;color:#2fe08a;font-weight:700">R$${fmt(rev)}</td><td style="text-align:right;color:#fbbf24">${pct}%</td><td style="text-align:right;color:#a1a1a1">R$${fmt(tk)}</td><td style="text-align:right;color:#8b5cf6">${conv}</td></tr>`;
+    const conv=row.is_won&&firstCnt>0?(cnt/firstCnt*100).toFixed(1)+'%':'—';
+    return`<tr style="border-bottom:1px solid #1f1f1f"><td style="padding:8px 0;color:#ededed;font-weight:600">${esc(row.title||row.estagio)}</td><td style="text-align:right;color:#00e5ff;font-weight:700">${cnt}</td><td style="text-align:right;color:#2fe08a;font-weight:700">R$${fmt(rev)}</td><td style="text-align:right;color:#fbbf24">${pct}%</td><td style="text-align:right;color:#a1a1a1">R$${fmt(tk)}</td><td style="text-align:right;color:#8b5cf6">${conv}</td></tr>`;
   }).join('');
   // Charts
   const sellers2=await fetch('/api/sellers').then(r=>r.json());
   if(chFunnel)chFunnel.destroy();const c1=document.getElementById('chart-funnel')?.getContext('2d');
-  if(c1)chFunnel=new Chart(c1,{type:'doughnut',data:{labels:STAGES.map(s=>SNAMES[s]),datasets:[{data:STAGES.map(s=>stMap[s].cnt),backgroundColor:Object.values(SCOLORS),borderWidth:2,borderColor:'#141414'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{size:10},color:'#b3b3b3',boxWidth:10,padding:8}}}}});
+  if(c1)chFunnel=new Chart(c1,{type:'doughnut',data:{labels:rows.map(r=>r.title||r.estagio),datasets:[{data:rows.map(r=>parseInt(r.count)||0),backgroundColor:rows.map(r=>r.color||'#00e5ff'),borderWidth:2,borderColor:'#141414'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{size:10},color:'#b3b3b3',boxWidth:10,padding:8}}}}});
   if(chSellers)chSellers.destroy();const c2=document.getElementById('chart-sellers')?.getContext('2d');
   if(c2)chSellers=new Chart(c2,{type:'bar',data:{labels:sellers2.map(v=>v.name.split(' ')[0]),datasets:[{label:'Receita',data:sellers2.map(v=>parseFloat(v.revenue)||0),backgroundColor:'#12282c',borderColor:'#00e5ff',borderWidth:2,borderRadius:4},{label:'Meta',data:sellers2.map(v=>parseFloat(v.target)||0),backgroundColor:'transparent',borderColor:'#333333',borderWidth:2,borderRadius:4,type:'line',fill:false,pointRadius:3}]},options:{plugins:{legend:{labels:{font:{size:10},color:'#b3b3b3'}}},scales:{y:{ticks:{callback:v=>'R$'+fmt(v),color:'#8a8a8a',font:{size:10}},grid:{color:'#1a1a1a'}},x:{ticks:{color:'#8a8a8a',font:{size:10}},grid:{display:false}}}}});
 }
@@ -2705,20 +2774,6 @@ async function sendReply(){
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
-// ── KANBAN: mover lead entre estágios ─────────────────────────────
-async function moveLead(id,dir){
-  const l=leads.find(x=>x.id===id);if(!l)return;
-  const idx=STAGES.indexOf(l.estagio||'prospeccao');
-  const ni=idx+dir;
-  if(ni<0||ni>=STAGES.length)return;
-  const novo=STAGES[ni];
-  try{
-    await api('PUT','/api/leads/'+id,{estagio:novo});
-    l.estagio=novo;
-    renderKanban(leads);
-    toast('Lead movido para '+(SNAMES[novo]||novo),'success');
-  }catch(e){toast('Falha ao mover lead','error');}
-}
 function wppSwitchTab(tab){
   ['qr','api'].forEach(t=>{
     const panel=document.getElementById('wpp-panel-'+t);

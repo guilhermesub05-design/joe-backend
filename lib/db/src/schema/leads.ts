@@ -14,6 +14,9 @@ export const leadsTable = pgTable("leads", {
   valor: numeric("valor", { precision: 15, scale: 2 }).notNull().default("0"),
   score: integer("score").notNull().default(70),
   estagio: estagioEnum("estagio").notNull().default("prospeccao"),
+  // Kanban estilo Trello: lista (coluna) e ordem do card dentro da lista.
+  listId: integer("list_id"),
+  position: integer("position").notNull().default(0),
   segmento: text("segmento"),
   faturamento: text("faturamento"),
   decisor: text("decisor"),

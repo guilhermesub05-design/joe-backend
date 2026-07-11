@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
-import { db, leadsTable, sellersTable, settingsTable } from "@workspace/db";
+import { eq, and, asc, desc } from "drizzle-orm";
+import { db, leadsTable, sellersTable, settingsTable, boardListsTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
 
 const router: IRouter = Router();
@@ -11,9 +11,13 @@ router.get("/analytics", async (req, res): Promise<void> => {
   const oid = ownerId(req);
 
   const leads = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
+  // "Ganho" = card em uma lista marcada como is_won. Fallback para o estágio
+  // legado quando o portal ainda não tem listas criadas.
+  const wonLists = await db.select({ id: boardListsTable.id }).from(boardListsTable).where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isWon, true)));
+  const wonSet = new Set(wonLists.map((l) => l.id));
 
   const totalLeads = leads.length;
-  const leadsGanhos = leads.filter((l) => l.estagio === "ganho");
+  const leadsGanhos = leads.filter((l) => (wonSet.size > 0 ? l.listId != null && wonSet.has(l.listId) : l.estagio === "ganho"));
   const receitaLeads = leadsGanhos.reduce((acc, l) => acc + parseFloat(l.valor), 0);
 
   const sellers = await db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid));
@@ -65,16 +69,31 @@ router.get("/analytics", async (req, res): Promise<void> => {
 
 router.get("/analytics/funnel", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  const estagios = ["prospeccao", "qualificado", "negociacao", "ganho"] as const;
   const leads = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
+  const lists = await db.select().from(boardListsTable).where(eq(boardListsTable.ownerId, oid)).orderBy(asc(boardListsTable.position), asc(boardListsTable.id));
 
-  const funnel = estagios.map((estagio) => {
-    const leadsNoEstagio = leads.filter((l) => l.estagio === estagio);
-    const valorTotal = leadsNoEstagio.reduce((acc, l) => acc + parseFloat(l.valor), 0);
+  // Funil baseado nas listas customizáveis do Kanban. Sem listas ainda, cai no
+  // modelo legado por estágio para não quebrar portais antigos.
+  if (lists.length === 0) {
+    const estagios = ["prospeccao", "qualificado", "negociacao", "ganho"] as const;
+    const nomes: Record<string, string> = { prospeccao: "Prospecção", qualificado: "Qualificado", negociacao: "Negociação", ganho: "WIN" };
+    res.json(estagios.map((estagio) => {
+      const grp = leads.filter((l) => l.estagio === estagio);
+      return { list_id: null, estagio, title: nomes[estagio], color: "#00e5ff", is_won: estagio === "ganho", count: grp.length, valor_total: grp.reduce((a, l) => a + parseFloat(l.valor), 0) };
+    }));
+    return;
+  }
+
+  const funnel = lists.map((list) => {
+    const grp = leads.filter((l) => l.listId === list.id);
     return {
-      estagio,
-      count: leadsNoEstagio.length,
-      valor_total: valorTotal,
+      list_id: list.id,
+      estagio: list.title,
+      title: list.title,
+      color: list.color,
+      is_won: list.isWon,
+      count: grp.length,
+      valor_total: grp.reduce((acc, l) => acc + parseFloat(l.valor), 0),
     };
   });
 
