@@ -11,11 +11,12 @@ declare global {
   }
 }
 
-// Resolves the requesting user from the `x-user-email` header and attaches it to
-// the request. Consistent with the project's simple MVP auth (no JWT/session):
-// the role is read from the DB, not trusted from the client.
+// Resolves the requesting user from the AUTHENTICATED session (req.user, set by
+// requireAuth) and attaches the full DB row to the request. The role is always
+// re-read from the DB. The legacy `x-user-email` header is intentionally
+// ignored: it is client-supplied and was spoofable (privilege escalation).
 export async function resolveUser(req: Request, _res: Response, next: NextFunction): Promise<void> {
-  const email = String(req.header("x-user-email") ?? "").trim().toLowerCase();
+  const email = String(req.user?.email ?? "").trim().toLowerCase();
   if (email) {
     const [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
     if (user) req.authUser = user;

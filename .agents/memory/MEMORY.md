@@ -16,6 +16,7 @@
 - [Frontend api() helper](frontend-api-helper.md) — the index.html `api()` wrapper never throws on HTTP 4xx/5xx; branch on `r.error`, don't rely on try/catch.
 - [Baileys WhatsApp Web](baileys-whatsapp.md) — QR session needs a persistent Node process; externalize baileys/jimp/link-preview-js in esbuild; guard the singleton with a generation token.
 - [Password hashing & credentials](password-hashing.md) — passwords are bcrypt (bcryptjs); legacy plaintext auto-migrates; send-access endpoint can't read passwords back so it resets to a temp password.
+- [Authz identity source](authz-identity-source.md) — role guards must use the session (req.user), never client headers like x-user-email (was a privilege-escalation hole); deleting a user revokes their sessions.
 - [Frontend innerHTML XSS](frontend-innerhtml-xss.md) — SPA renders DB strings via innerHTML; wrap every user/DB value in the hoisted `esc()`; new renderers repeatedly forget it.
 - [Settings partial-merge](settings-partial-merge.md) — POST /settings must merge only present keys (incl. nested modules); full overwrite wipes unsent tokens and breaks integrations.
 - [Authenticated file downloads](authenticated-file-downloads.md) — header-only-auth routes 401 on anchor nav; download via fetch→blob. Derive attachment URLs server-side (never trust client url); force Content-Disposition.

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, usersTable, auditLogsTable } from "@workspace/db";
+import { db, usersTable, auditLogsTable, sessionsTable } from "@workspace/db";
 import { resolveUser, requireRole } from "../lib/require-role";
 import { hashPassword, generateTempPassword } from "../lib/password";
 
@@ -176,15 +176,13 @@ router.delete("/users/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: "ID inválido." });
     return;
   }
-  if (req.authUser!.id === id) {
-    res.status(400).json({ error: "Você não pode excluir a si mesmo." });
-    return;
-  }
   const [target] = await db.select().from(usersTable).where(eq(usersTable.id, id));
   if (!target) {
     res.status(404).json({ error: "Usuário não encontrado." });
     return;
   }
+  // Única proteção: nunca deixar o sistema sem administrador. Excluir a
+  // própria conta é permitido desde que exista outro admin.
   if (target.role === "admin") {
     const admins = await db.select().from(usersTable).where(eq(usersTable.role, "admin"));
     if (admins.length <= 1) {
@@ -192,13 +190,18 @@ router.delete("/users/:id", async (req, res): Promise<void> => {
       return;
     }
   }
+  const isSelf = req.authUser!.id === id;
   await db.delete(usersTable).where(eq(usersTable.id, id));
+  // Revoga imediatamente todas as sessões do usuário excluído.
+  await db.delete(sessionsTable).where(eq(sessionsTable.userId, id));
   await db.insert(auditLogsTable).values({
     operador: req.authUser!.name,
     evento: "USER_DELETE",
-    detalhes: `Usuário excluído: ${target.email}`,
+    detalhes: isSelf
+      ? `Usuário excluiu a própria conta: ${target.email}`
+      : `Usuário excluído: ${target.email}`,
   });
-  res.json({ success: true });
+  res.json({ success: true, self: isSelf });
 });
 
 export default router;
