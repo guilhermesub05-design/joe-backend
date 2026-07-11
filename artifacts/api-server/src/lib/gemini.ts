@@ -1,8 +1,4 @@
-import {
-  GoogleGenerativeAI,
-  type GenerativeModel,
-  type ModelParams,
-} from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
 export const GEMINI_MODEL = "gemini-2.5-flash";
 
@@ -50,11 +46,26 @@ export function geminiUserError(err: unknown, fallback: string): { status: numbe
 // da variável de ambiente GEMINI_API_KEY. A chave RESERVA é usada automaticamente
 // quando a principal atinge o limite diário de cota (429) — assim a IA continua
 // funcionando até a virada do dia, quando volta a tentar a principal.
-const ENV_KEY = (process.env.GEMINI_API_KEY ?? "").trim();
+//
+// Modo PROXY (apenas desenvolvimento): quando GEMINI_BASE_URL (ou o par de
+// variáveis AI_INTEGRATIONS_GEMINI_*) está presente, o SDK aponta para o proxy
+// de Integrações de IA da Replit — permitindo testar a IA de ponta a ponta sem
+// chave real do Google. Em produção (Hostinger) essas variáveis não existem, então
+// o SDK usa o endpoint padrão do Google com a chave real da empresa.
+const PROXY_URL = (
+  process.env.GEMINI_BASE_URL ??
+  process.env.AI_INTEGRATIONS_GEMINI_BASE_URL ??
+  ""
+).trim();
+const ENV_KEY = (
+  PROXY_URL
+    ? (process.env.AI_INTEGRATIONS_GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? "")
+    : (process.env.GEMINI_API_KEY ?? "")
+).trim();
 let primaryKey = ENV_KEY;
 let fallbackKey = "";
 let quotaExhaustedDay = ""; // "yyyy-mm-dd" em que a principal estourou a cota
-const clients = new Map<string, GoogleGenerativeAI>();
+const clients = new Map<string, GoogleGenAI>();
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -94,10 +105,15 @@ export function isGeminiConfigured(): boolean {
   return Boolean(primaryKey || fallbackKey);
 }
 
-function clientFor(key: string): GoogleGenerativeAI {
+function clientFor(key: string): GoogleGenAI {
   let c = clients.get(key);
   if (!c) {
-    c = new GoogleGenerativeAI(key);
+    c = new GoogleGenAI({
+      apiKey: key,
+      // apiVersion:"" faz o SDK usar {baseUrl}/models/... (formato exigido pelo
+      // proxy de Integrações de IA da Replit). Sem proxy, usa o padrão do Google.
+      ...(PROXY_URL ? { httpOptions: { baseUrl: PROXY_URL, apiVersion: "" } } : {}),
+    });
     clients.set(key, c);
   }
   return c;
@@ -128,16 +144,13 @@ function orderedKeys(): string[] {
 // outra chave, tenta AUTOMATICAMENTE com a chave reserva na mesma requisição.
 // É isso que faz a chave reserva "simplesmente funcionar" quando a principal está
 // inválida/sem cota — antes só trocava no próximo request e apenas em 429.
-async function withKeyFallback<T>(
-  build: (key: string) => GenerativeModel,
-  run: (model: GenerativeModel) => Promise<T>,
-): Promise<T> {
+async function withKeyFallback<T>(run: (key: string) => Promise<T>): Promise<T> {
   const keys = orderedKeys();
   let lastErr: unknown;
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     try {
-      return await run(build(key));
+      return await run(key);
     } catch (err) {
       lastErr = err;
       // Principal falhou por problema de chave e há reserva: marca o dia para que
@@ -154,48 +167,93 @@ async function withKeyFallback<T>(
   throw lastErr ?? new Error("Gemini não configurado (nenhuma chave disponível).");
 }
 
-// Cria um "modelo" que expõe as mesmas operações usadas no código
-// (generateContent / startChat → sendMessage / sendMessageStream), mas com
-// failover transparente entre a chave principal e a reserva. Os call sites não
-// mudam — apenas ganham a troca automática de chave.
-function makeFailoverModel(build: (key: string) => GenerativeModel): GenerativeModel {
-  type ChatParams = Parameters<GenerativeModel["startChat"]>[0];
-  type Chat = ReturnType<GenerativeModel["startChat"]>;
-  type GenReq = Parameters<GenerativeModel["generateContent"]>[0];
-  type MsgReq = Parameters<Chat["sendMessage"]>[0];
+// ── Interface estável de "modelo" ────────────────────────────────────────────
+// Os call sites continuam usando generateContent / startChat → sendMessage /
+// sendMessageStream, e lendo result.response.text() / for await (chunk of stream)
+// chunk.text(). Esta camada preserva esse contrato sobre o SDK @google/genai,
+// adicionando failover transparente entre a chave principal e a reserva.
+type TextResult = { response: { text: () => string } };
+type StreamResult = { stream: AsyncGenerator<{ text: () => string }> };
+export type HistoryContent = { role: "user" | "model"; parts: { text: string }[] };
 
-  const proxy = {
-    generateContent: (request: GenReq) =>
-      withKeyFallback(build, (m) => m.generateContent(request)),
-    startChat: (startParams?: ChatParams) =>
-      ({
-        sendMessage: (request: MsgReq) =>
-          withKeyFallback(build, (m) => m.startChat(startParams).sendMessage(request)),
-        sendMessageStream: (request: MsgReq) =>
-          withKeyFallback(build, (m) => m.startChat(startParams).sendMessageStream(request)),
-      }) as unknown as Chat,
+export interface FailoverModel {
+  generateContent(prompt: string): Promise<TextResult>;
+  startChat(opts?: { history?: HistoryContent[] }): {
+    sendMessage(message: string): Promise<TextResult>;
+    sendMessageStream(message: string): Promise<StreamResult>;
   };
-  return proxy as unknown as GenerativeModel;
+}
+
+export interface ModelOptions {
+  systemInstruction?: string;
+  generationConfig?: {
+    responseMimeType?: string;
+    temperature?: number;
+    maxOutputTokens?: number;
+    topP?: number;
+    topK?: number;
+  };
+}
+
+function makeFailoverModel(config: Record<string, unknown>): FailoverModel {
+  return {
+    generateContent: (prompt: string) =>
+      withKeyFallback(async (key) => {
+        const resp = await clientFor(key).models.generateContent({
+          model: GEMINI_MODEL,
+          contents: prompt,
+          config,
+        });
+        return { response: { text: () => resp.text ?? "" } };
+      }),
+    startChat: (opts) => ({
+      sendMessage: (message: string) =>
+        withKeyFallback(async (key) => {
+          const chat = clientFor(key).chats.create({
+            model: GEMINI_MODEL,
+            config,
+            history: opts?.history ?? [],
+          });
+          const resp = await chat.sendMessage({ message });
+          return { response: { text: () => resp.text ?? "" } };
+        }),
+      sendMessageStream: (message: string) =>
+        withKeyFallback(async (key) => {
+          const chat = clientFor(key).chats.create({
+            model: GEMINI_MODEL,
+            config,
+            history: opts?.history ?? [],
+          });
+          const gen = await chat.sendMessageStream({ message });
+          const stream = (async function* () {
+            for await (const chunk of gen) {
+              yield { text: () => chunk.text ?? "" };
+            }
+          })();
+          return { stream };
+        }),
+    }),
+  };
 }
 
 // Modelo dedicado ao SUPORTE (JOE Suporte). Diferente do getModel de vendas,
 // aqui a IA PODE e DEVE explicar como usar a plataforma — não se aplica a regra
 // de imparcialidade (que existe para o JOE de vendas não vender o próprio B2B App).
-export function getSupportModel(systemInstruction: string): GenerativeModel | null {
+export function getSupportModel(systemInstruction: string): FailoverModel | null {
   if (orderedKeys().length === 0) return null;
-  return makeFailoverModel((key) =>
-    clientFor(key).getGenerativeModel({ model: GEMINI_MODEL, systemInstruction }),
-  );
+  return makeFailoverModel({ systemInstruction });
 }
 
-export function getModel(params: Omit<ModelParams, "model"> = {}): GenerativeModel | null {
+export function getModel(params: ModelOptions = {}): FailoverModel | null {
   if (orderedKeys().length === 0) return null;
   // Anexa a regra de imparcialidade a qualquer systemInstruction (string) — garante
   // que JOE e toda a JOE AI foquem no produto do cliente, nunca no B2B App.
   const si = params.systemInstruction;
   const systemInstruction =
-    typeof si === "string" ? `${si}\n\n${NEUTRALITY_GUARD}` : (si ?? NEUTRALITY_GUARD);
-  return makeFailoverModel((key) =>
-    clientFor(key).getGenerativeModel({ model: GEMINI_MODEL, ...params, systemInstruction }),
-  );
+    typeof si === "string" ? `${si}\n\n${NEUTRALITY_GUARD}` : NEUTRALITY_GUARD;
+  const config: Record<string, unknown> = {
+    ...(params.generationConfig ?? {}),
+    systemInstruction,
+  };
+  return makeFailoverModel(config);
 }

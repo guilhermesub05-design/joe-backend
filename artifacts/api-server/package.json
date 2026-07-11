@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
+    "@google/genai": "^2.11.0",
     "@whiskeysockets/baileys": "7.0.0-rc13",
     "@workspace/api-zod": "workspace:*",
     "@workspace/db": "workspace:*",

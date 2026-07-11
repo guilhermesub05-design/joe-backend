@@ -5,6 +5,7 @@
 - [Deploy zip external deps](deploy-zip-external-deps.md) — every esbuild-externalized runtime pkg (e.g. `@google/*`, baileys) must be in the deploy zip's package.json or Hostinger boot fails MODULE_NOT_FOUND.
 - [Standalone deploy schema bootstrap](deploy-schema-bootstrap.md) — deploy bundle has no migrations; server must auto-create schema on boot (ensure-schema.ts) or fresh Postgres = "relation does not exist" → "Erro de conexão". Postgres-only, needs external DB.
 - [Gemini model availability](gemini-model-availability.md) — `gemini-1.5-flash` is 404 on own keys; verify via ListModels; use `gemini-2.5-flash`.
+- [Gemini SDK (@google/genai)](gemini-sdk.md) — API uses modern `@google/genai` (not deprecated one); Replit proxy needs `apiVersion:""`; requires Node>=20; prod uses real key + default endpoint.
 - [Boot resilience for deploys](boot-resilience.md) — never throw at import for missing DATABASE_URL/PORT; the HTTP server must listen or Hostinger's deploy health check fails.
 - [War Room / DM chat contract](chat-dm-contract.md) — frontend uses author/content + DM me/with; backend must accept/return those aliases or chat silently breaks.
 - [WhatsApp inbound media](whatsapp-inbound-media.md) — live images/stickers download to disk & serve inline; history-sync media keys expire so downloads often fail (handle gracefully).
