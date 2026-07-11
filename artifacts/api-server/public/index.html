@@ -207,6 +207,7 @@ textarea.inp{resize:vertical}
       <form id="login-form" style="display:flex;flex-direction:column;gap:14px" onsubmit="doLogin();return false">
         <div><label class="lbl">E-mail</label><input id="login-email" name="username" type="email" placeholder="voce@empresa.com" autocomplete="username" class="inp"></div>
         <div><label class="lbl">Senha</label><input id="login-pass" name="password" type="password" placeholder="Sua senha" autocomplete="current-password" class="inp"></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#a1a1a1;cursor:pointer;user-select:none"><input type="checkbox" id="login-keep" checked style="width:15px;height:15px;accent-color:#00f2fe;cursor:pointer">Manter conectado neste aparelho</label>
         <button type="submit" class="btn-p" style="width:100%;padding:11px;font-size:13px;justify-content:center"><i class="fa-solid fa-right-to-bracket" style="margin-right:6px"></i>Entrar no Sistema</button>
         <p style="text-align:center;font-size:11px;color:#a1a1a1;margin:0">Não tem conta? <a href="#" onclick="showSignup(true);return false" style="color:#00b8cc;font-weight:700;text-decoration:none">Criar conta</a></p>
       </form>
@@ -1607,21 +1608,29 @@ async function doLogin(){
     let d={};
     try{d=await r.json();}catch{d={};}
     if(d.success){
-      persistToken(d.token);
+      var keepEl=document.getElementById('login-keep');
+      persistToken(d.token,keepEl?keepEl.checked:true);
       savePasswordCredential(email,pass);
       clearLoginFields();
       enterApp(d.user);
     }else toast(d.error||'Credenciais inválidas','error');
   }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
 }
-// A sessão fica sempre salva no aparelho (localStorage): sobrevive a refresh e
-// a fechar/reabrir o app. Só sai ao clicar em "Sair" ou quando o servidor
-// expira a sessão (30 dias).
-function persistToken(token){
+// Sessão salva no aparelho. Com "Manter conectado" (padrão): localStorage —
+// sobrevive a refresh e a fechar/reabrir o navegador; só sai ao clicar em
+// "Sair" ou quando o servidor expira a sessão (30 dias). Sem "Manter
+// conectado": sessionStorage — sobrevive a refresh, mas fechar o navegador
+// encerra a sessão.
+function persistToken(token,keep){
   authToken=token;
   try{
-    localStorage.setItem('b2b_token',token);
-    sessionStorage.removeItem('b2b_token');
+    if(keep===false){
+      sessionStorage.setItem('b2b_token',token);
+      localStorage.removeItem('b2b_token');
+    }else{
+      localStorage.setItem('b2b_token',token);
+      sessionStorage.removeItem('b2b_token');
+    }
   }catch(e){}
 }
 function clearToken(){
@@ -1635,16 +1644,10 @@ function clearLoginFields(){
   });
 }
 // Restaura a sessão após um refresh: valida o token salvo contra o servidor.
+// Lê tanto a sessão permanente (localStorage) quanto a temporária
+// (sessionStorage, quando o usuário desmarcou "Manter conectado") — em ambos
+// os casos atualizar a página NÃO desloga.
 async function restoreSession(){
-  // Migração: tokens antigos guardados como "sessão temporária" passam a ser
-  // permanentes — atualizar a página nunca mais desloga.
-  try{
-    const tmp=sessionStorage.getItem('b2b_token');
-    if(tmp&&!localStorage.getItem('b2b_token')){
-      localStorage.setItem('b2b_token',tmp);
-      sessionStorage.removeItem('b2b_token');
-    }
-  }catch(e){}
   const token=localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token');
   if(!token)return;
   authToken=token;
