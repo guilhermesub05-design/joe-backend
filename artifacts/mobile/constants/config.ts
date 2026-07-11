@@ -11,7 +11,7 @@
  *  3. Production default: the real B2B App domain.
  */
 
-const PRODUCTION_SITE = "https://b2bapp.com.br";
+const PRODUCTION_SITE = "https://joeapp.com.br";
 
 function stripTrailingSlash(url: string): string {
   return url.replace(/\/+$/, "");
