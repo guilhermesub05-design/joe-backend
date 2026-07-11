@@ -95,6 +95,29 @@ export async function isEmailConfiguredForOwner(oid: number): Promise<boolean> {
   return isEmailConfigured();
 }
 
+// Traduz erros comuns de SMTP para mensagens claras em PT-BR.
+function friendlySmtpError(err: unknown): Error {
+  const msg = err instanceof Error ? err.message : String(err);
+  const low = msg.toLowerCase();
+  const code = (err as { code?: string } | null)?.code;
+  if (low.includes("basic authentication is disabled")) {
+    return new Error(
+      "A Microsoft desativou o login por senha para contas Outlook/Hotmail (mudança global da Microsoft). " +
+        "Alternativas: use uma conta Gmail com senha de app, ou um SMTP personalizado (ex.: e-mail da Hostinger). " +
+        "Se for Microsoft 365 empresarial, o administrador precisa ativar o 'SMTP autenticado' (Authenticated SMTP) no painel da Microsoft.",
+    );
+  }
+  if (code === "EAUTH" || low.includes("invalid login") || low.includes("535")) {
+    return new Error(
+      "O provedor de e-mail recusou o login. Confira o e-mail e a senha — no Gmail é preciso usar uma 'senha de app' (não a senha normal da conta).",
+    );
+  }
+  if (code === "ETIMEDOUT" || code === "ESOCKET" || code === "ECONNECTION" || code === "EDNS") {
+    return new Error("Não foi possível conectar ao servidor de e-mail. Confira o host e a porta do SMTP.");
+  }
+  return err instanceof Error ? err : new Error(msg);
+}
+
 function buildTransporter(acc: ResolvedAccount): Transporter {
   return nodemailer.createTransport({
     host: acc.host,
@@ -113,14 +136,18 @@ export async function sendEmailForOwner(oid: number, input: SendEmailInput): Pro
       "E-mail não configurado. Conecte uma conta Gmail/Outlook em Configurações ou defina as variáveis SMTP no servidor.",
     );
   }
-  await buildTransporter(acc).sendMail({
-    from: acc.from,
-    to: input.to.join(", "),
-    subject: input.subject,
-    text: input.text,
-    html: input.html,
-    attachments: input.attachments,
-  });
+  try {
+    await buildTransporter(acc).sendMail({
+      from: acc.from,
+      to: input.to.join(", "),
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+      attachments: input.attachments,
+    });
+  } catch (err) {
+    throw friendlySmtpError(err);
+  }
 }
 
 // Envio global (apenas variáveis de ambiente). Mantido para compatibilidade.
@@ -132,14 +159,18 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
     );
   }
   if (!envTransporter) envTransporter = buildTransporter(acc);
-  await envTransporter.sendMail({
-    from: acc.from,
-    to: input.to.join(", "),
-    subject: input.subject,
-    text: input.text,
-    html: input.html,
-    attachments: input.attachments,
-  });
+  try {
+    await envTransporter.sendMail({
+      from: acc.from,
+      to: input.to.join(", "),
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+      attachments: input.attachments,
+    });
+  } catch (err) {
+    throw friendlySmtpError(err);
+  }
 }
 
 // Divide uma lista informada como string ("a@x.com, b@y.com; c@z.com") ou array
