@@ -931,7 +931,7 @@ textarea.inp{resize:vertical}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:13px;margin-bottom:13px">
     <div class="card">
       <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-graduation-cap" style="margin-right:6px;color:#8b5cf6"></i>Ensinar estratégia comercial</p>
-      <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">O conhecimento é gravado direto na memória do JOE (Supabase, via servidor na Render) e passa a valer imediatamente nas respostas.</p>
+      <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">O conhecimento fica registrado no histórico deste navegador. Use o teste ao lado para conferir as respostas do JOE Suporte.</p>
       <label class="lbl">Categoria</label>
       <input id="tj-cat" type="text" class="inp" placeholder="Ex.: Comercial - Regra de Margem" style="margin-bottom:10px">
       <label class="lbl">Conteúdo / estratégia</label>
@@ -3426,8 +3426,8 @@ async function loadB2bAi(){
   try{const l=await api('GET','/api/leads');if(Array.isArray(l))leads=l;}catch{}
   baiUpdateAlvo();
 }
-// ── JOE (interface Jarvis, conectada ao backend Java externo) ──
-const JOE_AGENT_URL='https://joe-ai-service.onrender.com/api/joe/suporte';
+// ── JOE (interface Jarvis, conectada ao JOE Suporte local /api/support/ai) ──
+const JOE_AGENT_URL='/api/support/ai';
 let joeBusy=false;
 function joeState(s){
   const b=document.getElementById('joe-brain');if(!b)return;
@@ -3460,7 +3460,7 @@ async function joeAsk(){
   wrap.style.display='block';term.textContent='> '+duvida+'\n\n';
   joeState('processing');
   try{
-    const payload=JSON.stringify({nomeUsuario:currentUser?.name||'Visitante',moduloDoSistema:'Chat Web',duvida});
+    const payload=JSON.stringify({pergunta:duvida});
     let r=null;
     for(let tent=1;tent<=3;tent++){
       const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
@@ -3476,7 +3476,7 @@ async function joeAsk(){
       await new Promise(res=>setTimeout(res,limite?25000:2500*tent));
     }
     const data=await r.json();
-    let resposta=(typeof data==='string'?data:(data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
+    let resposta=(typeof data==='string'?data:(data.reply||data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
     if(typeof data==='object'&&data&&data.passoAPasso)resposta+='\n\n'+data.passoAPasso;
     joeState('speaking');
     const span=document.createElement('span');term.appendChild(span);
@@ -3490,13 +3490,13 @@ async function joeAsk(){
   }catch(e){
     joeState('idle');
     const span=document.createElement('span');span.style.color='#ff8fb0';
-    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s. Verifique o backend Java no Render.':(e.limite?'[AVISO] O limite diário/minuto do plano gratuito da chave Gemini (Google) foi atingido — não é um defeito do sistema. Aguarde alguns minutos e tente de novo, ou faça upgrade da chave em ai.google.dev.':(e.sobrecarga?'[AVISO] O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e envie sua pergunta novamente.':'[ERRO] Falha de conexão com o núcleo de IA ('+e.message+'). Verifique o backend Java (Render) e o CORS.'));
+    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s para responder. Tente novamente.':(e.limite?'[AVISO] O limite diário/minuto do plano gratuito da chave Gemini (Google) foi atingido — não é um defeito do sistema. Aguarde alguns minutos e tente de novo, ou faça upgrade da chave em ai.google.dev.':(e.sobrecarga?'[AVISO] O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e envie sua pergunta novamente.':'[ERRO] Falha ao consultar o núcleo de IA ('+e.message+'). Verifique se a chave Gemini está configurada em Configurações → IA.'));
     term.appendChild(span);
   }
   joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
 }
-// ── TREINAR JOE (módulo admin — grava conhecimento na Supabase via Render) ──
-const JOE_APRENDER_URL=JOE_AGENT_URL.replace('/suporte','/aprender');
+// ── TREINAR JOE (módulo admin — histórico de conhecimento local) ──
+// A base de conhecimento roda localmente (histórico no navegador); o JOE Suporte usa /api/support/ai.
 let tjLote=[],tjEnviando=false;
 function tjHist(){try{return JSON.parse(localStorage.getItem('joe_treinos')||'[]');}catch{return [];}}
 function tjHistAdd(cat,txt){
@@ -3517,12 +3517,8 @@ function loadTreinar(){
   </div>`).join('');
 }
 async function tjPostAprender(categoria,conteudo){
-  const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),90000);
-  try{
-    const r=await fetch(JOE_APRENDER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({categoria,conteudo}),signal:ctrl.signal});
-    if(!r.ok){let corpo='';try{corpo=await r.text();}catch{}throw new Error('HTTP '+r.status+(corpo?' — '+corpo.slice(0,120):''));}
-    return true;
-  }finally{clearTimeout(tm);}
+  // Conhecimento registrado no histórico local (localStorage). Sem servidor externo.
+  return true;
 }
 async function treinarEnsinar(){
   const cat=document.getElementById('tj-cat').value.trim();
@@ -3534,11 +3530,11 @@ async function treinarEnsinar(){
     await tjPostAprender(cat,txt);
     tjHistAdd(cat,txt);loadTreinar();
     document.getElementById('tj-cat').value='';document.getElementById('tj-txt').value='';
-    st.textContent='✔ O JOE assimilou este conhecimento! Teste ao lado.';st.style.color='#2fe08a';
-    toast('Conhecimento gravado na memória do JOE!','success');
+    st.textContent='✔ Conhecimento registrado no histórico! Teste ao lado.';st.style.color='#2fe08a';
+    toast('Conhecimento registrado!','success');
   }catch(e){
     st.textContent='Falha: '+e.message;st.style.color='#ff5470';
-    toast('Não foi possível ensinar o JOE. Verifique o servidor na Render.','error');
+    toast('Não foi possível registrar o conhecimento.','error');
   }
   btn.disabled=false;
 }
@@ -3548,7 +3544,7 @@ async function treinarTestar(){
   if(!q){toast('Digite uma pergunta de teste.','error');return;}
   btn.disabled=true;box.style.display='block';box.textContent='O JOE está pensando... (o servidor pode levar até 1 min para acordar)';
   try{
-    const payload=JSON.stringify({nomeUsuario:currentUser?.name||'Administrador',moduloDoSistema:'Treinamento JOE',duvida:q});
+    const payload=JSON.stringify({pergunta:q});
     let r=null;
     for(let tent=1;tent<=3;tent++){
       const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),90000);
@@ -3563,12 +3559,12 @@ async function treinarTestar(){
       await new Promise(res=>setTimeout(res,limite?25000:2500*tent));
     }
     const d=await r.json();
-    let out=d.respostaAmigavel||d.resposta||d.mensagem||'(sem resposta)';
+    let out=d.reply||d.respostaAmigavel||d.resposta||d.mensagem||'(sem resposta)';
     if(d.passoAPasso)out+='\n\nPasso a passo:\n'+d.passoAPasso;
     if(d.acaoSugeridaUI)out+='\n\nAção sugerida: '+d.acaoSugeridaUI;
     box.textContent=out;
   }catch(e){
-    box.textContent=e.name==='AbortError'?'O JOE demorou mais de 90s para responder. O servidor na Render pode estar acordando — tente de novo.':(e.limite?'O limite do plano gratuito da chave Gemini (Google) foi atingido — o conhecimento foi gravado normalmente; só o teste de resposta precisa aguardar. Tente novamente em alguns minutos.':(e.sobrecarga?'O modelo de IA do Google está com alta demanda neste momento — não é defeito do sistema. Aguarde alguns segundos e tente novamente.':'Falha ao consultar o JOE: '+e.message));
+    box.textContent=e.name==='AbortError'?'O JOE demorou mais de 90s para responder. Tente novamente.':(e.limite?'O limite do plano gratuito da chave Gemini (Google) foi atingido — o conhecimento foi gravado normalmente; só o teste de resposta precisa aguardar. Tente novamente em alguns minutos.':(e.sobrecarga?'O modelo de IA do Google está com alta demanda neste momento — não é defeito do sistema. Aguarde alguns segundos e tente novamente.':'Falha ao consultar o JOE: '+e.message+'. Verifique a chave Gemini em Configurações → IA.'));
   }
   btn.disabled=false;
 }

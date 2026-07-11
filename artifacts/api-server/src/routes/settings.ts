@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, settingsTable, auditLogsTable } from "@workspace/db";
-import { desc, eq, and } from "drizzle-orm";
+import { desc, eq, and, or, isNotNull } from "drizzle-orm";
 import { ownerId, isAdmin, getPlatformOwnerId } from "../lib/tenant";
 import { isEmailConfiguredForOwner, sendEmailForOwner } from "../lib/email";
 import { configureGeminiKeys } from "../lib/gemini";
@@ -201,13 +201,11 @@ router.post("/settings", async (req, res): Promise<void> => {
 
   await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "SETTINGS_ATUALIZADOS", detalhes: `Configurações atualizadas` });
 
-  // As chaves Gemini são globais da plataforma: só a linha do dono da plataforma
-  // controla as chaves ativas em runtime. Recarrega quando ela é quem salvou.
+  // As chaves Gemini são globais da plataforma (um único deploy). Qualquer admin
+  // que salvar uma chave a ativa imediatamente no runtime — sem exigir que seja
+  // o dono da plataforma, o que antes fazia a chave salva nunca entrar em vigor.
   if (admin && (has("gemini_key") || has("gemini_fallback_key"))) {
-    const platform = await getPlatformOwnerId();
-    if (platform != null && oid === platform) {
-      configureGeminiKeys({ primary: row.geminiKey, fallback: row.geminiFallbackKey });
-    }
+    configureGeminiKeys({ primary: row.geminiKey, fallback: row.geminiFallbackKey });
   }
 
   res.json(mapSettings(row));
@@ -270,19 +268,32 @@ router.post("/settings/channels-label", async (req, res): Promise<void> => {
   res.json({ channels_label: row.channelsLabel });
 });
 
-// Carrega as chaves Gemini do banco (linha do dono da plataforma) para o runtime.
-// Chamado no boot — se não houver chave salva, mantém a GEMINI_API_KEY do ambiente.
+// Carrega as chaves Gemini do banco para o runtime. Chamado no boot.
+// Prefere a linha do dono da plataforma; se ela não tiver chave, usa a linha
+// mais recente que TENHA uma chave salva (qualquer admin). Se nenhuma linha
+// tiver chave, mantém a GEMINI_API_KEY do ambiente.
 export async function loadGeminiKeysFromDb(): Promise<void> {
   try {
     const oid = await getPlatformOwnerId();
-    if (oid == null) return;
-    const [s] = await db
+    if (oid != null) {
+      const [own] = await db
+        .select()
+        .from(settingsTable)
+        .where(eq(settingsTable.ownerId, oid))
+        .orderBy(desc(settingsTable.id))
+        .limit(1);
+      if (own && (own.geminiKey || own.geminiFallbackKey)) {
+        configureGeminiKeys({ primary: own.geminiKey, fallback: own.geminiFallbackKey });
+        return;
+      }
+    }
+    const [any] = await db
       .select()
       .from(settingsTable)
-      .where(eq(settingsTable.ownerId, oid))
+      .where(or(isNotNull(settingsTable.geminiKey), isNotNull(settingsTable.geminiFallbackKey)))
       .orderBy(desc(settingsTable.id))
       .limit(1);
-    if (s) configureGeminiKeys({ primary: s.geminiKey, fallback: s.geminiFallbackKey });
+    if (any) configureGeminiKeys({ primary: any.geminiKey, fallback: any.geminiFallbackKey });
   } catch {
     /* mantém a GEMINI_API_KEY do ambiente */
   }

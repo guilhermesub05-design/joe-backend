@@ -2,11 +2,17 @@
 name: Gemini key config (primary + same-request reserve failover)
 description: How Gemini API keys are configured, made platform-global, and fail over to the reserve key.
 ---
-Gemini keys are a PLATFORM-GLOBAL resource, not per-tenant. Only the platform
-owner's (lowest-id admin, `getPlatformOwnerId()`) settings row controls the active
-runtime keys. Other tenants can store values in their own settings row but those
-never affect runtime — the save handler only calls `configureGeminiKeys` when the
-saver's ownerId equals the platform owner.
+Gemini keys are a PLATFORM-GLOBAL resource, not per-tenant (single deploy).
+ANY admin who saves a key activates it immediately at runtime — the old
+`oid === getPlatformOwnerId()` gate was REMOVED because it silently dropped the
+saved key when the saver wasn't the lowest-id admin (the "IA não responde even
+with a valid key" bug). At boot, `loadGeminiKeysFromDb()` prefers the platform
+owner's row but falls back to the most recent settings row that actually has a
+key (`or(isNotNull(geminiKey), isNotNull(geminiFallbackKey))`), else env.
+
+**Why relaxed:** for a single Hostinger deploy, "which admin owns the global key"
+is ambiguous and the strict gate caused saved keys to never take effect. If true
+multi-tenant isolation is ever needed, define an explicit key-owner policy.
 
 **Why:** the original behavior was env-only (`GEMINI_API_KEY`), i.e. one key for the
 whole deployment. Making it per-tenant would fragment quota and confuse billing;
