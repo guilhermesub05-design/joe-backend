@@ -35,12 +35,14 @@ async function getSettings(oid: number) {
 }
 
 // ── HubSpot: import leads ─────────────────────────────────────────
+// Leads de demonstração entram sempre em "Prospecção" (topo do funil), igual à
+// importação real do HubSpot — a equipe qualifica manualmente a partir daí.
 const MOCK_HUBSPOT_LEADS = [
-  { nome: "Carlos Mendes", empresa: "TechBrasil Corp", email: "carlos@techbrasil.com", valor: 28000, score: 90, estagio: "qualificado" as const },
-  { nome: "Ana Ferreira", empresa: "Inova Soluções", email: "ana@inova.com", valor: 14500, score: 75, estagio: "qualificado" as const },
-  { nome: "Roberto Lima", empresa: "Grupo Nexus", email: "roberto@nexus.com", valor: 42000, score: 95, estagio: "negociacao" as const },
+  { nome: "Carlos Mendes", empresa: "TechBrasil Corp", email: "carlos@techbrasil.com", valor: 28000, score: 90, estagio: "prospeccao" as const },
+  { nome: "Ana Ferreira", empresa: "Inova Soluções", email: "ana@inova.com", valor: 14500, score: 75, estagio: "prospeccao" as const },
+  { nome: "Roberto Lima", empresa: "Grupo Nexus", email: "roberto@nexus.com", valor: 42000, score: 95, estagio: "prospeccao" as const },
   { nome: "Mariana Costa", empresa: "Digital Corp", email: "mariana@digital.com", valor: 9800, score: 65, estagio: "prospeccao" as const },
-  { nome: "Paulo Silva", empresa: "Inovatech", email: "paulo@inovatech.com", valor: 18200, score: 80, estagio: "qualificado" as const },
+  { nome: "Paulo Silva", empresa: "Inovatech", email: "paulo@inovatech.com", valor: 18200, score: 80, estagio: "prospeccao" as const },
 ];
 
 router.post("/integrations/pull", async (req, res): Promise<void> => {
@@ -107,24 +109,21 @@ router.post("/integrations/pull", async (req, res): Promise<void> => {
     return;
   }
 
-  const estagioMap: Record<string, "prospeccao" | "qualificado" | "negociacao" | "ganho"> = {
-    appointmentscheduled: "qualificado", qualifiedtobuy: "qualificado",
-    presentationscheduled: "negociacao", decisionmakerboughtin: "negociacao",
-    contractsent: "negociacao", closedwon: "ganho", closedlost: "prospeccao",
-  };
-
+  // Todo negócio importado do HubSpot entra SEMPRE em "Prospecção", para que a
+  // equipe qualifique manualmente dentro do funil do Joe. O estágio de origem
+  // no HubSpot é ignorado de propósito (o pedido do cliente é iniciar no topo
+  // do funil, não herdar o estágio do HubSpot).
   for (const deal of results) {
     const props = deal.properties;
     if (!props) continue;
-    const estagio = estagioMap[props.dealstage ?? ""] ?? "prospeccao";
     await db.insert(leadsTable).values({
       ownerId: oid,
       nome: props.dealname ?? "Lead HubSpot",
       empresa: `${props.dealname ?? "Empresa"} [HubSpot]`,
       email: null,
       valor: String(parseFloat(props.amount ?? "0") || 5000),
-      score: estagio === "ganho" ? 95 : estagio === "negociacao" ? 80 : 70,
-      estagio,
+      score: 70,
+      estagio: "prospeccao",
       segmento: "Tecnologia",
     });
     imported++;
