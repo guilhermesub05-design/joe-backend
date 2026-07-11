@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "B2B App",
+    "name": "Joe",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "b2bapp",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#2563eb"
+      "backgroundColor": "#000000"
     },
     "ios": {
       "supportsTablet": false,
@@ -36,7 +36,7 @@
       [
         "expo-notifications",
         {
-          "color": "#2563eb"
+          "color": "#00e5ff"
         }
       ]
     ],

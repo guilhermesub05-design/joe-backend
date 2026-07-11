@@ -21,11 +21,16 @@ import { APP_NAME } from "@/constants/config";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
+type Mode = "login" | "signup";
+
 export default function LoginScreen() {
-  const { token, loading, signingIn, login } = useAuth();
+  const { token, loading, signingIn, login, signup } = useAuth();
   const c = useColors();
   const insets = useSafeAreaInsets();
 
+  const [mode, setMode] = useState<Mode>("login");
+  const [company, setCompany] = useState("");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -41,16 +46,40 @@ export default function LoginScreen() {
 
   if (token) return <Redirect href="/home" />;
 
+  const isSignup = mode === "signup";
+
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    void Haptics.selectionAsync().catch(() => {});
+  };
+
   const onSubmit = async () => {
-    if (!email.trim() || !password) {
+    if (isSignup) {
+      if (!company.trim() || !name.trim() || !email.trim() || !password) {
+        setError("Preencha todos os campos.");
+        return;
+      }
+      if (password.length < 6) {
+        setError("A senha deve ter pelo menos 6 caracteres.");
+        return;
+      }
+    } else if (!email.trim() || !password) {
       setError("Informe e-mail e senha.");
       return;
     }
     setError(null);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    const r = await login(email.trim(), password);
+    const r = isSignup
+      ? await signup({
+          company: company.trim(),
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        })
+      : await login(email.trim(), password);
     if (!r.ok) {
-      setError(r.error ?? "Falha no login.");
+      setError(r.error ?? (isSignup ? "Falha no cadastro." : "Falha no login."));
       void Haptics.notificationAsync(
         Haptics.NotificationFeedbackType.Error,
       ).catch(() => {});
@@ -59,7 +88,7 @@ export default function LoginScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
@@ -68,7 +97,7 @@ export default function LoginScreen() {
           contentContainerStyle={[
             styles.scroll,
             {
-              paddingTop: insets.top + 56,
+              paddingTop: insets.top + 48,
               paddingBottom: insets.bottom + 24,
             },
           ]}
@@ -89,7 +118,63 @@ export default function LoginScreen() {
             Inteligência comercial
           </Text>
 
-          <View style={{ height: 36 }} />
+          <View style={{ height: 32 }} />
+
+          {isSignup ? (
+            <>
+              <Text style={[styles.label, { color: c.foreground }]}>
+                Nome da empresa
+              </Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { borderColor: c.border, backgroundColor: c.card },
+                ]}
+              >
+                <Ionicons
+                  name="business-outline"
+                  size={20}
+                  color={c.mutedForeground}
+                />
+                <TextInput
+                  value={company}
+                  onChangeText={setCompany}
+                  placeholder="Sua empresa"
+                  placeholderTextColor={c.mutedForeground}
+                  autoCapitalize="words"
+                  style={[styles.input, { color: c.foreground }]}
+                />
+              </View>
+
+              <View style={{ height: 16 }} />
+
+              <Text style={[styles.label, { color: c.foreground }]}>
+                Nome completo
+              </Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { borderColor: c.border, backgroundColor: c.card },
+                ]}
+              >
+                <Ionicons
+                  name="person-outline"
+                  size={20}
+                  color={c.mutedForeground}
+                />
+                <TextInput
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Seu nome"
+                  placeholderTextColor={c.mutedForeground}
+                  autoCapitalize="words"
+                  style={[styles.input, { color: c.foreground }]}
+                />
+              </View>
+
+              <View style={{ height: 16 }} />
+            </>
+          ) : null}
 
           <Text style={[styles.label, { color: c.foreground }]}>E-mail</Text>
           <View
@@ -128,7 +213,7 @@ export default function LoginScreen() {
             <TextInput
               value={password}
               onChangeText={setPassword}
-              placeholder="Sua senha"
+              placeholder={isSignup ? "Mínimo 6 caracteres" : "Sua senha"}
               placeholderTextColor={c.mutedForeground}
               secureTextEntry={!showPass}
               autoCapitalize="none"
@@ -172,10 +257,24 @@ export default function LoginScreen() {
               <ActivityIndicator color={c.primaryForeground} />
             ) : (
               <Text style={[styles.buttonText, { color: c.primaryForeground }]}>
-                Entrar
+                {isSignup ? "Criar conta" : "Entrar"}
               </Text>
             )}
           </Pressable>
+
+          <View style={styles.switchRow}>
+            <Text style={[styles.switchText, { color: c.mutedForeground }]}>
+              {isSignup ? "Já tem conta?" : "Não tem conta?"}
+            </Text>
+            <Pressable
+              onPress={() => switchMode(isSignup ? "login" : "signup")}
+              hitSlop={10}
+            >
+              <Text style={[styles.switchLink, { color: c.primary }]}>
+                {isSignup ? "Fazer login" : "Criar conta"}
+              </Text>
+            </Pressable>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -235,4 +334,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  switchRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 22,
+  },
+  switchText: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  switchLink: { fontSize: 14, fontFamily: "Inter_700Bold" },
 });

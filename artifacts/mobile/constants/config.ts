@@ -29,4 +29,4 @@ function resolveSiteUrl(): string {
 
 export const SITE_URL = resolveSiteUrl();
 export const API_URL = `${SITE_URL}/api`;
-export const APP_NAME = "B2B App";
+export const APP_NAME = "Joe";

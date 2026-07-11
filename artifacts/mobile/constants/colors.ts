@@ -12,48 +12,54 @@
  * The useColors() hook will automatically pick it up.
  */
 
+// Dark neon brand (matches the Joe web SPA): near-black surfaces with a
+// cyan (#00e5ff) primary. The app is dark-only, so both `light` and `dark`
+// resolve to the same palette (keeps useColors() working in either scheme).
+const palette = {
+  // Legacy aliases (kept for backward compatibility)
+  text: "#ededed",
+  tint: "#00e5ff",
+
+  // Core surfaces
+  background: "#000000",
+  foreground: "#ededed",
+
+  // Cards / elevated surfaces
+  card: "#121212",
+  cardForeground: "#ededed",
+
+  // Primary action color (buttons, links, active states)
+  primary: "#00e5ff",
+  primaryForeground: "#001014",
+
+  // Secondary / less-emphasis interactive surfaces
+  secondary: "#1a1a1a",
+  secondaryForeground: "#ededed",
+
+  // Muted / subdued elements (dividers, timestamps, placeholders)
+  muted: "#1a1a1a",
+  mutedForeground: "#8a8a8a",
+
+  // Accent highlights (badges, selected items, focus rings)
+  accent: "#121212",
+  accentForeground: "#00e5ff",
+
+  // Destructive actions (delete, error states)
+  destructive: "#ff5a72",
+  destructiveForeground: "#ffffff",
+
+  // Borders and input outlines
+  border: "#1f1f1f",
+  input: "#1f1f1f",
+};
+
 const colors = {
-  light: {
-    // Legacy aliases (kept for backward compatibility)
-    text: "#0a0a0a",
-    tint: "#2563eb",
-
-    // Core surfaces
-    background: "#ffffff",
-    foreground: "#0f172a",
-
-    // Cards / elevated surfaces
-    card: "#f8fafc",
-    cardForeground: "#0f172a",
-
-    // Primary action color (buttons, links, active states)
-    primary: "#2563eb",
-    primaryForeground: "#ffffff",
-
-    // Secondary / less-emphasis interactive surfaces
-    secondary: "#f0f0f0",
-    secondaryForeground: "#1a1a1a",
-
-    // Muted / subdued elements (dividers, timestamps, placeholders)
-    muted: "#f0f0f0",
-    mutedForeground: "#737373",
-
-    // Accent highlights (badges, selected items, focus rings)
-    accent: "#f0f0f0",
-    accentForeground: "#1a1a1a",
-
-    // Destructive actions (delete, error states)
-    destructive: "#ef4444",
-    destructiveForeground: "#ffffff",
-
-    // Borders and input outlines
-    border: "#e5e5e5",
-    input: "#e5e5e5",
-  },
+  light: palette,
+  dark: palette,
 
   // Border radius (in px). Sync from the sibling web artifact's --radius
   // CSS variable. This value applies to cards, buttons, inputs, and modals.
-  radius: 8,
+  radius: 12,
 };
 
 export default colors;

@@ -102,7 +102,7 @@ export default function HomeScreen() {
     <View
       style={{ flex: 1, backgroundColor: c.background, paddingTop: insets.top }}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       {error ? (
         <View style={styles.center}>
           <Ionicons

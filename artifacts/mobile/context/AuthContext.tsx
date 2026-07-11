@@ -27,6 +27,12 @@ type AuthState = {
   loading: boolean;
   signingIn: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
+  signup: (data: {
+    company: string;
+    name: string;
+    email: string;
+    password: string;
+  }) => Promise<LoginResult>;
   logout: () => Promise<void>;
 };
 
@@ -100,6 +106,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const signup = useCallback(
+    async (data: {
+      company: string;
+      name: string;
+      email: string;
+      password: string;
+    }): Promise<LoginResult> => {
+      setSigningIn(true);
+      try {
+        const res = await fetch(`${API_URL}/signup`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body?.success && body?.token) {
+          await SecureStore.setItemAsync(TOKEN_KEY, body.token);
+          setToken(body.token);
+          setUser(body.user ?? null);
+          void syncPushToken(body.token);
+          return { ok: true };
+        }
+        return {
+          ok: false,
+          error: body?.error || "Não foi possível criar a conta.",
+        };
+      } catch {
+        return {
+          ok: false,
+          error: "Não foi possível conectar. Verifique sua internet.",
+        };
+      } finally {
+        setSigningIn(false);
+      }
+    },
+    [],
+  );
+
   const logout = useCallback(async () => {
     const current = token;
     setToken(null);
@@ -115,7 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ token, user, loading, signingIn, login, logout }}
+      value={{ token, user, loading, signingIn, login, signup, logout }}
     >
       {children}
     </AuthContext.Provider>
