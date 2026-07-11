@@ -21,6 +21,8 @@ export const settingsTable = pgTable("settings", {
   hubspotToken: text("hubspot_token"),
   metaAdsToken: text("meta_ads_token"),
   googleAdsToken: text("google_ads_token"),
+  geminiKey: text("gemini_key"),
+  geminiFallbackKey: text("gemini_fallback_key"),
   emailProvider: text("email_provider"),
   emailUser: text("email_user"),
   emailPass: text("email_pass"),

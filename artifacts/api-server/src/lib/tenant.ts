@@ -53,3 +53,24 @@ export async function attachOwner(req: Request, res: Response, next: NextFunctio
 export function ownerId(req: Request): number {
   return req.ownerId ?? req.user!.userId;
 }
+
+// Dono da plataforma = o admin mais antigo (menor id). É a mesma convenção usada
+// no backfill de owner_id no ensure-schema. As chaves de IA (Gemini) são um
+// recurso global da plataforma, então só a linha de settings desse dono é que
+// controla as chaves ativas em runtime.
+let platformOwnerCache: number | null = null;
+export async function getPlatformOwnerId(): Promise<number | null> {
+  if (platformOwnerCache != null) return platformOwnerCache;
+  try {
+    const [u] = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.role, "admin"))
+      .orderBy(usersTable.id)
+      .limit(1);
+    platformOwnerCache = u?.id ?? null;
+  } catch {
+    platformOwnerCache = null;
+  }
+  return platformOwnerCache;
+}

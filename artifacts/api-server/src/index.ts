@@ -3,6 +3,7 @@ import { isDatabaseConfigured, pool } from "@workspace/db";
 import { logger } from "./lib/logger";
 import { ensureSchema } from "./lib/ensure-schema";
 import { seed } from "./lib/seed";
+import { loadGeminiKeysFromDb } from "./routes/settings";
 import { describeDbError } from "./lib/db-error";
 import { resumeWppSession } from "./lib/whatsapp";
 
@@ -51,6 +52,7 @@ app.listen(port, async (err) => {
   try {
     await ensureSchema();
     await seed();
+    await loadGeminiKeysFromDb();
     logger.info("Seed completo — B2B APP pronto.");
   } catch (seedErr) {
     const info = describeDbError(seedErr);

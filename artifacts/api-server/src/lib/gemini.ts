@@ -21,10 +21,18 @@ export const NEUTRALITY_GUARD = `IMPORTANTE — Imparcialidade e foco no cliente
 export function geminiUserError(err: unknown, fallback: string): { status: number; error: string } {
   const msg = err instanceof Error ? err.message : String(err);
   if (/429|quota|resource[_\s-]?exhausted/i.test(msg)) {
+    // Já estava usando a reserva (cota da principal estourada hoje)?
+    const onFallback = quotaExhaustedDay === today() && Boolean(fallbackKey);
+    const willSwitch = Boolean(fallbackKey) && !onFallback;
+    // Marca a cota da principal como esgotada no dia — próximas chamadas usam a reserva.
+    markGeminiQuotaExhausted();
     return {
       status: 429,
-      error:
-        "Limite de uso do plano gratuito da chave Gemini (Google) atingido — não é um defeito do sistema. Aguarde alguns minutos e tente de novo, ou faça upgrade da chave em ai.google.dev.",
+      error: willSwitch
+        ? "Limite diário da chave Gemini principal atingido — a chave reserva foi ativada automaticamente. Tente novamente."
+        : onFallback
+          ? "Tanto a chave Gemini principal quanto a reserva atingiram o limite diário. Aguarde a virada do dia ou faça upgrade das chaves em ai.google.dev."
+          : "Limite de uso do plano gratuito da chave Gemini (Google) atingido — não é um defeito do sistema. Aguarde alguns minutos e tente de novo, ou faça upgrade da chave em ai.google.dev.",
     };
   }
   if (/503|overloaded|high demand|unavailable|try again later/i.test(msg)) {
@@ -37,18 +45,64 @@ export function geminiUserError(err: unknown, fallback: string): { status: numbe
   return { status: 500, error: fallback };
 }
 
-let client: GoogleGenerativeAI | null = null;
+// ── Chaves Gemini (recurso global da plataforma) ─────────────────────────────
+// A chave PRINCIPAL vem das Configurações (Configurações → IA) ou, como padrão,
+// da variável de ambiente GEMINI_API_KEY. A chave RESERVA é usada automaticamente
+// quando a principal atinge o limite diário de cota (429) — assim a IA continua
+// funcionando até a virada do dia, quando volta a tentar a principal.
+const ENV_KEY = (process.env.GEMINI_API_KEY ?? "").trim();
+let primaryKey = ENV_KEY;
+let fallbackKey = "";
+let quotaExhaustedDay = ""; // "yyyy-mm-dd" em que a principal estourou a cota
+const clients = new Map<string, GoogleGenerativeAI>();
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// Define as chaves em runtime (chamado no boot e ao salvar as configurações).
+// `undefined` = não mexe; vazio/null na principal volta ao padrão de ambiente.
+export function configureGeminiKeys(opts: { primary?: string | null; fallback?: string | null }): void {
+  if (opts.primary !== undefined) {
+    const next = (opts.primary ?? "").trim() || ENV_KEY;
+    // Chave principal trocada/rotacionada: limpa o marcador de cota esgotada para
+    // que a nova chave seja tentada imediatamente (sem esperar a virada do dia).
+    if (next !== primaryKey) quotaExhaustedDay = "";
+    primaryKey = next;
+  }
+  if (opts.fallback !== undefined) fallbackKey = (opts.fallback ?? "").trim();
+}
+
+export function hasGeminiFallback(): boolean {
+  return Boolean(fallbackKey);
+}
+
+// Marca que a principal esgotou a cota de hoje — passa a usar a reserva (se houver).
+export function markGeminiQuotaExhausted(): void {
+  if (fallbackKey) quotaExhaustedDay = today();
+}
+
+// Chave ativa: usa a reserva quando a principal estourou a cota HOJE; na virada
+// do dia o marcador é limpo e a principal volta a ser tentada.
+function activeKey(): string {
+  if (quotaExhaustedDay && quotaExhaustedDay !== today()) quotaExhaustedDay = "";
+  if (quotaExhaustedDay === today() && fallbackKey) return fallbackKey;
+  return primaryKey;
+}
 
 export function isGeminiConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY);
+  return Boolean(primaryKey || fallbackKey);
 }
 
 function getClient(): GoogleGenerativeAI | null {
-  if (client) return client;
-  const key = process.env.GEMINI_API_KEY;
+  const key = activeKey();
   if (!key) return null;
-  client = new GoogleGenerativeAI(key);
-  return client;
+  let c = clients.get(key);
+  if (!c) {
+    c = new GoogleGenerativeAI(key);
+    clients.set(key, c);
+  }
+  return c;
 }
 
 // Modelo dedicado ao SUPORTE (JOE Suporte). Diferente do getModel de vendas,

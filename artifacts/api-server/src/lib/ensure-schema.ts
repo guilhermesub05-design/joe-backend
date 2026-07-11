@@ -237,6 +237,8 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_pass" text;--> statement-
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_from" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_host" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "email_port" integer;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "gemini_key" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "gemini_fallback_key" text;--> statement-breakpoint
 UPDATE "leads" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
 UPDATE "sellers" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint
 UPDATE "contacts" SET "owner_id" = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1) WHERE "owner_id" IS NULL;--> statement-breakpoint

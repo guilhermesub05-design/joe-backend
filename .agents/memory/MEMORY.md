@@ -27,7 +27,8 @@
 - [DISC value format](disc-value-format.md) — seller disc_profile is stored as either `D` or `Dominante (D)`; always normalize to a single letter (discLetter) before matching.
 - [PWA service worker](pwa-service-worker.md) — CRM is an installable PWA; SW must stay network-first and NEVER cache /api or stale index.html returns (old refresh-logout bug).
 - [ensure-schema drift](ensure-schema-drift.md) — adding a lib/db column requires an idempotent ALTER in ensure-schema.ts or prod writes 500 (dev hides it via drizzle push).
-- [App icon generation](app-icon-generation.md) — regenerate all PNGs via `node .local/gen-icons.mjs` (sharp) after any brand color change.
+- [App icon generation](app-icon-generation.md) — brand mark is a neural-brain image; regenerate all PNGs via `node .local/gen-logo.mjs` (sharp). "JOE" wordmark is CSS Orbitron text, not the image.
+- [Gemini key config](gemini-fallback-key.md) — Gemini keys are platform-global (only platform-owner row applies); fallback auto-activates same-day on 429, resets next day; keys never returned raw (masked booleans).
 - [AI neutrality guard](ai-neutrality-guard.md) — all AI must sell the CLIENT's products, never the B2B App; enforced centrally in getModel() via NEUTRALITY_GUARD.
 - [Analytics response keys](analytics-response-keys.md) — /api/analytics returns meta_alvo (not meta); match the exact res.json keys, frontend once silently fell back to hardcoded 50000.
 - [JOE AI service on Render](joe-render-ai-service.md) — Java backend for JOE chat; default gemini-2.0-flash has 0 free quota → set CHAT_OPTIONS_MODEL=gemini-2.5-flash; AQ. keys are valid.

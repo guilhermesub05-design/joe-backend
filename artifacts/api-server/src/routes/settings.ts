@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
 import { db, settingsTable, auditLogsTable } from "@workspace/db";
 import { desc, eq, and } from "drizzle-orm";
-import { ownerId, isAdmin } from "../lib/tenant";
+import { ownerId, isAdmin, getPlatformOwnerId } from "../lib/tenant";
 import { isEmailConfiguredForOwner, sendEmailForOwner } from "../lib/email";
+import { configureGeminiKeys } from "../lib/gemini";
 
 const router: IRouter = Router();
 
@@ -30,6 +31,8 @@ const DEFAULT_SETTINGS = {
   email_host: null as string | null,
   email_port: null as number | null,
   email_configured: false,
+  gemini_configured: false,
+  gemini_fallback_configured: false,
   channels_label: "Canais",
   modules: { roleta: true, powerbi: true, disparo: true, automacao: true },
 };
@@ -43,6 +46,20 @@ function isRealSecret(v: unknown): boolean {
   if (typeof v !== "string") return false;
   const t = v.trim();
   return !!t && t !== SECRET_MASK;
+}
+
+// Atualiza um campo secreto (chave/token). Ausente = mantém; máscara = mantém;
+// vazio/null = limpa; qualquer outro valor = grava o novo segredo.
+function secretUpdate(present: boolean, val: unknown, current: string | null): string | null {
+  if (!present) return current;
+  if (val === null) return null;
+  if (typeof val === "string") {
+    const t = val.trim();
+    if (t === "") return null;
+    if (t === SECRET_MASK) return current;
+    return t;
+  }
+  return current;
 }
 
 // Normaliza o provedor de e-mail para um dos valores aceitos.
@@ -78,6 +95,9 @@ function mapSettings(s: typeof settingsTable.$inferSelect) {
     email_port: s.emailPort,
     // Nunca devolve a senha em texto — apenas indica se há uma salva.
     email_configured: !!(s.emailProvider && s.emailUser && s.emailPass),
+    // Chaves Gemini nunca saem do servidor — apenas indica se estão configuradas.
+    gemini_configured: !!s.geminiKey,
+    gemini_fallback_configured: !!s.geminiFallbackKey,
     channels_label: s.channelsLabel,
     modules: {
       roleta: s.modulesRoleta,
@@ -154,6 +174,9 @@ router.post("/settings", async (req, res): Promise<void> => {
     hubspotToken: has("hubspot_token") ? ((b.hubspot_token as string) || null) : (e?.hubspotToken ?? null),
     metaAdsToken: has("meta_ads_token") ? ((b.meta_ads_token as string) || null) : (e?.metaAdsToken ?? null),
     googleAdsToken: has("google_ads_token") ? ((b.google_ads_token as string) || null) : (e?.googleAdsToken ?? null),
+    // Chaves Gemini — só admin pode alterar (recurso global da plataforma).
+    geminiKey: admin ? secretUpdate(has("gemini_key"), b.gemini_key, e?.geminiKey ?? null) : (e?.geminiKey ?? null),
+    geminiFallbackKey: admin ? secretUpdate(has("gemini_fallback_key"), b.gemini_fallback_key, e?.geminiFallbackKey ?? null) : (e?.geminiFallbackKey ?? null),
     emailProvider: has("email_provider") ? (normProvider(b.email_provider)) : (e?.emailProvider ?? null),
     emailUser: has("email_user") ? (((b.email_user as string) || "").trim() || null) : (e?.emailUser ?? null),
     // Senha: só sobrescreve quando vier um valor real (não vazio e não a máscara).
@@ -177,6 +200,16 @@ router.post("/settings", async (req, res): Promise<void> => {
   }
 
   await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "SETTINGS_ATUALIZADOS", detalhes: `Configurações atualizadas` });
+
+  // As chaves Gemini são globais da plataforma: só a linha do dono da plataforma
+  // controla as chaves ativas em runtime. Recarrega quando ela é quem salvou.
+  if (admin && (has("gemini_key") || has("gemini_fallback_key"))) {
+    const platform = await getPlatformOwnerId();
+    if (platform != null && oid === platform) {
+      configureGeminiKeys({ primary: row.geminiKey, fallback: row.geminiFallbackKey });
+    }
+  }
+
   res.json(mapSettings(row));
 });
 
@@ -236,5 +269,23 @@ router.post("/settings/channels-label", async (req, res): Promise<void> => {
   await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "?", evento: "CANAIS_RENOMEADO", detalhes: `Nome dos canais alterado para "${label}"` });
   res.json({ channels_label: row.channelsLabel });
 });
+
+// Carrega as chaves Gemini do banco (linha do dono da plataforma) para o runtime.
+// Chamado no boot — se não houver chave salva, mantém a GEMINI_API_KEY do ambiente.
+export async function loadGeminiKeysFromDb(): Promise<void> {
+  try {
+    const oid = await getPlatformOwnerId();
+    if (oid == null) return;
+    const [s] = await db
+      .select()
+      .from(settingsTable)
+      .where(eq(settingsTable.ownerId, oid))
+      .orderBy(desc(settingsTable.id))
+      .limit(1);
+    if (s) configureGeminiKeys({ primary: s.geminiKey, fallback: s.geminiFallbackKey });
+  } catch {
+    /* mantém a GEMINI_API_KEY do ambiente */
+  }
+}
 
 export default router;
