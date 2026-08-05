@@ -53,6 +53,8 @@ let sock: WASocket | null = null;
 let starting = false;
 let generation = 0; // bumped on every start/disconnect to invalidate stale async events
 const state: WppState = { status: "disconnected", qr: null, number: null, name: null };
+let lastAttemptAt = 0;
+const STUCK_TIMEOUT_MS = 20_000; // uma tentativa "connecting" travada por mais que isso libera nova chamada
 
 // In-memory conversation store (persisted to disk).
 const chats = new Map<string, WppChat>();
@@ -392,12 +394,14 @@ export function getWppMediaInfo(jid: string, id: string): { path: string; mime: 
 // ── Session lifecycle ──────────────────────────────────────────────
 export async function startWppSession(): Promise<WppState> {
   if (state.status === "connected") return getWppState();
-  if (starting || state.status === "connecting" || state.status === "qr") return getWppState();
-
+  const travouFazTempo = state.status === "connecting" && Date.now() - lastAttemptAt > STUCK_TIMEOUT_MS;
+  if (!travouFazTempo && (starting || state.status === "connecting" || state.status === "qr")) {
+    return getWppState();
+  }
   starting = true;
   state.status = "connecting";
   state.qr = null;
-
+  lastAttemptAt = Date.now();
   const myGen = ++generation;
 
   try {
@@ -596,4 +600,17 @@ export async function sendWppImage(
   const id = result?.key?.id ?? String(Date.now());
   upsertMessage(jid, { id, fromMe: true, text: caption, ts: Date.now() });
   return id;
+}
+// Mostra "digitando..." ou "gravando áudio..." pro destinatário antes da mensagem
+// chegar — chame isso pouco antes de sendWppText/sendWppImage pra um efeito humano.
+// Baileys aceita: "composing" (digitando), "recording" (gravando áudio), "paused" (parou).
+export async function sendWppPresence(
+  to: string,
+  presence: "composing" | "recording" | "paused",
+): Promise<void> {
+  if (!sock || state.status !== "connected") {
+    throw new Error("Sessão WhatsApp Web não está conectada");
+  }
+  const jid = toJid(to);
+  await sock.sendPresenceUpdate(presence, jid);
 }
