@@ -1,5 +1,6 @@
 import path from "node:path";
 import { rm, readFile, writeFile, mkdir } from "node:fs/promises";
+import { appendFileSync } from "node:fs";
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
@@ -53,6 +54,12 @@ let sock: WASocket | null = null;
 let starting = false;
 let generation = 0; // bumped on every start/disconnect to invalidate stale async events
 const state: WppState = { status: "disconnected", qr: null, number: null, name: null };
+
+function debugLog(msg: string) {
+  try {
+    appendFileSync("debug-wpp.log", `[${new Date().toISOString()}] ${msg}\n`);
+  } catch (e) {}
+}
 let lastAttemptAt = 0;
 const STUCK_TIMEOUT_MS = 20_000; // uma tentativa "connecting" travada por mais que isso libera nova chamada
 
