@@ -19,6 +19,7 @@ interface WppState {
   qr: string | null; // data URL PNG
   number: string | null;
   name: string | null;
+  lastError: string | null;
 }
 
 export interface WppMessage {
@@ -53,7 +54,7 @@ const MAX_CHATS = 300;
 let sock: WASocket | null = null;
 let starting = false;
 let generation = 0; // bumped on every start/disconnect to invalidate stale async events
-const state: WppState = { status: "disconnected", qr: null, number: null, name: null };
+const state: WppState = { status: "disconnected", qr: null, number: null, name: null, lastError: null };
 
 function debugLog(msg: string) {
   try {
@@ -410,10 +411,15 @@ export async function startWppSession(): Promise<WppState> {
   state.qr = null;
   lastAttemptAt = Date.now();
   const myGen = ++generation;
+  debugLog("startWppSession: iniciando tentativa de conexão, generation=" + myGen);
+  state.lastError = null;
 
   try {
+    debugLog("try iniciado, generation=" + myGen);
     await loadStore();
+    debugLog("loadStore concluído");
     const { state: authState, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
+    debugLog("useMultiFileAuthState concluído");
 
     // A disconnect/newer start may have happened while awaiting auth state.
     if (myGen !== generation) return getWppState();
@@ -426,6 +432,7 @@ export async function startWppSession(): Promise<WppState> {
       syncFullHistory: true,
     });
     sock = currentSock;
+    debugLog("makeWASocket criado com sucesso, socket atribuído");
 
     currentSock.ev.on("creds.update", saveCreds);
 
@@ -434,6 +441,7 @@ export async function startWppSession(): Promise<WppState> {
       if (myGen !== generation || sock !== currentSock) return;
 
       const { connection, lastDisconnect, qr } = update;
+      debugLog(`connection.update: connection=${connection} temQr=${!!qr} erro=${(lastDisconnect?.error as any)?.message ?? "nenhum"}`);
 
       if (qr) {
         state.status = "qr";
@@ -523,6 +531,8 @@ export async function startWppSession(): Promise<WppState> {
       scheduleSave();
     });
   } catch (err) {
+    debugLog(`ERRO no startWppSession: ${err instanceof Error ? err.stack : String(err)}`);
+    state.lastError = err instanceof Error ? err.message : String(err);
     logger.error({ err }, "Erro ao iniciar sessão WhatsApp Web");
     if (myGen === generation) reset();
   } finally {
