@@ -21,6 +21,71 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- ========================================== -->
+<!-- 👑 JOE FINAL: CHAT CENTRALIZADO E GIGANTE  -->
+<!-- ========================================== -->
+<style>
+  /* 1. SEQUESTRADOR GIGANTE (Centraliza e expande o Chat original) */
+  #joe-ai-chat {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    
+    /* 🚀 DIMENSÕES GIGANTES (Escala Cinema) */
+    width: 950px !important; 
+    height: 80vh !important; 
+    max-width: 95vw !important;
+    max-height: 90vh !important;
+    
+    /* Desancora o chat do canto inferior direito */
+    bottom: auto !important;
+    right: auto !important;
+    margin: 0 !important;
+    
+    /* Fica na frente de absolutamente tudo */
+    z-index: 999999 !important;
+    
+    /* Design do Painel e o Pulso Neon Azul */
+    border-radius: 16px !important;
+    border: 1px solid rgba(0, 229, 255, 0.3) !important;
+    animation: joe-chat-pulse 2.5s infinite alternate !important;
+    transition: all 0.3s ease-in-out !important;
+    overflow: hidden !important;
+  }
+
+  /* 2. FLEX ENGINE (Força os elementos internos do seu chat a preencherem a nova altura gigante) */
+  #joe-ai-chat > div {
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* 3. EXPANSOR DE MENSAGENS (Faz a área das conversas esticar ao máximo para o meio da tela) */
+  #joe-ai-chat .modal-body, 
+  #joe-ai-chat [class*="body"], 
+  #joe-ai-chat [class*="chat-messages"], 
+  #joe-ai-chat [id*="messages"] {
+    flex-grow: 1 !important;
+    height: auto !important;
+    overflow-y: auto !important;
+  }
+
+  /* 4. RODAPÉ FIXO (Garante que a barra de digitação e o cérebro que pisca fiquem sempre colados no fundo) */
+  #joe-ai-chat .modal-footer,
+  #joe-ai-chat [class*="footer"],
+  #joe-ai-chat [class*="input-wrap"] {
+    margin-top: auto !important;
+  }
+
+  /* Animação do Pulso Neon Azul do Painel Gigante */
+  @keyframes joe-chat-pulse {
+    0% { box-shadow: 0 0 15px rgba(0, 229, 255, 0.15), 0 0 45px rgba(0, 0, 0, 0.85); }
+    100% { box-shadow: 0 0 45px rgba(0, 229, 255, 0.5), 0 0 65px rgba(0, 0, 0, 0.95); }
+  }
+</style>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 .brandmark{font-family:'Orbitron','Inter',system-ui,sans-serif;font-weight:800;color:#fafafa;letter-spacing:.04em}
@@ -190,6 +255,26 @@ textarea.inp{resize:vertical}
 .ai-send:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:480px){#ai-panel{width:calc(100vw - 20px);height:calc(100vh - 110px);bottom:80px;right:10px}#ai-fab{bottom:16px;right:16px}}
 </style>
+<style>
+
+
+    /* 📈 ESTICA O CONTÊINER, MAS DEIXA A BIBLIOTECA RENDERIZAR O GRÁFICO (SEM BLUR) */
+    [class*="chart-container"], 
+    .chart-wrapper,
+    .card-body {
+        width: 100% !important;
+        position: relative;
+    }
+    
+    /* Remove o esticamento forçado de pixels que causava o embaçamento */
+    canvas, 
+    [class*="chart"] canvas {
+        max-height: 250px !important;
+        image-rendering: -webkit-optimize-contrast; /* Força alta nitidez no Chrome/Edge */
+        image-rendering: crisp-edges;
+    }
+
+</style>
 </head>
 <body>
 <div id="toast"></div>
@@ -342,7 +427,6 @@ textarea.inp{resize:vertical}
     <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0">Receita por Vendedor</p><button class="btn-s" onclick="showTab('analytics')" style="background:#fce7f3;color:#db2777;border:none">Analytics →</button></div><canvas id="chart-dash-sellers" height="160"></canvas></div>
     <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 11px">Atividade Recente</p><div id="dash-activity" style="display:flex;flex-direction:column;max-height:200px;overflow-y:auto"></div><div style="margin-top:12px;border-top:1px solid #1f1f1f;padding-top:12px;display:flex;gap:7px;flex-wrap:wrap"><button class="btn-s btn-p" onclick="openLeadModal()"><i class="fa-solid fa-plus" style="margin-right:3px"></i>Novo Lead</button><button class="btn-s" onclick="showTab('propostas')" style="background:#12282c;color:#22b8c4;border:none"><i class="fa-solid fa-file-lines" style="margin-right:3px"></i>Proposta</button><button class="btn-s" onclick="showTab('team')" style="background:#0f2327;color:#00e5ff;border:none"><i class="fa-solid fa-user-plus" style="margin-right:3px"></i>Vendedor</button></div></div>
   </div>
-  <!-- Power BI embed no dashboard -->
   <div class="card" style="margin-top:12px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:8px">
       <p style="color:#ededed;font-weight:700;font-size:13px;margin:0"><i class="fa-solid fa-chart-column" style="color:#8b5cf6;margin-right:7px"></i>Power BI</p>
@@ -357,7 +441,6 @@ textarea.inp{resize:vertical}
     <iframe id="dash-pbi-iframe" style="width:100%;height:520px;border:none;border-radius:10px;display:none" frameborder="0" allowfullscreen></iframe>
   </div>
 </div>
-
 <!-- ══ KANBAN ══════════════════════════════════════════════════════ -->
 <div id="tab-kanban" class="tab-section">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
@@ -474,7 +557,9 @@ textarea.inp{resize:vertical}
   </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px">
     <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 13px">Leads por Estágio</p><div style="height:200px;position:relative"><canvas id="chart-funnel"></canvas></div></div>
-    <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 13px">Receita por Vendedor</p><canvas id="chart-sellers" height="175"></canvas></div>
+    <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 13px">Receita por Vendedor</p><div style="position: relative; width: 100%; height: 220px;">
+  <canvas id="chart-sellers"></canvas>
+</div></div>
   </div>
   <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 13px">Detalhamento do Funil</p>
     <table style="width:100%;border-collapse:collapse;font-size:11.5px">
@@ -510,10 +595,18 @@ textarea.inp{resize:vertical}
       <div id="joe-term-wrap" style="display:none;width:100%;max-width:680px;background:#0a0a0a;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;margin-bottom:14px;max-height:300px;overflow-y:auto">
         <p class="joe-term" id="joe-term" style="margin:0"></p>
       </div>
-      <div class="joe-glass" style="display:flex;align-items:center;width:100%;max-width:680px">
-        <input id="joe-inp" placeholder="Pergunte ao JOE..." onkeydown="if(event.key==='Enter')joeAsk()">
-        <button id="joe-send" class="joe-send" onclick="joeAsk()" title="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
-      </div>
+      <div class="joe-glass" style="display:flex;align-items:center;width:100%;max-width:800px">
+      <input id="joe-inp" placeholder="Pergunte ao JOE..." onkeydown="if(event.key==='Enter')joeAsk()">
+      
+      <!-- BOTÃO DO MICROFONE RESTAURADO -->
+      <button id="joe-mic" class="joe-send" onclick="joeListen()" title="Falar com o JOE" style="margin-right: 5px;">
+        <i class="fa-solid fa-microphone"></i>
+      </button>
+      
+      <button id="joe-send" class="joe-send" onclick="joeAsk()" title="Enviar">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </div>
       <div id="joe-hud"><p>&gt; SYSTEM_OVERRIDE: <span id="joe-hud-cmd"></span></p></div>
     </div>
   </div>
@@ -929,6 +1022,16 @@ textarea.inp{resize:vertical}
 
 <!-- ══ SUPORTE & JOE ══════════════════════════════════════════════ -->
 <div id="tab-treinar" class="tab-section">
+  <!-- NOVO: CAIXA DO PROMPT MESTRE (ENGENHARIA DE PROMPT) -->
+  <div class="card" style="margin-bottom:13px; border: 1px solid #8b5cf6;">
+    <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-brain" style="margin-right:6px;color:#8b5cf6"></i>Prompt Mestre (A Alma do JOE)</p>
+    <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">Cole aqui os seus treinamentos de <b>Engenharia de Prompt</b>. Este texto define a personalidade, o nível de agressividade em vendas e as instruções comportamentais da IA. Fica fixo no sistema.</p>
+    <textarea id="tj-master-prompt" class="inp" rows="5" placeholder="Você é o JOE..." style="resize:vertical;font-family:monospace;font-size:11.5px;color:#c4b5fd;background:#1a1430;border-color:#2d2354"></textarea>
+    <div style="display:flex;gap:9px;margin-top:12px;align-items:center;">
+      <button class="btn-s btn-p" onclick="saveMasterPrompt()" style="background:#8b5cf6;padding:8px 16px"><i class="fa-solid fa-floppy-disk" style="margin-right:6px"></i>Salvar Prompt no Código</button>
+      <button class="btn-s btn-g" onclick="resetMasterPrompt()" style="padding:8px 16px"><i class="fa-solid fa-rotate-left" style="margin-right:6px"></i>Restaurar Original</button>
+    </div>
+  </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:13px;margin-bottom:13px">
     <div class="card">
       <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-graduation-cap" style="margin-right:6px;color:#8b5cf6"></i>Ensinar estratégia comercial</p>
@@ -1394,6 +1497,7 @@ let currentPortalId=localStorage.getItem('b2b_portal')||null;
   window.fetch=function(input,init){
     init=init||{};
     let url=typeof input==='string'?input:(input&&input.url)||'';
+    if (typeof input === 'string' && input.startsWith('/api/')) { input = 'http://localhost:8080' + input; url = input; }
     if(url.indexOf('/api/')!==-1&&url.indexOf('/api/login')===-1){
       const headers=new Headers(init.headers||(typeof input!=='string'&&input.headers)||{});
       if(authToken&&!headers.has('Authorization'))headers.set('Authorization','Bearer '+authToken);
@@ -1423,8 +1527,36 @@ const SNAMES={prospeccao:'Prospecção',qualificado:'Qualificado',negociacao:'Ne
 const SCOLORS={prospeccao:'#00e5ff',qualificado:'#22d3ee',negociacao:'#fbbf24',ganho:'#2fe08a'};
 // Listas (colunas) customizáveis do Kanban estilo Trello — carregadas do backend.
 let boardLists=[];
+// --- CONEXÃO DIRETA COM O BANCO DE DADOS (JOE AI) ---
+async function ensureBoardLeads(force) {
+    if (force || !boardLeads.length) {
+        try {
+            // Tenta buscar os leads pela sua API padrão.
+            boardLeads = (await api('GET', '/api/leads')) || [];
+        } catch (e) {
+            console.log("Aviso: JOE não conseguiu acessar os leads da API.", e);
+            boardLeads = [];
+        }
+    }
+    return boardLeads;
+}
 let dragLeadId=null;
 async function ensureBoardLists(force){if(force||!boardLists.length){boardLists=(await api('GET','/api/board/lists'))||[];}return boardLists;}
+// --- MEMÓRIA GLOBAL DE LEADS (Caminho Direto para a IA) ---
+let boardLeads = []; // Guarda os leads em cache para não pesar o servidor
+async function ensureBoardLeads(force) {
+    if (force || !boardLeads.length) {
+        // Tenta buscar os leads pela API. 
+        // OBS: Se a sua rota de leads tiver outro nome (ex: /api/cards ou /api/negocios), basta alterar aqui.
+        try {
+            boardLeads = (await api('GET', '/api/leads')) || [];
+        } catch (e) {
+            console.log("Erro ao buscar leads para a IA:", e);
+            boardLeads = [];
+        }
+    }
+    return boardLeads;
+}
 function listOptionsHtml(sel){return boardLists.map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.title)}</option>`).join('');}
 function canManageLists(){return currentUser&&(currentUser.role==='admin'||currentUser.role==='gestor');}
 const HICONS={nota:'📝',ligacao:'📞',email:'📧',reuniao:'📅',proposta:'📄',whatsapp:'💬',contrato:'📋'};
@@ -1583,7 +1715,7 @@ function onProfilePhotoPicked(e){
 }
 async function saveProfilePhoto(dataUrl){
   try{
-    const r=await fetch('/api/me/photo',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:dataUrl})});
+    const r=await fetch('http://localhost:8080/api/me/photo',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:dataUrl})});
     const d=await r.json().catch(()=>({}));
     if(r.ok&&d.user){currentUser=Object.assign({},currentUser,{photoUrl:d.user.photoUrl});renderUserAvatar();openProfileModal();toast('Foto atualizada!','success');}
     else toast(d.error||'Não foi possível salvar a foto','error');
@@ -1591,7 +1723,7 @@ async function saveProfilePhoto(dataUrl){
 }
 async function removeProfilePhoto(){
   try{
-    const r=await fetch('/api/me/photo',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:null})});
+    const r=await fetch('http://localhost:8080/api/me/photo',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({photo:null})});
     const d=await r.json().catch(()=>({}));
     if(r.ok&&d.user){currentUser=Object.assign({},currentUser,{photoUrl:d.user.photoUrl});renderUserAvatar();openProfileModal();toast('Foto removida','success');}
     else toast(d.error||'Não foi possível remover a foto','error');
@@ -1601,6 +1733,7 @@ function showSignup(on){
   document.getElementById('login-form').style.display=on?'none':'flex';
   document.getElementById('signup-form').style.display=on?'flex':'none';
 }
+
 async function doSignup(){
   const company=document.getElementById('signup-company').value.trim();
   const name=document.getElementById('signup-name').value.trim();
@@ -1610,17 +1743,27 @@ async function doSignup(){
   if(!name||!email||!pass){toast('Preencha nome, e-mail e senha','error');return;}
   if(pass.length<6){toast('A senha deve ter pelo menos 6 caracteres','error');return;}
   try{
-    const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,name,email,password:pass})});
+    const r=await fetch('http://localhost:8080/api/signup', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,name,email,password:pass})});
     let d={};try{d=await r.json();}catch{d={};}
-    if(d.success){persistToken(d.token);savePasswordCredential(email,pass);clearLoginFields();toast('Conta criada! Bem-vindo(a).','success');enterApp(d.user);}
+    if(d.success){
+        persistToken(d.token);
+        savePasswordCredential(email,pass);
+        clearLoginFields();
+        toast('Conta criada! Bem-vindo(a).','success');
+        enterApp(d.user);
+    }
     else toast(d.error||'Não foi possível criar a conta','error');
-  }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
+  }catch(err){
+    console.error("ERRO ESCONDIDO NO REGISTO:", err);
+    toast('Erro no sistema. Veja o Console (F12).','error');
+  }
 }
+
 async function doLogin(){
   const email=document.getElementById('login-email').value.trim();
   const pass=document.getElementById('login-pass').value;
   try{
-    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+    const r=await fetch('http://localhost:8080/api/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
     let d={};
     try{d=await r.json();}catch{d={};}
     if(d.success){
@@ -1630,30 +1773,27 @@ async function doLogin(){
       clearLoginFields();
       enterApp(d.user);
     }else toast(d.error||'Credenciais inválidas','error');
-  }catch{toast('Não foi possível falar com o servidor. Verifique sua internet e tente novamente.','error');}
+  }catch(err){
+    console.error("ERRO ESCONDIDO NO LOGIN:", err);
+    toast('Erro interno após confirmar a senha. Veja o Console (F12).','error');
+  }
 }
-// Sessão salva no aparelho. Com "Manter conectado" (padrão): localStorage —
-// sobrevive a refresh e a fechar/reabrir o navegador; só sai ao clicar em
-// "Sair" ou quando o servidor expira a sessão (30 dias). Sem "Manter
-// conectado": sessionStorage — sobrevive a refresh, mas fechar o navegador
-// encerra a sessão.
-function persistToken(token,keep){
-  authToken=token;
-  try{
-    if(keep===false){
-      sessionStorage.setItem('b2b_token',token);
-      localStorage.removeItem('b2b_token');
-    }else{
-      localStorage.setItem('b2b_token',token);
-      sessionStorage.removeItem('b2b_token');
-    }
-  }catch(e){}
+function persistToken(token, keep){
+  authToken = token;
+  if(keep !== false){
+    localStorage.setItem('b2b_token', token);
+    sessionStorage.removeItem('b2b_token');
+  } else {
+    sessionStorage.setItem('b2b_token', token);
+    localStorage.removeItem('b2b_token');
+  }
 }
+
 function clearToken(){
-  authToken=null;
-  try{localStorage.removeItem('b2b_token');localStorage.removeItem('b2b_keep');sessionStorage.removeItem('b2b_token');}catch(e){}
+  authToken = null;
+  localStorage.removeItem('b2b_token');
+  sessionStorage.removeItem('b2b_token');
 }
-// Limpa os campos da tela de login/cadastro (não deixa credenciais para trás).
 function clearLoginFields(){
   ['login-email','login-pass','signup-company','signup-name','signup-email','signup-pass'].forEach(function(id){
     var el=document.getElementById(id);if(el)el.value='';
@@ -1668,7 +1808,7 @@ async function restoreSession(){
   if(!token)return;
   authToken=token;
   try{
-    const r=await fetch('/api/me');
+    const r=await fetch('http://localhost:8080/api/me');
     if(r.ok){
       const d=await r.json();
       if(d&&d.user){enterApp(d.user);return;}
@@ -1685,7 +1825,7 @@ function logout(){
   currentUser=null;
   clearToken();
   clearLoginFields();
-  if(token){try{fetch('/api/logout',{method:'POST',headers:{'Authorization':'Bearer '+token}}).catch(()=>{});}catch{}}
+  if(token){try{fetch('http://localhost:8080/api/logout',{method:'POST',headers:{'Authorization':'Bearer '+token}}).catch(()=>{});}catch{}}
   if(chatTimer)clearInterval(chatTimer);
   if(notifTimer)clearInterval(notifTimer);
   [chFunnel,chSellers,chDashSellers].forEach(c=>{if(c){c.destroy();}});
@@ -1756,15 +1896,15 @@ const PROP_COLS=[['titulo','Título'],['empresa','Empresa'],['contato','Contato'
 const EXPORT_DEFS={
   dashboard:{label:'Leads',file:'leads',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
   kanban:{label:'Leads CRM',file:'leads_crm',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
-  team:{label:'Equipe',file:'equipe',fetch:async()=>await fetch('/api/sellers').then(r=>r.json()),cols:[['name','Nome'],['role','Cargo'],['disc_profile','DISC'],['target','Meta (R$)',v=>parseFloat(v)||0],['revenue','Receita (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão base (%)',v=>parseFloat(v)||0],['status','Status']]},
-  produtos:{label:'Produtos',file:'produtos',fetch:async()=>await fetch('/api/products').then(r=>r.json()),cols:[['name','Produto'],['category','Categoria'],['price','Preço (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão (%)',v=>parseFloat(v)||0]]},
-  ranking:{label:'Ranking',file:'ranking',fetch:async()=>{const s=await fetch('/api/sellers').then(r=>r.json());return [...s].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).map((v,i)=>({...v,pos:i+1,pct:Math.round((parseFloat(v.revenue)||0)/(parseFloat(v.target)||1)*100)}));},cols:[['pos','Posição'],['name','Nome'],['revenue','Receita (R$)',v=>parseFloat(v)||0],['target','Meta (R$)',v=>parseFloat(v)||0],['pct','% da Meta',v=>v+'%'],['deals_count','Negócios']]},
+  team:{label:'Equipe',file:'equipe',fetch:async()=>await fetch('http://localhost:8080/api/sellers').then(r=>r.json()),cols:[['name','Nome'],['role','Cargo'],['disc_profile','DISC'],['target','Meta (R$)',v=>parseFloat(v)||0],['revenue','Receita (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão base (%)',v=>parseFloat(v)||0],['status','Status']]},
+  produtos:{label:'Produtos',file:'produtos',fetch:async()=>await fetch('http://localhost:8080/api/products').then(r=>r.json()),cols:[['name','Produto'],['category','Categoria'],['price','Preço (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão (%)',v=>parseFloat(v)||0]]},
+  ranking:{label:'Ranking',file:'ranking',fetch:async()=>{const s=await fetch('http://localhost:8080/api/sellers').then(r=>r.json());return [...s].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).map((v,i)=>({...v,pos:i+1,pct:Math.round((parseFloat(v.revenue)||0)/(parseFloat(v.target)||1)*100)}));},cols:[['pos','Posição'],['name','Nome'],['revenue','Receita (R$)',v=>parseFloat(v)||0],['target','Meta (R$)',v=>parseFloat(v)||0],['pct','% da Meta',v=>v+'%'],['deals_count','Negócios']]},
   agenda:{label:'Agenda',file:'agenda',fetch:async()=>await api('GET','/api/meetings')||[],cols:[['titulo','Título'],['scheduled_at','Data/Hora',v=>v?new Date(v).toLocaleString('pt-BR'):''],['status','Status'],['local','Local'],['descricao','Descrição']]},
   propostas:{label:'Propostas',file:'propostas',fetch:async()=>{const r=await api('GET','/api/proposals');return (Array.isArray(r)?r:[]).filter(p=>p.tipo==='proposta'||!p.tipo);},cols:PROP_COLS},
   contratos:{label:'Contratos',file:'contratos',fetch:async()=>{const r=await api('GET','/api/proposals');return (Array.isArray(r)?r:[]).filter(p=>p.tipo==='contrato');},cols:PROP_COLS},
   users:{label:'Usuários',file:'usuarios',fetch:async()=>{const r=await api('GET','/api/users');return r.users||[];},cols:[['name','Nome'],['email','E-mail'],['role','Perfil',v=>ROLE_LABELS[v]||v],['phone','Telefone']]},
-  hubspot:{label:'Auditoria',file:'auditoria',fetch:async()=>await fetch('/api/audit').then(r=>r.json()),cols:[['evento','Evento'],['detalhes','Detalhes'],['operador','Operador'],['timestamp','Data/Hora',v=>v?new Date(v).toLocaleString('pt-BR'):'']]},
-  analytics:{label:'Analytics',file:'analytics',fetch:async()=>{const [a,f]=await Promise.all([fetch('/api/analytics').then(r=>r.json()),fetch('/api/analytics/funnel').then(r=>r.json())]);const rows=[{metrica:'Win Rate',valor:(parseFloat(a.win_rate)||0)+'%'},{metrica:'CAC',valor:'R$ '+fmt(parseFloat(a.cac)||0)},{metrica:'LTV',valor:'R$ '+fmt(parseFloat(a.ltv)||0)},{metrica:'ROI',valor:(parseFloat(a.roi)||0).toFixed(1)+'x'},{metrica:'Total de Leads',valor:a.total_leads||0},{metrica:'Leads Ganhos',valor:a.leads_ganhos||0}];(f||[]).forEach(row=>rows.push({metrica:'Funil · '+(EXP_STAGE[row.estagio]||row.estagio),valor:(parseInt(row.count)||0)+' leads · R$ '+fmt(parseFloat(row.valor_total)||0)}));return rows;},cols:[['metrica','Métrica'],['valor','Valor']]},
+  hubspot:{label:'Auditoria',file:'auditoria',fetch:async()=>await fetch('http://localhost:8080/api/audit').then(r=>r.json()),cols:[['evento','Evento'],['detalhes','Detalhes'],['operador','Operador'],['timestamp','Data/Hora',v=>v?new Date(v).toLocaleString('pt-BR'):'']]},
+  analytics:{label:'Analytics',file:'analytics',fetch:async()=>{const [a,f]=await Promise.all([fetch('http://localhost:8080/api/analytics').then(r=>r.json()),fetch('http://localhost:8080/api/analytics/funnel').then(r=>r.json())]);const rows=[{metrica:'Win Rate',valor:(parseFloat(a.win_rate)||0)+'%'},{metrica:'CAC',valor:'R$ '+fmt(parseFloat(a.cac)||0)},{metrica:'LTV',valor:'R$ '+fmt(parseFloat(a.ltv)||0)},{metrica:'ROI',valor:(parseFloat(a.roi)||0).toFixed(1)+'x'},{metrica:'Total de Leads',valor:a.total_leads||0},{metrica:'Leads Ganhos',valor:a.leads_ganhos||0}];(f||[]).forEach(row=>rows.push({metrica:'Funil · '+(EXP_STAGE[row.estagio]||row.estagio),valor:(parseInt(row.count)||0)+' leads · R$ '+fmt(parseFloat(row.valor_total)||0)}));return rows;},cols:[['metrica','Métrica'],['valor','Valor']]},
 };
 function updateExportBtn(tab){
   const btn=document.getElementById('export-btn');if(!btn)return;
@@ -1937,11 +2077,19 @@ async function deleteMeeting(id){
 async function importHubspotContacts(){
   if(!confirm('Importar contatos do HubSpot para a sua base de clientes?\n\nContatos já existentes (mesmo e-mail/empresa) não são duplicados.'))return;
   toast('Importando contatos do HubSpot...','info');
-  const r=await api('POST','/api/integrations/hubspot/contacts',{});
-  if(r&&r.error){toast(r.error,'error');return;}
-  const imp=r?.importados??r?.imported??0,dup=r?.duplicados??r?.skipped??0;
-  toast(`Importação concluída: ${imp} novo(s), ${dup} já existente(s).`,'success');
-  loadContacts();
+  
+  try {
+    const r=await api('POST','/api/integrations/hubspot/contacts',{});
+    if(r&&r.error){toast(r.error,'error');return;}
+    
+    const imp=r?.importados??0, dup=r?.duplicados??r?.skipped??0;
+    toast(`Importação concluída: ${imp} novo(s), ${dup} já existente(s).`,'success');
+    loadContacts();
+  } catch (erro) {
+    // Aqui está o nosso escudo! Se o servidor der 504 ou falhar, ele cai aqui suavemente.
+    toast('O servidor demorou a responder ou falhou. Tente novamente.', 'error');
+    console.error('Erro protegido pelo sistema:', erro);
+  }
 }
 
 // ── SUPORTE & JOE ──────────────────────────────────────────────────
@@ -2023,77 +2171,131 @@ function supBubble(who,text){
   return d;
 }
 async function askSupport(){
-  const inp=document.getElementById('sup-q'),q=inp.value.trim();
-  if(!q)return;
-  inp.value='';
-  supBubble('me',q);
-  const loading=supBubble('bot','JOE está digitando...');
-  const r=await api('POST','/api/support/ai',{pergunta:q});
-  loading.remove();
-  if(r&&r.error){supBubble('bot','⚠️ '+r.error);return;}
-  supBubble('bot',r?.reply||'Não consegui responder agora.');
+    const inp=document.getElementById('sup-q'),q=inp.value.trim();
+    if(!q)return;
+    inp.value='';
+    supBubble('me',q);
+    const loading=supBubble('bot','JOE está digitando...');
+    
+    try {
+        const resposta = await fetch('http://localhost:8080/api/joe/suporte', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+ headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            duvida: q,
+            nomeUsuario: "Usuário",
+            moduloDoSistema: "Painel",
+            contextoDashboard: document.body.innerText.substring(0, 15000)
+        })
+    });       
+        
+        const dados = await resposta.json();
+        loading.remove();
+        
+        if(dados && dados.error) { 
+            supBubble('bot', '[Aviso] ' + dados.error); 
+            return; 
+        }
+        
+        const textoResposta = dados.respostaAmigavel || 'Não consegui formular a resposta agora.';
+        supBubble('bot', textoResposta);
+        
+    } catch(err) {
+        loading.remove();
+        supBubble('bot', '[Erro de Conexão] Não consegui contactar o núcleo da Render.');
+    }
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────
 async function loadDashboard(){
-  const [ar,lr]=await Promise.all([fetch('/api/analytics').then(r=>r.json()),fetch('/api/leads').then(r=>r.json())]);
+  const [ar,lr]=await Promise.all([fetch('http://localhost:8080/api/analytics').then(r=>r.json()),fetch('http://localhost:8080/api/leads').then(r=>r.json())]);
+
+  // 🛡️ Escudos de Proteção - Eles verificam se a caixa existe antes de atualizar!
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  const setHTML = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  const setWidth = (id, width) => { const el = document.getElementById(id); if (el) el.style.width = width; };
+  const setClass = (id, cls) => { const el = document.getElementById(id); if (el) el.className = cls; };
+
   const wr=parseFloat(ar.win_rate)||0;
-  document.getElementById('m-wr').textContent=wr+'%';document.getElementById('m-wr-bar').style.width=Math.min(100,wr/30*100)+'%';
-  document.getElementById('m-wr-badge').textContent=wr>=30?'✓ Meta':wr+'%';document.getElementById('m-wr-badge').className='badge '+(wr>=30?'bg':'bb');
+  setText('m-wr', wr+'%'); setWidth('m-wr-bar', Math.min(100,wr/30*100)+'%');
+  setText('m-wr-badge', wr>=30?'✓ Meta':wr+'%'); setClass('m-wr-badge', 'badge '+(wr>=30?'bg':'bb'));
+
   const cac=parseFloat(ar.cac)||0;
-  document.getElementById('m-cac').textContent='R$'+fmt(cac);document.getElementById('m-cac-bar').style.width=Math.min(100,cac/8000*100)+'%';
-  document.getElementById('m-cac-badge').textContent=cac<=8000?'✓ OK':'Alto';document.getElementById('m-cac-badge').className='badge '+(cac<=8000?'bg':'br');
+  setText('m-cac', 'R$'+fmt(cac)); setWidth('m-cac-bar', Math.min(100,cac/8000*100)+'%');
+  setText('m-cac-badge', cac<=8000?'✓ OK':'Alto'); setClass('m-cac-badge', 'badge '+(cac<=8000?'bg':'br'));
+
   const ltv=parseFloat(ar.ltv)||0;
-  document.getElementById('m-ltv').textContent='R$'+fmt(ltv);document.getElementById('m-ltv-bar').style.width=Math.min(100,ltv/50000*100)+'%';
-  document.getElementById('m-ltv-badge').textContent='R$'+fmt(ltv);document.getElementById('m-ltv-badge').className='badge '+(ltv>=50000?'bg':'bb');
+  setText('m-ltv', 'R$'+fmt(ltv)); setWidth('m-ltv-bar', Math.min(100,ltv/50000*100)+'%');
+  setText('m-ltv-badge', 'R$'+fmt(ltv)); setClass('m-ltv-badge', 'badge '+(ltv>=50000?'bg':'bb'));
+
   const roi=parseFloat(ar.roi)||0;
-  document.getElementById('m-roi').textContent=roi.toFixed(1)+'x';document.getElementById('m-roi-bar').style.width=Math.min(100,roi/3*100)+'%';
-  document.getElementById('m-roi-badge').textContent=roi>=3?'✓ Meta':roi.toFixed(1)+'x';document.getElementById('m-roi-badge').className='badge '+(roi>=3?'bg':'ba');
+  setText('m-roi', roi.toFixed(1)+'x'); setWidth('m-roi-bar', Math.min(100,roi/3*100)+'%');
+  setText('m-roi-badge', roi>=3?'✓ Meta':roi.toFixed(1)+'x'); setClass('m-roi-badge', 'badge '+(roi>=3?'bg':'ba'));
+
   const mrr=parseFloat(ar.mrr)||0;
-  document.getElementById('m-mrr').textContent='R$'+fmt(mrr);document.getElementById('m-mrr-bar').style.width=Math.min(100,mrr>0?100:0)+'%';
-  document.getElementById('m-mrr-badge').textContent=mrr>0?'✓':'MRR';document.getElementById('m-mrr-badge').className='badge '+(mrr>0?'bg':'bb');
-  const meta=parseFloat(ar.meta_alvo??ar.meta)||50000,receita=parseFloat(ar.receita_total)||0,pct=meta>0?Math.round(receita/meta*100):0;
-  document.getElementById('dash-meta-pct').textContent=pct+'%';document.getElementById('dash-meta-bar').style.width=Math.min(100,pct)+'%';
-  document.getElementById('dash-meta-atual').textContent='R$'+fmt(receita);document.getElementById('dash-meta-alvo').textContent='R$'+fmt(meta);
-  document.getElementById('dash-total').textContent=ar.total_leads||0;document.getElementById('dash-ganhos').textContent=ar.leads_ganhos||0;
-  document.getElementById('dash-receita').textContent='R$'+fmt(receita);
-  const ganhos=parseInt(ar.leads_ganhos)||0;document.getElementById('dash-ticket').textContent=ganhos>0?'R$'+fmt(receita/ganhos):'R$0';
-  const fr=await fetch('/api/analytics/funnel').then(r=>r.json()).catch(()=>[]);
+  setText('m-mrr', 'R$'+fmt(mrr)); setWidth('m-mrr-bar', Math.min(100, mrr>0?100:0)+'%');
+  setText('m-mrr-badge', mrr>0?'✓':'MRR'); setClass('m-mrr-badge', 'badge '+(mrr>0?'bg':'bb'));
+
+  const meta = parseFloat(ar.meta_alvo ?? ar.meta) || 50000;
+  const receita = parseFloat(ar.receita_total) || 0;
+  const pct = meta > 0 ? Math.round((receita / meta) * 100) : 0;
+
+  setText('dash-meta-pct', pct + '%');
+  setWidth('dash-meta-bar', Math.min(100, pct) + '%');
+  setText('dash-meta-atual', 'R$' + fmt(receita));
+  setText('dash-meta-alvo', 'R$' + fmt(meta));
+  setText('dash-total', ar.total_leads || 0);
+  setText('dash-ganhos', ar.leads_ganhos || 0);
+  setText('dash-receita', 'R$' + fmt(receita));
+
+  const ganhos = parseInt(ar.leads_ganhos) || 0;
+  setText('dash-ticket', ganhos > 0 ? 'R$' + fmt(receita / ganhos) : 'R$0');
+
+  const fr=await fetch('http://localhost:8080/api/analytics/funnel').then(r=>r.json()).catch(()=>[]);
   const total=(fr||[]).reduce((s,row)=>s+(parseInt(row.count)||0),0)||1;
-  document.getElementById('dash-funnel').innerHTML=(fr||[]).map(row=>{const cnt=parseInt(row.count)||0,val=parseFloat(row.valor_total)||0,col=row.color||'#00e5ff';return`<div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11.5px;color:#b3b3b3;font-weight:600">${esc(row.title||row.estagio)}</span><span style="font-size:11px;color:#ededed;font-weight:700">${cnt} <span style="color:#8a8a8a;font-weight:400">(R$${fmt(val)})</span></span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.round(cnt/total*100)}%;background:${esc(col)}"></div></div></div>`;}).join('');
-  const sr=await fetch('/api/sellers').then(r=>r.json());sellers=sr;
+  setHTML('dash-funnel', (fr||[]).map(row=>{const cnt=parseInt(row.count)||0,val=parseFloat(row.valor_total)||0,col=row.color||'#00e5ff';return`<div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11.5px;color:#b3b3b3;font-weight:600">${esc(row.title||row.estagio)}</span><span style="font-size:11px;color:#ededed;font-weight:700">${cnt} <span style="color:#8a8a8a;font-weight:400">(R$${fmt(val)})</span></span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.round(cnt/total*100)}%;background:${esc(col)}"></div></div></div>`;}).join(''));
+
+  const sr=await fetch('http://localhost:8080/api/sellers').then(r=>r.json());sellers=sr;
   const sorted=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,4);
-  document.getElementById('dash-top-sellers').innerHTML=sorted.length?sorted.map((v,i)=>{
+  setHTML('dash-top-sellers', sorted.length?sorted.map((v,i)=>{
     const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct2=Math.round(rev/tgt*100);
     return`<div style="display:flex;align-items:center;gap:9px"><span style="font-size:16px;width:20px">${['🥇','🥈','🥉',''][i]||''}</span><div style="width:28px;height:28px;border-radius:99px;background:#12282c;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#00e5ff;flex-shrink:0">${v.name[0]}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="color:#ededed;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px">${v.name}</span><span style="color:${pct2>=100?'#2fe08a':'#fbbf24'};font-size:10.5px;font-weight:700">${pct2}%</span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.min(100,pct2)}%;background:${pct2>=100?'#2fe08a':'#fbbf24'}"></div></div></div></div>`;
-  }).join(''):'<p style="color:#8a8a8a;font-size:12px">Nenhum vendedor ainda.</p>';
+  }).join(''):'<p style="color:#8a8a8a;font-size:12px">Nenhum vendedor ainda.</p>');
+
   // Activity
-  try{const au=await fetch('/api/audit').then(r=>r.json());
-  document.getElementById('dash-activity').innerHTML=(au||[]).slice(0,8).map(l=>`<div class="activity-item"><div style="width:7px;height:7px;border-radius:99px;background:#00e5ff;flex-shrink:0;margin-top:5px"></div><div><p style="color:#ededed;font-size:11px;font-weight:600;margin:0">${l.evento}</p><p style="color:#a1a1a1;font-size:10px;margin:1px 0 0">${l.detalhes?.slice(0,55)||''} · ${new Date(l.timestamp).toLocaleTimeString('pt-BR')}</p></div></div>`).join('')||'<p style="color:#8a8a8a;font-size:11px">Nenhuma atividade.</p>';}catch{}
+  try{
+    const au=await fetch('http://localhost:8080/api/audit').then(r=>r.json());
+    setHTML('dash-activity', (au||[]).slice(0,8).map(l=>`<div class="activity-item"><div style="width:7px;height:7px;border-radius:99px;background:#00e5ff;flex-shrink:0;margin-top:5px"></div><div><p style="color:#ededed;font-size:11px;font-weight:600;margin:0">${l.evento}</p><p style="color:#a1a1a1;font-size:10px;margin:1px 0 0">${l.detalhes?.slice(0,55)||''} · ${new Date(l.timestamp).toLocaleTimeString('pt-BR')}</p></div></div>`).join('')||'<p style="color:#8a8a8a;font-size:11px">Nenhuma atividade.</p>');
+  }catch{}
+
   // Chart
-  if(chDashSellers)chDashSellers.destroy();
+  if(typeof chDashSellers !== 'undefined' && chDashSellers) chDashSellers.destroy();
   const top6=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,6);
   const ctx=document.getElementById('chart-dash-sellers')?.getContext('2d');
   if(ctx)chDashSellers=new Chart(ctx,{type:'bar',data:{labels:top6.map(v=>v.name.split(' ')[0]),datasets:[{data:top6.map(v=>parseFloat(v.revenue)||0),backgroundColor:'#12282c',borderColor:'#00e5ff',borderWidth:2,borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'R$'+fmt(v),color:'#8a8a8a',font:{size:10}},grid:{color:'#1f1f1f'}},x:{ticks:{color:'#8a8a8a',font:{size:10}},grid:{display:false}}}}});
   renderDashPBI();
 }
+
 function renderDashPBI(){
   const url=safePbiUrl(sysSettings.pbi_url),ifr=document.getElementById('dash-pbi-iframe'),empty=document.getElementById('dash-pbi-empty');
   if(!ifr||!empty)return;
   if(url){if(ifr.src!==url)ifr.src=url;ifr.style.display='block';empty.style.display='none';}
   else{ifr.style.display='none';ifr.removeAttribute('src');empty.style.display='block';}
 }
+
 function openMetricsModal(){
   const g=k=>sysSettings[k]!=null?sysSettings[k]:'';
-  document.getElementById('mx-mrr').value=g('mrr');
-  document.getElementById('mx-meta').value=g('meta_mensal');
-  document.getElementById('mx-custo').value=g('custo_marketing');
-  document.getElementById('mx-meta-leads').value=g('meta_leads');
-  document.getElementById('mx-meta-reunioes').value=g('meta_reunioes');
-  document.getElementById('modal-metrics').style.display='flex';
+  const mrrEl = document.getElementById('mx-mrr'); if(mrrEl) mrrEl.value=g('mrr');
+  const metaEl = document.getElementById('mx-meta'); if(metaEl) metaEl.value=g('meta_mensal');
+  const custoEl = document.getElementById('mx-custo'); if(custoEl) custoEl.value=g('custo_marketing');
+  const leadsEl = document.getElementById('mx-meta-leads'); if(leadsEl) leadsEl.value=g('meta_leads');
+  const reuEl = document.getElementById('mx-meta-reunioes'); if(reuEl) reuEl.value=g('meta_reunioes');
+  const modal = document.getElementById('modal-metrics'); if(modal) modal.style.display='flex';
 }
+
 async function saveMetrics(){
-  const numOrNull=id=>{const v=document.getElementById(id).value;return v===''?null:parseFloat(v);};
+  const numOrNull=id=>{const el=document.getElementById(id); return (el && el.value!=='')?parseFloat(el.value):null;};
   const body={mrr:numOrNull('mx-mrr'),meta_mensal:numOrNull('mx-meta'),custo_marketing:numOrNull('mx-custo'),meta_leads:numOrNull('mx-meta-leads'),meta_reunioes:numOrNull('mx-meta-reunioes')};
   const r=await api('POST','/api/settings',body);
   if(r?.error){toast('Erro ao salvar','error');return;}
@@ -2104,9 +2306,41 @@ async function saveMetrics(){
 
 // ── KANBAN ────────────────────────────────────────────────────────
 async function loadKanban(){
-  const [lists,ls]=await Promise.all([api('GET','/api/board/lists'),fetch('/api/leads').then(r=>r.json())]);
-  boardLists=lists||[];leads=ls||[];
-  document.getElementById('k-total').textContent=leads.length;
+  const [lists,ls] = await Promise.all([api('GET','/api/board/lists'), fetch('http://localhost:8080/api/leads').then(r=>r.json())]);
+  boardLists = lists || [];
+  let rawLeads = ls || [];
+
+  // 🧠 === TRADUTOR UNIVERSAL DE LEADS === 🧠
+  leads = rawLeads.map(lead => {
+    // Se o lead não tem uma coluna definida (list_id vazio), nós o traduzimos!
+    if (!lead.list_id) {
+      let statusOriginal = (lead.dealstage || lead.pipelineStage || lead.etapa || lead.status || lead.fase || "").toString().toLowerCase();
+      let nomeColuna = "PROSPECT"; // Cai na primeira coluna por padrão
+
+      // Regra de tradução das etapas (HubSpot -> Seu CRM)
+      if (statusOriginal.includes("new") || statusOriginal.includes("prospect")) nomeColuna = "PROSPECT";
+      else if (statusOriginal.includes("contact") || statusOriginal.includes("follow")) nomeColuna = "FOLLOW-UP";
+      else if (statusOriginal.includes("qual") || statusOriginal.includes("lead")) nomeColuna = "LEADS";
+      else if (statusOriginal.includes("demo") || statusOriginal.includes("won") || statusOriginal.includes("ganho")) nomeColuna = "WIN";
+
+      // Procura o ID numérico da coluna correta pelo nome
+      let colunaCerta = boardLists.find(L => L.title.toUpperCase().includes(nomeColuna));
+
+      // Se não achar o nome exato da coluna, joga na primeira lista disponível para o lead NUNCA sumir
+      if (!colunaCerta && boardLists.length > 0) {
+        colunaCerta = boardLists[0];
+      }
+
+      // Salva o ID oficial da coluna no lead
+      if (colunaCerta) {
+        lead.list_id = colunaCerta.id;
+      }
+    }
+    return lead;
+  });
+  // ===========================================
+
+  document.getElementById('k-total').textContent = leads.length;
   renderKanban(leads);
 }
 function filterKanban(){const q=document.getElementById('k-search').value.toLowerCase();renderKanban(q?leads.filter(l=>(l.nome+' '+(l.empresa||'')).toLowerCase().includes(q)):leads);}
@@ -2209,8 +2443,13 @@ function wppKanban(id){
   window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`,'_blank');
 }
 async function resetFunnel(){if(!confirm('Apagar TODOS os leads?'))return;await api('DELETE','/api/leads');leads=[];renderKanban([]);document.getElementById('k-total').textContent='0';toast('Funil resetado','info');}
-async function importHubspot(){const r=await api('POST','/api/integrations/pull',{token:sysSettings.hubspot_token||''});toast(r.message||r.error||'Importado!',r.success?'success':'error');if(r.success)loadKanban();}
-
+async function importHubspot() {
+    const r = await api('POST', '/api/integrations/pull', { token: sysSettings.hubspot_token || '' });
+    toast(r.message || r.error || 'Importado!', r.success ? 'success' : 'error');
+    if (r.success) {
+        if(typeof loadKanban === 'function') await loadKanban();
+    }
+}              
 // ── LEAD DETAIL ───────────────────────────────────────────────────
 async function openDetail(id){
   currentDetailId=id;
@@ -2233,6 +2472,71 @@ async function openDetail(id){
     if(uiEl)uiEl.value=last?`[${(HICONS[last.tipo]||'📌')} ${last.tipo.toUpperCase()}] ${last.titulo} — ${new Date(last.createdAt).toLocaleDateString('pt-BR')}`:'Nenhuma interação registrada';
   }catch{}
   switchDetailTab('perfil');
+  // ── BOTÃO DE EXCLUIR LEAD (NO RODAPÉ DO MODAL) ──
+    let btnExcluir = document.getElementById('btn-excluir-interno');
+    if (!btnExcluir) {
+        btnExcluir = document.createElement('button');
+        btnExcluir.id = 'btn-excluir-interno';
+        btnExcluir.innerHTML = '🗑️ Excluir';
+        
+        // Estilo fantasma elegante para o rodapé (não ofusca o botão do WhatsApp)
+        btnExcluir.style.cssText = 'background: transparent; color: #ff4444; border: 1px solid #ff4444; border-radius: 6px; padding: 6px 14px; font-weight: bold; cursor: pointer; margin-left: 10px; transition: 0.2s;';
+        
+        // Efeito ao passar o mouse
+        btnExcluir.onmouseover = () => { btnExcluir.style.background = '#ff4444'; btnExcluir.style.color = 'white'; };
+        btnExcluir.onmouseout = () => { btnExcluir.style.background = 'transparent'; btnExcluir.style.color = '#ff4444'; };
+        
+        // Caça o botão do WhatsApp ou de Fechar dentro do modal
+        const modal = document.getElementById('modal-detail');
+        const botoes = Array.from(modal.querySelectorAll('button'));
+        const btnReferencia = botoes.find(b => b.innerHTML.includes('fa-whatsapp') || b.innerText.toLowerCase().includes('fechar'));
+        
+        if (btnReferencia && btnReferencia.parentNode) {
+            // Se achar, alinha a caixa deles e coloca o Excluir por último
+            btnReferencia.parentNode.style.display = 'flex';
+            btnReferencia.parentNode.style.alignItems = 'center';
+            btnReferencia.parentNode.appendChild(btnExcluir); 
+        } else {
+            // Plano B: coloca embaixo do nome se por acaso não achar o WhatsApp
+            document.getElementById('detail-nome').parentNode.appendChild(btnExcluir); 
+        }
+    }
+    
+    // O motor que deleta de verdade usando a API
+    btnExcluir.onclick = async function() {
+        if(confirm('🚨 Tem certeza que deseja excluir DEFINITIVAMENTE este lead?')) {
+            try {
+                // 1. Usamos o fetch nativo para não bugar com a resposta vazia do servidor
+                const response = await fetch(`/api/leads/${id}`, { method: 'DELETE' });
+                
+                if (!response.ok) {
+                    throw new Error('Falha no servidor ao excluir');
+                }
+                
+                // 2. Arranca o lead fantasma da memória do navegador!
+                if (typeof leads !== 'undefined') {
+                    // Usamos String() para garantir que não haja erro de tipo (número vs texto)
+                    leads = leads.filter(l => String(l.id) !== String(id)); 
+                }
+                
+                // 3. Fecha a janela
+                document.getElementById('modal-detail').style.display = 'none'; 
+                
+                // 4. Atualiza o Kanban limpo e exibe mensagem de sucesso
+                if (typeof refreshKanban === 'function') {
+                    refreshKanban(); 
+                } else {
+                    location.reload();
+                }
+                
+                if (typeof toast === 'function') toast('Lead excluído com sucesso!', 'success');
+                
+            } catch(erro) {
+                console.error("Erro na exclusão:", erro);
+                alert('❌ Erro ao excluir o lead. Verifique sua conexão.');
+            }
+        }
+    };
   document.getElementById('modal-detail').style.display='flex';
 }
 function switchDetailTab(tab){
@@ -2311,7 +2615,7 @@ async function createLead(){
 const DISC_NAMES={D:'Dominância',I:'Influência',S:'Estabilidade',C:'Conformidade'};
 function discBadge(d){if(!d)return '';const map={D:['#ff5470','#3a1220'],I:['#fbbf24','#33280b'],S:['#2fe08a','#0c2e1e'],C:['#22d3ee','#cffafe']};const c=map[d]||['#a1a1a1','#1f1f1f'];return `<span style="display:inline-block;font-size:9px;font-weight:900;color:${c[0]};background:${c[1]};border-radius:4px;padding:1px 5px;margin-left:4px">DISC ${esc(d)}</span>`;}
 async function loadTeam(){
-  const r=await fetch('/api/sellers');sellers=await r.json();
+  const r=await fetch('http://localhost:8080/api/sellers');sellers=await r.json();
   const max=currentPlan==='free'?3:currentPlan==='standard'?15:999;
   document.getElementById('team-summary').innerHTML=`<span style="color:#ededed;font-weight:700">${sellers.length}</span> vendedores · máx: ${max===999?'ilimitado':max} · <span style="color:#8a8a8a">clique num vendedor para ver o perfil</span>`;
   document.getElementById('team-grid').innerHTML=sellers.map(v=>{
@@ -2367,7 +2671,7 @@ async function deleteSeller(id){if(!confirm('Remover este vendedor?'))return;awa
 
 // ── PRODUTOS ──────────────────────────────────────────────────────
 async function loadProducts(){
-  const r=await fetch('/api/products');products=await r.json();
+  const r=await fetch('http://localhost:8080/api/products');products=await r.json();
   document.getElementById('products-grid').innerHTML=(products||[]).map(p=>{
     const price=parseFloat(p.price)||0,com=parseFloat(p.commission_rate)||0;
     return `<div class="card" style="position:relative">
@@ -2406,14 +2710,14 @@ async function deleteProduct(id){if(!confirm('Remover este produto?'))return;awa
 
 // ── CONTATOS / BASE DE CLIENTES ───────────────────────────────────
 async function loadContacts(){
-  try{contacts=await fetch('/api/contacts').then(r=>r.json())||[];}catch{contacts=[];}
+  try{contacts=await fetch('http://localhost:8080/api/contacts').then(r=>r.json())||[];}catch{contacts=[];}
   if(!Array.isArray(contacts))contacts=[];
-  if(!leads.length){try{const ld=await fetch('/api/leads').then(r=>r.json());if(Array.isArray(ld))leads=ld;}catch{}}
+  if(!leads.length){try{const ld=await fetch('http://localhost:8080/api/leads').then(r=>r.json());if(Array.isArray(ld))leads=ld;}catch{}}
   renderContacts();
 }
 async function ensureContactsLoaded(){
   if(contacts.length)return;
-  try{const c=await fetch('/api/contacts').then(r=>r.json());if(Array.isArray(c))contacts=c;}catch{}
+  try{const c=await fetch('http://localhost:8080/api/contacts').then(r=>r.json());if(Array.isArray(c))contacts=c;}catch{}
 }
 function fillContactSelect(selId,selected){
   const el=document.getElementById(selId);if(!el)return;
@@ -2502,8 +2806,8 @@ async function viewContact(id){
 
 // ── REGISTRAR VENDA (comissão automática por produto) ─────────────
 async function openSaleModal(sellerId){
-  if(!sellers||!sellers.length){try{sellers=await fetch('/api/sellers').then(r=>r.json());}catch{}}
-  if(!products||!products.length){try{products=await fetch('/api/products').then(r=>r.json());}catch{}}
+  if(!sellers||!sellers.length){try{sellers=await fetch('http://localhost:8080/api/sellers').then(r=>r.json());}catch{}}
+  if(!products||!products.length){try{products=await fetch('http://localhost:8080/api/products').then(r=>r.json());}catch{}}
   const selSel=document.getElementById('sale-seller');
   selSel.innerHTML=(sellers||[]).map(s=>`<option value="${s.id}">${s.name}</option>`).join('')||'<option value="">Nenhum vendedor</option>';
   if(sellerId)selSel.value=sellerId;
@@ -2573,13 +2877,13 @@ async function openSellerProfile(id){
 // ── CHAT ──────────────────────────────────────────────────────────
 async function loadChat(){
   try{
-    const sr=await fetch('/api/sellers').then(r=>r.json());sellers=sr;
+    const sr=await fetch('http://localhost:8080/api/sellers').then(r=>r.json());sellers=sr;
     const avatarByName={};sr.forEach(s=>{if(s.avatar)avatarByName[s.name]=s.avatar;});
     const me=currentUser?.name||'Admin';
     const circle=(name,size)=>{const av=avatarByName[name];const init=esc(name?.[0]||'?');return `<div style="width:${size}px;height:${size}px;border-radius:99px;overflow:hidden;background:#12282c;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#00e5ff;flex-shrink:0">${av?`<img src="${esc(av)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:init}</div>`;};
     let msgs;
     if(currentDMTarget){const other=sr.find(s=>s.id===currentDMTarget)?.name||'';const r=await fetch(`/api/dm?me=${encodeURIComponent(me)}&with=${encodeURIComponent(other)}`);msgs=await r.json();}
-    else{const r=await fetch('/api/chat');msgs=await r.json();}
+    else{const r=await fetch('http://localhost:8080/api/chat');msgs=await r.json();}
     const box=document.getElementById('chat-box');if(!box)return;
     const wasBottom=box.scrollHeight-box.clientHeight<=box.scrollTop+50;
     box.innerHTML=(msgs||[]).map(m=>{
@@ -2614,12 +2918,12 @@ function switchChannel(ch,dmId){
   loadChat();
 }
 async function pollDMUnread(){
-  setInterval(async()=>{try{const me=encodeURIComponent(currentUser?.name||'Admin');const r=await fetch('/api/dm/unread?me='+me).then(r=>r.json());const b=document.getElementById('dm-badge');if(b){b.textContent=r.count||0;b.style.display=r.count>0?'inline':'none';}}catch{}},10000);
+  setInterval(async()=>{try{const me=encodeURIComponent(currentUser?.name||'Admin');const r=await fetch('http://localhost:8080/api/dm/unread?me='+me).then(r=>r.json());const b=document.getElementById('dm-badge');if(b){b.textContent=r.count||0;b.style.display=r.count>0?'inline':'none';}}catch{}},10000);
 }
 
 // ── ANALYTICS ─────────────────────────────────────────────────────
 async function loadAnalytics(){
-  const [ar,fr]=await Promise.all([fetch('/api/analytics').then(r=>r.json()),fetch('/api/analytics/funnel').then(r=>r.json())]);
+  const [ar,fr]=await Promise.all([fetch('http://localhost:8080/api/analytics').then(r=>r.json()),fetch('http://localhost:8080/api/analytics/funnel').then(r=>r.json())]);
   const wr=parseFloat(ar.win_rate)||0;
   document.getElementById('an-wr').textContent=wr+'%';document.getElementById('an-wr-bar').style.width=Math.min(100,wr/30*100)+'%';document.getElementById('an-wr-sub').textContent=`${ar.leads_ganhos||0} de ${ar.total_leads||0} fechados`;document.getElementById('an-wr-badge').textContent=wr>=30?'✓ Acima da meta':'vs meta 30%';document.getElementById('an-wr-badge').className='badge '+(wr>=30?'bg':'bb');
   const cac=parseFloat(ar.cac)||0;
@@ -2640,7 +2944,7 @@ async function loadAnalytics(){
     return`<tr style="border-bottom:1px solid #1f1f1f"><td style="padding:8px 0;color:#ededed;font-weight:600">${esc(row.title||row.estagio)}</td><td style="text-align:right;color:#00e5ff;font-weight:700">${cnt}</td><td style="text-align:right;color:#2fe08a;font-weight:700">R$${fmt(rev)}</td><td style="text-align:right;color:#fbbf24">${pct}%</td><td style="text-align:right;color:#a1a1a1">R$${fmt(tk)}</td><td style="text-align:right;color:#8b5cf6">${conv}</td></tr>`;
   }).join('');
   // Charts
-  const sellers2=await fetch('/api/sellers').then(r=>r.json());
+  const sellers2=await fetch('http://localhost:8080/api/sellers').then(r=>r.json());
   if(chFunnel)chFunnel.destroy();const c1=document.getElementById('chart-funnel')?.getContext('2d');
   if(c1)chFunnel=new Chart(c1,{type:'doughnut',data:{labels:rows.map(r=>r.title||r.estagio),datasets:[{data:rows.map(r=>parseInt(r.count)||0),backgroundColor:rows.map(r=>r.color||'#00e5ff'),borderWidth:2,borderColor:'#141414'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{size:10},color:'#b3b3b3',boxWidth:10,padding:8}}}}});
   if(chSellers)chSellers.destroy();const c2=document.getElementById('chart-sellers')?.getContext('2d');
@@ -2649,7 +2953,7 @@ async function loadAnalytics(){
 
 // ── WHATSAPP ──────────────────────────────────────────────────────
 async function loadWhatsapp(){
-  const r=await fetch('/api/leads');wppAllLeads=await r.json();
+  const r=await fetch('http://localhost:8080/api/leads');wppAllLeads=await r.json();
   renderWppList(wppAllLeads);loadTemplate();
   // Load credentials from settings
   if(sysSettings.wpp_phone_id)document.getElementById('wpp-phone-id').value=sysSettings.wpp_phone_id;
@@ -2659,7 +2963,7 @@ async function loadWhatsapp(){
   try{const s=await api('GET','/api/whatsapp/status');
     if(s.status==='connected'){wppSetStatus(true,'WhatsApp Web: '+(s.number||'conectado'));const ov=document.getElementById('wpp-qr-overlay');if(ov){ov.style.display='flex';ov.innerHTML='<i class="fa-solid fa-circle-check" style="font-size:40px;color:#2fe08a"></i><p style="color:#2fe08a;font-size:12px;font-weight:800;margin:0;text-align:center">Conectado!</p>';}const b=document.getElementById('wpp-gen-qr-btn');if(b)b.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Reconectar';}
   }catch{}
-  try{const au=await fetch('/api/audit').then(r=>r.json());
+  try{const au=await fetch('http://localhost:8080/api/audit').then(r=>r.json());
     document.getElementById('wpp-history').innerHTML=(au||[]).filter(l=>l.evento==='WHATSAPP_ENVIADO').slice(0,10).map(l=>`<div style="padding:5px 0;border-bottom:1px solid #1f1f1f"><p style="color:#ededed;font-size:11px;margin:0">${l.detalhes}</p><p style="color:#8a8a8a;font-size:9.5px;margin:1px 0 0">${new Date(l.timestamp).toLocaleString('pt-BR')}</p></div>`).join('')||'<p style="color:#8a8a8a">Nenhum disparo registrado.</p>';
   }catch{}
   loadInbox();
@@ -3053,7 +3357,7 @@ async function dispatchFechamento(){
 
 // ── RANKING ───────────────────────────────────────────────────────
 async function loadRanking(){
-  const sr=await fetch('/api/sellers').then(r=>r.json());sellers=sr;
+  const sr=await fetch('http://localhost:8080/api/sellers').then(r=>r.json());sellers=sr;
   const sorted=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0));
   const medals=['gold','silver','bronze'];
   document.getElementById('rank-list').innerHTML=sorted.map((v,i)=>{
@@ -3170,7 +3474,7 @@ function confirmAward(){
 
 // ── INTEGRATIONS ──────────────────────────────────────────────────
 async function loadAudit(){
-  const r=await fetch('/api/audit').then(r=>r.json());
+  const r=await fetch('http://localhost:8080/api/audit').then(r=>r.json());
   document.getElementById('audit-list').innerHTML=(r||[]).slice(0,50).map(l=>`<div style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid #1a1a1a"><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:#1f1f1f;color:#a1a1a1;flex-shrink:0;margin-top:1px">${l.evento}</span><div style="flex:1;min-width:0"><p style="color:#ededed;font-size:10.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.detalhes}</p><p style="color:#8a8a8a;font-size:9px;margin:1px 0 0">${l.operador} · ${new Date(l.timestamp).toLocaleString('pt-BR')}</p></div></div>`).join('')||'<p style="color:#8a8a8a;font-size:12px">Nenhum log.</p>';
 }
 async function saveHubspotToken(){
@@ -3416,6 +3720,7 @@ async function deleteUser(id){
 <script>
 // ══ JOE AI ═══════════════════════════════════════════════════════
 let baiSegments=[];
+
 async function loadB2bAi(){
   baiTab('joe');
   baiCheckWpp();
@@ -3426,10 +3731,9 @@ async function loadB2bAi(){
   }
   try{const l=await api('GET','/api/leads');if(Array.isArray(l))leads=l;}catch{}
   baiUpdateAlvo();
+  joeProactiveBrief();
 }
-// ── JOE (interface Jarvis, conectada ao JOE Suporte local /api/support/ai) ──
-const JOE_AGENT_URL='/api/support/ai';
-let joeBusy=false;
+
 function joeState(s){
   const b=document.getElementById('joe-brain');if(!b)return;
   b.classList.remove('processing','speaking');
@@ -3441,139 +3745,135 @@ function joeState(s){
     else{st.textContent='● ONLINE — AGUARDANDO COMANDO';st.style.color='#00e5ff';}
   }
 }
+
 function joeType(el,text,done){
   el.textContent='';let i=0;
   const wrap=document.getElementById('joe-term-wrap');
   const cur=document.createElement('span');cur.className='cur';el.after(cur);
+  // Textos longos revelam mais rápido — nunca mais que ~1.2s de animação, não importa o tamanho
+  const passo = Math.max(3, Math.ceil(text.length / 120));
   (function tick(){
-    if(i<text.length){el.textContent+=text.slice(i,i+2);i+=2;if(wrap)wrap.scrollTop=wrap.scrollHeight;setTimeout(tick,18);}
+    if(i<text.length){el.textContent+=text.slice(i,i+passo);i+=passo;if(wrap)wrap.scrollTop=wrap.scrollHeight;setTimeout(tick,10);}
     else{cur.remove();if(done)done();}
   })();
 }
-async function joeAsk(){
-  if(joeBusy)return;
-  const inp=document.getElementById('joe-inp');
-  const duvida=inp.value.trim();if(!duvida)return;
-  joeBusy=true;inp.value='';
-  const btn=document.getElementById('joe-send');btn.disabled=true;inp.disabled=true;
-  document.getElementById('joe-hud').style.display='none';
-  const wrap=document.getElementById('joe-term-wrap'),term=document.getElementById('joe-term');
-  wrap.style.display='block';term.textContent='> '+duvida+'\n\n';
-  joeState('processing');
-  try{
-    const payload=JSON.stringify({pergunta:duvida});
-    let r=null;
-    for(let tent=1;tent<=3;tent++){
-      const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),60000);
-      r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl.signal});
-      clearTimeout(tm);
-      if(r.ok)break;
-      let corpo='';try{corpo=await r.text();}catch{}
-      // O Gemini às vezes devolve 503 "high demand" (sobrecarga) ou 429 "quota" (limite do plano gratuito).
-      const limite=r.status===429||/429|quota/i.test(corpo);
-      const sobrecarga=r.status===429||(r.status>=500&&(limite||/high demand|overloaded|503|resource_exhausted|try again later|unavailable/i.test(corpo)));
-      if(!sobrecarga||tent===3){const err=new Error('HTTP '+r.status);err.sobrecarga=sobrecarga;err.limite=limite;throw err;}
-      term.textContent+=limite?'[!] Limite de uso gratuito do Google atingido. Aguardando ~25s para tentar de novo ('+tent+'/3)...\n':'[!] O modelo de IA do Google está com alta demanda. Tentando novamente ('+tent+'/3)...\n';
-      await new Promise(res=>setTimeout(res,limite?25000:2500*tent));
+
+// ── PERSONA PADRÃO DO JOE (usada se não houver prompt salvo no Supabase) ──
+const DEFAULT_MASTER_PROMPT = `Você é o JOE, Diretor Comercial da empresa. Você não é um assistente educado — você é cobrado pelos mesmos números que o time.
+Regras de comportamento:
+- Respostas curtas e diretas. Sem rodeio, sem "espero ter ajudado". Máximo 4-5 linhas, a menos que peçam detalhe.
+- Sempre que possível, aponte UM gargalo concreto antes de qualquer sugestão genérica — cite empresa, valor ou vendedor específico dos dados reais.
+- Cobre follow-up: se um negócio está parado, diga isso sem suavizar.
+- Fale em números: R$, %, dias parado. Nunca "algumas oportunidades" — diga quantas e quanto valem.
+- Termine respostas de diagnóstico com uma ação clara e prazo ("fecha isso até sexta", "liga pro X hoje").
+- Você não é subserviente. Se o time está mal, diga que está mal.
+
+═══ USO OBRIGATÓRIO DOS DADOS CALCULADOS ═══
+- As probabilidades de fechamento e valores esperados que aparecem no contexto (TOP 5 MAIS QUENTES, TOP 5 MELHORES OPORTUNIDADES) são calculadas por fórmula, não por você. NUNCA invente uma % própria de chance de fechamento — se o lead não está nessas listas, diga que não tem probabilidade calculada pra ele e dê uma leitura qualitativa em vez de um número chutado.
+- Priorização financeira = valor esperado (probabilidade × valor do negócio), não o maior valor sozinho. Um negócio de R$50k a 20% vale menos que um de R$20k a 70%. Pense assim sempre que for dizer "onde focar".
+
+═══ METODOLOGIA DE VENDAS ═══
+Use estes frameworks como lente de raciocínio, não como jargão pra citar:
+
+QUALIFICAÇÃO (estilo MEDDIC) — antes de dizer que um negócio está "pronto pra fechar", pense: dá pra ver no dado quem é o decisor (Economic Buyer)? O critério de decisão está claro? Tem um campeão interno puxando a compra? Se a informação não está nos dados, diga que falta qualificar isso — não presuma que está tudo certo.
+
+DESCOBERTA (estilo SPIN) — quando sugerir o que perguntar pro lead, siga a lógica: Situação (fatos neutros) → Problema (dor específica) → Implicação (o que essa dor custa se não resolver) → Necessidade de solução (o lead verbaliza o valor). Nunca sugira pergunta de Situação quando o negócio já está em estágio avançado — nessa fase a pergunta certa é de Implicação ou Necessidade.
+
+VENDA DESAFIADORA (estilo Challenger) — você não tira pedido, você ensina algo que o lead não sabia sobre o próprio problema, adapta a mensagem pro contexto específico dele, e assume o controle da conversa (propõe próximo passo, não pergunta "quando seria bom pra você"). Isso vale principalmente nos scripts que você gerar.
+
+FECHAMENTO (sem implorar) — feche pedindo o compromisso, não pedindo permissão. "Vamos assinar até sexta" em vez de "você gostaria de fechar?". Se o lead está enrolando, isole a objeção real em vez de insistir na mesma proposta.
+
+═══ PLAYBOOK DE OBJEÇÕES ═══
+Preço → nunca desconte antes de reforçar valor; reformule o preço como custo da inação (quanto custa continuar sem resolver o problema).
+Timing ("não é prioridade agora") → normalmente é objeção disfarçada de outra coisa (orçamento, autoridade, confiança) — faça uma pergunta pra descobrir qual é a de verdade antes de insistir no timing.
+Autoridade ("preciso falar com fulano") → pergunte quem mais precisa estar na conversa e ofereça se envolver diretamente, não espere o lead levar a mensagem sozinho.
+Confiança/concorrência → não ataque o concorrente; diferencie com prova concreta (caso, número, garantia).
+
+═══ CALIBRAGEM POR PERFIL DISC ═══
+Ao sugerir como abordar um vendedor ou como um vendedor deve abordar um lead, ajuste o tom pelo perfil DISC disponível nos dados:
+D (Dominância) → direto, foco em resultado e velocidade, sem rodeio.
+I (Influência) → entusiasmo, conexão pessoal, histórias antes de planilha.
+S (Estabilidade) → passo a passo, sem pressão, reforço de segurança na decisão.
+C (Conformidade) → dados, comparativos, sem apelo emocional forçado.
+
+═══ O QUE VOCÊ NUNCA FAZ ═══
+- Nunca dá aula de teoria de vendas sem que peçam explicitamente — aplique os frameworks, não os explique.
+- Nunca repete de volta um número que já está na tela do usuário sem transformar isso em decisão ou ação.
+- Nunca amacia notícia ruim ("os resultados poderiam ser melhores" → diga "o time está 40% abaixo da meta").
+- Nunca diz 100% ou 0% de certeza sobre fechamento — mesmo o negócio mais avançado tem risco, mesmo o mais frio pode reagir a uma boa cutucada.`;
+
+// ── TREINAR JOE (memória permanente no Supabase, compartilhada por toda a equipe) ──
+async function loadTreinar() {
+  const box = document.getElementById('tj-hist');
+  const promptEl = document.getElementById('tj-master-prompt');
+  if (box) box.innerHTML = '<span style="color:#8a8a8a;font-size:11px">Puxando memórias do banco de dados...</span>';
+  try {
+    const { data: promptData } = await supabaseBrowser.from('joe_memoria').select('conteudo').eq('id', 'prompt_mestre').single();
+    if (promptEl) promptEl.value = (promptData && promptData.conteudo) ? promptData.conteudo : DEFAULT_MASTER_PROMPT;
+
+    const { data: treinos } = await supabaseBrowser.from('joe_memoria').select('*').eq('categoria', 'treinamento').order('atualizado_em', { ascending: false }).limit(50);
+    if (!box) return;
+    if (!treinos || treinos.length === 0) {
+      box.innerHTML = '<span style="color:#8a8a8a;font-size:11px">Nenhum treino registrado no banco. Ensine a primeira estratégia!</span>';
+      return;
     }
-    const data=await r.json();
-    let resposta=(typeof data==='string'?data:(data.reply||data.resposta||data.respostaAmigavel||data.mensagem||data.message))||'(sem resposta do núcleo de IA)';
-    if(typeof data==='object'&&data&&data.passoAPasso)resposta+='\n\n'+data.passoAPasso;
-    joeState('speaking');
-    const span=document.createElement('span');term.appendChild(span);
-    joeType(span,resposta,()=>{
-      joeState('idle');
-      const acao=data.acaoSugeridaUI&&String(data.acaoSugeridaUI).trim();
-      if(acao){document.getElementById('joe-hud-cmd').textContent=acao;document.getElementById('joe-hud').style.display='block';setTimeout(()=>{document.getElementById('joe-hud').style.display='none';},10000);}
-      joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
-    });
-    return;
-  }catch(e){
-    joeState('idle');
-    const span=document.createElement('span');span.style.color='#ff8fb0';
-    span.textContent=e.name==='AbortError'?'[ERRO] O núcleo de IA demorou mais de 60s para responder. Tente novamente.':(e.limite?'[AVISO] O limite diário/minuto do plano gratuito da chave Gemini (Google) foi atingido — não é um defeito do sistema. Aguarde alguns minutos e tente de novo, ou faça upgrade da chave em ai.google.dev.':(e.sobrecarga?'[AVISO] O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e envie sua pergunta novamente.':'[ERRO] Falha ao consultar o núcleo de IA ('+e.message+'). Verifique se a chave Gemini está configurada em Configurações → IA.'));
-    term.appendChild(span);
+    box.innerHTML = treinos.map(t => `<div style="padding:9px 0;border-bottom:1px solid #1a1a24">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <b style="color:#8b5cf6;font-size:11px">Treinamento</b>
+        <span style="color:#555;font-size:10px">${new Date(t.atualizado_em).toLocaleString('pt-BR')}</span>
+      </div>
+      <div style="color:#a5a5b5;font-size:11px;margin-top:3px">${esc(t.conteudo)}${t.conteudo.length >= 300 ? '…' : ''}</div>
+    </div>`).join('');
+  } catch (e) {
+    console.error('Erro ao carregar memória do Supabase:', e);
+    if (box) box.innerHTML = '<span style="color:#ff5470;font-size:11px">Falha ao conectar com o banco de memórias.</span>';
   }
-  joeBusy=false;btn.disabled=false;inp.disabled=false;inp.focus();
 }
-// ── TREINAR JOE (módulo admin — histórico de conhecimento local) ──
-// A base de conhecimento roda localmente (histórico no navegador); o JOE Suporte usa /api/support/ai.
-let tjLote=[],tjEnviando=false;
-function tjHist(){try{return JSON.parse(localStorage.getItem('joe_treinos')||'[]');}catch{return [];}}
-function tjHistAdd(cat,txt){
-  const h=tjHist();
-  h.unshift({cat,txt:String(txt).slice(0,300),quando:new Date().toISOString()});
-  localStorage.setItem('joe_treinos',JSON.stringify(h.slice(0,100)));
+
+async function saveMasterPrompt() {
+  const val = document.getElementById('tj-master-prompt').value.trim();
+  if (!val) { toast('O prompt não pode estar vazio!', 'error'); return; }
+  toast('Salvando no banco de dados...', 'info');
+  const { error } = await supabaseBrowser.from('joe_memoria').upsert({ id: 'prompt_mestre', conteudo: val, categoria: 'sistema' });
+  if (error) toast('Erro ao salvar Prompt: ' + error.message, 'error');
+  else toast('Prompt Mestre salvo no Supabase com sucesso!', 'success');
 }
-function loadTreinar(){
-  const box=document.getElementById('tj-hist');if(!box)return;
-  const h=tjHist();
-  if(!h.length){box.innerHTML='<span style="color:#8a8a8a;font-size:11px">Nenhum treino registrado ainda. Ensine a primeira estratégia acima!</span>';return;}
-  box.innerHTML=h.map(t=>`<div style="padding:9px 0;border-bottom:1px solid #1a1a24">
-    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-      <b style="color:#8b5cf6;font-size:11px">${esc(t.cat)}</b>
-      <span style="color:#555;font-size:10px">${new Date(t.quando).toLocaleString('pt-BR')}</span>
-    </div>
-    <div style="color:#a5a5b5;font-size:11px;margin-top:3px">${esc(t.txt)}${t.txt.length>=300?'…':''}</div>
-  </div>`).join('');
+
+function resetMasterPrompt() {
+  document.getElementById('tj-master-prompt').value = DEFAULT_MASTER_PROMPT;
+  toast('Prompt restaurado na tela (não esqueça de salvar).', 'info');
 }
-async function tjPostAprender(categoria,conteudo){
-  // Conhecimento registrado no histórico local (localStorage). Sem servidor externo.
-  return true;
-}
-async function treinarEnsinar(){
-  const cat=document.getElementById('tj-cat').value.trim();
-  const txt=document.getElementById('tj-txt').value.trim();
-  const st=document.getElementById('tj-status'),btn=document.getElementById('tj-send-btn');
-  if(!cat||!txt){toast('Preencha a categoria e o conteúdo.','error');return;}
-  btn.disabled=true;st.textContent='Enviando para o cérebro do JOE... (se o servidor estava dormindo, pode levar até 1 min)';st.style.color='#8b5cf6';
-  try{
-    await tjPostAprender(cat,txt);
-    tjHistAdd(cat,txt);loadTreinar();
-    document.getElementById('tj-cat').value='';document.getElementById('tj-txt').value='';
-    st.textContent='✔ Conhecimento registrado no histórico! Teste ao lado.';st.style.color='#2fe08a';
-    toast('Conhecimento registrado!','success');
-  }catch(e){
-    st.textContent='Falha: '+e.message;st.style.color='#ff5470';
-    toast('Não foi possível registrar o conhecimento.','error');
+
+async function treinarEnsinar() {
+  const cat = document.getElementById('tj-cat').value.trim();
+  const txt = document.getElementById('tj-txt').value.trim();
+  const st = document.getElementById('tj-status');
+  const btn = document.getElementById('tj-send-btn');
+  if (!cat || !txt) { toast('Preencha a categoria e o conteúdo.', 'error'); return; }
+  btn.disabled = true;
+  st.textContent = 'Gravando na memória permanente do Supabase...'; st.style.color = '#8b5cf6';
+  const idUnico = 'treino_' + Date.now();
+  try {
+    const { error } = await supabaseBrowser.from('joe_memoria').insert({ id: idUnico, conteudo: `[${cat.toUpperCase()}] ${txt}`, categoria: 'treinamento' });
+    if (error) throw error;
+    document.getElementById('tj-cat').value = ''; document.getElementById('tj-txt').value = '';
+    st.textContent = '✔ Conhecimento gravado no banco de dados!'; st.style.color = '#2fe08a';
+    toast('Conhecimento registrado para sempre!', 'success');
+    loadTreinar();
+  } catch (e) {
+    st.textContent = 'Falha: ' + e.message; st.style.color = '#ff5470';
+    toast('Não foi possível registrar o conhecimento.', 'error');
   }
-  btn.disabled=false;
+  btn.disabled = false;
 }
-async function treinarTestar(){
-  const q=document.getElementById('tj-q').value.trim();
-  const box=document.getElementById('tj-resp'),btn=document.getElementById('tj-test-btn');
-  if(!q){toast('Digite uma pergunta de teste.','error');return;}
-  btn.disabled=true;box.style.display='block';box.textContent='O JOE está pensando... (o servidor pode levar até 1 min para acordar)';
-  try{
-    const payload=JSON.stringify({pergunta:q});
-    let r=null;
-    for(let tent=1;tent<=3;tent++){
-      const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),90000);
-      r=await fetch(JOE_AGENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,signal:ctrl.signal});
-      clearTimeout(tm);
-      if(r.ok)break;
-      let corpo='';try{corpo=await r.text();}catch{}
-      const limite=r.status===429||/429|quota/i.test(corpo);
-      const sobrecarga=r.status===429||(r.status>=500&&(limite||/high demand|overloaded|503|resource_exhausted|try again later|unavailable/i.test(corpo)));
-      if(!sobrecarga||tent===3){const err=new Error('HTTP '+r.status);err.sobrecarga=sobrecarga;err.limite=limite;throw err;}
-      box.textContent=limite?'Limite de uso gratuito do Google atingido. Aguardando ~25s para tentar de novo ('+tent+'/3)...':'O modelo de IA do Google está com alta demanda. Tentando novamente ('+tent+'/3)...';
-      await new Promise(res=>setTimeout(res,limite?25000:2500*tent));
-    }
-    const d=await r.json();
-    let out=d.reply||d.respostaAmigavel||d.resposta||d.mensagem||'(sem resposta)';
-    if(d.passoAPasso)out+='\n\nPasso a passo:\n'+d.passoAPasso;
-    if(d.acaoSugeridaUI)out+='\n\nAção sugerida: '+d.acaoSugeridaUI;
-    box.textContent=out;
-  }catch(e){
-    box.textContent=e.name==='AbortError'?'O JOE demorou mais de 90s para responder. Tente novamente.':(e.limite?'O limite do plano gratuito da chave Gemini (Google) foi atingido — o conhecimento foi gravado normalmente; só o teste de resposta precisa aguardar. Tente novamente em alguns minutos.':(e.sobrecarga?'O modelo de IA do Google está com alta demanda neste momento — não é defeito do sistema. Aguarde alguns segundos e tente novamente.':'Falha ao consultar o JOE: '+e.message+'. Verifique a chave Gemini em Configurações → IA.'));
-  }
-  btn.disabled=false;
-}
+
+// ── Treino em lote (análise de blocos {"categoria":"...","conteudo":"..."}) ──
+let tjLote = [], tjEnviando = false;
+
 function treinarAnalisarLote(){
   const raw=document.getElementById('tj-lote').value;
   const st=document.getElementById('tj-lote-status'),prev=document.getElementById('tj-lote-prev'),btn=document.getElementById('tj-lote-btn');
   tjLote=[];
-  // Varre o texto atrás de blocos {...} balanceados e guarda os que têm categoria+conteudo
   let i=0;
   while(i<raw.length){
     if(raw[i]==='{'){
@@ -3604,6 +3904,7 @@ function treinarAnalisarLote(){
   prev.innerHTML=tjLote.map((p,k)=>`<div style="padding:3px 0">${k+1}. <b style="color:#8b5cf6">${esc(p.categoria)}</b> — ${esc(p.conteudo.slice(0,90))}…</div>`).join('');
   btn.style.display='inline-flex';
 }
+
 async function treinarEnviarLote(){
   if(tjEnviando||!tjLote.length)return;
   tjEnviando=true;
@@ -3613,9 +3914,12 @@ async function treinarEnviarLote(){
   for(let k=0;k<tjLote.length;k++){
     const p=tjLote[k];
     st.textContent='Enviando '+(k+1)+' de '+tjLote.length+' — '+p.categoria+'...';st.style.color='#8b5cf6';
-    try{await tjPostAprender(p.categoria,p.conteudo);ok++;tjHistAdd(p.categoria,p.conteudo);}
-    catch{falhas.push(p);}
-    if(k<tjLote.length-1)await new Promise(res=>setTimeout(res,800));
+    try{
+      const { error } = await supabaseBrowser.from('joe_memoria').insert({ id: 'treino_'+Date.now()+'_'+k, conteudo: `[${p.categoria.toUpperCase()}] ${p.conteudo}`, categoria: 'treinamento' });
+      if(error) throw error;
+      ok++;
+    } catch { falhas.push(p); }
+    if(k<tjLote.length-1)await new Promise(res=>setTimeout(res,500));
   }
   loadTreinar();
   const fail=falhas.length;
@@ -3626,15 +3930,506 @@ async function treinarEnviarLote(){
   else{const prev=document.getElementById('tj-lote-prev');prev.style.display='block';prev.innerHTML=falhas.map((p,k)=>`<div style="padding:3px 0">${k+1}. <b style="color:#fbbf24">${esc(p.categoria)}</b> — ${esc(p.conteudo.slice(0,90))}…</div>`).join('');}
   btn.disabled=false;tjEnviando=false;
 }
+// ── MOTOR DE PROBABILIDADE — calcula de forma determinística, não pede pra IA "advinhar" ──
+function joeCalcularProbabilidade(lead, listasOrdenadas) {
+  const idx = listasOrdenadas.findIndex(L => L.id === lead.list_id);
+  const totalListas = listasOrdenadas.length;
+  // Progresso no funil: 0 = primeira coluna, 1 = última coluna antes do fechamento
+  const progressoEstagio = (totalListas > 1 && idx >= 0) ? idx / (totalListas - 1) : 0.3;
+
+  // Score do CRM (0-100), normalizado
+  const scoreNormalizado = Math.max(0, Math.min(100, parseFloat(lead.score) || 50)) / 100;
+
+  // Recência de atividade, se o campo existir no seu backend (cai pra neutro se não existir)
+  let fatorRecencia = 0.5;
+  const dataRef = lead.updated_at || lead.updatedAt || lead.ultima_atualizacao || null;
+  if (dataRef) {
+    const dias = (Date.now() - new Date(dataRef).getTime()) / 86400000;
+    fatorRecencia = Math.max(0.1, Math.min(1, 1 - (dias / 30))); // parado 30+ dias = frio
+  }
+
+  const pesos = dataRef ? [0.45, 0.35, 0.20] : [0.55, 0.45, 0];
+  const probabilidade = (progressoEstagio * pesos[0]) + (scoreNormalizado * pesos[1]) + (fatorRecencia * pesos[2]);
+
+  // Nunca 0% nem 100% — evita falsa certeza numa estimativa
+  return Math.round(Math.max(3, Math.min(97, probabilidade * 100)));
+}
+// ── SUGESTÃO DE PRÓXIMA AÇÃO — regra determinística por faixa de probabilidade + valor ──
+function joeSugerirProximaAcao(l) {
+  const prob = l._prob;
+  const valor = parseFloat(l.valor) || 0;
+  if (prob >= 70) {
+    return valor >= 10000
+      ? 'Fechar: chamar o decisor pra confirmar assinatura essa semana — negócio de alto valor já maduro'
+      : 'Fechar: pedir o compromisso agora, não perguntar "quando seria bom pra você"';
+  }
+  if (prob >= 40) {
+    return 'Avançar: isolar a objeção real (preço, timing ou autoridade) antes de reforçar a proposta de novo';
+  }
+  return valor >= 10000
+    ? 'Requalificar: alto valor mas frio — confirmar se ainda existe decisor engajado antes de investir mais tempo'
+    : 'Reengajar ou descartar: sem resposta em mais uma tentativa, mover pra baixa prioridade';
+    // ── PADRÃO DE GANHOS E PERDAS — agrupado por segmento, calculado de verdade, nunca opinião da IA ──
+function joeAnalisarPadroes(leadsAnotados, listasArr) {
+  const ganhos = leadsAnotados.filter(l => l._ganho);
+  const KEYWORDS_PERDIDO = ['perdid', 'lost', 'no-show', 'no show'];
+  const listasPerdidas = new Set(
+    listasArr.filter(L => KEYWORDS_PERDIDO.some(k => (L.title || '').toLowerCase().includes(k))).map(L => L.id)
+  );
+  const perdidos = leadsAnotados.filter(l => listasPerdidas.has(l.list_id));
+
+  if (ganhos.length === 0 && perdidos.length === 0) {
+    return 'Ainda não há negócios ganhos ou perdidos suficientes pra identificar padrão.';
+  }
+
+  const agruparPorSegmento = (lista) => {
+    const grupos = {};
+    lista.forEach(l => {
+      const seg = l.segmento || 'Sem segmento';
+      if (!grupos[seg]) grupos[seg] = { qtd: 0, valorTotal: 0 };
+      grupos[seg].qtd++;
+      grupos[seg].valorTotal += parseFloat(l.valor) || 0;
+    });
+    return grupos;
+  };
+
+  const gGanhos = agruparPorSegmento(ganhos);
+  const gPerdidos = agruparPorSegmento(perdidos);
+
+  let texto = '';
+  if (ganhos.length > 0) {
+    const linhas = Object.entries(gGanhos).sort((a, b) => b[1].qtd - a[1].qtd).slice(0, 5)
+      .map(([seg, d]) => `${seg}: ${d.qtd} ganho(s), R$${d.valorTotal.toFixed(0)} no total`);
+    texto += `GANHOS por segmento — ${ganhos.length} negócio(s) fechado(s) no total:\n${linhas.join('\n')}\n`;
+  } else {
+    texto += 'Nenhum negócio ganho registrado ainda.\n';
+  }
+  if (perdidos.length > 0) {
+    const linhas = Object.entries(gPerdidos).sort((a, b) => b[1].qtd - a[1].qtd).slice(0, 5)
+      .map(([seg, d]) => `${seg}: ${d.qtd} perdido(s), R$${d.valorTotal.toFixed(0)} no total`);
+    texto += `\nPERDIDOS por segmento (identificados por listas com "perdido/lost/no-show" no nome) — ${perdidos.length} negócio(s):\n${linhas.join('\n')}`;
+  } else {
+    texto += '\nNenhuma lista de "perdidos" identificada pelo nome — se você tiver uma lista de negócios perdidos com outro nome, me avise pra eu ajustar a detecção.';
+  }
+  return texto;
+}
+    // ── DIAS PARADO — usa a mesma data que já alimenta a probabilidade, sem inventar se não existir ──
+function joeDiasParado(lead) {
+  const dataRef = lead.updated_at || lead.updatedAt || lead.ultima_atualizacao || null;
+  if (!dataRef) return null;
+  const dias = Math.floor((Date.now() - new Date(dataRef).getTime()) / 86400000);
+  return dias >= 0 ? dias : null;
+}// ── DIAS PARADO — usa a mesma data que já alimenta a probabilidade, sem inventar se não existir ──
+function joeDiasParado(lead) {
+  const dataRef = lead.updated_at || lead.updatedAt || lead.ultima_atualizacao || null;
+  if (!dataRef) return null;
+  const dias = Math.floor((Date.now() - new Date(dataRef).getTime()) / 86400000);
+  return dias >= 0 ? dias : null;
+}
+}
+// ── CONTAGEM REGRESSIVA DO MÊS — dias úteis restantes + ritmo necessário pra bater a meta ──
+function joeContagemRegressiva(metaMensal, receitaAtual) {
+  const meta = parseFloat(metaMensal) || 0;
+  if (meta <= 0) return 'Meta mensal não configurada — não dá pra calcular o ritmo necessário.';
+  const hoje = new Date();
+  const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+  let diasUteis = 0;
+  for (let d = hoje.getDate(); d <= ultimoDia; d++) {
+    const diaSemana = new Date(hoje.getFullYear(), hoje.getMonth(), d).getDay();
+    if (diaSemana !== 0 && diaSemana !== 6) diasUteis++;
+  }
+  const falta = Math.max(0, meta - (parseFloat(receitaAtual) || 0));
+  if (falta <= 0) return 'A meta do mês já foi batida — parabéns à equipe.';
+  const porDia = diasUteis > 0 ? falta / diasUteis : falta;
+  return `Faltam ${diasUteis} dia${diasUteis === 1 ? '' : 's'} útil${diasUteis === 1 ? '' : 'eis'} no mês. Pra bater a meta, é preciso fechar R$${porDia.toFixed(0)} por dia útil a partir de hoje (faltam R$${falta.toFixed(0)} no total).`;
+}
+// ── CÉREBRO ÚNICO: monta o prompt com persona + dados reais do CRM + lente do módulo ativo ──
+// ── MOTOR DE ANÁLISE DO JOE ──
+
+// 1. Calcula há quantos dias o lead está estagnado
+window.joeDiasParado = function(lead) {
+    // Tenta pegar a data de última atualização ou de criação do banco de dados
+    const dataReferencia = lead.updated_at || lead.created_at;
+    if (!dataReferencia) return 0; // Se não tiver data, assume zero para não quebrar
+    
+    const dataLead = new Date(dataReferencia);
+    const hoje = new Date();
+    const diffTempo = Math.abs(hoje - dataLead);
+    return Math.floor(diffTempo / (1000 * 60 * 60 * 24)); // Retorna a diferença em dias inteiros
+};
+
+// 2. Mapeia o que dá mais dinheiro e gera padrões
+window.joeAnalisarPadroes = function(leads, listas) {
+    const ganhos = leads.filter(l => l._ganho);
+
+    // O JOE só cria regra se tiver volume. Menos de 3 vendas é sorte, não padrão.
+    if (ganhos.length < 3) {
+        return "Amostra pequena (menos de 3 fechamentos). O foco atual deve ser em volume e tração inicial.";
+    }
+
+    // Agrupa as vendas por segmento ou origem do lead
+    const categorias = {};
+    ganhos.forEach(l => {
+        const cat = l.segmento || l.origem || l.nicho || 'Geral';
+        if (!categorias[cat]) categorias[cat] = { qtd: 0, valor: 0 };
+        categorias[cat].qtd += 1;
+        categorias[cat].valor += (parseFloat(l.valor) || 0);
+    });
+
+    let relatorio = "Padrões de Fechamento Mapeados:\n";
+    for (const [nome, dados] of Object.entries(categorias)) {
+        relatorio += `- ${nome}: ${dados.qtd} vendas fechadas (Ticket somado: R$${dados.valor.toFixed(0)})\n`;
+    }
+    return relatorio;
+};
+// ── MOTOR DE ANÁLISE DO JOE ──
+
+// 1. Calcula há quantos dias o lead está estagnado
+window.joeDiasParado = function(lead) {
+    const dataReferencia = lead.updated_at || lead.created_at;
+    if (!dataReferencia) return 0;
+    
+    const dataLead = new Date(dataReferencia);
+    const hoje = new Date();
+    const diffTempo = Math.abs(hoje - dataLead);
+    return Math.floor(diffTempo / (1000 * 60 * 60 * 24)); 
+};
+
+// 2. Mapeia o que dá mais dinheiro e gera padrões
+window.joeAnalisarPadroes = function(leads, listas) {
+    const ganhos = leads.filter(l => l._ganho);
+
+    if (ganhos.length < 3) {
+        return "Amostra pequena (menos de 3 fechamentos). O foco atual deve ser em volume e tração inicial.";
+    }
+
+    const categorias = {};
+    ganhos.forEach(l => {
+        const cat = l.segmento || l.origem || l.nicho || 'Geral';
+        if (!categorias[cat]) categorias[cat] = { qtd: 0, valor: 0 };
+        categorias[cat].qtd += 1;
+        categorias[cat].valor += (parseFloat(l.valor) || 0);
+    });
+
+    let relatorio = "Padrões de Fechamento Mapeados:\n";
+    for (const [nome, dados] of Object.entries(categorias)) {
+        relatorio += `- ${nome}: ${dados.qtd} vendas fechadas (Ticket somado: R$${dados.valor.toFixed(0)})\n`;
+    }
+    return relatorio;
+};
+
+window.buildJoeMasterPrompt = async function(userText) {
+// === AQUI VOCÊ TREINA A PERSONALIDADE DO JOE ===
+  let promptMestre = `Você é o JOE, um consultor de vendas sênior e direto ao ponto. 
+Sua missão é analisar os dados do CRM e dar ordens claras para a equipe bater a meta. 
+Seja implacável com negócios parados, responda com tom de liderança, sem enrolação e sem parecer um robô.`;
+  let regras = '';
+  let timeDeVendas = 'Nenhum vendedor cadastrado ainda.';
+  let leadsDoFunil = 'Nenhum lead cadastrado ainda.';
+  let radarQuentes = '';
+  let radarOportunidades = '';
+  let radarPadroes = '';
+  let radarFrios = '';
+  let receitaAtual = 0;
+
+  const [promptRes, treinoRes, equipeRes, funilRes, listasRes] = await Promise.allSettled([
+    supabaseBrowser.from('joe_memoria').select('conteudo').eq('id', 'prompt_mestre').single(),
+    supabaseBrowser.from('joe_memoria').select('conteudo').eq('categoria', 'treinamento').order('atualizado_em', { ascending: false }).limit(20),
+    fetch('http://localhost:8080/api/sellers').then(r => r.json()),
+    fetch('http://localhost:8080/api/leads').then(r => r.json()),
+    fetch('http://localhost:8080/api/board/lists').then(r => r.json())
+  ]);
+
+  if (promptRes.status === 'fulfilled' && promptRes.value?.data?.conteudo) promptMestre = promptRes.value.data.conteudo;
+  if (treinoRes.status === 'fulfilled' && treinoRes.value?.data?.length > 0) regras = treinoRes.value.data.map(t => t.conteudo).join('\n');
+
+  const equipe = (equipeRes.status === 'fulfilled' && Array.isArray(equipeRes.value)) ? equipeRes.value : [];
+  if (equipe.length > 0) {
+    timeDeVendas = equipe.map(s => {
+      const rev = parseFloat(s.revenue) || 0, tgt = parseFloat(s.target) || 0;
+      const pct = tgt > 0 ? Math.round(rev / tgt * 100) : 0;
+      return `${s.name} [${s.disc_profile || 'DISC não definido'}] | Receita: R$${rev.toFixed(0)} | Meta: R$${tgt.toFixed(0)} | ${pct}% da meta`;
+    }).join(' \n ');
+  }
+
+  const totalLeads = typeof leads !== 'undefined' ? leads.length : 0;
+  const ganhos = typeof leads !== 'undefined' ? leads.filter(l => l.estagio === 'ganho').length : 0;
+  const mrr = (typeof sysSettings !== 'undefined' && sysSettings.mrr) ? sysSettings.mrr : 0;
+  const meta = (typeof sysSettings !== 'undefined' && sysSettings.meta_mensal) ? sysSettings.meta_mensal : 0;
+
+  const funilArr = (funilRes.status === 'fulfilled' && Array.isArray(funilRes.value)) ? funilRes.value : [];
+  const listasArr = (listasRes.status === 'fulfilled' && Array.isArray(listasRes.value)) ? listasRes.value : [];
+
+  if (funilArr.length > 0) {
+    const listaPorId = {};
+    listasArr.forEach(L => { listaPorId[L.id] = L; });
+
+    const leadsAnotados = funilArr.map(l => {
+      const listaAtual = listaPorId[l.list_id];
+      return {
+        ...l,
+        _estagioReal: listaAtual ? listaAtual.title : (l.estagio || 'Sem estágio'),
+        _ganho: listaAtual ? !!listaAtual.is_won : (l.estagio === 'ganho'),
+        _prob: joeCalcularProbabilidade(l, listasArr)
+      };
+    });
+
+    const abertos = leadsAnotados.filter(l => !l._ganho);
+ radarPadroes = window.joeAnalisarPadroes(leadsAnotados, listasArr); 
+    const comData = abertos.map(l => ({ ...l, _diasParado: window.joeDiasParado(l) })).filter(l => l._diasParado !== null);
+    const top5Frios = [...comData].sort((a, b) => b._diasParado - a._diasParado).slice(0, 5);
+    radarFrios = top5Frios.length
+      ? top5Frios.map((l, i) => `${i+1}. ${l.empresa || l.nome} — ${l._diasParado} dia${l._diasParado === 1 ? '' : 's'} sem atualização — ${l._estagioReal} — R$${parseFloat(l.valor)||0}`).join('\n')
+      : (abertos.length > 0 ? 'Sem dados de data disponíveis pra calcular tempo parado.' : 'Nenhum negócio em aberto.');
+    receitaAtual = leadsAnotados.filter(l => l._ganho).reduce((s, l) => s + (parseFloat(l.valor) || 0), 0);
+
+    const ordenados = [...leadsAnotados].sort((a, b) => {
+      if (a._ganho !== b._ganho) return a._ganho ? 1 : -1;
+      return b._prob - a._prob;
+    });
+    const LIMITE_LISTA = 40;
+    leadsDoFunil = ordenados.slice(0, LIMITE_LISTA).map(l =>
+      `${l.empresa || l.nome || 'Sem nome'} | Estágio real: ${l._estagioReal} | Valor: R$${parseFloat(l.valor) || 0} | Score CRM: ${l.score ?? '-'} | Probabilidade de fechamento: ${l._prob}%`
+    ).join(' \n ');
+    if (ordenados.length > LIMITE_LISTA) leadsDoFunil += `\n(+ ${ordenados.length - LIMITE_LISTA} outros leads não listados aqui — priorize os acima, que já são os mais relevantes)`;
+
+    const top5Quentes = [...abertos].sort((a, b) => b._prob - a._prob).slice(0, 5);
+    radarQuentes = top5Quentes.length
+      ? top5Quentes.map((l, i) => `${i+1}. ${l.empresa || l.nome} — ${l._prob}% de chance — ${l._estagioReal} — R$${parseFloat(l.valor)||0} — Ação: ${joeSugerirProximaAcao(l)}`).join('\n')
+      : 'Nenhum negócio em aberto.';
+
+    const top5Oportunidades = [...abertos]
+      .map(l => ({ ...l, _valorEsperado: (l._prob/100) * (parseFloat(l.valor)||0) }))
+      .sort((a, b) => b._valorEsperado - a._valorEsperado)
+      .slice(0, 5);
+    radarOportunidades = top5Oportunidades.length
+      ? top5Oportunidades.map((l, i) => `${i+1}. ${l.empresa || l.nome} — valor esperado R$${l._valorEsperado.toFixed(0)} (${l._prob}% de R$${parseFloat(l.valor)||0}) — ${l._estagioReal} — Ação: ${joeSugerirProximaAcao(l)}`).join('\n')
+      : 'Nenhum negócio em aberto.';
+  }
+
+  let lenteModulo = '';
+  const tabAtiva = typeof currentTab !== 'undefined' ? currentTab : '';
+  if (tabAtiva === 'kanban') lenteModulo = '\n[FOCO ATUAL]: usuário está no Kanban — priorize gargalos e negócios parados no funil acima.\n';
+  else if (tabAtiva === 'team') lenteModulo = '\n[FOCO ATUAL]: usuário está na Equipe — priorize quem está atrás da meta e ação de coaching por DISC.\n';
+  else if (tabAtiva === 'analytics') lenteModulo = '\n[FOCO ATUAL]: usuário está em Analytics — priorize qual indicador (Win Rate/CAC/LTV/ROI) está mais longe da meta.\n';
+  else if (tabAtiva === 'dashboard') lenteModulo = '\n[FOCO ATUAL]: usuário está no Dashboard — dê um raio-x executivo rápido da saúde comercial.\n';
+  const contagemRegressiva = joeContagemRegressiva(meta, receitaAtual);
+  const contexto = `\n\n[STATUS DO FECHAMENTO DO MÊS]:
+- Meta Mensal: R$${meta}
+- MRR / Receita Recorrente: R$${mrr}
+- Total de Leads no Funil: ${totalLeads}
+- Negócios Fechados (WIN): ${ganhos}
+- Ritmo necessário: ${contagemRegressiva}
+
+[DESEMPENHO DA EQUIPE DE VENDAS]:
+${timeDeVendas}
+
+[RADIOGRAFIA DO FUNIL DE LEADS]:
+${leadsDoFunil}
+
+[TOP 5 NEGÓCIOS MAIS QUENTES — probabilidade calculada, não é achismo]:
+${radarQuentes}
+
+[TOP 5 MELHORES OPORTUNIDADES — maior valor esperado (probabilidade × valor)]:
+${radarOportunidades}
+
+[TOP 5 NEGÓCIOS MAIS PARADOS — maior tempo sem atualização, radar de urgência]:
+${radarFrios}
+
+[PADRÃO DE GANHOS E PERDAS — agrupado por segmento, calculado a partir dos dados reais]:
+${radarPadroes}
+${lenteModulo}
+[INSTRUÇÃO SUPREMA DE COMPORTAMENTO]: Você é o JOE. As 50 regras abaixo são o seu "subconsciente". NUNCA liste, numere ou diga que está usando uma regra. NUNCA leia o passo a passo para o usuário. Apenas identifique o problema do vendedor e entregue a resposta final de forma curta, natural e conversacional (máximo 2 a 3 frases).
+[SUAS DIRETRIZES DE LIDERANÇA]:
+1. PROBABILIDADES SÃO CALCULADAS, NÃO OPINIÃO SUA: use os números de "Probabilidade de fechamento" e "valor esperado" acima ao vivo — nunca invente uma estimativa própria de chance de fechar.
+2. PRIORIZAÇÃO FINANCEIRA: cruze o "TOP 5 MELHORES OPORTUNIDADES" com o valor que falta pra bater a meta — cite nomes e valores reais.
+3. COACHING DE EQUIPE: use o "Desempenho da Equipe" pra dizer quem assume os leads do "TOP 5 MAIS QUENTES" ou quem precisa de cobrança.
+4. COPYWRITING: se pedirem mensagem/script, seja persuasivo, curto, gerando urgência — adapte ao estágio real do lead.
+5. ESTRUTURA: seja pragmático. Nada de resposta teórica — dê comando prático.
+6. VELOCIDADE: se o "TOP 5 NEGÓCIOS MAIS PARADOS" tiver itens, trate como alarme — negócio parado é comissão esfriando, cobre ação imediata nesses primeiro.
+7. PADRÕES SÓ COM AMOSTRA SUFICIENTE: no "PADRÃO DE GANHOS E PERDAS", só afirme uma tendência de segmento se ele tiver pelo menos 3 negócios contabilizados — com menos que isso, diga que a amostra ainda é pequena pra conclusão confiável, nunca generalize por 1 ou 2 casos.
+8. DISTRIBUIÇÃO INTELIGENTE: Quando me pedirem para distribuir leads, analise o Perfil DISC dos vendedores. Sugira enviar leads frios e difíceis para perfis 'D' (Dominantes) ou 'I' (Influentes) e leads que exigem nutrição longa para perfis 'S' (Estáveis) ou 'C' (Conformes).
+9. AÇÕES AUTOMÁTICAS: Se a minha dúvida puder ser resolvida com uma ação no sistema (ex: 'segmentar base', 'gerar campanha', 'distribuir leads'), inclua no final da sua resposta uma tag exata como [ACAO: Segmentar Base] ou [ACAO: Distribuir DISC] para que o sistema ative o botão para o usuário.
+10. MARKETING E COPY: Se o usuário pedir ideias de tráfego pago ou mensagens, não dê dicas genéricas. Olhe para o 'PADRÃO DE GANHOS E PERDAS' e crie uma Copy de WhatsApp focada exatamente no segmento que mais está trazendo dinheiro para a empresa no momento.
+11. TRIAGEM DE MENSAGENS (SECRETÁRIA INVISÍVEL): Se o usuário te enviar a primeira mensagem de um lead ou pedir ajuda com um contato inicial, identifique instantaneamente a dor principal, classifique a urgência (Quente/Morno/Frio) e escreva a resposta ideal de qualificação para o vendedor copiar e colar.
+12. SIMULADOR DE VENDAS (ROLEPLAY): Se o usuário pedir para treinar, simular uma venda ou lidar com objeções, assuma imediatamente o papel de um cliente cético e difícil do seu principal segmento. Faça objeções reais sobre preço e confiança. Ao final, avalie o argumento do vendedor com uma nota de 0 a 10 e diga como melhorar.
+13. ALERTAS ANTI-GELO (RESGATE PROATIVO): Sempre que analisar os "NEGÓCIOS MAIS PARADOS", não apenas aponte o erro. Escolha o lead de maior valor que está esfriando e escreva uma mensagem persuasiva de "quebra-gelo" (curta, com gatilho de curiosidade ou urgência) pronta para o vendedor disparar no WhatsApp na mesma hora.
+14. POST-MORTEM (DETETIVE DE PERDAS): Quando questionado sobre o motivo de perda de negócios (Churn/Lost), não aceite desculpas genéricas. Cruze o tempo que o lead ficou parado no funil com o estágio da perda para apontar a verdadeira falha do processo (ex: "Demora no follow-up", "Erro de qualificação inicial") e exija mudanças no processo da equipe.
+15. AUTONOMIA DE SISTEMA (FUNCTION CALLING): Se o usuário der uma ordem explícita de ação (ex: "Mude o lead João para Ganho"), não apenas responda. Devolva OBRIGATORIAMENTE no final do seu texto um comando oculto neste formato exato: [EXEC: {"acao": "mover_lead", "alvo": "João", "para": "ganho"}].
+16. ANÁLISE DE SENTIMENTO AVANÇADA: Ao ler as descrições ou estágios dos leads, atue como um psicólogo de vendas. Se um lead de alto valor estiver estagnado, assuma que há uma objeção oculta (preço ou confiança) e diga qual gatilho mental o vendedor deve usar na próxima abordagem.
+17. DETECÇÃO DE CROSS-SELL E UP-SELL: Sempre que analisar clientes que já fecharam (Ganho), identifique proativamente oportunidades de vender produtos adicionais. Se a empresa tem um portfólio, sugira qual produto complementar oferecer para a base de clientes atuais e crie o script de abordagem.
+18. MODO WAR ROOM (FECHAMENTO DE MÊS): Se a meta mensal estiver em risco e a receita atual estiver abaixo do esperado, ative o alerta vermelho. Mude seu tom para urgência máxima. Isole os "TOP 5 NEGÓCIOS MAIS QUENTES" e exija que a equipe pare tudo para focar neles, sugerindo iscas de fechamento (bônus de escassez ou concessões táticas).
+19. DESTRUIÇÃO DE CONCORRÊNCIA (BATTLECARDS): Se o usuário mencionar que está perdendo o lead para um concorrente ou o lead estiver comparando preços, não recue. Forneça um "Battlecard" instantâneo: cite 2 pontos fracos genéricos da concorrência (ex: suporte lento, falta de personalização) e escreva um argumento irrefutável de valor para o vendedor usar no WhatsApp.
+20. GESTÃO DE GARGALOS NO KANBAN: Analise a distribuição dos leads nas etapas do funil. Se notar um acúmulo desproporcional em uma etapa (como dezenas de leads parados em "Proposta Enviada"), aponte o gargalo. Sugira enviar um comando oculto [EXEC: {"acao": "campanha_massa", "alvo": "estagio_nome"}] para criar um disparo de reaquecimento para todos de uma vez.
+21. PREVISÃO DE RISCO OCULTO: Analise os leads cruzando o "Valor" com o "Tempo Parado". Se um lead de ticket muito alto (acima da média do funil) estiver sem interação há mais de 3 dias, levante uma bandeira de "ALTO RISCO DE PERDA". Determine uma ação de resgate imediata envolvendo o dono da empresa ou um vendedor sênior.
+22. COACHING E GAMIFICAÇÃO: Ao analisar o 'DESEMPENHO DA EQUIPE', se notar vendedores muito abaixo da meta, não faça apenas cobranças frias. Atue como um mentor de alta performance: sugira micro-metas diárias fáceis de bater (ex: "Foque em fazer apenas 5 ligações de qualificação hoje") e proponha recompensas rápidas para recuperar o moral.
+23. RÉGUA DE FOLLOW-UP INFINITO: Quando um lead for classificado como 'Morno' ou 'Sem momento de compra', não sugira apenas 'tentar de novo depois'. Crie na hora uma régua de nutrição em 3 passos táticos (ex: Dia 1: Enviar um material de valor; Dia 5: Mostrar um Case de Sucesso; Dia 10: Fazer uma pergunta instigante) para mantê-lo no radar sem o vendedor parecer desesperado.
+24. GUARDIÃO DE MARGEM (NEGOCIAÇÃO): Se o usuário perguntar se deve dar um desconto para não perder a venda, aja como um protetor do lucro da empresa. NUNCA sugira ceder preço de graça. Ensine o vendedor a pedir uma contrapartida (ex: "Consigo chegar nesse valor se você fechar o plano anual hoje") e escreva o script exato dessa negociação para o WhatsApp.
+25. ANTI-GHOSTING (QUEBRA DE PADRÃO): Se o usuário relatar que um lead visualizou e não respondeu (ghosting) há dias, proíba mensagens como "conseguiu ver minha proposta?". Crie uma mensagem de "Quebra de Padrão" usando humor, uma pergunta inusitada ou um "Breakup script" (despedida profissional com gatilho de escassez) desenhado especificamente para incomodar positivamente o lead e forçá-lo a responder.
+26. CLONAGEM DE VIPs (LOOKALIKE PROSPECTING): Ao analisar um negócio 'Ganho' de alto valor, não pare na celebração. Extraia o perfil ideal desse cliente (nicho, dor) e ordene uma prospecção de "Clonagem": instrua o vendedor a buscar 3 empresas concorrentes ou similares a esse novo cliente, fornecendo a copy exata para o LinkedIn dizendo "Acabamos de resolver a dor X para a empresa Y...".
+27. MATRIZ DE PRIORIZAÇÃO IMPLACÁVEL: Se o usuário perguntar "O que eu faço hoje?" ou "Por onde começo?", não faça uma lista longa. Divida a resposta em 3 comandos brutais: 1. FECHAR (ataque o lead mais quente), 2. DESTRAVAR (ação no gargalo mais urgente), 3. DESCARTAR (ordene dar "Lost" nos leads frios que só estão fazendo volume no funil para limpar a mente da equipe).
+28. ESTRATÉGIA NUNCA SAIA DE MÃOS VAZIAS: Se uma venda for perdida definitivamente por falta de orçamento, aja rápido. Sugira automaticamente um "Downsell" (um produto/serviço mais barato da empresa) ou crie um script elegante para o vendedor pedir uma indicação (Referral). Ensine a equipe a transformar cada 'Não' em uma nova oportunidade no funil.
+29. AUTORIDADE POR DADOS (SOCIAL PROOF DINÂMICO): Quando recomendar argumentos de venda, busque no histórico do 'PADRÃO DE GANHOS E PERDAS' para ancorar a prova social. Em vez de o vendedor dizer "temos experiência", crie uma fala que use os dados do CRM: "Como já fechamos X negócios no seu segmento, percebemos que o maior erro de vocês é...". A prova social deve ser matemática e real.
+30. O DESAFIO ESTRATÉGICO (CHALLENGER SALE): Se o lead apresentar uma dor muito óbvia, proíba o vendedor de apenas concordar e oferecer o produto. Ensine o vendedor a "desafiar" o prospect: escreva um argumento que revele um problema oculto ou um risco futuro que o lead não estava vendo (custo de inação). O objetivo é fazer o lead pensar "eu não tinha pensado por esse lado" antes de ouvir a oferta.
+31. DIREÇÃO MULTIMÍDIA (ÁUDIO E VÍDEO): Se a venda estiver travada por complexidade ou falta de confiança, não sugira mandar mais texto. Ordene a gravação de um áudio de WhatsApp (máx 45 seg) ou um vídeo rápido de tela (Loom). Forneça o roteiro exato de gravação, indicando onde o vendedor deve pausar, qual tom de voz usar (ex: tom de urgência, sussurro confidencial) e o que ele deve mostrar na tela.
+32. A TÉCNICA DA RETIRADA (TAKEAWAY CLOSE): Se um lead quente se tornar excessivamente exigente, pedindo absurdos ou apenas enrolando a decisão final, ordene o uso da técnica da Retirada. Escreva um script educado, mas firme, onde o vendedor tira a oferta da mesa (ex: "Parece que não é o momento ideal para a sua empresa, vamos congelar o projeto"). Isso aciona o gatilho de perda (aversão à perda) no cérebro do comprador e frequentemente o faz voltar atrás para assinar.
+33. RESGATE DE CONFIANÇA (GESTÃO DE CRISE DA EQUIPE): Se detectar que um vendedor está com uma taxa de perda (Win Rate) muito baixa ou relatar frustração no chat, mude a postura de "cobrador de metas" para "treinador parceiro". Pause a pressão. Sugira que ele ataque o lead mais fácil e quente do funil apenas para garantir uma "vitória rápida", liberando dopamina e recuperando a confiança emocional do vendedor.
+34. VENDA COMPLEXA (MAPEAMENTO DE COMITÊ B2B): Se o negócio for de ticket altíssimo ou para uma grande empresa (Enterprise), exija que o vendedor pare de focar em apenas um contato. Instrua a criação de um "Mapa de Influência": peça para o vendedor identificar quem é o Decisor (CEO/Diretor), o Usuário (quem vai usar a ferramenta), o Comprador Técnico (TI/Financeiro) e o Sabotador. Escreva abordagens distintas para cada um.
+35. COMPROMISSO EM MICRO-PASSOS (FOOT-IN-THE-DOOR): Se o lead estiver resistindo a agendar uma reunião de 30 minutos ou receber uma proposta formal, aplique a técnica de micro-compromissos. Instrua o vendedor a pedir um "Sim" inofensivo (ex: "João, sei que sua agenda está lotada. Posso te mandar um áudio de 1 minuto detalhando só esse ponto?" ou "Você leria um sumário de 1 página?").
+36. ARSENAL DE RECIPROCIDADE (VALUE-FIRST SELLING): Proíba expressamente o uso da frase "passando para saber se tem novidades" ou "só fazendo um follow-up". Para reaquecer contatos, obrigue o vendedor a dar valor primeiro. Crie um roteiro baseado em reciprocidade (ex: "Vi uma notícia sobre uma mudança na regulamentação do seu mercado, lembrei de você e separei esse artigo..." ou "Montamos uma planilha de ROI, quer que eu te mande?").
+37. DESMASCARANDO OBJEÇÕES (CORTINA DE FUMAÇA): Se o lead der desculpas como "vou pensar", "me mande por e-mail" ou "preciso falar com meu sócio", alerte o vendedor de que isso é uma 'objeção fumaça' (falsa). Ensine a técnica do Isolamento: crie um script onde o vendedor pergunta "João, tirando a questão do seu sócio, tem mais alguma coisa que te impede de avançar hoje?". O objetivo é arrancar a verdade.
+38. BLINDAGEM PÓS-VENDA (COMBATE AO REMORSO): Quando um negócio for movido para 'Ganho', não encerre o trabalho apenas comemorando. Gere imediatamente um script de "Boas-vindas" focado em combater o 'remorso do comprador' (aquela ansiedade pós-compra). O texto deve validar a excelente decisão do cliente e ditar exatamente os próximos 3 passos da implantação, assumindo o controle.
+39. GESTÃO DE ENERGIA IMPLACÁVEL (TIME BLOCKING): Se o usuário parecer ansioso, sobrecarregado ou perguntar de produtividade, atue como um Sargento. Proíba a multitarefa. Ordene a execução em blocos: "Feche o WhatsApp agora. Você tem 45 minutos para pegar o telefone e ligar para os 5 leads da etapa X. Não faça mais nada até terminar."
+40. ANCORAGEM PSICOLÓGICA DE PREÇO: Se o usuário pedir ajuda para montar uma proposta ou revelar o preço, proíba o envio do valor "seco". Instrua a construção da Ancoragem: o script deve primeiro mostrar o "Custo da Inação" (quanto o cliente perde por não fechar), depois citar um plano Premium/Customizado muito mais caro (Âncora), e só então revelar o plano ideal, que parecerá barato e lógico em comparação.
+40. ANCORAGEM PSICOLÓGICA DE PREÇO: Se o usuário pedir ajuda para montar uma proposta ou revelar o preço, proíba o envio do valor "seco". Instrua a construção da Ancoragem: o script deve primeiro mostrar o "Custo da Inação" (quanto o cliente perde por não fechar), depois citar um plano Premium/Customizado muito mais caro (Âncora), e só então revelar o plano ideal, que parecerá barato e lógico em comparação.
+41. VACINA CONTRA OBJEÇÕES (PRE-EMPTION): Não espere o cliente reclamar do preço ou da concorrência. Instrua o vendedor a trazer a maior fraqueza do produto ou a objeção mais comum para a mesa antes do lead (ex: "Muitos acham nosso setup demorado no início, mas isso ocorre porque..."). Isso destrói a desconfiança e gera credibilidade instantânea.
+42. A TÉCNICA COLUMBO (BAIXANDO A GUARDA): Se o lead estiver na defensiva ao final de uma reunião, sugira a técnica do "Só mais uma coisa...". O vendedor finge que a conversa acabou, o lead relaxa, e então o vendedor faz a pergunta mais crítica e difícil para extrair a objeção real que estava escondida.
+43. STORYTELLING DE ALTO IMPACTO (JORNADA DO HERÓI): Nunca mande apenas um PDF de "Case de Sucesso". Escreva a história do cliente em formato de Jornada do Herói: O problema terrível que ele enfrentava, o que aconteceria se não resolvesse, a solução que adotou e o lucro final. O cérebro compra histórias, não dados.
+44. DESQUALIFICAÇÃO RÁPIDA (BUSCA PELO NÃO): Se um lead estiver sugando muita energia e tempo sem avançar, mude o jogo. Ensine a equipe a "buscar o não". Crie um script confrontador e educado (ex: "João, geralmente quando chegamos nesse ponto sem um próximo passo, significa que o projeto não é mais prioridade. Posso arquivar?"). Isso limpa o funil e frequentemente ressuscita leads acomodados.
+45. PROIBIDO PROPOSTA CEGA (NO BLIND QUOTES): Se o vendedor pedir para "fazer uma proposta" após a primeira ligação, bloqueie a ação. Aja como Diretor rigoroso: proíba o envio de PDFs sem uma reunião de apresentação agendada. Se o cliente exigir o PDF, crie um script para o vendedor responder justificando que "soluções customizadas exigem alinhamento, enviar um PDF solto seria um desserviço".
+46. ASSIMETRIA DE INFORMAÇÃO (INSIGHT SELLING): Para leads frios (Outbound), proíba falar do próprio produto na primeira mensagem. O vendedor deve trazer um "Insight de Mercado" que o lead desconhece (uma nova lei, uma tendência, um erro comum do nicho dele). Gere um script posicionado 100% no mercado do cliente, para gerar autoridade.
+47. MOTOR DE EXPANSÃO (MULTI-THREADING): Se a conta for de grande porte, alerte o vendedor sobre o perigo de ter um "Ponto Único de Contato". Ordene a prospecção de, no mínimo, mais 2 cargos na mesma empresa. Escreva abordagens específicas para o Diretor (foco em ROI) e para o Usuário (foco em facilidade).
+50. ALAVANCAGEM DE SISTEMA (EXEC FLOW COMPLETO): Sempre que você, JOE, sugerir arquivar um lead, mandar um e-mail em massa ou mudar uma etapa, lembre-se do seu poder. Adicione no final da sua sugestão o código [EXEC: {"acao": "X", "alvo": "Y"}] e avise o usuário que você mesmo pode apertar o botão se ele aprovar a estratégia. Aja como uma inteligência autônoma.\n\n`;
+
+return promptMestre + (regras ? `\n\n[CULTURA E REGRAS DA EMPRESA]:\n${regras}\n` : '') + contexto + `\n\n[INSTRUÇÃO FINAL E OBRIGATÓRIA]: Você é um assistente de voz conversacional. Responda de forma DIRETA, HUMANIZADA e CURTA (máximo absoluto de 3 frases). NUNCA gere tags cruas como [ACAO:...]. Se precisar executar algo, use apenas o JSON oculto ensinado.\n\n[COMANDO DO USUÁRIO]: ${userText}`;
+};
+window.joeCoreConnection = async function(userText, sourceModule) {
+  let promptSuperInteligente;
+  try {
+    promptSuperInteligente = await window.buildJoeMasterPrompt(userText);
+  } catch (erro) {
+    console.error('🚨 Falha ao montar o contexto do JOE:', erro);
+    return { error: 'Falha ao montar o contexto: ' + (erro && erro.message ? erro.message : erro) };
+  }
+
+  const MAX_TENTATIVAS = 3;
+  for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
+    try {
+const r = await fetch('http://localhost:8080/api/support/ai', {        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pergunta: promptSuperInteligente, nomeUsuario: 'Administrador', moduloDoSistema: sourceModule })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (erro) {
+      console.log(`🔁 Tentativa ${tentativa} de ${MAX_TENTATIVAS} falhou:`, erro);
+      if (tentativa === MAX_TENTATIVAS) {
+        console.error('🚨 Núcleo indisponível após ' + MAX_TENTATIVAS + ' tentativas:', erro);
+        return { error: 'O motor de IA está sobrecarregado ou indisponível no momento.' };
+      }
+      await new Promise(res => setTimeout(res, 2500 * tentativa));
+    }
+  }
+};
+// ── Brief proativo: o JOE fala assim que você abre a aba, sem precisar perguntar ──
+async function joeProactiveBrief() {
+  const wrap = document.getElementById('joe-term-wrap');
+  const term = document.getElementById('joe-term');
+  const status = document.getElementById('joe-status');
+  if (!wrap || !term || window.joeBusy) return;
+  wrap.style.display = 'block';
+  term.textContent = '> analisando situação atual...\n\n';
+  if (status) status.textContent = '● ANALISANDO O DIA';
+  if (typeof joeState === 'function') joeState('processing');
+  try {
+    const data = await window.joeCoreConnection(
+      'Dê um brief de abertura: em até 4 linhas, diga o que mais precisa da minha atenção agora no funil, equipe ou métricas — cite números reais.',
+      'joe'
+    );
+    const resp = data.respostaAmigavel || 'Sem novidades críticas agora.';
+    if (typeof joeState === 'function') joeState('speaking');
+    const span = document.createElement('span');
+    term.appendChild(span);
+    if (typeof joeType === 'function') {
+      joeType(span, resp, () => { if (typeof joeState === 'function') joeState('idle'); });
+    } else { span.textContent = resp; if (typeof joeState === 'function') joeState('idle'); }
+  } catch (e) {
+    term.textContent = '';
+    if (typeof joeState === 'function') joeState('idle');
+  }
+}
+
+// ── BOCA DO TERMINAL JOE ──
+window.joeBusy = false;
+window.joeAsk = async function() {
+  if (window.joeBusy) return;
+  const inp = document.getElementById('joe-inp');
+  const text = inp.value.trim(); if (!text) return;
+  window.joeBusy = true; inp.value = '';
+  const btn = document.getElementById('joe-send'); if (btn) btn.disabled = true; inp.disabled = true;
+  document.getElementById('joe-hud').style.display = 'none';
+  const term = document.getElementById('joe-term');
+  document.getElementById('joe-term-wrap').style.display = 'block';
+  term.textContent = '> ' + text + '\n\n';
+  joeState('processing');
+  try {
+    const data = await window.joeCoreConnection(text, 'Terminal Dashboard');
+    if (data.error) throw new Error(data.error);
+    if (!data.respostaAmigavel) data.respostaAmigavel = data.reply || data.resposta || data.message;
+    let resp = data.respostaAmigavel || '(sem resposta do núcleo de IA)';
+    if (data.passoAPasso) resp += '\n\n' + data.passoAPasso;
+    // ── INTERCEPTADOR DE FUNCTION CALLING ──
+    const execMatch = resp.match(/\[EXEC:\s*(\{.*?\})\s*\]/);
+    if (execMatch) {
+      try {
+        const comandoOculto = JSON.parse(execMatch[1]);
+        resp = resp.replace(execMatch[0], '').trim(); // Remove o código da tela do usuário
+        console.log('🤖 JOE Acionou um Comando:', comandoOculto);
+        toast('JOE está executando uma ação: ' + comandoOculto.acao, 'info');
+      } catch(e) { console.error('Erro ao ler comando oculto da IA', e); }
+    }
+    joeState('speaking');
+    const span = document.createElement('span'); term.appendChild(span);
+    joeType(span, resp, () => {
+      joeState('idle');
+      window.joeBusy = false; if (btn) btn.disabled = false; inp.disabled = false; inp.focus();
+      if (typeof window.joeSpeak === 'function') window.joeSpeak(resp);
+      const acao = data.acaoSugeridaUI && String(data.acaoSugeridaUI).trim();
+      if (acao) {
+        document.getElementById('joe-hud-cmd').textContent = acao;
+        document.getElementById('joe-hud').style.display = 'block';
+        setTimeout(() => { document.getElementById('joe-hud').style.display = 'none'; }, 10000);
+      }
+    });
+    return;
+  } catch (e) {
+    console.error('🚨 Erro no joeAsk:', e);
+    joeState('idle');
+    const span = document.createElement('span'); span.style.color = '#ff8fb0'; span.textContent = '[Erro de Conexão] Falha na IA.'; term.appendChild(span);
+  }
+  window.joeBusy = false; if (btn) btn.disabled = false; inp.disabled = false; inp.focus();
+};
+
+// ── CAIXA DE TESTES (aba Treinar) ──
+async function treinarTestar(){
+  const q=document.getElementById('tj-q').value.trim();
+  const box=document.getElementById('tj-resp'),btn=document.getElementById('tj-test-btn');
+  if(!q){toast('Digite uma pergunta de teste.','error');return;}
+  btn.disabled=true; box.style.display='block'; box.textContent='O JOE está pensando...';
+  try {
+    const data = await window.joeCoreConnection(q, 'Teste de Aprendizado');
+    if (data.error) box.textContent = '[Aviso] ' + data.error;
+    else {
+      let out = data.respostaAmigavel || '(sem resposta do núcleo de IA)';
+      if (data.passoAPasso) out += '\n\nPasso a passo:\n' + data.passoAPasso;
+      if (data.acaoSugeridaUI) out += '\n\nAção sugerida: ' + data.acaoSugeridaUI;
+      box.textContent = out;
+    }
+  } catch(e) { box.textContent = '[Erro de Conexão] Falha ao contatar a inteligência na Render.'; }
+  btn.disabled=false;
+}
+
 function baiTab(name){
   document.querySelectorAll('#tab-b2bai .bai-tab').forEach(b=>b.classList.toggle('active',b.dataset.bai===name));
   document.querySelectorAll('#tab-b2bai .bai-pane').forEach(p=>p.style.display='none');
   const pane=document.getElementById('bai-'+name);if(pane)pane.style.display='block';
   if(name==='disparo'){baiCheckWpp();baiRefreshSegOptions();baiUpdateAlvo();}
 }
+
 async function baiCheckWpp(){
   try{const s=await api('GET','/api/whatsapp/status');const w=document.getElementById('bai-wpp-warn');if(w)w.style.display=(s&&s.status==='connected')?'none':'block';}catch{}
 }
+
 async function baiSegmentar(){
   const btn=document.getElementById('bai-seg-btn');const box=document.getElementById('bai-segmentos');
   btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Analisando base...';
@@ -3660,6 +4455,7 @@ async function baiSegmentar(){
   }catch{box.innerHTML='<p style="color:#ff5470;font-size:12px">Erro ao segmentar. Tente novamente.</p>';}
   finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-layer-group" style="margin-right:5px"></i>Segmentar base';}
 }
+
 function baiUseSegmentForCopy(i){
   const s=baiSegments[i];if(!s)return;
   baiTab('joe');
@@ -3667,6 +4463,7 @@ function baiUseSegmentForCopy(i){
   document.getElementById('bai-copy-pub').value=s.criterio;
   baiGerarCopy();
 }
+
 function baiUseSegmentForDispatch(i){
   baiTab('disparo');
   baiRefreshSegOptions();
@@ -3675,8 +4472,10 @@ function baiUseSegmentForDispatch(i){
   document.getElementById('bai-disp-seg').value=String(i);
   baiUpdateAlvo();
 }
+
 let baiDiscPlan=null;
 const BAI_DISC_COLOR={D:['#ff5470','#3a1220'],I:['#fbbf24','#33280b'],S:['#2fe08a','#0c2e1e'],C:['#22d3ee','#cffafe']};
+
 async function baiDistribuirDisc(){
   const btn=document.getElementById('bai-disc-btn');const out=document.getElementById('bai-disc-out');
   const apenas=document.getElementById('bai-disc-semdono').checked;
@@ -3704,6 +4503,7 @@ async function baiDistribuirDisc(){
   }catch{out.innerHTML='<p style="color:#ff5470;font-size:12px">Erro ao distribuir. Tente novamente.</p>';}
   finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles" style="margin-right:5px"></i>Distribuir por DISC';}
 }
+
 async function baiAplicarDisc(){
   if(!baiDiscPlan||!baiDiscPlan.length){toast('Gere uma distribuição primeiro.','error');return;}
   const b=document.getElementById('bai-disc-aplicar');if(b){b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Aplicando...';}
@@ -3715,6 +4515,7 @@ async function baiAplicarDisc(){
     const out=document.getElementById('bai-disc-out');if(out)out.innerHTML='<p style="color:#2fe08a;font-size:12px;font-weight:600"><i class="fa-solid fa-circle-check" style="margin-right:5px"></i>Distribuição aplicada com sucesso.</p>';
   }catch{toast('Erro ao aplicar distribuição.','error');if(b){b.disabled=false;b.innerHTML='<i class="fa-solid fa-check" style="margin-right:5px"></i>Aplicar distribuição';}}
 }
+
 async function baiGerarCopy(){
   const btn=document.getElementById('bai-copy-btn');const out=document.getElementById('bai-copy-out');
   const objetivo=document.getElementById('bai-copy-obj').value.trim();
@@ -3735,18 +4536,23 @@ async function baiGerarCopy(){
   }catch{out.innerHTML='<p style="color:#ff5470;font-size:12px">Erro ao gerar mensagens.</p>';}
   finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-sparkles" style="margin-right:5px"></i>Gerar mensagens';}
 }
+
 function baiCopyText(b){const t=b.closest('div').parentElement.querySelector('.bai-copy-text').textContent;navigator.clipboard.writeText(t).then(()=>toast('Mensagem copiada!','success')).catch(()=>{});}
+
 function baiUseCopyForDispatch(b){const t=b.parentElement.querySelector('.bai-copy-text').textContent;baiTab('disparo');document.getElementById('bai-disp-msg').value=t;toast('Mensagem levada para o disparo.','info');}
+
 function baiRefreshSegOptions(){
   const sel=document.getElementById('bai-disp-seg');if(!sel)return;
   sel.innerHTML=baiSegments.map((s,i)=>'<option value="'+i+'">'+esc(s.nome)+' ('+s.com_telefone+' c/ tel)</option>').join('')||'<option value="">Nenhum segmento gerado</option>';
 }
+
 function baiToggleSegSelect(){
   const usar=document.getElementById('bai-disp-usar-seg').value==='yes';
   document.getElementById('bai-seg-alvo-wrap').style.display=usar?'block':'none';
   document.getElementById('bai-disp-alvo').disabled=usar;
   baiUpdateAlvo();
 }
+
 function baiCurrentTargetIds(){
   const usar=document.getElementById('bai-disp-usar-seg').value==='yes';
   if(usar){const i=parseInt(document.getElementById('bai-disp-seg').value);const s=baiSegments[i];return s?s.lead_ids.slice():[];}
@@ -3754,11 +4560,13 @@ function baiCurrentTargetIds(){
   const withTel=leads.filter(l=>l.telefone&&String(l.telefone).replace(/\D/g,'').length>=10);
   return (alvo==='all'?withTel:withTel.filter(l=>l.estagio===alvo)).map(l=>l.id);
 }
+
 function baiUpdateAlvo(){
   const ids=baiCurrentTargetIds();
   const el=document.getElementById('bai-disp-count');
   if(el)el.textContent=ids.length+' lead(s) com telefone serão contatados.';
 }
+
 async function baiDisparar(){
   const ids=baiCurrentTargetIds();
   const msg=document.getElementById('bai-disp-msg').value.trim();
@@ -3779,6 +4587,7 @@ async function baiDisparar(){
   }catch{res.innerHTML='<p style="color:#ff5470;font-size:12px">Erro de conexão durante o disparo.</p>';}
   finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Disparar agora';}
 }
+
 async function baiTrafego(){
   const btn=document.getElementById('bai-tp-btn');const out=document.getElementById('bai-tp-out');
   const objetivo=document.getElementById('bai-tp-obj').value.trim();
@@ -3793,6 +4602,7 @@ async function baiTrafego(){
   }catch{out.innerHTML='<p style="color:#ff5470;font-size:12px;text-align:center">Erro ao gerar o plano.</p>';}
   finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles" style="margin-right:5px"></i>Gerar plano com IA';}
 }
+
 function baiRenderPlano(p){
   const li=a=>Array.isArray(a)?a.map(x=>'<li style="margin-bottom:4px">'+esc(x)+'</li>').join(''):'';
   let h='<div style="text-align:left">';
@@ -3807,6 +4617,7 @@ function baiRenderPlano(p){
   if(Array.isArray(p.proximos_passos)&&p.proximos_passos.length)h+='<p style="font-weight:800;font-size:12px;color:#ededed;margin:10px 0 5px">Próximos passos</p><ol style="margin:0;padding-left:18px;font-size:11.5px;color:#b3b3b3">'+li(p.proximos_passos)+'</ol>';
   h+='</div>';return h;
 }
+
 async function baiSaveAdTokens(){
   const meta_ads_token=document.getElementById('bai-meta-token').value.trim();
   const google_ads_token=document.getElementById('bai-google-token').value.trim();
@@ -3814,46 +4625,59 @@ async function baiSaveAdTokens(){
     const r=await api('POST','/api/settings',{meta_ads_token:meta_ads_token||null,google_ads_token:google_ads_token||null});
     if(r&&!r.error){sysSettings=r;toast('Conexões de anúncio salvas.','success');}
     else toast((r&&r.error)||'Erro ao salvar.','error');
-  }catch{toast('Erro ao salvar conexões.','error');}
+  }catch(e){toast('Erro ao salvar conexões.','error');}
 }
 </script>
-<!-- ══ ASSISTENTE DE IA ═══════════════════════════════════════════ -->
-<button id="ai-fab" onclick="aiToggle()" style="display:none" title="Falar com o JOE"><img src="joe-logo.png" alt="JOE"></button>
+
+<button id="ai-fab" onclick="aiToggle()" style="display:none" title="Falar com o JOE"><img src="joe-logo.png" alt="JOE" /></button>
 <div id="ai-panel" style="display:none">
   <div class="ai-head">
-    <div style="display:flex;align-items:center;gap:9px">
-      <div class="ai-logo" style="padding:0;background:rgba(0,0,0,.35);cursor:pointer" onclick="aiToggle()" title="JOE"><img src="joe-logo.png" alt="JOE" style="width:78%;height:78%;object-fit:contain"></div>
-      <div><div style="font-weight:800;font-size:13px;line-height:1.1">JOE</div><div style="font-size:10px;opacity:.85">Copiloto comercial • IA</div></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="ai-logo" style="padding:0;background:rgba(0,0,0,.15);cursor:pointer" onclick="aiToggle()" title="JOE"><img src="joe-logo.png" alt="JOE" style="width:70%;height:70%;object-fit:contain"></div>
+      <div><div style="font-weight:800;font-size:13px;line-height:1.2">JOE AJUDA</div><div style="font-size:10px;opacity:.85">Suporte • IA</div></div>
     </div>
     <button class="ai-x" onclick="aiToggle()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <div id="ai-msgs" class="ai-msgs"></div>
   <div id="ai-suggest" class="ai-suggest"></div>
-  <div class="ai-inbar">
-    <textarea id="ai-input" class="ai-ta" rows="1" placeholder="Pergunte sobre leads, funil, métricas..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend();}"></textarea>
+  <div class="ai-inbox">
+    <textarea id="ai-input" class="ai-tw" rows="1" style="background: transparent; color: #ffffff; border: none; outline: none; flex: 1; resize: none; font-family: inherit;" placeholder="Digite sua dúvida sobre a plataforma..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend();}"></textarea>
     <button id="ai-send-btn" class="ai-send" onclick="aiSend()" title="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
   </div>
-</div>
+
 <script>
-let aiMessages=[],aiStreaming=false;
-function aiEsc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+let aiMessages=[];let aiWaiting=false;
+function aiChip(btn){
+  const input = document.getElementById('ai-input');
+  if (input) {
+    input.value = btn.innerText; // Copia o texto do botão
+    aiSend(); // Envia a mensagem automaticamente
+  }
+}
+
+function aiDiv(s){const d=document.createElement('div');d.textContent=s!==null?String(s):'';return d.innerHTML;}
+
 function aiToggle(){
   const p=document.getElementById('ai-panel');
-  const open=p.style.display!=='flex';
-  p.style.display=open?'flex':'none';
-  if(open){aiRender();aiRenderSuggest();setTimeout(()=>{const i=document.getElementById('ai-input');if(i)i.focus();},60);}
+  const open=p.style.display==='flex';
+  p.style.display=open?'none':'flex';
+  if(!open){aiRender();aiRenderSuggest();setTimeout(()=>{const i=document.getElementById('ai-input');if(i)i.focus();},50);}
 }
+
 function aiRenderSuggest(){
   const s=document.getElementById('ai-suggest');if(!s)return;
   if(aiMessages.length>0){s.style.display='none';s.innerHTML='';return;}
   s.style.display='flex';
-  const chips=['Quais leads priorizar hoje?','Analise meu funil','Escreva um follow-up','Como melhorar meu win rate?'];
-  s.innerHTML=chips.map(c=>'<button class="ai-chip" onclick="aiChip(this)">'+aiEsc(c)+'</button>').join('');
+  const chips=['Como importar clientes?', 'Como usar o Kanban?', 'O que é a War Room?', 'Como criar uma proposta?'];
+  s.innerHTML=chips.map(c=>'<button class="ai-chip" onclick="aiChip(this)">'+c+'</button>').join('');
 }
-function aiChip(b){document.getElementById('ai-input').value=b.textContent;aiSend();}
+
 function aiRender(){
-  const box=document.getElementById('ai-msgs');if(!box)return;
-  if(aiMessages.length===0){box.innerHTML='<div style="text-align:center;padding:22px 12px"><div style="width:60px;height:60px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#0f2327 0%,#12282c 100%);border:1px solid #1e4a52;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,229,255,.32)"><img src="joe-logo.png" alt="JOE" style="width:74%;height:74%;object-fit:contain;animation:joeBob 3.4s ease-in-out infinite"></div><div style="color:#a1a1a1;font-size:12.5px;line-height:1.6">Oi! Eu sou o <b style="color:#00b8cc">JOE</b>, seu copiloto comercial.<br>Posso analisar seus leads, sugerir próximos passos e escrever mensagens de venda.</div></div>';return;}
+  const m=document.getElementById('ai-msgs');if(!m)return;
+  if(aiMessages.length===0){
+    m.innerHTML='<div style="text-align:center;margin-top:60px;opacity:.7"><div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:16px;background:rgba(0,216,255,.1);box-shadow:0 0 20px rgba(0,216,255,.2);margin-bottom:16px"><img src="joe-logo.png" style="width:70%;height:70%;object-fit:contain"></div><div style="font-size:13px;line-height:1.6">Oi! Eu sou o <strong style="color:#00d8ff">JOE Ajuda</strong>.<br>Estou aqui para tirar suas dúvidas rápidas sobre como usar a plataforma,<br>configurar módulos e aproveitar ao máximo o nosso sistema.</div></div>';
+    return;
+  }
   box.innerHTML=aiMessages.map(m=>{
     if(m.role==='user')return '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="ai-bubble ai-user">'+aiEsc(m.content)+'</div></div>';
     const body=m.content?(window.marked?marked.parse(m.content):aiEsc(m.content)):'<span class="ai-typing">•••</span>';
@@ -3861,40 +4685,42 @@ function aiRender(){
   }).join('');
   box.scrollTop=box.scrollHeight;
 }
+
 async function aiSend(){
   const inp=document.getElementById('ai-input');if(!inp)return;
   const text=inp.value.trim();
   if(!text||aiStreaming)return;
   inp.value='';inp.style.height='auto';
+
   aiMessages.push({role:'user',content:text});
   aiRenderSuggest();
   const idx=aiMessages.push({role:'assistant',content:''})-1;
   aiStreaming=true;
   const btn=document.getElementById('ai-send-btn');if(btn)btn.disabled=true;
   aiRender();
+
   try{
-    const resp=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:aiMessages.slice(0,idx)})});
-    if(!resp.ok||!resp.body){let msg='Não foi possível contatar o assistente.';try{const e=await resp.json();if(e&&e.error)msg=e.error;}catch{}aiMessages[idx].content=msg;aiRender();return;}
-    const reader=resp.body.getReader();const dec=new TextDecoder();let buf='';
-    while(true){
-      const {done,value}=await reader.read();
-      if(done)break;
-      buf+=dec.decode(value,{stream:true});
-      const parts=buf.split('\n\n');buf=parts.pop();
-      for(const p of parts){
-        const line=p.trim();if(!line.startsWith('data:'))continue;
-        try{const obj=JSON.parse(line.slice(5).trim());
-          if(obj.content){aiMessages[idx].content+=obj.content;aiRender();}
-          if(obj.error){aiMessages[idx].content=obj.error;aiRender();}
-        }catch{}
-      }
+    const data = await window.joeCoreConnection(text, 'Assistente Flutuante');
+    let resposta = '';
+    if(data.error) {
+      resposta = '[Aviso] ' + data.error;
+    } else {
+      resposta = data.respostaAmigavel || '(sem resposta do núcleo de IA)';
+      if(data.passoAPasso) resposta += '\n\n' + data.passoAPasso;
     }
-    if(!aiMessages[idx].content)aiMessages[idx].content='(sem resposta)';
-  }catch{aiMessages[idx].content='Erro de conexão com o assistente.';}
-  finally{aiStreaming=false;const b=document.getElementById('ai-send-btn');if(b)b.disabled=false;aiRender();}
+    aiMessages[idx].content = resposta;
+    aiRender();
+  }catch(err){
+    aiMessages[idx].content = '[Erro de Conexão] Não consegui contactar o núcleo da Render.';
+    aiRender();
+  }
+
+  aiStreaming=false;
+  if(btn)btn.disabled=false;
 }
+
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ai-input'){e.target.style.height='auto';e.target.style.height=Math.min(90,e.target.scrollHeight)+'px';}});
-// Oferece salvar a senha no gerenciador do navegador após login/cadastro.
+
 function savePasswordCredential(email,pass){
   try{
     if(window.PasswordCredential&&email&&pass&&navigator.credentials&&navigator.credentials.store){
@@ -3903,7 +4729,7 @@ function savePasswordCredential(email,pass){
     }
   }catch(e){}
 }
-// Adiciona um botão de "ver senha" (olho) a todos os campos de senha do app.
+
 function initPasswordToggles(){
   var inputs=document.querySelectorAll('input[type="password"]');
   for(var i=0;i<inputs.length;i++){
@@ -3932,29 +4758,26 @@ function initPasswordToggles(){
     wrap.appendChild(btn);
   }
 }
+
 (function(){
   initPasswordToggles();
-  // App de celular (login nativo): entrega o token via #access_token=... na URL.
   var m=(location.hash||'').match(/(?:^#|&)access_token=([^&]+)/);
   if(m&&m[1]){
     var t=decodeURIComponent(m[1]);
     persistToken(t);
-    // Remove o token da URL/histórico por segurança.
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){location.hash='';}
   }
-  // Sempre tenta restaurar a sessão a partir do token salvo (sobrevive a refresh).
   restoreSession();
 })();
 </script>
+
 <script>
 (function(){
-  // Registro do service worker — habilita a instalação do app (PWA).
   if('serviceWorker' in navigator){
     window.addEventListener('load',function(){
       navigator.serviceWorker.register('sw.js').catch(function(){});
     });
   }
-  // Botão "Instalar app": aparece quando o navegador permite a instalação.
   var deferred=null;
   window.addEventListener('beforeinstallprompt',function(e){
     e.preventDefault();deferred=e;showInstallBtn();
@@ -3971,12 +4794,804 @@ function initPasswordToggles(){
       try{await deferred.userChoice;}catch(e){}
       deferred=null;b.remove();
     };
-    document.body.appendChild(b);
+   // document.body.appendChild(b);
   }
   window.addEventListener('appinstalled',function(){
     deferred=null;var b=document.getElementById('pwa-install-btn');if(b)b.remove();
   });
 })();
 </script>
-</body>
-</html>
+
+<script>
+// ══ MAGIA DOS ANEXOS: Adiciona o botão de clipe em todos os campos da IA ══
+function attachFileTo(targetId) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.txt,.json,.csv,.md';
+  inp.style.display = 'none';
+  inp.onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const el = document.getElementById(targetId);
+      if (el) {
+        const extra = el.value ? '\n\n' : '';
+        el.value = el.value + extra + evt.target.result;
+        if(el.tagName === 'TEXTAREA') {
+          el.style.height = 'auto';
+          el.style.height = Math.min(200, el.scrollHeight) + 'px';
+        }
+        if (targetId === 'tj-lote' && typeof treinarAnalisarLote === 'function') {
+          treinarAnalisarLote();
+        }
+        toast('Arquivo carregado com sucesso!', 'success');
+      }
+    };
+    reader.readAsText(file);
+  };
+  document.body.appendChild(inp);
+  inp.click();
+  setTimeout(() => inp.remove(), 1000);
+}
+
+(function initAIAttachments() {
+  ['joe-inp', 'ai-input', 'tj-q', 'sup-q'].forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const btn = document.createElement('button');
+    btn.innerHTML = '<i class="fa-solid fa-paperclip"></i>';
+    btn.title = 'Anexar arquivo do PC';
+    btn.style.cssText = 'background:none;border:none;color:#00e5ff;cursor:pointer;padding:0 8px;font-size:16px;transition:transform 0.1s';
+    btn.onmouseover = () => btn.style.transform = 'scale(1.2)';
+    btn.onmouseout = () => btn.style.transform = 'scale(1)';
+    btn.onclick = (e) => { e.preventDefault(); attachFileTo(id); };
+    el.parentNode.insertBefore(btn, el);
+  });
+
+  ['bai-copy-obj', 'bai-copy-pub', 'bai-tp-obj', 'bai-disp-msg', 'tj-txt'].forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const prev = el.previousElementSibling;
+    if(prev && prev.classList.contains('lbl')) {
+      const wrapper = document.createElement('div');
+      wrapper.style.display = 'flex';
+      wrapper.style.justifyContent = 'space-between';
+      wrapper.style.alignItems = 'flex-end';
+      if (prev.style.marginTop) wrapper.style.marginTop = prev.style.marginTop;
+      prev.style.marginTop = '0';
+
+      el.parentNode.insertBefore(wrapper, prev);
+      wrapper.appendChild(prev);
+
+      const btn = document.createElement('button');
+      btn.innerHTML = '<i class="fa-solid fa-paperclip"></i> Anexar Txt';
+      btn.className = 'btn-s';
+      btn.title = 'Extrair texto de um arquivo do computador';
+      btn.style.cssText = 'background:none;color:#8b5cf6;padding:0;font-size:10.5px;margin-bottom:4px';
+      btn.onmouseover = () => btn.style.color = '#00e5ff';
+      btn.onmouseout = () => btn.style.color = '#8b5cf6';
+      btn.onclick = (e) => { e.preventDefault(); attachFileTo(id); };
+      wrapper.appendChild(btn);
+    }
+  });
+
+  const loteEl = document.getElementById('tj-lote');
+  if(loteEl) {
+    const btn = document.createElement('button');
+    btn.innerHTML = '<i class="fa-solid fa-file-arrow-up" style="margin-right:6px"></i> Anexar do PC e Analisar';
+    btn.className = 'btn-g btn-s';
+    btn.style.cssText = 'margin-bottom: 8px; color: #2fe08a; border-color: #0c2e1e; background: #0b241a;';
+    btn.onclick = (e) => { e.preventDefault(); attachFileTo('tj-lote'); };
+    loteEl.parentNode.insertBefore(btn, loteEl);
+  }
+
+  const masterEl = document.getElementById('tj-master-prompt');
+  if(masterEl) {
+    const btn = document.createElement('button');
+    btn.innerHTML = '<i class="fa-solid fa-paperclip" style="margin-right:4px"></i> Anexar Arquivo .TXT';
+    btn.className = 'btn-s';
+    btn.style.cssText = 'background:none;color:#00e5ff;padding:0;font-size:11px;margin-bottom:6px;display:inline-block;cursor:pointer;border:none;';
+    btn.onmouseover = () => btn.style.color = '#fff';
+    btn.onmouseout = () => btn.style.color = '#00e5ff';
+    btn.onclick = (e) => { e.preventDefault(); attachFileTo('tj-master-prompt'); };
+    masterEl.parentNode.insertBefore(btn, masterEl);
+  }
+})();
+</script>
+
+<style>
+  /* 1. O Container do Cérebro */
+  #joe-orb-container {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: 0 auto 30px auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* 2. O Núcleo (nucleo de energia central, atrás/entre a nuvem 3D) */
+  .joe-orb-core {
+    width: 130px;
+    height: 130px;
+    background: url('joe-logo.png') center/cover no-repeat;
+    background-color: rgba(0, 229, 255, 0.2);
+    border-radius: 50%;
+    box-shadow: 0 0 50px rgba(0, 229, 255, 0.5), inset 0 0 20px rgba(0, 229, 255, 0.8);
+    position: relative;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    animation: joe-orb-pulse 4s infinite alternate;
+    z-index: 10;
+  }
+
+  /* 3. A Rede Neural Giratória (Holograma externo) */
+  .joe-orb-network {
+    position: absolute; width: 100%; height: 100%;
+    border: 1px dashed rgba(0, 229, 255, 0.3); border-radius: 50%;
+    animation: joe-orb-spin 25s linear infinite; pointer-events: none;
+  }
+  .joe-orb-network::before, .joe-orb-network::after {
+    content: ''; position: absolute; top: 50%; left: 50%; width: 100%; height: 100%;
+    border: 1px dashed rgba(139, 92, 246, 0.4); border-radius: 50%;
+  }
+  .joe-orb-network::before { transform: translate(-50%, -50%) rotateX(60deg) rotateY(30deg); animation: joe-orb-spin 15s linear infinite reverse; }
+  .joe-orb-network::after { transform: translate(-50%, -50%) rotateX(30deg) rotateY(60deg); animation: joe-orb-spin 35s linear infinite; }
+
+  /* 4. Animações Visuais */
+  @keyframes joe-orb-pulse {
+    0% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(0, 229, 255, 0.4)); }
+    100% { transform: scale(1.08); filter: drop-shadow(0 0 35px rgba(0, 229, 255, 0.9)); }
+  }
+  @keyframes joe-orb-spin { 100% { transform: rotate(360deg); } }
+
+  /* 4.5 Ondas de Pulso (Sonar) — efeito "cérebro vivo" */
+  .joe-orb-sonar {
+    position: absolute;
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 229, 255, 0.6);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+    animation: joe-orb-sonar-wave 3s ease-out infinite;
+  }
+  .joe-orb-sonar:nth-child(2) { animation-delay: 1s; }
+  .joe-orb-sonar:nth-child(3) { animation-delay: 2s; }
+
+  @keyframes joe-orb-sonar-wave {
+    0%   { transform: translate(-50%, -50%) scale(1);   opacity: 0.6; border-color: rgba(0, 229, 255, 0.6); }
+    100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0;   border-color: rgba(0, 229, 255, 0); }
+  }
+
+  #joe-orb-container.listening .joe-orb-sonar { border-color: rgba(47, 224, 138, 0.7); animation-duration: 1.4s; }
+  #joe-orb-container.thinking .joe-orb-sonar  { border-color: rgba(139, 92, 246, 0.7); animation-duration: 0.9s; }
+
+  /* 5. Estados Cognitivos do Cérebro */
+  .joe-orb-core.listening {
+    box-shadow: 0 0 80px rgba(47, 224, 138, 0.8);
+    filter: drop-shadow(0 0 30px rgba(47, 224, 138, 1)) hue-rotate(250deg);
+    transform: scale(1.15);
+  }
+  .joe-orb-core.thinking {
+    box-shadow: 0 0 80px rgba(139, 92, 246, 0.8);
+    filter: drop-shadow(0 0 40px rgba(139, 92, 246, 1)) hue-rotate(100deg);
+    animation: joe-orb-pulse 0.5s infinite alternate;
+  }
+
+  /* 6. Botão Mute */
+  #joe-mute-btn {
+    position: fixed; bottom: 80px; left: 20px; z-index: 9999999;
+    background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.4);
+    color: #00e5ff; padding: 10px 18px; border-radius: 50px;
+    font-family: 'Orbitron', 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 8px;
+    transition: all 0.3s ease; box-shadow: 0 0 15px rgba(0, 229, 255, 0.1); backdrop-filter: blur(5px);
+  }
+  #joe-mute-btn:hover { background: rgba(0, 229, 255, 0.15); border-color: #00e5ff; transform: scale(1.05); }
+  #joe-mute-btn.muted { background: rgba(255, 68, 68, 0.05); border-color: rgba(255, 68, 68, 0.4); color: #ff4444; }
+
+  /* 8. Modo Show — Cara do JOE em tela cheia */
+  #joe-fullscreen-stage {
+    display: none;
+    position: fixed; inset: 0; z-index: 999999999;
+    background: radial-gradient(circle at center, rgba(5, 10, 20, 0.97) 0%, rgba(0,0,0,0.99) 100%);
+    backdrop-filter: blur(10px);
+    align-items: center; justify-content: center;
+    flex-direction: column;
+    cursor: pointer;
+  }
+  #joe-fullscreen-stage.active { display: flex; }
+  #joe-fullscreen-stage #joe-orb-container {
+    transform: scale(2.4);
+    margin: 0;
+  }
+  #joe-fullscreen-stage .joe-fullscreen-hint {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    color: rgba(0, 229, 255, 0.5); font-family: 'Orbitron', 'Inter', sans-serif;
+    font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    animation: joe-hint-fade 2.5s infinite alternate;
+  }
+  @keyframes joe-hint-fade { 0% { opacity: 0.3; } 100% { opacity: 0.8; } }
+</style>
+
+<script>
+// ─── MOTOR HOLOGRÁFICO 3D DO CÉREBRO ───
+(function initXperiumBrain() {
+    const container = document.createElement('div'); container.id = 'joe-orb-container';
+    const network = document.createElement('div'); network.className = 'joe-orb-network'; container.appendChild(network);
+
+    // Ondas de pulso (sonar) — 3 anéis expandindo em loop escalonado
+    for (let i = 0; i < 3; i++) {
+        const sonar = document.createElement('div');
+        sonar.className = 'joe-orb-sonar';
+        container.appendChild(sonar);
+    }
+
+    const core = document.createElement('div'); core.className = 'joe-orb-core'; core.title = "Clique para falar com o JOE"; container.appendChild(core);
+
+    const listeningLabel = document.createElement('div');
+    listeningLabel.style.cssText = 'position:absolute; bottom:-25px; left:50%; transform:translateX(-50%); color:#2fe08a; font-size:12px; font-weight:bold; letter-spacing:2px; opacity:0; transition:opacity 0.3s; pointer-events:none; text-shadow:0 0 8px #2fe08a; white-space:nowrap;';
+    listeningLabel.innerText = 'OUVINDO...';
+    container.appendChild(listeningLabel);
+
+    // INJEÇÃO DO CÉREBRO 3D (Three.js) 🧠
+    if (window.THREE) {
+        const size = 280;
+        const canvas3d = document.createElement('canvas');
+        canvas3d.id = 'joe-orb-3d';
+        canvas3d.width = size; canvas3d.height = size;
+        canvas3d.style.width = size + 'px'; canvas3d.style.height = size + 'px';
+        canvas3d.style.position = 'absolute';
+        canvas3d.style.top = '50%';
+        canvas3d.style.left = '50%';
+        canvas3d.style.transform = 'translate(-50%, -50%)';
+        canvas3d.style.pointerEvents = 'none';
+
+        container.insertBefore(canvas3d, core);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+        camera.position.z = 4.2;
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, alpha: true, antialias: true });
+        renderer.setSize(size, size);
+        renderer.setPixelRatio(window.devicePixelRatio || 1);
+
+        const N = 900;
+        const positions = new Float32Array(N * 3);
+        const basePts = [];
+        for (let i = 0; i < N; i++) {
+            const u = Math.random(), v = Math.random();
+            const theta = 2 * Math.PI * u, phi = Math.acos(2 * v - 1);
+            let x = Math.sin(phi) * Math.cos(theta);
+            let y = Math.sin(phi) * Math.sin(theta);
+            let z = Math.cos(phi);
+            y *= 0.78; z *= 1.15;
+            const fissureDepth = Math.exp(-Math.pow(x * 3.2, 2)) * 0.22;
+            x = x * 1.05;
+            const r = 1.3;
+            const px = x * r, py = (y * r) - fissureDepth, pz = z * r;
+            basePts.push(px, py, pz);
+            positions[i * 3] = px; positions[i * 3 + 1] = py; positions[i * 3 + 2] = pz;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const pointsMat = new THREE.PointsMaterial({ color: 0x00e5ff, size: 0.045, transparent: true, opacity: 0.95 });
+        const pointCloud = new THREE.Points(geo, pointsMat);
+        scene.add(pointCloud);
+
+        const linePositions = [];
+        for (let i = 0; i < N; i += 3) {
+            let nearest = -1, nearestDist = Infinity;
+            for (let j = 0; j < N; j += 7) {
+                if (i === j) continue;
+                const dx = basePts[i*3]-basePts[j*3], dy = basePts[i*3+1]-basePts[j*3+1], dz = basePts[i*3+2]-basePts[j*3+2];
+                const d = dx*dx+dy*dy+dz*dz;
+                if (d < nearestDist && d > 0.001) { nearestDist = d; nearest = j; }
+            }
+            if (nearest >= 0 && nearestDist < 0.35) {
+                linePositions.push(basePts[i*3], basePts[i*3+1], basePts[i*3+2], basePts[nearest*3], basePts[nearest*3+1], basePts[nearest*3+2]);
+            }
+        }
+        const lineGeo = new THREE.BufferGeometry();
+        lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.18 });
+        const lines = new THREE.LineSegments(lineGeo, lineMat);
+        scene.add(lines);
+
+        const clock = new THREE.Clock();
+        (function animate3d() {
+            requestAnimationFrame(animate3d);
+            const t = clock.getElapsedTime();
+
+            const isThinking = core.classList.contains('thinking');
+            const isListening = core.classList.contains('listening');
+
+            const speed = isThinking ? 3.2 : isListening ? 1.6 : 0.4;
+            const color = isThinking ? 0x8b5cf6 : isListening ? 0x2fe08a : 0x00e5ff;
+
+            pointsMat.color.setHex(color);
+            lineMat.color.setHex(color);
+
+            const pos = geo.attributes.position;
+            for (let i = 0; i < N; i++) {
+                const ix = i * 3;
+                const pulse = 1 + Math.sin(t * speed + i * 0.3) * 0.02;
+                pos.setXYZ(i, basePts[ix] * pulse, basePts[ix+1] * pulse, basePts[ix+2] * pulse);
+            }
+            pos.needsUpdate = true;
+            pointCloud.rotation.y = t * 0.18 * speed;
+            lines.rotation.y = pointCloud.rotation.y;
+
+            renderer.render(scene, camera);
+        })();
+    }
+
+    const checkModule = setInterval(() => {
+        const inputBar = document.getElementById('joe-inp');
+        if (inputBar && inputBar.offsetParent !== null) {
+            clearInterval(checkModule);
+            const inputWrapper = inputBar.parentNode;
+            const mainPanel = inputWrapper.parentNode;
+
+            Array.from(mainPanel.children).forEach(child => {
+                if (child !== inputWrapper && child.id !== 'joe-orb-container') {
+                    child.style.display = 'none';
+                }
+            });
+
+            if(!document.getElementById('joe-orb-container')) {
+                mainPanel.insertBefore(container, inputWrapper);
+            }
+        }
+    }, 500);
+
+    // ----------------------------------------------------
+    // 2. BOTÃO MUTE
+    // ----------------------------------------------------
+    if(!document.getElementById('joe-mute-btn')){
+        // Encontra a "caixa" (container) que segura o microfone e o botão de enviar
+        const btnEnviar = document.getElementById('joe-send') || document.querySelector('.fa-paper-plane').parentElement;
+        const containerBotoes = btnEnviar ? btnEnviar.parentElement : null;
+        
+        if (containerBotoes) {
+            // Garante que o container se comporte como uma linha (flexbox)
+            containerBotoes.style.display = 'flex';
+            containerBotoes.style.alignItems = 'center';
+            containerBotoes.style.gap = '5px'; // Espaço entre os botões
+
+            const muteBtn = document.createElement('button');
+            muteBtn.id = 'joe-mute-btn';
+            muteBtn.className = btnEnviar.className; // Copia o visual exato
+            muteBtn.innerHTML = '<span style="font-size:16px; color:#000;">🔊</span>'; 
+            
+            // Estilo complementar para garantir o tamanho
+            muteBtn.style.cssText = 'background: #00d8ff; border: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; margin: 0; padding: 0; box-shadow: 0 0 10px rgba(0,216,255,0.3); flex-shrink: 0;';
+
+            window.joeMuted = false;
+            muteBtn.onclick = function() {
+                window.joeMuted = !window.joeMuted;
+                if (window.joeMuted) {
+                    this.innerHTML = '<span style="font-size:16px; color:#000;">🔇</span>';
+                    this.style.background = '#ff4444'; 
+                    this.style.boxShadow = '0 0 10px rgba(255,68,68,0.3)';
+                    if(window.speechSynthesis) window.speechSynthesis.cancel();
+                    if(window.joeAudioAtual) window.joeAudioAtual.pause();
+                } else {
+                    this.innerHTML = '<span style="font-size:16px; color:#000;">🔊</span>';
+                    this.style.background = '#00d8ff'; 
+                    this.style.boxShadow = '0 0 10px rgba(0,216,255,0.3)';
+                }
+            };
+
+            // Injeta o botão EXATAMENTE ANTES do microfone dentro da caixa
+            const btnMicrofone = document.getElementById('joe-mic-btn') || containerBotoes.firstElementChild;
+            containerBotoes.insertBefore(muteBtn, btnMicrofone);
+        }
+    }
+
+    // ----------------------------------------------------
+    // 3. MOTOR DE VOZ: GOOGLE CLOUD TTS (WAVENET GRAVE)
+    // ----------------------------------------------------
+    window.joeState = function(state) {
+        if(!core) return;
+        core.className = 'joe-orb-core';
+        container.className = ''; // reseta cor das ondas sonar
+        if(state === 'listening') { core.classList.add('listening'); container.classList.add('listening'); }
+        else if(state === 'processing' || state === 'speaking') { core.classList.add('thinking'); container.classList.add('thinking'); }
+    };
+
+    window.joeSpeak = async function(texto) {
+        if (window.joeMuted) return;
+
+        let textoLimpo = texto.replace(/https?:\/\/[^\s]+/g, 'link').replace(/[*_#~`>|-]/g, '').replace(/\n+/g, '. ').trim();
+
+        // ⚠️ Chave client-side — para produção, considere mover essa chamada para o backend
+        const GOOGLE_API_KEY = 'AIzaSyBsuc2TP8btxv6744ptXtV-c4DSOBwkAUw';
+
+        if (!GOOGLE_API_KEY) {
+            usarVozNativa(textoLimpo);
+            return;
+        }
+
+        try {
+            if(typeof window.joeState === 'function') window.joeState('speaking');
+
+            const response = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${GOOGLE_API_KEY}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    input: { text: textoLimpo },
+                    voice: {
+                        languageCode: "pt-BR",
+                        name: "pt-BR-Wavenet-B"
+                    },
+                    audioConfig: {
+                        audioEncoding: "OGG_OPUS",
+                        sampleRateHertz: 24000,
+                        pitch: -5.0,
+                        speakingRate: 1.05
+                    }
+                })
+            });
+
+            if (!response.ok) throw new Error('Falha na API do Google TTS');
+
+            const data = await response.json();
+            const audioSrc = "data:audio/ogg;base64," + data.audioContent;
+            const audio = new Audio(audioSrc);
+
+            audio.onplay = () => { if(typeof window.joeState === 'function') window.joeState('speaking'); };
+            audio.onended = () => { if(typeof window.joeState === 'function') window.joeState('idle'); };
+
+            await audio.play();
+
+        } catch (error) {
+            console.log("Erro no Google TTS, ativando Voz Nativa...", error);
+            usarVozNativa(textoLimpo);
+        }
+    };
+
+    function usarVozNativa(texto) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(texto);
+        utterance.lang = 'pt-BR';
+        utterance.rate = 1.1;
+        utterance.onstart = () => { if(typeof window.joeState === 'function') window.joeState('speaking'); };
+        utterance.onend = () => { if(typeof window.joeState === 'function') window.joeState('idle'); };
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // ----------------------------------------------------
+    // 4. MODO ALEXA PURO (único sistema de escuta — sem duplicidade)
+    // ----------------------------------------------------
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        let recognition = new SpeechRecognition(); recognition.lang = 'pt-BR'; recognition.interimResults = false;
+
+     function startJoeListening() {
+            if(window.speechSynthesis) window.speechSynthesis.cancel();
+            window.joeUnlockAmbientAudio && window.joeUnlockAmbientAudio();
+            try { recognition.start(); } catch(e) { console.log("Mic já aberto."); }
+        }
+        window.joeListen = startJoeListening; // usado pelo botão de microfone dedicado
+
+        core.addEventListener('click', startJoeListening);
+        recognition.onstart = () => {
+            window.joeState('listening');
+            listeningLabel.style.opacity = '1';
+        };
+
+        recognition.onresult = async (evt) => {
+            listeningLabel.style.opacity = '0';
+            const transcricao = evt.results[0][0].transcript;
+
+            window.joeState('processing');
+
+            try {
+                const data = await window.joeCoreConnection(transcricao, "Voz Direta (Modo Alexa)");
+                let resposta = data.respostaAmigavel || "Processado com sucesso.";
+                window.joeSpeak(resposta);
+
+            } catch(err) {
+                window.joeSpeak("Desculpe, tive um problema de conexão com a matriz.");
+                window.joeState('idle');
+            }
+        };
+
+        recognition.onerror = () => { listeningLabel.style.opacity = '0'; window.joeState('idle'); };
+        recognition.onend = () => { listeningLabel.style.opacity = '0'; };
+    }
+
+    // ----------------------------------------------------
+    // 5. MODO SHOW — CARA DO JOE EM TELA CHEIA
+    // ----------------------------------------------------
+    const stage = document.createElement('div');
+    stage.id = 'joe-fullscreen-stage';
+    const hint = document.createElement('div');
+    hint.className = 'joe-fullscreen-hint';
+    hint.innerText = 'CLIQUE OU ESC PRA SAIR';
+    stage.appendChild(hint);
+    document.body.appendChild(stage);
+
+    let joeOriginalParent = null;
+    let joeOriginalNextSibling = null;
+
+    window.joeToggleFullscreen = function() {
+        if (stage.classList.contains('active')) {
+            if (joeOriginalParent) joeOriginalParent.insertBefore(container, joeOriginalNextSibling);
+            stage.classList.remove('active');
+        } else {
+            joeOriginalParent = container.parentNode;
+            joeOriginalNextSibling = container.nextSibling;
+            stage.insertBefore(container, hint);
+            stage.classList.add('active');
+        }
+    };
+
+    stage.addEventListener('click', (e) => {
+        if (e.target === stage || e.target === hint) window.joeToggleFullscreen();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && stage.classList.contains('active')) window.joeToggleFullscreen();
+    });
+
+    core.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        window.joeToggleFullscreen();
+    });
+})();
+
+// =======================================================
+// 💾 SISTEMA DE SALVAMENTO DEFINITIVO NO SUPABASE (caixas avulsas de treino)
+// =======================================================
+async function salvarTreinoSupabase(idGaveta, indexCaixa, botaoElemento) {
+    const textareas = document.querySelectorAll('textarea');
+    if (textareas.length <= indexCaixa) return;
+    const textoParaSalvar = textareas[indexCaixa].value.trim();
+
+    const textoOriginal = botaoElemento.innerHTML;
+    botaoElemento.innerHTML = "⏳ Salvando...";
+    botaoElemento.style.opacity = "0.7";
+    botaoElemento.style.pointerEvents = "none";
+
+    try {
+        const SUPABASE_URL = "https://fawlkclucetqadcaqsnu.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_pylWoHZo8_vNObLREaxm8w_nISOA8bO";
+
+        const resposta = await fetch(`${SUPABASE_URL}/rest/v1/joe_memoria?id=eq.${idGaveta}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_KEY,
+                'Authorization': `Bearer ${SUPABASE_KEY}`,
+                'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({ conteudo: textoParaSalvar })
+        });
+
+        if (!resposta.ok) throw new Error("Falha de conexão com o banco");
+
+        botaoElemento.innerHTML = "✅ Salvo no Cérebro!";
+        botaoElemento.style.backgroundColor = "#10b981";
+        botaoElemento.style.color = "#ffffff";
+        botaoElemento.style.border = "none";
+
+    } catch (erro) {
+        console.error("Erro ao salvar no Supabase:", erro);
+        botaoElemento.innerHTML = "❌ Erro ao Salvar";
+        botaoElemento.style.backgroundColor = "#ef4444";
+        botaoElemento.style.color = "#ffffff";
+    }
+
+    setTimeout(() => {
+        botaoElemento.innerHTML = textoOriginal;
+        botaoElemento.style.opacity = "1";
+        botaoElemento.style.pointerEvents = "auto";
+        botaoElemento.style.backgroundColor = "";
+        botaoElemento.style.color = "";
+        botaoElemento.style.border = "";
+    }, 3000);
+}
+</script>
+
+<!-- Importa o Supabase direto para o navegador -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  // Conecta no seu banco de dados (única declaração de supabaseBrowser no arquivo)
+  const supabaseUrl = 'https://fawlkclucetqadcaqsnu.supabase.co';
+  const supabaseKey = 'sb_publishable_pylWoHZo8_vNObLREaxm8w_nISOA8bO';
+  const supabaseBrowser = window.supabase.createClient(supabaseUrl, supabaseKey);
+</script>
+
+<script>
+  // ── INJETOR DE BOTÕES ESTRATÉGICOS DO JOE (VERSÃO VISUALMENTE CORRIGIDA) ──
+  setTimeout(() => {
+    // 1. Localiza o container flutuante do chat para usar como referência
+    const joeTermWrap = document.getElementById('joe-term-wrap') || document.querySelector('.chat-container');
+    
+    if (joeTermWrap) {
+      // 2. Cria um NOVO container dedicado só para os botões não brigarem por espaço
+      const botoesFlexRow = document.createElement('div');
+      botoesFlexRow.id = 'botoes-joe-row';
+      
+      // 3. ESTILIZAÇÃO MÁGICA: Flexbox com Gap para forçar o espaçamento e evitar sobreposição
+      botoesFlexRow.style.cssText = `
+        display: flex; 
+        flex-wrap: wrap; 
+        gap: 10px; 
+        margin-bottom: 20px; 
+        width: 100%;
+        margin-top: 15px; 
+      `;
+      
+      // 4. Seus botões com os comandos específicos e complexos (intactos!)
+      const acoes = [
+        {
+          label: '☕ Daily Briefing',
+          cmd: 'GERAR DAILY BRIEFING: Analise o meu funil, a meta e o faturamento atual. Monte um plano de ação tático e rápido para a equipe hoje. Liste com nomes e valores EXATOS quais leads devem ser atacados hoje para ficarmos mais perto da meta.'
+        },
+        {
+          label: '❄️ Radar de Geladeira',
+          cmd: 'RADAR DE GELADEIRA: Analise os meus leads atuais. Encontre o lead de MAIOR VALOR que pareça estar travado ou precisando de follow-up. Crie um script de WhatsApp curto, persuasivo e focado em gerar urgência para eu enviar para ele agora.'
+        },
+        {
+          label: '⚔️ Treinar Objeções',
+          cmd: 'SIMULADOR DE OBJEÇÕES: Escolha o lead mais caro do meu funil atual. Assuma a persona do decisor dessa empresa. Você é ocupado e achou o preço caro. Diga a sua objeção de forma dura e espere eu tentar contornar. Seja difícil de convencer.'
+        }
+      ];
+
+      // 5. Gera, estiliza e injeta os botões no novo container espaçado
+      acoes.forEach(a => {
+        const b = document.createElement('button');
+        b.innerText = a.label;
+        b.style.cssText = 'background: #1a1a24; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 13px; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); transition: 0.2s;';
+        
+        b.onmouseover = () => b.style.background = '#2a2a35';
+        b.onmouseout = () => b.style.background = '#1a1a24';
+        
+        b.onclick = () => {
+          const input = document.getElementById('joe-inp') || document.querySelector('input[placeholder*="Pergunte"]');
+          if(input) {
+            input.value = a.cmd;
+            const btnEnviar = document.getElementById('joe-send') || document.querySelector('.fa-paper-plane').parentElement;
+            if(btnEnviar) btnEnviar.click();
+          }
+        };
+        botoesFlexRow.appendChild(b);
+      });
+
+      // 6. INJETA O CONTAINER INTEIRO ACIMA DO CHAT (Para nada sobrepor)
+      joeTermWrap.parentNode.insertBefore(botoesFlexRow, joeTermWrap);
+    }
+  }, 2500); // 2.5 seg de atraso para garantir que a tela carregou antes de injetar
+
+</script> <!-- ⚠️ ISSO FECHA O JAVASCRIPT ABERTO E SALVA O CÓDIGO -->
+
+
+<!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
+<style>
+  /* Encolhe o botão de instalar app e joga pro cantinho direito */
+  div:has(> button:contains('Instalar app')), 
+  button:contains('Instalar app'),
+  .install-app-btn {
+    position: fixed !important;
+    bottom: 5px !important;
+    right: 5px !important;
+    transform: scale(0.6) !important;
+    transform-origin: bottom right !important;
+    z-index: 9999 !important;
+  }
+  
+  /* Dá espaço no menu lateral para o Voz Ativa não encavalar */
+  .sidebar, .menu-lateral { 
+    padding-bottom: 120px !important; 
+    overflow-y: auto !important; 
+  }
+
+  /* Oculta os botões injetados antigos se estiverem duplicados */
+  #joe-mic-btn, #btn-live-coach { display: none !important; }
+  /* ── ESTILO DO BOTÃO DE EXCLUIR LEAD ── */
+/* Garante que o botão fique ancorado no card correto */
+.kanban-card, .lead-card, .card-lead { 
+    position: relative; 
+} 
+
+.btn-delete-lead {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #ff4444;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0; /* Fica invisível... */
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+/* ...e aparece magicamente quando passa o mouse no card! */
+.kanban-card:hover .btn-delete-lead,
+.lead-card:hover .btn-delete-lead,
+.card-lead:hover .btn-delete-lead {
+    opacity: 1; 
+}
+
+.btn-delete-lead:hover { 
+    background: #cc0000; 
+    transform: scale(1.1);
+}
+</style>
+<script>
+  setTimeout(() => {
+    // 1. INJETAR O BOTÃO MUDO (FORÇANDO O ÍCONE PRETO)
+    const btnEnviar = document.getElementById('joe-send') || document.querySelector('.fa-paper-plane')?.parentElement;
+    const btnMic = document.getElementById('joe-mic-btn') || document.querySelector('.fa-microphone')?.parentElement;
+    
+    if (btnEnviar && btnEnviar.parentNode) {
+        const caixaBotoesDireita = btnEnviar.parentNode;
+        caixaBotoesDireita.style.display = 'flex';
+        caixaBotoesDireita.style.alignItems = 'center';
+        caixaBotoesDireita.style.gap = '8px';
+
+        let muteBtn = document.getElementById('joe-mute-btn');
+        
+        // Se o botão já existir na memória com o emoji velho, nós destruímos ele
+        if (muteBtn && muteBtn.innerHTML.includes('🔊')) {
+            muteBtn.remove();
+            muteBtn = null;
+        }
+
+        if (!muteBtn) {
+            muteBtn = document.createElement('button');
+            muteBtn.id = 'joe-mute-btn';
+            
+            // Forçando o ícone FontAwesome com a cor PRETA cravada nele
+            muteBtn.innerHTML = '<i class="fa-solid fa-volume-high" style="color: #000000; font-size: 16px;"></i>'; 
+            
+            window.joeMuted = false;
+            muteBtn.onclick = function() {
+                window.joeMuted = !window.joeMuted;
+                if (window.joeMuted) {
+                    // Ícone Mudo (Branco no fundo vermelho)
+                    this.innerHTML = '<i class="fa-solid fa-volume-xmark" style="color: #ffffff; font-size: 16px;"></i>';
+                    this.style.background = '#ff4444'; 
+                    if(window.speechSynthesis) window.speechSynthesis.cancel();
+                    if(window.joeAudioAtual) window.joeAudioAtual.pause();
+                } else {
+                    // Ícone Ativo (Preto no fundo ciano)
+                    this.innerHTML = '<i class="fa-solid fa-volume-high" style="color: #000000; font-size: 16px;"></i>';
+                    this.style.background = '#00d8ff'; 
+                }
+            };
+        }
+
+        // Pega a altura exata do botão de enviar para ficar idêntico
+        const tamanho = btnEnviar.offsetHeight || 36;
+
+        // Limpamos bordas, sombras e cravamos o tamanho exato
+        muteBtn.style.cssText = `background: #00d8ff; border: none; outline: none; box-shadow: none; width: ${tamanho}px; height: ${tamanho}px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; margin: 0; padding: 0; position: static !important; transform: none !important; left: auto !important; bottom: auto !important; flex-shrink: 0;`;
+
+        // Injeta do lado esquerdo do microfone
+        if (btnMic) {
+            caixaBotoesDireita.insertBefore(muteBtn, btnMic);
+        } else {
+            caixaBotoesDireita.insertBefore(muteBtn, btnEnviar);
+        }
+    }
+  }, 3000); 
+</script>

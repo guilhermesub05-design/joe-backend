@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
-export const GEMINI_MODEL = "gemini-2.5-flash";
+export const GEMINI_MODEL = "gemini-3.7-flash";
 
 // Regra de imparcialidade aplicada a TODA resposta de IA (JOE e JOE AI).
 // A plataforma existe para o USUÁRIO vender os produtos DELE — nunca para vender
@@ -38,6 +38,7 @@ export function geminiUserError(err: unknown, fallback: string): { status: numbe
         "O modelo de IA do Google está com alta demanda neste momento — não é um defeito do sistema. Aguarde alguns segundos e tente novamente.",
     };
   }
+  console.error("🚨 ERRO REAL DO GEMINI:", err);
   return { status: 500, error: fallback };
 }
 
@@ -195,12 +196,12 @@ export interface ModelOptions {
   };
 }
 
-function makeFailoverModel(config: Record<string, unknown>): FailoverModel {
+function makeFailoverModel(config: Record<string, unknown>, modelName: string = GEMINI_MODEL): FailoverModel {
   return {
     generateContent: (prompt: string) =>
       withKeyFallback(async (key) => {
         const resp = await clientFor(key).models.generateContent({
-          model: GEMINI_MODEL,
+          model: modelName, // <--- Usa o cérebro específico recebido
           contents: prompt,
           config,
         });
@@ -210,7 +211,7 @@ function makeFailoverModel(config: Record<string, unknown>): FailoverModel {
       sendMessage: (message: string) =>
         withKeyFallback(async (key) => {
           const chat = clientFor(key).chats.create({
-            model: GEMINI_MODEL,
+            model: modelName, // <--- Usa o cérebro específico recebido
             config,
             history: opts?.history ?? [],
           });
@@ -220,7 +221,7 @@ function makeFailoverModel(config: Record<string, unknown>): FailoverModel {
       sendMessageStream: (message: string) =>
         withKeyFallback(async (key) => {
           const chat = clientFor(key).chats.create({
-            model: GEMINI_MODEL,
+            model: modelName, // <--- Usa o cérebro específico recebido
             config,
             history: opts?.history ?? [],
           });
@@ -241,12 +242,13 @@ function makeFailoverModel(config: Record<string, unknown>): FailoverModel {
 // de imparcialidade (que existe para o JOE de vendas não vender o próprio B2B App).
 export function getSupportModel(systemInstruction: string): FailoverModel | null {
   if (orderedKeys().length === 0) return null;
-  return makeFailoverModel({ systemInstruction });
+  // O Suporte ganha um cérebro independente ("gemini-3.7-flash"), super estável!
+  return makeFailoverModel({ systemInstruction }, "gemini-3.7-flash");
 }
 
 export function getModel(params: ModelOptions = {}): FailoverModel | null {
   if (orderedKeys().length === 0) return null;
-  // Anexa a regra de imparcialidade a qualquer systemInstruction (string) — garante
+  // Anexa a regra de imparcialidade a qualquer systemInstruction (string) – garante
   // que JOE e toda a JOE AI foquem no produto do cliente, nunca no B2B App.
   const si = params.systemInstruction;
   const systemInstruction =
