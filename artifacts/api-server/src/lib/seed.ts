@@ -7,7 +7,7 @@ import { hashPassword, isHashed } from "./password";
 // ── A senha do primeiro administrador ──────────────────────────────────────
 //
 // Antes, sem SEED_ADMIN_PASSWORD, o admin nascia com um hash fixo guardado
-// aqui — o da senha "admin123", que o README-DEPLOY publicava. Guardar o hash
+// aqui — o de uma senha de fábrica, que o README-DEPLOY publicava. Guardar o hash
 // em vez do texto não protegia nada: a senha era a mesma em todo banco novo e
 // estava escrita no README. E administrador é a chave de TODAS as empresas
 // (atravessa a licença e entra no portal de qualquer cliente).
