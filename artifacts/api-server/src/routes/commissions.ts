@@ -1,17 +1,23 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
-import { db, salesTable, auditLogsTable } from "@workspace/db";
+import { db, salesTable, auditLogsTable, settingsTable, companiesTable, comissaoEnviosTable, type ComissaoEnvio } from "@workspace/db";
 import { sendEmailForOwner, isEmailConfiguredForOwner, splitList } from "../lib/email";
 import { sendWppText } from "../lib/whatsapp";
 import { ownerId } from "../lib/tenant";
+import { ehGestao } from "../lib/permissoes";
+import {
+  periodoValido, instantesDoPeriodo, mesPassado, esteMes, montarFechamento, csvDoFechamento,
+  separarEmails, emailDoFechamento, nomeDoArquivo, dataBr, MAX_DESTINATARIOS,
+  type Periodo, type VendaDoFechamento, type Fechamento,
+} from "../lib/comissao-fechamento";
 
 const router: IRouter = Router();
 
-// Fechamento de comissões é operação gerencial (admin/gestor).
+// Fechamento de comissões é operação gerencial (gestor, diretor, Master Admin).
 function requireManager(req: Request, res: Response, next: NextFunction): void {
   const role = req.user?.role;
   if (!role) { res.status(401).json({ error: "Não autenticado. Faça login novamente." }); return; }
-  if (role !== "admin" && role !== "gestor") {
+  if (!ehGestao(role)) {
     res.status(403).json({ error: "Você não tem permissão para esta ação." });
     return;
   }
@@ -20,158 +26,146 @@ function requireManager(req: Request, res: Response, next: NextFunction): void {
 
 router.use("/commissions", requireManager);
 
-interface Range { start: Date; end: Date; startStr: string; endStr: string; }
+// ── O período e os dados do fechamento ─────────────────────────────────────
+// As regras (período em Brasília, somas, planilha, e-mail) ficam puras em
+// lib/comissao-fechamento.ts; aqui, só o banco e o envio.
 
-// Aceita datas no formato YYYY-MM-DD. start = 00:00:00, end = 23:59:59.999.
-function parseRange(startRaw: unknown, endRaw: unknown): Range | null {
-  const s = String(startRaw ?? "").trim();
-  const e = String(endRaw ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) return null;
-  const start = new Date(`${s}T00:00:00.000`);
-  const end = new Date(`${e}T23:59:59.999`);
-  if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return null;
-  return { start, end, startStr: s, endStr: e };
+/** O período pedido; sem datas, o mês passado (no calendário de Brasília). */
+function periodoDoPedido(start: unknown, end: unknown): Periodo | null {
+  const vazio = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
+  if (vazio(start) && vazio(end)) return mesPassado(new Date());
+  return periodoValido(start, end);
 }
+const ERRO_DE_PERIODO = "Informe datas válidas (início e fim, no máximo um ano) no formato AAAA-MM-DD.";
 
-interface SellerRow { sellerId: number; sellerName: string; qtd: number; totalVendas: number; totalComissao: number; }
-interface Closing {
-  periodo: { start: string; end: string };
-  vendedores: SellerRow[];
-  totais: { vendas: number; comissao: number; qtd: number };
-}
-
-async function computeClosing(range: Range, oid: number): Promise<Closing> {
+async function vendasDoPeriodo(p: Periodo, oid: number): Promise<VendaDoFechamento[]> {
+  const { de, ate } = instantesDoPeriodo(p);
   const rows = await db
     .select()
     .from(salesTable)
-    .where(and(eq(salesTable.ownerId, oid), gte(salesTable.createdAt, range.start), lte(salesTable.createdAt, range.end)))
+    .where(and(eq(salesTable.ownerId, oid), gte(salesTable.createdAt, de), lte(salesTable.createdAt, ate)))
     .orderBy(desc(salesTable.createdAt));
-
-  const bySeller = new Map<number, SellerRow>();
-  let totVendas = 0, totComissao = 0, totQtd = 0;
-  for (const r of rows) {
-    const valor = parseFloat(r.value) || 0;
-    const com = parseFloat(r.commissionValue) || 0;
-    totVendas += valor; totComissao += com; totQtd += 1;
-    const cur = bySeller.get(r.sellerId) ?? { sellerId: r.sellerId, sellerName: r.sellerName, qtd: 0, totalVendas: 0, totalComissao: 0 };
-    cur.qtd += 1; cur.totalVendas += valor; cur.totalComissao += com;
-    bySeller.set(r.sellerId, cur);
-  }
-  const vendedores = [...bySeller.values()].sort((a, b) => b.totalComissao - a.totalComissao);
-  return {
-    periodo: { start: range.startStr, end: range.endStr },
-    vendedores,
-    totais: { vendas: totVendas, comissao: totComissao, qtd: totQtd },
-  };
+  return rows.map((r) => ({
+    id: r.id, quando: r.createdAt, vendedorId: r.sellerId, vendedor: r.sellerName, produto: r.productName,
+    quantidade: r.quantity, valor: r.value, taxa: r.commissionRate, comissao: r.commissionValue,
+  }));
 }
 
-const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const brDate = (s: string) => { const [y, m, d] = s.split("-"); return `${d}/${m}/${y}`; };
-
-function buildReportText(c: Closing): string {
-  const lines: string[] = [];
-  lines.push(`FECHAMENTO DE COMISSÕES`);
-  lines.push(`Período: ${brDate(c.periodo.start)} a ${brDate(c.periodo.end)}`);
-  lines.push("");
-  if (c.vendedores.length === 0) {
-    lines.push("Nenhuma venda registrada neste período.");
-  } else {
-    for (const v of c.vendedores) {
-      lines.push(`• ${v.sellerName} — ${v.qtd} venda(s) | Vendas: ${brl(v.totalVendas)} | Comissão: ${brl(v.totalComissao)}`);
-    }
-    lines.push("");
-    lines.push(`TOTAL: ${c.totais.qtd} venda(s) | Vendas: ${brl(c.totais.vendas)} | Comissão a pagar: ${brl(c.totais.comissao)}`);
-  }
-  return lines.join("\n");
+async function emailDoFinanceiro(oid: number): Promise<string | null> {
+  const [s] = await db.select({ e: settingsTable.comissaoEmailFinanceiro }).from(settingsTable).where(eq(settingsTable.ownerId, oid)).limit(1);
+  return s?.e ?? null;
+}
+async function guardarEmailDoFinanceiro(oid: number, email: string): Promise<void> {
+  const r = await db.update(settingsTable).set({ comissaoEmailFinanceiro: email }).where(eq(settingsTable.ownerId, oid)).returning({ id: settingsTable.id });
+  if (!r.length) await db.insert(settingsTable).values({ ownerId: oid, comissaoEmailFinanceiro: email });
 }
 
-function buildReportHtml(c: Closing): string {
-  const rows = c.vendedores.map(v => `
-    <tr>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0">${escHtml(v.sellerName)}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:center">${v.qtd}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:right">${brl(v.totalVendas)}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:right;color:#16a34a;font-weight:600">${brl(v.totalComissao)}</td>
-    </tr>`).join("");
-  const empty = `<tr><td colspan="4" style="padding:16px;text-align:center;color:#64748b">Nenhuma venda registrada neste período.</td></tr>`;
-  return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#0f172a">
-    <h2 style="color:#0f766e;margin:0 0 4px">Fechamento de Comissões</h2>
-    <p style="color:#475569;margin:0 0 16px">Período: <strong>${brDate(c.periodo.start)}</strong> a <strong>${brDate(c.periodo.end)}</strong></p>
-    <table style="width:100%;border-collapse:collapse;font-size:14px">
-      <thead>
-        <tr style="background:#f1f5f9">
-          <th style="padding:8px 12px;text-align:left">Vendedor</th>
-          <th style="padding:8px 12px;text-align:center">Vendas</th>
-          <th style="padding:8px 12px;text-align:right">Total Vendido</th>
-          <th style="padding:8px 12px;text-align:right">Comissão</th>
-        </tr>
-      </thead>
-      <tbody>${c.vendedores.length ? rows : empty}</tbody>
-      ${c.vendedores.length ? `<tfoot><tr style="background:#f0fdf4;font-weight:700">
-        <td style="padding:10px 12px">TOTAL</td>
-        <td style="padding:10px 12px;text-align:center">${c.totais.qtd}</td>
-        <td style="padding:10px 12px;text-align:right">${brl(c.totais.vendas)}</td>
-        <td style="padding:10px 12px;text-align:right;color:#16a34a">${brl(c.totais.comissao)}</td>
-      </tr></tfoot>` : ""}
-    </table>
-  </div>`;
+async function enviosDoPeriodo(oid: number, p: Periodo): Promise<ComissaoEnvio[]> {
+  return db.select().from(comissaoEnviosTable)
+    .where(and(eq(comissaoEnviosTable.ownerId, oid), eq(comissaoEnviosTable.inicio, p.inicio), eq(comissaoEnviosTable.fim, p.fim)))
+    .orderBy(desc(comissaoEnviosTable.enviadoEm))
+    .limit(3);
 }
+const envioParaTela = (e: ComissaoEnvio) => ({
+  enviado_em: e.enviadoEm.toISOString(), para: e.para, enviado_por: e.enviadoPor,
+  total_comissao: Number(e.totalComissao), qtd_vendas: e.qtdVendas,
+});
+const paraTela = (p: Periodo) => ({ start: p.inicio, end: p.fim });
 
-function escHtml(s: string): string {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
-}
 
-// GET /commissions/closing?start=YYYY-MM-DD&end=YYYY-MM-DD — prévia do fechamento.
+// GET /commissions/closing?start=AAAA-MM-DD&end=AAAA-MM-DD — o fechamento
+// pronto para enviar. Sem datas, o mês passado. Junto: o e-mail do financeiro
+// guardado, se o e-mail da empresa está configurado e os envios já feitos
+// deste mesmo período (para ninguém mandar duas vezes sem saber).
 router.get("/commissions/closing", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  const range = parseRange(req.query.start, req.query.end);
-  if (!range) { res.status(400).json({ error: "Informe datas válidas (início e fim) no formato AAAA-MM-DD." }); return; }
-  const closing = await computeClosing(range, oid);
-  res.json(closing);
+  const p = periodoDoPedido(req.query.start, req.query.end);
+  if (!p) { res.status(400).json({ error: ERRO_DE_PERIODO }); return; }
+  const agora = new Date();
+  const [vendas, financeiro, pronto, envios] = await Promise.all([
+    vendasDoPeriodo(p, oid), emailDoFinanceiro(oid), isEmailConfiguredForOwner(oid), enviosDoPeriodo(oid, p),
+  ]);
+  res.json({
+    ...montarFechamento(p, vendas),
+    email_financeiro: financeiro,
+    email_pronto: pronto,
+    envios: envios.map(envioParaTela),
+    periodos: { mes_passado: paraTela(mesPassado(agora)), este_mes: paraTela(esteMes(agora)) },
+    arquivo: nomeDoArquivo(p),
+  });
 });
 
-// POST /commissions/dispatch — calcula o fechamento e dispara por e-mail e/ou WhatsApp.
-// body: { start, end, emails, whatsapps, channels:{email,whatsapp}, message? }
+// GET /commissions/closing.csv — a planilha do fechamento (a mesma do anexo).
+router.get("/commissions/closing.csv", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const p = periodoDoPedido(req.query.start, req.query.end);
+  if (!p) { res.status(400).json({ error: ERRO_DE_PERIODO }); return; }
+  const vendas = await vendasDoPeriodo(p, oid);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${nomeDoArquivo(p)}"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(csvDoFechamento(vendas, montarFechamento(p, vendas)));
+});
+
+// POST /commissions/dispatch — envia o fechamento.
+// body: { start, end, financeiro?, emails?, whatsapps?, channels?:{email,whatsapp}, message? }
+//   · financeiro: o e-mail do financeiro — fica guardado para o próximo fechamento;
+//   · emails: outros e-mails (separados por vírgula); whatsapps: números.
+// O e-mail leva a tabela por vendedor e a planilha com cada venda em anexo; o
+// WhatsApp leva só o texto. Cada envio que chegou a alguém fica registrado.
 router.post("/commissions/dispatch", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  const { start, end, emails, whatsapps, channels, message } = req.body ?? {};
-  const range = parseRange(start, end);
-  if (!range) { res.status(400).json({ error: "Informe datas válidas (início e fim) no formato AAAA-MM-DD." }); return; }
+  const { start, end, financeiro, emails, whatsapps, channels, message } = req.body ?? {};
+  const p = periodoValido(start, end);
+  if (!p) { res.status(400).json({ error: ERRO_DE_PERIODO }); return; }
 
   const wantEmail = channels?.email !== false;
   const wantWpp = channels?.whatsapp !== false;
-  const emailList = wantEmail ? splitList(emails) : [];
-  const wppList = wantWpp ? splitList(whatsapps) : [];
-
-  if (emailList.length === 0 && wppList.length === 0) {
-    res.status(400).json({ error: "Informe ao menos um e-mail ou número de WhatsApp para o disparo." });
+  const fin = typeof financeiro === "string" ? financeiro.trim() : "";
+  const { validos: emailList, invalidos } = wantEmail ? separarEmails(fin, emails) : { validos: [] as string[], invalidos: [] as string[] };
+  if (invalidos.length) {
+    res.status(400).json({ error: `Confira ${invalidos.length === 1 ? "este e-mail" : "estes e-mails"}: ${invalidos.join(", ")}.` });
     return;
   }
+  const wppList = wantWpp ? splitList(whatsapps) : [];
+  if (emailList.length === 0 && wppList.length === 0) {
+    res.status(400).json({ error: "Informe o e-mail do financeiro (ou outro destinatário) para enviar o fechamento." });
+    return;
+  }
+  if (emailList.length + wppList.length > MAX_DESTINATARIOS) {
+    res.status(400).json({ error: `No máximo ${MAX_DESTINATARIOS} destinatários por envio.` });
+    return;
+  }
+  // O e-mail do financeiro fica guardado já: se o envio falhar porque o e-mail
+  // da empresa ainda não está configurado, ninguém precisa digitá-lo de novo.
+  const finValido = fin && emailList.some((e) => e.toLowerCase() === fin.toLowerCase());
+  if (finValido) await guardarEmailDoFinanceiro(oid, fin);
 
-  const closing = await computeClosing(range, oid);
-  const text = buildReportText(closing);
-  const html = buildReportHtml(closing);
-  const intro = typeof message === "string" && message.trim() ? `${message.trim()}\n\n` : "";
-  const subject = `Fechamento de Comissões — ${brDate(closing.periodo.start)} a ${brDate(closing.periodo.end)}`;
+  const vendas = await vendasDoPeriodo(p, oid);
+  const closing: Fechamento = montarFechamento(p, vendas);
+  const agora = new Date();
+  const [empresa] = await db.select({ nome: companiesTable.nome }).from(companiesTable).where(eq(companiesTable.id, oid)).limit(1);
+  const anexo = nomeDoArquivo(p);
+  const base = { empresa: empresa?.nome ?? "", enviadoPor: req.user?.name ?? "", mensagem: typeof message === "string" ? message : "", agora };
+  const email = emailDoFechamento(closing, { ...base, anexo });
 
   const result: {
     email: { sent: string[]; failed: string[]; error?: string };
     whatsapp: { sent: string[]; failed: string[] };
-    closing: Closing;
-  } = { email: { sent: [], failed: [] }, whatsapp: { sent: [], failed: [] }, closing };
+    closing: Fechamento;
+    envio: ReturnType<typeof envioParaTela> | null;
+  } = { email: { sent: [], failed: [] }, whatsapp: { sent: [], failed: [] }, closing, envio: null };
 
-  // E-mail — um único envio com todos os destinatários (setores separados por vírgula).
+  // E-mail — um envio só, com todos os destinatários.
   if (emailList.length) {
     if (!(await isEmailConfiguredForOwner(oid))) {
-      result.email.error = "E-mail não configurado. Conecte uma conta Gmail/Outlook em Configurações.";
+      result.email.error = "O e-mail da empresa ainda não está configurado: conecte uma conta (Gmail, Outlook ou outro) em Configurações para enviar daqui.";
       result.email.failed = emailList;
     } else {
       try {
         await sendEmailForOwner(oid, {
-          to: emailList,
-          subject,
-          text: intro + text,
-          html: (intro ? `<p style="font-family:Arial,sans-serif;color:#0f172a">${escHtml(intro.trim()).replace(/\n/g, "<br>")}</p>` : "") + html,
+          to: emailList, subject: email.subject, text: email.text, html: email.html,
+          attachments: [{ filename: anexo, content: Buffer.from(csvDoFechamento(vendas, closing), "utf8"), contentType: "text/csv; charset=utf-8" }],
         });
         result.email.sent = emailList;
       } catch (err) {
@@ -181,22 +175,35 @@ router.post("/commissions/dispatch", async (req, res): Promise<void> => {
     }
   }
 
-  // WhatsApp — um envio por número (throttle leve entre eles).
-  for (const num of wppList) {
-    try {
-      await sendWppText(num, intro + text);
-      result.whatsapp.sent.push(num);
-      await new Promise((r) => setTimeout(r, 800));
-    } catch {
-      result.whatsapp.failed.push(num);
+  // WhatsApp — um envio por número (com uma pausa curta entre eles), só o texto.
+  if (wppList.length) {
+    const texto = emailDoFechamento(closing, { ...base, anexo: null }).text;
+    for (const num of wppList) {
+      try {
+        await sendWppText(oid, num, texto);
+        result.whatsapp.sent.push(num);
+        await new Promise((r) => setTimeout(r, 800));
+      } catch {
+        result.whatsapp.failed.push(num);
+      }
     }
+  }
+
+  const recebeu = [...result.email.sent, ...result.whatsapp.sent];
+  if (recebeu.length) {
+    const [linha] = await db.insert(comissaoEnviosTable).values({
+      ownerId: oid, inicio: p.inicio, fim: p.fim, para: recebeu.join(", "),
+      totalComissao: closing.totais.comissao.toFixed(2), qtdVendas: closing.totais.qtd,
+      enviadoPor: req.user?.name ?? "", enviadoPorId: req.user?.userId ?? null,
+    }).returning();
+    if (linha) result.envio = envioParaTela(linha);
   }
 
   await db.insert(auditLogsTable).values({
     ownerId: oid,
     operador: req.user?.name ?? "Sistema",
     evento: "COMISSAO_FECHAMENTO_DISPARO",
-    detalhes: `Fechamento ${brDate(closing.periodo.start)}–${brDate(closing.periodo.end)}: comissão total ${brl(closing.totais.comissao)}. E-mails: ${result.email.sent.length} ok / ${result.email.failed.length} falha. WhatsApp: ${result.whatsapp.sent.length} ok / ${result.whatsapp.failed.length} falha.`,
+    detalhes: `Fechamento ${dataBr(p.inicio)}–${dataBr(p.fim)}: comissão total ${closing.totais.comissao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}. E-mails: ${result.email.sent.length} ok / ${result.email.failed.length} falha${result.email.sent.length ? ` (${result.email.sent.join(", ")})` : ""}. WhatsApp: ${result.whatsapp.sent.length} ok / ${result.whatsapp.failed.length} falha.`,
   });
 
   res.json(result);

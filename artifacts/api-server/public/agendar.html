@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agendar horário</title>
+  <meta property="og:title" content="Agendar horário" />
+  <meta property="og:description" content="Escolha o serviço, o barbeiro e o horário livre. Leva menos de um minuto." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#0b0f14" />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* melhorias-110 — a página para o cliente marcar sozinho (o link da bio da barbearia). Escura por padrão;
+       com a Marca própria publicada, o fundo, o cartão e o destaque são os da marca (o texto acompanha). */
+    :root {
+      --fundo: #0b0f14; --cartao: #141a22; --cartao-2: #1b232d; --linha: #263140; --tinta: #eef2f6; --tinta-2: #a7b2bf; --tinta-3: #7d8896;
+      --destaque: #22d3ee; --no-destaque: #041418; --ok: #34d399; --alerta: #fbbf24; --erro: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; min-height: 100vh; background: var(--fundo); color: var(--tinta); font: 400 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    button, input { font: inherit; color: inherit; }
+    .ag { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+    .ag-topo { display: flex; align-items: center; gap: 14px; padding: 6px 2px 8px; }
+    .ag-logo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--cartao-2); flex: none; }
+    .ag-logo-letra { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--cartao-2); color: var(--destaque); font-weight: 800; font-size: 22px; flex: none; }
+    .ag-topo h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+    .ag-topo p { margin: 2px 0 0; font-size: 13px; color: var(--tinta-2); }
+    .ag-topo a { color: var(--destaque); font-weight: 600; text-decoration: none; }
+    .ag-titulo { margin: 4px 2px 0; font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+    .ag-passo { background: var(--cartao); border: 1px solid var(--linha); border-radius: 14px; padding: 14px; }
+    .ag-passo[hidden] { display: none; }
+    .ag-passo h2 { margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+    .ag-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--cartao-2); color: var(--tinta-2); flex: none; }
+    .ag-passo.feito .ag-n { background: var(--destaque); color: var(--no-destaque); }
+    .ag-escolha { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 0 0; font-size: 14px; }
+    .ag-escolha b { font-weight: 600; }
+    .ag-escolha small { display: block; color: var(--tinta-2); font-size: 12.5px; }
+    .ag-trocar { background: none; border: 0; padding: 6px 0 6px 8px; color: var(--destaque); font-weight: 600; font-size: 13px; cursor: pointer; flex: none; }
+    .ag-lista { display: flex; flex-direction: column; gap: 8px; }
+    .ag-op { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 11px; border: 1px solid var(--linha); background: var(--cartao-2); cursor: pointer; }
+    .ag-op:hover { border-color: var(--destaque); }
+    .ag-op b { display: block; font-weight: 600; font-size: 14.5px; }
+    .ag-op small { color: var(--tinta-2); font-size: 12.5px; }
+    .ag-op .ag-preco { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ag-chip { padding: 10px 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--cartao-2); cursor: pointer; font-weight: 600; font-size: 14px; text-align: left; }
+    .ag-chip small { display: block; font-weight: 400; font-size: 12px; color: var(--tinta-2); }
+    .ag-chip:hover, .ag-dia:hover, .ag-hora:hover { border-color: var(--destaque); }
+    .ag-dias { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+    .ag-dia { flex: none; min-width: 64px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--linha); background: var(--cartao-2); cursor: pointer; text-align: center; }
+    .ag-dia b { display: block; font-size: 12px; font-weight: 600; color: var(--tinta-2); text-transform: capitalize; }
+    .ag-dia span { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ag-dia[aria-pressed="true"], .ag-hora[aria-pressed="true"] { background: var(--destaque); border-color: var(--destaque); color: var(--no-destaque); }
+    .ag-dia[aria-pressed="true"] b { color: var(--no-destaque); }
+    /* melhorias-111: o dia lotado (a lista de espera) */
+    .ag-dia.lotado { border-style: dashed; color: var(--tinta-2); }
+    .ag-dia.lotado small { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--alerta); }
+    .ag-dia.lotado[aria-pressed="true"] { background: var(--cartao-2); border-color: var(--alerta); border-style: solid; color: var(--tinta); }
+    .ag-dia.lotado[aria-pressed="true"] b { color: var(--tinta-2); }
+    .ag-chip[aria-pressed="true"] { background: var(--destaque); border-color: var(--destaque); color: var(--no-destaque); }
+    .ag-periodos { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+    .ag-periodos .ag-chip { text-align: center; }
+    .ag-link { background: none; border: 0; padding: 0; color: var(--destaque); font-weight: 600; font-size: 13.5px; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+    .ag-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-top: 12px; }
+    .ag-hora { padding: 10px 0; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); cursor: pointer; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ag-nota { margin: 8px 0 0; font-size: 13px; color: var(--tinta-2); }
+    .ag-campo { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .ag-campo label { font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+    .ag-campo input { width: 100%; padding: 12px 13px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); font-size: 16px; }
+    .ag-campo input:focus, .ag-op:focus-visible, .ag-chip:focus-visible, .ag-dia:focus-visible, .ag-hora:focus-visible, .ag-btn:focus-visible, .ag-trocar:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+    .ag-escondido { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .ag-resumo { border-radius: 11px; background: var(--cartao-2); padding: 12px 14px; font-size: 14px; margin-bottom: 12px; }
+    .ag-resumo b { font-weight: 700; }
+    .ag-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px 16px; border-radius: 12px; border: 0; background: var(--destaque); color: var(--no-destaque); font-weight: 800; font-size: 15.5px; cursor: pointer; text-decoration: none; }
+    .ag-btn[disabled] { opacity: .6; cursor: progress; }
+    .ag-btn.sec { background: transparent; color: var(--tinta); border: 1px solid var(--linha); font-weight: 600; }
+    .ag-btn.perigo { background: transparent; color: var(--erro); border: 1px solid var(--linha); font-weight: 600; }
+    .ag-acoes { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .ag-erro { margin: 10px 0 0; color: var(--erro); font-size: 13.5px; font-weight: 600; }
+    .ag-erro:empty { display: none; }
+    .ag-carregando { color: var(--tinta-2); font-size: 13.5px; }
+    .ag-feito { text-align: center; }
+    .ag-feito .ag-marca { width: 54px; height: 54px; border-radius: 50%; margin: 4px auto 10px; display: grid; place-items: center; background: var(--ok); color: #052e1f; font-size: 26px; font-weight: 800; }
+    .ag-feito.espera .ag-marca { background: var(--alerta); color: #3a2604; }
+    .ag-feito.fora .ag-marca { background: var(--cartao-2); color: var(--tinta-2); }
+    .ag-feito h2 { margin: 0; font-size: 20px; font-weight: 800; justify-content: center; }
+    .ag-quando { margin: 8px 0 2px; font-size: 17px; font-weight: 700; }
+    .ag-feito p { margin: 4px 0; color: var(--tinta-2); }
+    .ag-pix { margin-top: 14px; text-align: left; border-top: 1px solid var(--linha); padding-top: 14px; }
+    .ag-pix h3 { margin: 0 0 4px; font-size: 15.5px; }
+    .ag-pix img { display: block; width: 200px; height: 200px; margin: 12px auto; background: #fff; padding: 8px; border-radius: 12px; }
+    .ag-pix textarea { width: 100%; min-height: 76px; padding: 10px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); color: var(--tinta); font: 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; resize: none; word-break: break-all; }
+    .ag-espera { display: flex; align-items: center; gap: 8px; justify-content: center; margin-top: 10px; font-size: 13px; color: var(--tinta-2); }
+    .ag-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--alerta); animation: ag-pisca 1.2s ease-in-out infinite; }
+    @keyframes ag-pisca { 50% { opacity: .25; } }
+    .ag-rodape { margin-top: 8px; text-align: center; font-size: 12px; color: var(--tinta-3); }
+    .ag-rodape a { color: var(--tinta-2); }
+    @media (prefers-reduced-motion: reduce) { .ag-ponto { animation: none; } html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <main class="ag" id="ag">
+    <header class="ag-topo" id="ag-topo"><div class="ag-logo-letra" aria-hidden="true">·</div><div><h1>Agendar horário</h1><p class="ag-carregando">Carregando a agenda…</p></div></header>
+    <div id="ag-corpo"></div>
+    <p class="ag-rodape" id="ag-rodape"></p>
+  </main>
+  <script>
+  (function () {
+    'use strict';
+    const endereco = (location.pathname.split('/')[2] || '').toLowerCase();
+    const API = '/api/publico/agendar/' + encodeURIComponent(endereco);
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const R = (c) => 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    const SEMANA_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    const diaSem = (d) => { const [a, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(a, m - 1, dd)).getUTCDay(); };
+    const somar = (d, n) => { const [a, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(a, m - 1, dd + n)).toISOString().slice(0, 10); };
+    const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    const quando = (d, h) => `${SEMANA_LONGA[diaSem(d)]}, ${ddmm(d)} às ${h}`;
+    const zap = (t) => 'https://wa.me/55' + String(t || '').replace(/\D/g, '');
+    const fone = (t) => { const d = String(t || '').replace(/\D/g, '').slice(0, 11); if (d.length <= 2) return d; if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`; if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; };
+    async function api(metodo, caminho, corpo) {
+      try {
+        const r = await fetch(API + caminho, { method: metodo, headers: corpo ? { 'Content-Type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined, cache: 'no-store' });
+        let j = {}; try { j = await r.json(); } catch (_) { j = {}; }
+        return r.ok ? j : { error: j.error || 'Não consegui agora. Tente de novo em instantes.' };
+      } catch (_) { return { error: 'Sem conexão. Confira a internet e tente de novo.' }; }
+    }
+
+    // ── As cores da marca (o texto acompanha o fundo) ──
+    const luz = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null; const n = parseInt(m[1], 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    function aplicarCores(c) {
+      if (!c) return;
+      const s = document.documentElement.style, f = luz(c.fundo), k = luz(c.cartao), d = luz(c.destaque);
+      if (f !== null) { s.setProperty('--fundo', c.fundo); const claro = f > 0.45; s.setProperty('--tinta', claro ? '#0f172a' : '#eef2f6'); s.setProperty('--tinta-2', claro ? '#475569' : '#a7b2bf'); s.setProperty('--tinta-3', claro ? '#64748b' : '#7d8896'); s.setProperty('--linha', claro ? 'rgba(15,23,42,.14)' : 'rgba(255,255,255,.12)'); }
+      if (k !== null) { s.setProperty('--cartao', c.cartao); s.setProperty('--cartao-2', k > 0.45 ? 'rgba(15,23,42,.05)' : 'rgba(255,255,255,.05)'); }
+      if (d !== null) { s.setProperty('--destaque', c.destaque); s.setProperty('--no-destaque', d > 0.35 ? '#0b0f14' : '#ffffff'); }
+      const m = document.querySelector('meta[name="theme-color"]'); if (m && f !== null) m.setAttribute('content', c.fundo);
+    }
+
+    // ── O estado ──
+    const E = { v: null, servico: null, barbeiro: null, dia: null, hora: null, dias: null, horas: null, erro: '', enviando: false, h: null, timer: 0, desmarcar: false,
+      lotados: [], naLista: false, periodo: 'qualquer', espera: null, vaga: null, nome: '', fone: '', sair: false }; // melhorias-111: a lista de espera
+    const PERIODOS = [['qualquer', 'Qualquer hora'], ['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']];
+    const quandoDia = (d) => `${SEMANA_LONGA[diaSem(d)]}, ${ddmm(d)}`;
+    /** Guarda o que a pessoa já digitou antes de redesenhar. */
+    const guardarCampos = () => { const n = $('ag-nome'), f = $('ag-fone'); if (n) E.nome = n.value; if (f) E.fone = f.value; };
+
+    function topo() {
+      const b = E.v.barbearia;
+      const marca = b.logo ? `<img class="ag-logo" src="${esc(b.logo)}" alt="">` : `<div class="ag-logo-letra" aria-hidden="true">${esc((b.nome || '·').trim().charAt(0).toUpperCase())}</div>`;
+      const linha = [b.local ? esc(b.local) : '', b.whatsapp ? `<a href="${zap(b.whatsapp)}" target="_blank" rel="noopener">Falar no WhatsApp</a>` : ''].filter(Boolean).join(' · ');
+      $('ag-topo').innerHTML = `${marca}<div><h1>${esc(b.nome)}</h1>${linha ? `<p>${linha}</p>` : ''}</div>`;
+      document.title = `Agendar horário · ${b.nome}`;
+      $('ag-rodape').innerHTML = b.joe ? 'Agenda online pelo <a href="https://joeapp.com.br" target="_blank" rel="noopener">JOE</a>' : '';
+    }
+
+    // ── Os passos ──
+    const passo = (n, titulo, feito, corpo) => `<section class="ag-passo${feito ? ' feito' : ''}" aria-label="${esc(titulo)}"><h2><span class="ag-n">${feito ? '✓' : n}</span>${esc(titulo)}</h2>${corpo}</section>`;
+    const escolha = (txt, sub, alvo) => `<div class="ag-escolha"><div><b>${txt}</b>${sub ? `<small>${sub}</small>` : ''}</div><button type="button" class="ag-trocar" data-trocar="${alvo}">Trocar</button></div>`;
+    const umBarbeiro = () => E.v.barbeiros.length === 1;
+    function desenhar() {
+      if (E.vaga) { desenharVaga(); return; }
+      if (E.espera) { desenharEspera(); return; }
+      if (E.h) { desenharHorario(); return; }
+      const v = E.v;
+      if (!v.servicos.length || !v.barbeiros.length) { $('ag-corpo').innerHTML = passo(1, 'Agenda online', false, '<p class="ag-nota">A barbearia ainda não abriu horários por aqui. Fale com ela pelo WhatsApp.</p>'); return; }
+      const s = E.servico, b = E.barbeiro;
+      let h = '<p class="ag-titulo">Marque em menos de um minuto: escolha o serviço, com quem e o horário livre.</p>';
+      h += passo(1, 'O serviço', !!s, s ? escolha(esc(s.nome), `${R(s.preco_centavos)} · ${s.minutos} min`, 'servico')
+        : `<div class="ag-lista">${v.servicos.map((x) => `<button type="button" class="ag-op" data-servico="${x.id}"><span><b>${esc(x.nome)}</b><small>${x.minutos} min</small></span><span class="ag-preco">${R(x.preco_centavos)}</span></button>`).join('')}</div>`);
+      if (s && !umBarbeiro()) {
+        h += passo(2, 'Com quem', !!b, b ? escolha(b.id === 0 ? 'Tanto faz' : esc(b.nome), b.id === 0 ? 'o primeiro barbeiro livre' : esc(b.especialidade || ''), 'barbeiro')
+          : `<div class="ag-chips"><button type="button" class="ag-chip" data-barbeiro="0">Tanto faz<small>o primeiro livre</small></button>${v.barbeiros.map((x) => `<button type="button" class="ag-chip" data-barbeiro="${x.id}">${esc(x.nome)}${x.especialidade ? `<small>${esc(x.especialidade)}</small>` : ''}</button>`).join('')}</div>`);
+      }
+      const nDia = umBarbeiro() ? 2 : 3;
+      if (s && b) {
+        let corpo;
+        if (E.dias === null) corpo = '<p class="ag-carregando">Procurando os dias com horário livre…</p>';
+        else if (!E.dias.length && !E.lotados.length) corpo = `<p class="ag-nota">Sem horário livre nos próximos ${v.dias_frente} dias${b.id ? ' com ' + esc(b.nome) : ''}. ${b.id && !umBarbeiro() ? 'Tente “Tanto faz” ou outro barbeiro.' : 'Fale com a barbearia pelo WhatsApp.'}</p>`;
+        else {
+          // melhorias-111: os dias lotados também aparecem (para entrar na lista de espera).
+          const rotulo = (d) => (d === v.hoje ? 'hoje' : d === somar(v.hoje, 1) ? 'amanhã' : SEMANA[diaSem(d)]);
+          corpo = `<div class="ag-dias" role="group" aria-label="Dias">${[...E.dias, ...E.lotados].sort().map((d) => E.lotados.includes(d)
+            ? `<button type="button" class="ag-dia lotado" data-lotado="${d}" aria-pressed="${E.dia === d}"><b>${rotulo(d)}</b><span>${ddmm(d)}</span><small>lotado</small></button>`
+            : `<button type="button" class="ag-dia" data-dia="${d}" aria-pressed="${E.dia === d}"><b>${rotulo(d)}</b><span>${ddmm(d)}</span></button>`).join('')}</div>`;
+          if (E.dia && E.lotados.includes(E.dia)) corpo += '<p class="ag-nota">Este dia está lotado. Entre na lista de espera aqui embaixo: se abrir uma vaga, mandamos pelo seu WhatsApp.</p>';
+          else if (E.dia) {
+            if (E.horas === null) corpo += '<p class="ag-carregando" style="margin-top:12px">Carregando os horários…</p>';
+            else if (!E.horas.length) corpo += '<p class="ag-nota">Este dia acabou de ficar sem horário livre. Escolha outro dia ou entre na lista de espera.</p>';
+            else corpo += `<div class="ag-horas" role="group" aria-label="Horários livres">${E.horas.map((x) => `<button type="button" class="ag-hora" data-hora="${esc(x.inicio)}" aria-pressed="${E.hora === x.inicio}">${esc(x.inicio)}</button>`).join('')}</div>`;
+            if (E.horas !== null && !E.naLista) corpo += '<p class="ag-nota"><button type="button" class="ag-link" data-acao="lista">Nenhum horário bom? Entrar na lista de espera deste dia</button></p>';
+          }
+        }
+        h += passo(nDia, 'O dia e o horário', !!E.hora, corpo);
+      }
+      if (s && b && E.dia && E.naLista) {
+        h += passo(nDia + 1, 'Lista de espera', false, `<form id="ag-espera-form" novalidate>
+          <div class="ag-resumo"><b>${esc(s.nome)}</b>${b.id ? ` com <b>${esc(b.nome)}</b>` : ''}<br>${esc(quandoDia(E.dia))}</div>
+          <div class="ag-campo"><label>Que horas servem para você?</label><div class="ag-periodos" role="group" aria-label="Período">${PERIODOS.map(([k, n]) => `<button type="button" class="ag-chip" data-periodo="${k}" aria-pressed="${E.periodo === k}">${n}</button>`).join('')}</div></div>
+          <div class="ag-campo"><label for="ag-nome">Seu nome</label><input id="ag-nome" name="nome" autocomplete="name" maxlength="60" required value="${esc(E.nome)}"></div>
+          <div class="ag-campo"><label for="ag-fone">Seu WhatsApp</label><input id="ag-fone" name="telefone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(31) 99999-9999" maxlength="16" required value="${esc(E.fone)}"></div>
+          <div class="ag-escondido" aria-hidden="true"><label for="ag-site">Deixe em branco</label><input id="ag-site" name="site" tabindex="-1" autocomplete="off"></div>
+          <button type="submit" class="ag-btn" id="ag-entrar"${E.enviando ? ' disabled' : ''}>${E.enviando ? 'Entrando…' : 'Entrar na lista de espera'}</button>
+          <p class="ag-erro" id="ag-erro" role="alert">${esc(E.erro)}</p>
+          <p class="ag-nota">Se um horário desse dia ficar livre, mandamos a vaga pelo seu WhatsApp. O primeiro da lista que confirmar fica com ela.</p>
+        </form>`);
+      } else if (s && b && E.dia && E.hora) {
+        h += passo(nDia + 1, 'Seus dados', false, `<form id="ag-form" novalidate>
+          <div class="ag-resumo"><b>${esc(s.nome)}</b>${b.id ? ` com <b>${esc(b.nome)}</b>` : ''}<br>${esc(quando(E.dia, E.hora))} · ${R(s.preco_centavos)}</div>
+          <div class="ag-campo"><label for="ag-nome">Seu nome</label><input id="ag-nome" name="nome" autocomplete="name" maxlength="60" required value="${esc(E.nome)}"></div>
+          <div class="ag-campo"><label for="ag-fone">Seu WhatsApp</label><input id="ag-fone" name="telefone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(31) 99999-9999" maxlength="16" required value="${esc(E.fone)}"></div>
+          <div class="ag-escondido" aria-hidden="true"><label for="ag-site">Deixe em branco</label><input id="ag-site" name="site" tabindex="-1" autocomplete="off"></div>
+          <button type="submit" class="ag-btn" id="ag-marcar"${E.enviando ? ' disabled' : ''}>${E.enviando ? 'Marcando…' : 'Confirmar o horário'}</button>
+          <p class="ag-erro" id="ag-erro" role="alert">${esc(E.erro)}</p>
+          <p class="ag-nota">Seu nome e WhatsApp vão só para a barbearia, para o seu horário. Pagamento na barbearia.</p>
+        </form>`);
+      }
+      $('ag-corpo').innerHTML = h;
+    }
+    const rolarPara = (sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); };
+
+    async function carregarDias() {
+      E.dias = null; E.lotados = []; E.dia = null; E.horas = null; E.hora = null; E.naLista = false; desenhar();
+      const r = await api('GET', `/dias?servico=${E.servico.id}&barbeiro=${E.barbeiro.id}`);
+      E.dias = r.error ? [] : r.dias; E.lotados = (!r.error && r.lotados) || []; if (r.error) E.erro = r.error;
+      desenhar();
+      if (E.dias && E.dias.length === 1 && !E.lotados.length) await escolherDia(E.dias[0]);
+    }
+    async function escolherDia(d) {
+      E.dia = d; E.horas = null; E.hora = null; E.naLista = false; desenhar();
+      const r = await api('GET', `/horarios?servico=${E.servico.id}&barbeiro=${E.barbeiro.id}&data=${d}`);
+      if (E.dia !== d) return;
+      E.horas = r.error ? [] : r.horarios;
+      desenhar(); rolarPara('.ag-horas, .ag-dias');
+    }
+    async function marcar(form) {
+      guardarCampos();
+      const nome = form.nome.value.trim(), telefone = form.telefone.value;
+      if (nome.length < 2) { E.erro = 'Digite o seu nome.'; desenhar(); $('ag-nome').focus(); return; }
+      if (String(telefone).replace(/\D/g, '').length < 10) { E.erro = 'Digite o seu WhatsApp com o DDD, como (31) 99999-9999.'; desenhar(); $('ag-nome').value = nome; $('ag-fone').value = telefone; $('ag-fone').focus(); return; }
+      E.enviando = true; E.erro = '';
+      const b = $('ag-marcar'); if (b) { b.disabled = true; b.textContent = 'Marcando…'; }
+      const r = await api('POST', '', { servico: E.servico.id, barbeiro: E.barbeiro.id, data: E.dia, inicio: E.hora, nome, telefone, site: form.site.value });
+      E.enviando = false;
+      if (r.error) {
+        E.erro = r.error;
+        if (/preenchido|Escolha outro/.test(r.error)) { E.hora = null; await escolherDia(E.dia); E.erro = r.error; }
+        desenhar(); const n = $('ag-nome'), f = $('ag-fone'); if (n) n.value = nome; if (f) f.value = telefone;
+        return;
+      }
+      E.h = r;
+      try { history.replaceState(null, '', location.pathname + '?h=' + encodeURIComponent(r.codigo)); } catch (_) {}
+      desenhar(); window.scrollTo(0, 0); vigiar();
+    }
+
+    // ── melhorias-111: a lista de espera (o endereço do cliente: ?espera=<código>) e a vaga (?vaga=<código>) ──
+    async function entrarNaLista(form) {
+      guardarCampos();
+      const nome = E.nome.trim(), telefone = E.fone;
+      if (nome.length < 2) { E.erro = 'Digite o seu nome.'; desenhar(); $('ag-nome').focus(); return; }
+      if (String(telefone).replace(/\D/g, '').length < 10) { E.erro = 'Digite o seu WhatsApp com o DDD: é por ele que a vaga chega.'; desenhar(); $('ag-fone').focus(); return; }
+      E.enviando = true; E.erro = '';
+      const b = $('ag-entrar'); if (b) { b.disabled = true; b.textContent = 'Entrando…'; }
+      const r = await api('POST', '/espera', { servico: E.servico.id, barbeiro: E.barbeiro.id, data: E.dia, periodo: E.periodo, nome, telefone, site: form.site.value });
+      E.enviando = false;
+      if (r.error) { E.erro = r.error; desenhar(); return; }
+      E.espera = r; E.erro = '';
+      try { history.replaceState(null, '', location.pathname + '?espera=' + encodeURIComponent(r.codigo)); } catch (_) {}
+      desenhar(); window.scrollTo(0, 0);
+    }
+    const falarHtml = (b) => (b && b.whatsapp ? `<a class="ag-btn sec" href="${zap(b.whatsapp)}" target="_blank" rel="noopener">Falar com a barbearia</a>` : '');
+    function desenharEspera() {
+      const x = E.espera;
+      let cls = ' espera', marca = '…', titulo = 'Você está na lista de espera!', corpo = '', acoes = '';
+      const resumo = `<p class="ag-quando">${esc(quandoDia(x.data))} · ${esc(x.periodo_nome)}</p><p>${esc(x.servico)}${x.barbeiro ? ` com ${esc(x.barbeiro)}` : ' · tanto faz o barbeiro'}</p>`;
+      if (x.status === 'esperando') {
+        corpo = '<p>Se um horário desse dia ficar livre, mandamos a vaga pelo seu WhatsApp. O primeiro da lista que confirmar fica com ela.</p>';
+        acoes = `${falarHtml(x.barbearia)}<button type="button" class="ag-btn perigo" data-acao="sair-lista">${E.sair ? 'Toque de novo para sair da lista' : 'Sair da lista'}</button>`;
+      } else {
+        cls = x.status === 'atendido' ? '' : ' fora'; marca = x.status === 'atendido' ? '✓' : '×';
+        titulo = x.status === 'atendido' ? 'Você já tem horário nesse dia' : x.status === 'saiu' ? 'Você saiu da lista de espera' : 'Esse dia já passou';
+        corpo = x.status === 'atendido' ? '<p>Por isso, saiu da lista de espera desse dia.</p>' : '';
+        acoes = `<a class="ag-btn" href="${esc(location.pathname)}">Marcar um horário</a>${falarHtml(x.barbearia)}`;
+      }
+      $('ag-corpo').innerHTML = `<section class="ag-passo ag-feito${cls}" aria-live="polite"><div class="ag-marca" aria-hidden="true">${marca}</div><h2>${esc(titulo)}</h2>${resumo}${corpo}
+        <div class="ag-acoes">${acoes}</div><p class="ag-erro" id="ag-erro" role="alert">${esc(E.erro)}</p>
+        ${x.status === 'esperando' ? '<p class="ag-nota">Guarde esta página: por ela você sai da lista, se não precisar mais.</p>' : ''}</section>`;
+    }
+    function desenharVaga() {
+      const x = E.vaga;
+      let cls = ' espera', marca = '!', titulo = 'Abriu um horário para você!', corpo = '', acoes = '';
+      if (x.status === 'aberta') {
+        corpo = '<p>Você estava na lista de espera. O primeiro que confirmar fica com ele.</p>';
+        acoes = `<button type="button" class="ag-btn" data-acao="vaga"${E.enviando ? ' disabled' : ''}>${E.enviando ? 'Confirmando…' : 'Quero este horário'}</button>${falarHtml(x.barbearia)}`;
+      } else {
+        cls = ' fora'; marca = '×';
+        titulo = x.status === 'vencida' ? 'Essa vaga já passou' : 'Essa vaga já foi preenchida';
+        corpo = x.status === 'vencida' ? '' : '<p>Outra pessoa da lista confirmou antes. Você continua na lista: se abrir outra vaga, avisamos.</p>';
+        acoes = `<a class="ag-btn" href="${esc(location.pathname)}">Ver outros horários</a>${falarHtml(x.barbearia)}`;
+      }
+      $('ag-corpo').innerHTML = `<section class="ag-passo ag-feito${cls}" aria-live="polite"><div class="ag-marca" aria-hidden="true">${marca}</div><h2>${esc(titulo)}</h2>
+        <p class="ag-quando">${esc(quando(x.data, x.inicio))}</p><p>${esc(x.servico)} com ${esc(x.barbeiro)}${x.preco_centavos ? ' · ' + R(x.preco_centavos) : ''}</p>${corpo}
+        <div class="ag-acoes">${acoes}</div><p class="ag-erro" id="ag-erro" role="alert">${esc(E.erro)}</p></section>`;
+    }
+    async function ficarComAVaga() {
+      E.enviando = true; E.erro = ''; desenharVaga();
+      const r = await api('POST', '/vaga/' + encodeURIComponent(E.vaga.codigo), {});
+      E.enviando = false;
+      if (r.error) {
+        const v = await api('GET', '/vaga/' + encodeURIComponent(E.vaga.codigo));
+        if (!v.error) E.vaga = v;
+        E.erro = E.vaga.status === 'aberta' ? r.error : ''; desenharVaga(); return;
+      }
+      E.vaga = null; E.h = r;
+      try { history.replaceState(null, '', location.pathname + '?h=' + encodeURIComponent(r.codigo)); } catch (_) {}
+      desenharHorario(); window.scrollTo(0, 0); vigiar();
+    }
+
+    // ── O horário marcado (o endereço do cliente: ?h=<código>) ──
+    function desenharHorario() {
+      const x = E.h, s = x.sinal, b = x.barbearia;
+      const falar = b.whatsapp ? `<a class="ag-btn sec" href="${zap(b.whatsapp)}" target="_blank" rel="noopener">Falar com a barbearia</a>` : '';
+      let cls = '', marca = '✓', titulo = 'Horário marcado!', corpo = '';
+      if (x.status === 'cancelado') {
+        cls = ' fora'; marca = '×'; titulo = s && s.status === 'vencido' ? 'O Pix não caiu a tempo' : 'Horário desmarcado';
+        corpo = `<p>${s && s.status === 'vencido' ? 'O horário voltou para a agenda.' : 'A cadeira ficou livre para outra pessoa.'}</p>`;
+      } else if (x.status === 'concluido') { titulo = 'Atendimento concluído'; corpo = '<p>Obrigado pela visita!</p>'; }
+      else if (x.status === 'faltou') { cls = ' fora'; marca = '!'; titulo = 'Horário perdido'; corpo = '<p>A barbearia marcou que você não veio.</p>'; }
+      else if (s && s.status === 'pendente') {
+        cls = ' espera'; marca = '…'; titulo = 'Falta o sinal pelo Pix';
+        const ate = new Date(s.prazo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+        corpo = `<div class="ag-pix"><h3>Sinal de ${R(s.valor_centavos)}</h3><p>Para garantir este horário, a barbearia pede um sinal pelo Pix. Ele já conta no valor do serviço. O horário fica guardado até ${esc(ate)}.</p>
+          ${s.imagem ? `<img src="${esc(s.imagem)}" alt="QR Code do Pix do sinal de ${R(s.valor_centavos)}">` : ''}
+          ${s.payload ? `<textarea readonly id="ag-pix-codigo" aria-label="Pix copia e cola">${esc(s.payload)}</textarea><div class="ag-acoes"><button type="button" class="ag-btn" data-acao="copiar">Copiar o código do Pix</button></div>` : ''}
+          <p class="ag-espera"><span class="ag-ponto" aria-hidden="true"></span>Esperando o Pix: a página atualiza sozinha.</p></div>`;
+      } else if (s && s.status === 'pago') corpo = `<p>Sinal de ${R(s.valor_centavos)} recebido. O resto você paga na barbearia.</p>`;
+      else corpo = '<p>O pagamento é na barbearia.</p>';
+      const acoes = x.status === 'cancelado'
+        ? `<a class="ag-btn" href="${esc(location.pathname)}">Marcar outro horário</a>${falar}`
+        : `${falar}${x.pode_desmarcar ? `<button type="button" class="ag-btn perigo" data-acao="desmarcar">${E.desmarcar ? 'Toque de novo para desmarcar' : 'Desmarcar'}</button>` : ''}`;
+      $('ag-corpo').innerHTML = `<section class="ag-passo ag-feito${cls}" aria-live="polite">
+        <div class="ag-marca" aria-hidden="true">${marca}</div><h2>${esc(titulo)}</h2>
+        <p class="ag-quando">${esc(quando(x.data, x.inicio))}</p>
+        <p>${esc(x.servico)} com ${esc(x.barbeiro)} · ${R(x.preco_centavos)}</p>
+        ${corpo}
+        <div class="ag-acoes">${acoes}</div>
+        <p class="ag-erro" id="ag-erro" role="alert">${esc(E.erro)}</p>
+        ${x.status === 'agendado' ? '<p class="ag-nota">Guarde esta página: por ela você vê o horário e desmarca, se precisar.</p>' : ''}
+      </section>`;
+    }
+    function vigiar() {
+      clearInterval(E.timer); E.timer = 0;
+      if (!E.h || !E.h.sinal || E.h.sinal.status !== 'pendente' || E.h.status !== 'agendado') return;
+      let voltas = 0;
+      E.timer = setInterval(async () => {
+        if (++voltas > 300 || document.hidden) { if (voltas > 300) clearInterval(E.timer); return; }
+        const r = await api('GET', '/horario/' + encodeURIComponent(E.h.codigo));
+        if (r.error) return;
+        const mudou = r.status !== E.h.status || (r.sinal && r.sinal.status) !== (E.h.sinal && E.h.sinal.status);
+        E.h = r;
+        if (mudou) { desenharHorario(); vigiar(); }
+      }, 6000);
+    }
+
+    // ── Os toques ──
+    document.addEventListener('click', async (e) => {
+      const t = e.target.closest && e.target.closest('button');
+      if (!t || t.disabled) return;
+      if (t.dataset.servico) { E.servico = E.v.servicos.find((x) => String(x.id) === t.dataset.servico); E.barbeiro = umBarbeiro() ? E.v.barbeiros[0] : null; E.erro = ''; if (E.barbeiro) await carregarDias(); else { desenhar(); rolarPara('.ag-chips'); } return; }
+      if (t.dataset.barbeiro !== undefined) { const id = Number(t.dataset.barbeiro); E.barbeiro = id === 0 ? { id: 0 } : E.v.barbeiros.find((x) => x.id === id); E.erro = ''; await carregarDias(); rolarPara('.ag-dias'); return; }
+      if (t.dataset.dia) { E.erro = ''; guardarCampos(); await escolherDia(t.dataset.dia); return; }
+      if (t.dataset.lotado) { guardarCampos(); E.dia = t.dataset.lotado; E.hora = null; E.horas = []; E.naLista = true; E.erro = ''; desenhar(); rolarPara('#ag-espera-form'); return; } // melhorias-111
+      if (t.dataset.acao === 'lista') { guardarCampos(); E.hora = null; E.naLista = true; E.erro = ''; desenhar(); rolarPara('#ag-espera-form'); return; }
+      if (t.dataset.periodo) { guardarCampos(); E.periodo = t.dataset.periodo; desenhar(); return; }
+      if (t.dataset.acao === 'vaga') { if (!E.enviando) await ficarComAVaga(); return; }
+      if (t.dataset.acao === 'sair-lista') {
+        if (!E.sair) { E.sair = true; t.textContent = 'Toque de novo para sair da lista'; setTimeout(() => { if (E.sair && t.isConnected) { E.sair = false; t.textContent = 'Sair da lista'; } }, 5000); return; }
+        E.sair = false; t.disabled = true; t.textContent = 'Saindo…';
+        const r = await api('POST', '/espera/' + encodeURIComponent(E.espera.codigo) + '/sair', {});
+        if (r.error) { E.erro = r.error; desenharEspera(); return; }
+        E.espera = r; E.erro = ''; desenharEspera(); return;
+      }
+      if (t.dataset.hora) { guardarCampos(); E.hora = t.dataset.hora; E.naLista = false; E.erro = ''; desenhar(); rolarPara('#ag-form'); const n = $('ag-nome'); if (n) n.focus({ preventScroll: true }); return; }
+      if (t.dataset.trocar) {
+        const k = t.dataset.trocar; E.erro = '';
+        guardarCampos(); E.naLista = false;
+        if (k === 'servico') { E.servico = null; E.barbeiro = null; E.dias = null; E.lotados = []; E.dia = null; E.horas = null; E.hora = null; }
+        if (k === 'barbeiro') { E.barbeiro = null; E.dias = null; E.lotados = []; E.dia = null; E.horas = null; E.hora = null; }
+        desenhar(); return;
+      }
+      if (t.dataset.acao === 'copiar') {
+        const c = $('ag-pix-codigo'); if (!c) return;
+        try { await navigator.clipboard.writeText(c.value); t.textContent = 'Código copiado ✓'; } catch (_) { c.select(); t.textContent = 'Selecionado: copie o código'; }
+        return;
+      }
+      if (t.dataset.acao === 'desmarcar') {
+        if (!E.desmarcar) { E.desmarcar = true; t.textContent = 'Toque de novo para desmarcar'; setTimeout(() => { if (E.desmarcar && t.isConnected) { E.desmarcar = false; t.textContent = 'Desmarcar'; } }, 5000); return; }
+        E.desmarcar = false; t.disabled = true; t.textContent = 'Desmarcando…';
+        const r = await api('POST', '/horario/' + encodeURIComponent(E.h.codigo) + '/desmarcar', {});
+        if (r.error) { E.erro = r.error; desenharHorario(); return; }
+        E.h = r; E.erro = ''; desenharHorario(); vigiar();
+      }
+    });
+    document.addEventListener('submit', (e) => {
+      if (e.target.id === 'ag-form') { e.preventDefault(); if (!E.enviando) marcar(e.target); }
+      if (e.target.id === 'ag-espera-form') { e.preventDefault(); if (!E.enviando) entrarNaLista(e.target); } // melhorias-111
+    });
+    document.addEventListener('input', (e) => { if (e.target.id === 'ag-fone') { const p = e.target.selectionStart === e.target.value.length; e.target.value = fone(e.target.value); if (p) e.target.selectionStart = e.target.selectionEnd = e.target.value.length; } });
+
+    // ── Abrir ──
+    (async function () {
+      const q = new URLSearchParams(location.search), h = q.get('h'), esp = q.get('espera'), vaga = q.get('vaga');
+      const v = await api('GET', '');
+      // melhorias-111: a vaga da lista de espera e a entrada na lista (abrem mesmo com a agenda desligada).
+      if (vaga || esp) {
+        if (!v.error) { E.v = v; aplicarCores(v.barbearia.cores); topo(); }
+        const r = await api('GET', vaga ? '/vaga/' + encodeURIComponent(vaga) : '/espera/' + encodeURIComponent(esp));
+        if (!r.error) {
+          if (!E.v) $('ag-topo').innerHTML = `<div class="ag-logo-letra" aria-hidden="true">${esc((r.barbearia.nome || '·').charAt(0).toUpperCase())}</div><div><h1>${esc(r.barbearia.nome)}</h1></div>`;
+          if (vaga && r.status === 'aceita' && r.horario) {
+            const hr = await api('GET', '/horario/' + encodeURIComponent(r.horario));
+            if (!hr.error) { E.h = hr; try { history.replaceState(null, '', location.pathname + '?h=' + encodeURIComponent(r.horario)); } catch (_) {} desenharHorario(); vigiar(); return; }
+          }
+          if (vaga) E.vaga = r; else E.espera = r;
+          desenhar(); return;
+        }
+        try { history.replaceState(null, '', location.pathname); } catch (_) {}
+        if (!E.v) { $('ag-corpo').innerHTML = passo(1, vaga ? 'Vaga' : 'Lista de espera', false, `<p class="ag-nota">${esc(r.error)}</p>`); return; }
+      }
+      if (v.error && !h) { $('ag-topo').innerHTML = '<div class="ag-logo-letra" aria-hidden="true">·</div><div><h1>Agenda online</h1></div>'; $('ag-corpo').innerHTML = passo(1, 'Agenda fechada', false, `<p class="ag-nota">${esc(v.error)}</p>`); return; }
+      if (!v.error) { E.v = v; aplicarCores(v.barbearia.cores); topo(); }
+      if (h) {
+        const r = await api('GET', '/horario/' + encodeURIComponent(h));
+        if (!r.error) {
+          E.h = r;
+          if (!E.v) $('ag-topo').innerHTML = `<div class="ag-logo-letra" aria-hidden="true">${esc((r.barbearia.nome || '·').charAt(0).toUpperCase())}</div><div><h1>${esc(r.barbearia.nome)}</h1></div>`;
+          desenharHorario(); vigiar(); return;
+        }
+        try { history.replaceState(null, '', location.pathname); } catch (_) {}
+        if (!E.v) { $('ag-corpo').innerHTML = passo(1, 'Horário', false, `<p class="ag-nota">${esc(r.error)}</p>`); return; }
+      }
+      desenhar();
+    })();
+  })();
+  </script>
+</body>
+</html>

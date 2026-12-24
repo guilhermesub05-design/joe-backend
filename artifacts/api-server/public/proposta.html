@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proposta</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* A proposta que o cliente abre pelo link (o JOE avisa o vendedor). Uma folha clara
+       sobre o fundo do JOE: lê bem na tela e sai limpa na impressão. */
+    :root { --fundo: #06080d; --folha: #ffffff; --tinta: #0f172a; --tinta-2: #475569; --tinta-3: #94a3b8; --linha: #e2e8f0; --marca: #0e7490; --marca-clara: #22d3ee; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--fundo); background-image: radial-gradient(ellipse 120% 70% at 50% -10%, #14202a 0%, #0a0f15 45%, var(--fundo) 80%); color: var(--tinta); font: 400 15px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+    .pp-topo { max-width: 52rem; margin: 0 auto; padding: 22px 20px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #cbd5e1; font-size: 13px; }
+    .pp-topo b { color: #fff; font-weight: 700; }
+    .pp-topo button { border: 1px solid rgba(255,255,255,.18); background: transparent; color: #e2e8f0; border-radius: 8px; padding: 7px 12px; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
+    .pp-topo button:hover { border-color: var(--marca-clara); color: #fff; }
+    .pp-folha { max-width: 52rem; margin: 0 auto 28px; background: var(--folha); border-radius: 14px; padding: 40px 44px 36px; box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); }
+    .pp-selo { margin: 0 0 10px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--marca); }
+    h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); line-height: 1.2; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+    .pp-partes { margin: 10px 0 0; color: var(--tinta-2); font-size: 14.5px; }
+    .pp-partes b { color: var(--tinta); font-weight: 600; }
+    .pp-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 26px 0 0; }
+    .pp-numero { border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; }
+    .pp-numero span { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
+    .pp-numero b { display: block; margin-top: 2px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pp-conteudo { margin: 28px 0 0; padding-top: 22px; border-top: 1px solid var(--linha); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.7; color: #1e293b; }
+    .pp-anexos { margin: 26px 0 0; padding-top: 18px; border-top: 1px solid var(--linha); }
+    .pp-anexos h2 { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
+    .pp-anexos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .pp-anexos a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; color: var(--tinta); text-decoration: none; font-weight: 500; }
+    .pp-anexos a:hover { border-color: var(--marca); color: var(--marca); }
+    .pp-anexos small { margin-left: auto; color: var(--tinta-3); font-weight: 400; }
+    .pp-aviso { max-width: 52rem; margin: 0 auto 16px; padding: 11px 14px; border-radius: 10px; background: rgba(34,211,238,.1); border: 1px solid rgba(34,211,238,.3); color: #cffafe; font-size: 13.5px; }
+    .pp-estado { max-width: 34rem; margin: 12vh auto 0; padding: 0 20px; text-align: center; color: #cbd5e1; }
+    .pp-estado h1 { color: #fff; font-size: 24px; }
+    .pp-estado p { color: #94a3b8; }
+    .pp-rodape { max-width: 52rem; margin: 0 auto; padding: 10px 20px 40px; text-align: center; font-size: 12px; color: #64748b; }
+    .pp-rodape a { color: #94a3b8; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--marca-clara); outline-offset: 3px; }
+    /* O aceite: uma segunda folha, com a borda de cima na cor do JOE. */
+    .pp-aceite { max-width: 52rem; margin: 0 auto 28px; background: var(--folha); border-radius: 14px; border-top: 4px solid var(--marca); padding: 30px 44px 28px; box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); }
+    .pp-aceite h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+    .pp-aceite-sub { margin: 6px 0 0; color: var(--tinta-2); font-size: 14.5px; }
+    .pp-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 20px 0 0; }
+    .pp-campos label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--tinta-2); }
+    .pp-campos input { font: 500 15px/1.3 Inter, system-ui, sans-serif; color: var(--tinta); border: 1px solid #cbd5e1; border-radius: 9px; padding: 11px 12px; background: #fff; min-width: 0; }
+    .pp-campos input:focus { border-color: var(--marca); outline: none; box-shadow: 0 0 0 3px rgba(14,116,144,.15); }
+    .pp-campos input[aria-invalid="true"] { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.12); }
+    .pp-campos input:disabled { background: #f1f5f9; color: var(--tinta-3); }
+    .pp-concordo { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 0; font-size: 14px; color: var(--tinta); cursor: pointer; }
+    .pp-concordo input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--marca); flex: none; }
+    .pp-form-erro { margin: 14px 0 0; padding: 10px 12px; border-radius: 9px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 13.5px; }
+    .pp-form-erro button { margin-left: 8px; border: 0; background: none; color: #991b1b; font: 700 13.5px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 0; }
+    .pp-botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 20px 0 0; border: 0; border-radius: 10px; padding: 13px 22px; background: var(--marca); color: #fff; font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+    .pp-botao:hover { background: #155e75; }
+    .pp-botao:disabled { opacity: .55; cursor: not-allowed; }
+    .pp-letra { margin: 14px 0 0; font-size: 12px; color: var(--tinta-3); }
+    .pp-letra a { color: var(--tinta-2); }
+    .pp-ok-selo { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 99px; background: #ecfdf5; color: #047857; font-weight: 700; font-size: 14px; }
+    .pp-aceita-quem { margin: 14px 0 0; font-size: 15px; color: var(--tinta); }
+    .pp-aceita-nota { margin: 6px 0 0; font-size: 13.5px; color: var(--tinta-2); }
+    .pp-sem { margin: 0; font-size: 14.5px; color: var(--tinta-2); }
+    /* O pagamento (a cobrança pelo Asaas da empresa): Pix, boleto ou cartão. */
+    .pp-pagar { margin: 22px 0 0; padding: 16px 18px; border-radius: 12px; border: 1px solid #bbf7d0; background: #f0fdf4; }
+    .pp-pagar-tit { margin: 0; font-size: 15px; font-weight: 800; color: #166534; }
+    .pp-pagar-txt { margin: 4px 0 0; font-size: 14px; color: var(--tinta); font-variant-numeric: tabular-nums; }
+    .pp-botao-pagar { background: #16a34a; margin-top: 14px; text-decoration: none; }
+    .pp-botao-pagar:hover { background: #15803d; }
+    [hidden] { display: none !important; }
+    .pp-codigo { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--linha); font-size: 12px; color: var(--tinta-3); }
+    .pp-codigo code { font: 600 12px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: var(--tinta-2); letter-spacing: .02em; }
+    @media (max-width: 600px) { .pp-folha, .pp-aceite { padding: 26px 20px 24px; border-radius: 0; } .pp-botao { width: 100%; } }
+    @media print {
+      body { background: #fff; }
+      .pp-topo, .pp-aviso, .pp-rodape, #pp-form, #pp-comprovante { display: none !important; }
+      .pp-folha, .pp-aceite { box-shadow: none; padding: 0; margin: 0 0 18px; max-width: none; border-top: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="pp-carregando" class="pp-estado"><p>Abrindo a proposta…</p></div>
+
+  <div id="pp-erro" class="pp-estado" hidden>
+    <h1>Este link não abre</h1>
+    <p id="pp-erro-txt">Ele pode ter sido trocado por um novo. Peça o link de novo a quem mandou.</p>
+  </div>
+
+  <div id="pp-ok" hidden>
+    <header class="pp-topo">
+      <span id="pp-quem"></span>
+      <button type="button" onclick="window.print()">Imprimir ou salvar em PDF</button>
+    </header>
+    <p id="pp-interna" class="pp-aviso" hidden>Você está vendo como o cliente vê. As aberturas de quem é da sua empresa não contam (nem avisam o vendedor).</p>
+    <main class="pp-folha">
+      <p class="pp-selo" id="pp-selo">Proposta comercial</p>
+      <h1 id="pp-titulo"></h1>
+      <p class="pp-partes" id="pp-partes"></p>
+      <div class="pp-numeros" id="pp-numeros"></div>
+      <div class="pp-conteudo" id="pp-conteudo"></div>
+      <section class="pp-anexos" id="pp-anexos" hidden aria-labelledby="pp-anexos-tit">
+        <h2 id="pp-anexos-tit">Arquivos</h2>
+        <ul id="pp-anexos-lista"></ul>
+      </section>
+    </main>
+    <section class="pp-aceite" id="pp-aceite" hidden aria-labelledby="pp-aceite-tit">
+      <form id="pp-form" novalidate hidden>
+        <h2 id="pp-aceite-tit">Aceitar a proposta</h2>
+        <p class="pp-aceite-sub" id="pp-aceite-sub">Confira o texto acima. Ao aceitar, quem mandou recebe o aviso na hora e você recebe o comprovante.</p>
+        <div class="pp-campos">
+          <label for="pp-nome">Nome completo<input id="pp-nome" name="nome" autocomplete="name" maxlength="120" required /></label>
+          <label for="pp-email">E-mail (para o comprovante)<input id="pp-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="160" required /></label>
+          <label for="pp-cpf">CPF<input id="pp-cpf" name="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" required /></label>
+          <label for="pp-cnpj" id="pp-cnpj-rot" hidden>CNPJ da empresa (opcional, para a cobrança)<input id="pp-cnpj" name="cnpj" autocomplete="off" placeholder="00.000.000/0000-00" maxlength="18" /></label>
+        </div>
+        <label class="pp-concordo" for="pp-concordo"><input type="checkbox" id="pp-concordo" /><span id="pp-concordo-txt">Li e aceito esta proposta.</span></label>
+        <p class="pp-form-erro" id="pp-form-erro" role="alert" hidden></p>
+        <button type="submit" class="pp-botao" id="pp-aceitar">Aceitar a proposta</button>
+        <p class="pp-letra">Guardamos o seu nome, o e-mail, o CPF, o endereço IP e a hora do aceite como prova, para você e para <span id="pp-letra-de">quem mandou</span>. <a href="/privacidade.html" rel="noopener">Privacidade</a></p>
+      </form>
+      <div id="pp-aceita" hidden>
+        <p class="pp-ok-selo" id="pp-ok-selo">✓ Proposta aceita</p>
+        <p class="pp-aceita-quem" id="pp-aceita-quem"></p>
+        <p class="pp-aceita-nota" id="pp-aceita-nota" hidden></p>
+        <a class="pp-botao" id="pp-comprovante" href="#" rel="nofollow">Baixar o comprovante (PDF)</a>
+        <div class="pp-pagar" id="pp-pagar" hidden>
+          <p class="pp-pagar-tit" id="pp-pagar-tit">Pagamento</p>
+          <p class="pp-pagar-txt" id="pp-pagar-txt"></p>
+          <a class="pp-botao pp-botao-pagar" id="pp-pagar-link" href="#" target="_blank" rel="noopener noreferrer">Pagar agora</a>
+        </div>
+      </div>
+      <p class="pp-sem" id="pp-sem-aceite" hidden></p>
+      <p class="pp-codigo">Código do documento: <code id="pp-codigo"></code> — a impressão digital do texto, do valor, da validade e dos arquivos; está também no comprovante.</p>
+    </section>
+    <footer class="pp-rodape">Enviada pelo <a href="/" rel="noopener">JOE</a> · <a href="/privacidade.html" rel="noopener">Privacidade</a></footer>
+  </div>
+
+  <script>
+    (function () {
+      var token = (location.pathname.match(/\/proposta\/([A-Za-z0-9_-]{20,64})\/?$/) || [])[1];
+      var $ = function (id) { return document.getElementById(id); };
+      function erro(texto) { $('pp-carregando').hidden = true; if (texto) $('pp-erro-txt').textContent = texto; $('pp-erro').hidden = false; }
+      if (!token) { erro(); return; }
+      function reais(v) { try { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); } catch (e) { return 'R$ ' + v; } }
+      function data(v) {
+        var s = String(v || '');
+        var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return m[3] + '/' + m[2] + '/' + m[1];
+        var d = new Date(s);
+        return isNaN(d.getTime()) ? s : d.toLocaleDateString('pt-BR');
+      }
+      function tamanho(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+      function numero(rotulo, valor) {
+        var d = document.createElement('div'); d.className = 'pp-numero';
+        var s = document.createElement('span'); s.textContent = rotulo;
+        var b = document.createElement('b'); b.textContent = valor;
+        d.appendChild(s); d.appendChild(b); return d;
+      }
+      // Quem é da própria empresa (logado neste navegador) abre sem contar como abertura do cliente.
+      var cab = {};
+      try { var t = localStorage.getItem('b2b_token') || sessionStorage.getItem('b2b_token'); if (t) cab.Authorization = 'Bearer ' + t; } catch (e) {}
+      fetch('/api/publico/proposta/' + encodeURIComponent(token), { headers: cab, cache: 'no-store' })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }, function () { return { status: r.status, j: null }; }); })
+        .then(function (r) {
+          if (r.status !== 200 || !r.j) { erro(r.j && r.j.error); return; }
+          var p = r.j, contrato = p.tipo === 'contrato';
+          document.title = (p.titulo || (contrato ? 'Contrato' : 'Proposta')) + (p.de ? ' — ' + p.de : '');
+          $('pp-selo').textContent = contrato ? 'Contrato' : 'Proposta comercial';
+          $('pp-titulo').textContent = p.titulo || (contrato ? 'Contrato' : 'Proposta');
+          $('pp-quem').innerHTML = '';
+          if (p.de) { var b = document.createElement('b'); b.textContent = p.de; $('pp-quem').appendChild(document.createTextNode(contrato ? 'Contrato de ' : 'Proposta de ')); $('pp-quem').appendChild(b); }
+          var partes = $('pp-partes');
+          if (p.de) { partes.appendChild(document.createTextNode('De ')); var de = document.createElement('b'); de.textContent = p.de; partes.appendChild(de); }
+          if (p.cliente) { partes.appendChild(document.createTextNode(p.de ? ' para ' : 'Para ')); var para = document.createElement('b'); para.textContent = p.cliente; partes.appendChild(para); }
+          var nums = $('pp-numeros');
+          if (Number(p.valor) > 0) nums.appendChild(numero('Valor', reais(p.valor)));
+          if (p.validade) nums.appendChild(numero(contrato ? 'Vigência até' : 'Válida até', data(p.validade)));
+          if (!nums.children.length) nums.hidden = true;
+          $('pp-conteudo').textContent = p.conteudo || '';
+          if (!p.conteudo) $('pp-conteudo').hidden = true;
+          var anexos = Array.isArray(p.anexos) ? p.anexos : [];
+          if (anexos.length) {
+            var ul = $('pp-anexos-lista');
+            anexos.forEach(function (a) {
+              var li = document.createElement('li'), link = document.createElement('a');
+              link.href = a.url; link.rel = 'noopener';
+              link.appendChild(document.createTextNode('📎 ' + (a.nome || 'arquivo')));
+              if (a.tamanho) { var sm = document.createElement('small'); sm.textContent = tamanho(a.tamanho); link.appendChild(sm); }
+              li.appendChild(link); ul.appendChild(li);
+            });
+            $('pp-anexos').hidden = false;
+          }
+          $('pp-interna').hidden = !p.interna;
+          $('pp-carregando').hidden = true;
+          $('pp-ok').hidden = false;
+          montarAceite(p);
+        })
+        .catch(function () { erro('Não foi possível abrir agora. Confira a internet e tente de novo.'); });
+
+      // ── O aceite: nome, e-mail e CPF; o código que a página mostrou vai junto ──
+      function cpfOk(v) {
+        var d = String(v || '').replace(/\D/g, '');
+        if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+        function dv(n) { var s = 0; for (var i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i); var r = (s * 10) % 11; return r === 10 ? 0 : r; }
+        return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+      }
+      function nomeOk(v) {
+        var s = String(v || '').replace(/\s+/g, ' ').trim();
+        if (s.length < 5 || s.length > 120 || /[<>{}\[\]\\\/@|]/.test(s)) return false;
+        return s.split(' ').filter(function (w) { return /[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/.test(w); }).length >= 2;
+      }
+      function emailOk(v) { return /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i.test(String(v || '').trim()); }
+      function mascaraCpf(v) {
+        var d = String(v || '').replace(/\D/g, '').slice(0, 11), r = d.slice(0, 3);
+        if (d.length > 3) r += '.' + d.slice(3, 6);
+        if (d.length > 6) r += '.' + d.slice(6, 9);
+        if (d.length > 9) r += '-' + d.slice(9);
+        return r;
+      }
+      function dataHora(iso) {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        try { return d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às'); }
+        catch (e) { return d.toLocaleString('pt-BR'); }
+      }
+      function mostrarAceita(p, a, nota) {
+        var contrato = p.tipo === 'contrato';
+        $('pp-form').hidden = true;
+        $('pp-sem-aceite').hidden = true;
+        $('pp-ok-selo').textContent = '✓ ' + (contrato ? 'Contrato aceito' : 'Proposta aceita');
+        $('pp-aceita-quem').textContent = 'Por ' + a.nome + ' · CPF ' + a.cpf + ' · ' + dataHora(a.em);
+        if (nota) { $('pp-aceita-nota').textContent = nota; $('pp-aceita-nota').hidden = false; }
+        $('pp-comprovante').href = a.comprovante;
+        $('pp-codigo').textContent = a.codigo_curto;
+        $('pp-codigo').title = a.codigo;
+        $('pp-aceita').hidden = false;
+      }
+      // O pagamento depois do aceite: "Pagar agora" (a fatura do Asaas da empresa) ou "recebido".
+      function mostrarPagamento(c, gerando) {
+        var box = $('pp-pagar');
+        if (!c && !gerando) { box.hidden = true; return; }
+        if (!c) {
+          $('pp-pagar-tit').textContent = 'Pagamento';
+          $('pp-pagar-txt').textContent = 'O link de pagamento (Pix, boleto ou cartão) está sendo gerado e chega no seu e-mail em instantes.';
+          $('pp-pagar-link').hidden = true; box.hidden = false; return;
+        }
+        if (c.status === 'paga') {
+          $('pp-pagar-tit').textContent = '✓ Pagamento recebido';
+          $('pp-pagar-txt').textContent = reais(c.valor) + (c.pago_em ? ' em ' + data(c.pago_em) : '') + '. Obrigado!';
+          $('pp-pagar-link').hidden = true; box.hidden = false; return;
+        }
+        $('pp-pagar-tit').textContent = c.mensal ? 'Pagamento — assinatura mensal' : 'Pagamento';
+        $('pp-pagar-txt').textContent = reais(c.valor) + (c.mensal ? ' por mês' : '') + (c.vencimento ? ' · vence em ' + data(c.vencimento) : '') + ' · Pix, boleto ou cartão'
+          + (c.status === 'vencida' ? ' (venceu, mas ainda dá para pagar pelo link)' : '');
+        $('pp-pagar-link').href = c.link;
+        $('pp-pagar-link').hidden = false;
+        box.hidden = false;
+      }
+      function erroDoForm(texto, campo, recarregar) {
+        ['pp-nome', 'pp-email', 'pp-cpf', 'pp-cnpj', 'pp-concordo'].forEach(function (id) { $(id).removeAttribute('aria-invalid'); });
+        var el = $('pp-form-erro');
+        el.textContent = texto || '';
+        el.hidden = !texto;
+        if (recarregar) { var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Recarregar'; b.onclick = function () { location.reload(); }; el.appendChild(b); }
+        if (campo && $('pp-' + campo)) { $('pp-' + campo).setAttribute('aria-invalid', 'true'); $('pp-' + campo).focus(); }
+      }
+      function montarAceite(p) {
+        var contrato = p.tipo === 'contrato';
+        $('pp-codigo').textContent = p.codigo_curto || '';
+        $('pp-codigo').title = p.codigo || '';
+        $('pp-aceite').hidden = false;
+        if (p.aceite) { mostrarAceita(p, p.aceite, null); mostrarPagamento(p.cobranca, false); return; }
+        if (!p.pode_aceitar) { $('pp-sem-aceite').textContent = p.motivo || ''; $('pp-sem-aceite').hidden = false; return; }
+        $('pp-aceite-tit').textContent = contrato ? 'Aceitar o contrato' : 'Aceitar a proposta';
+        $('pp-aceitar').textContent = contrato ? 'Aceitar o contrato' : 'Aceitar a proposta';
+        if (p.de) {
+          $('pp-aceite-sub').textContent = 'Confira o texto acima. Ao aceitar, ' + p.de + ' recebe o aviso na hora e você recebe o comprovante.';
+          $('pp-letra-de').textContent = p.de;
+        }
+        if (p.cobranca_no_aceite) {
+          $('pp-cnpj-rot').hidden = false;
+          $('pp-aceite-sub').textContent = $('pp-aceite-sub').textContent.replace(/ e você recebe o comprovante\.$/, ', você recebe o comprovante e o link de pagamento (Pix, boleto ou cartão).');
+        }
+        $('pp-concordo-txt').textContent = 'Li e aceito ' + (contrato ? 'este contrato' : 'esta proposta') + (p.titulo ? ' ("' + p.titulo + '")' : '')
+          + (Number(p.valor) > 0 ? ', no valor de ' + reais(p.valor) : '') + (p.de ? ', de ' + p.de : '') + '.';
+        $('pp-form').hidden = false;
+        if (p.interna) {
+          ['pp-nome', 'pp-email', 'pp-cpf', 'pp-cnpj', 'pp-concordo', 'pp-aceitar'].forEach(function (id) { $(id).disabled = true; });
+          erroDoForm('Aqui o cliente aceita ' + (contrato ? 'o contrato' : 'a proposta') + '. Você está logado no JOE da empresa: só o cliente aceita (para testar, abra o link numa janela anônima).');
+          return;
+        }
+        $('pp-cpf').addEventListener('input', function () { var el = $('pp-cpf'); el.value = mascaraCpf(el.value); });
+        // Mexeu no que estava errado: o aviso sai (volta no próximo "Aceitar", se ainda estiver errado).
+        ['input', 'change'].forEach(function (ev) { $('pp-form').addEventListener(ev, function () { if (!$('pp-form-erro').hidden) erroDoForm(''); }); });
+        $('pp-form').addEventListener('submit', function (ev) { ev.preventDefault(); enviarAceite(p); });
+      }
+      var enviando = false;
+      function enviarAceite(p) {
+        if (enviando) return;
+        var nome = $('pp-nome').value, email = $('pp-email').value, cpf = $('pp-cpf').value;
+        if (!nomeOk(nome)) { erroDoForm('Escreva o nome completo (nome e sobrenome).', 'nome'); return; }
+        if (!emailOk(email)) { erroDoForm('Confira o e-mail: é para ele que vai o comprovante.', 'email'); return; }
+        if (!cpfOk(cpf)) { erroDoForm('Confira o CPF: os números não batem.', 'cpf'); return; }
+        if (!$('pp-concordo').checked) { erroDoForm('Marque que leu e aceita.', 'concordo'); return; }
+        erroDoForm('');
+        enviando = true;
+        var botao = $('pp-aceitar'), rotulo = botao.textContent;
+        botao.disabled = true;
+        botao.textContent = 'Registrando o aceite…';
+        var h = { 'Content-Type': 'application/json' };
+        if (cab.Authorization) h.Authorization = cab.Authorization;
+        fetch('/api/publico/proposta/' + encodeURIComponent(token) + '/aceite', { method: 'POST', headers: h, cache: 'no-store', body: JSON.stringify({ nome: nome, email: email, cpf: cpf, cnpj: $('pp-cnpj-rot').hidden ? '' : $('pp-cnpj').value, concordo: true, codigo: p.codigo }) })
+          .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }, function () { return { status: r.status, j: null }; }); })
+          .then(function (r) {
+            enviando = false;
+            botao.disabled = false;
+            botao.textContent = rotulo;
+            if (r.status === 200 && r.j && r.j.aceite) {
+              mostrarAceita(p, r.j.aceite, r.j.email
+                ? 'O comprovante vai para ' + String(email).trim() + ' (se não chegar, confira o spam — ou baixe aqui).'
+                : 'Baixe o comprovante e guarde: é a sua cópia do aceite.');
+              mostrarPagamento(r.j.cobranca || null, !!r.j.cobranca_gerando);
+              var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              $('pp-aceite').scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'start' });
+              return;
+            }
+            var j = r.j || {};
+            if (r.status === 409 && j.motivo === 'aceita') { location.reload(); return; }
+            erroDoForm(j.error || 'Não deu certo agora. Tente de novo em instantes.', j.campo || null, !!j.mudou);
+          })
+          .catch(function () {
+            enviando = false;
+            botao.disabled = false;
+            botao.textContent = rotulo;
+            erroDoForm('Sem conexão agora. Confira a internet e tente de novo.');
+          });
+      }
+    })();
+  </script>
+</body>
+</html>

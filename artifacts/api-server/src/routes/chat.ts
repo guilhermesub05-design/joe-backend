@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db, chatMessagesTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
+import { meuNome } from "../lib/quem-sou";
 
 const router: IRouter = Router();
 
@@ -20,7 +21,8 @@ router.get("/chat", async (req, res): Promise<void> => {
 
 router.post("/chat", async (req, res): Promise<void> => {
   // Accept both the DB-native names (user/text) and the frontend names (author/content).
-  const user = req.body.user ?? req.body.author;
+  // O autor é quem está logado (lib/quem-sou.ts), não o que vier no corpo.
+  const user = await meuNome(req);
   const text = req.body.text ?? req.body.content;
   const oid = ownerId(req);
 

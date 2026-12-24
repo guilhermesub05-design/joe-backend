@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import esbuildPluginPino from "esbuild-plugin-pino";
-import { rm } from "node:fs/promises";
+import { rm, cp, readdir, readFile, writeFile } from "node:fs/promises";
 
 // Plugins (e.g. 'esbuild-plugin-pino') may use `require` to resolve dependencies
 globalThis.require = createRequire(import.meta.url);
@@ -104,6 +104,12 @@ async function buildAll() {
       "puppeteer-core",
       "electron",
     ],
+    // O instante desta compilação é a "versão" que a eleição do dono do
+    // WhatsApp compara (src/lib/processos.ts): no deploy, a versão nova pede a
+    // vez ao processo antigo, que fecha o WhatsApp com calma e passa.
+    define: {
+      "process.env.JOE_CONSTRUIDO_EM": JSON.stringify(new Date().toISOString()),
+    },
     sourcemap: "linked",
     plugins: [
       // pino relies on workers to handle logging, instead of externalizing it we use a plugin to handle it
@@ -120,6 +126,42 @@ globalThis.__filename = __bannerUrl.fileURLToPath(import.meta.url);
 globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
     `,
     },
+  });
+
+  // O esbuild-plugin-pino grava no bundle o caminho ABSOLUTO da pasta dist da
+  // máquina que compilou (const outputDir = "C:\\Users\\...\\dist"). Usado em
+  // outra máquina — compilado na nuvem e rodado no PC, ou o contrário — o
+  // worker de log (pino-pretty) aponta para uma pasta que não existe e os logs
+  // somem do terminal em silêncio, sem erro nenhum. Troca o caminho gravado
+  // pelo __dirname de execução, que o banner acima define em todo arquivo do
+  // dist: o pacote passa a funcionar em qualquer pasta, de qualquer máquina.
+  const caminhoGravado = `"${distDir.replace(/\\/g, "\\\\")}"`;
+  for (const nome of await readdir(distDir)) {
+    if (!nome.endsWith(".mjs")) continue;
+    const arquivo = path.join(distDir, nome);
+    const js = await readFile(arquivo, "utf8");
+    if (js.includes(caminhoGravado)) {
+      await writeFile(arquivo, js.split(caminhoGravado).join("globalThis.__dirname"));
+    }
+  }
+
+  // O socket.io serve seu próprio client bundle (GET /socket.io/socket.io.js)
+  // lendo de um arquivo em disco com `path.join(__dirname, "../client-dist/", ...)`
+  // — mas depois que o esbuild empacota tudo num único dist/index.mjs, o
+  // `__dirname` (redefinido no banner acima pra apontar pra dist/) não é mais
+  // a pasta do PACOTE socket.io, então esse caminho nunca existe. Resultado:
+  // a rota respondia 200 mas com corpo vazio (o read stream falhava e o
+  // handler só dava res.end() sem dado nenhum) — ERR_EMPTY_RESPONSE no
+  // navegador, e o `io` do client nunca carregava, quebrando TODO o tempo
+  // real do app (Modo Sombra, digitando, handoffs). Copiamos a pasta certa
+  // pro lugar que esse __dirname synthetic vai procurar (dist/../client-dist
+  // = artifacts/api-server/client-dist).
+  const socketIoClientDist = path.resolve(
+    artifactDir,
+    "node_modules/socket.io/client-dist",
+  );
+  await cp(socketIoClientDist, path.resolve(artifactDir, "client-dist"), {
+    recursive: true,
   });
 }
 

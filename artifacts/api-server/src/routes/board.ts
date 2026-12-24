@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, sql } from "drizzle-orm";
 import { db, boardListsTable, leadsTable, auditLogsTable, type BoardList } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
+import { desfazerAoSairDoGanho } from "../lib/negocio-financeiro";
+import { ehGestao } from "../lib/permissoes";
 
 const router: IRouter = Router();
 
@@ -19,9 +21,10 @@ const DEFAULT_LISTS: { title: string; color: string; isWon?: boolean }[] = [
   { title: "PARCEIROS FUTUROS", color: "#38bdf8" },
 ];
 
-// Mapeia o estágio legado (enum) para a lista padrão correspondente, usado só na
-// migração inicial dos leads existentes para o novo modelo de listas.
-const ESTAGIO_TO_TITLE: Record<string, string> = {
+// Mapeia o estágio legado (enum) para a lista padrão correspondente, usado na
+// migração inicial dos leads existentes para o novo modelo de listas e na
+// importação de planilha (routes/importacao.ts).
+export const ESTAGIO_TO_TITLE: Record<string, string> = {
   prospeccao: "PROSPECT",
   qualificado: "FOLLOW-UP",
   negociacao: "REUNIÃO REALIZADA",
@@ -36,47 +39,64 @@ function mapList(l: BoardList) {
     color: l.color,
     position: l.position,
     is_won: l.isWon,
+    is_lost: l.isLost,
     created_at: l.createdAt,
   };
 }
 
-// Só admin e gestor podem alterar a estrutura de listas do portal.
+// Só a gestão (gestor, diretor, Master Admin) altera a estrutura de listas do portal.
 function canManage(req: import("express").Request): boolean {
-  const role = req.user?.role;
-  return role === "admin" || role === "gestor";
+  return ehGestao(req.user?.role);
 }
 
 // Garante que o portal tenha listas: na primeira vez cria as padrão e migra os
 // leads existentes (por estágio) para a lista correspondente. Idempotente.
-async function ensureLists(oid: number): Promise<BoardList[]> {
-  const existing = await db
-    .select()
-    .from(boardListsTable)
-    .where(eq(boardListsTable.ownerId, oid))
-    .orderBy(asc(boardListsTable.position), asc(boardListsTable.id));
+// Identificador da trava (pg_advisory_xact_lock) que serializa a criação das
+// listas padrão de UMA empresa. Qualquer inteiro serve, desde que fixo.
+const TRAVA_LISTAS_PADRAO = 7341;
+
+export async function ensureLists(oid: number): Promise<BoardList[]> {
+  const listasDe = (exec: Pick<typeof db, "select">) =>
+    exec
+      .select()
+      .from(boardListsTable)
+      .where(eq(boardListsTable.ownerId, oid))
+      .orderBy(asc(boardListsTable.position), asc(boardListsTable.id));
+  const existing = await listasDe(db);
   if (existing.length) return existing;
 
-  const created: BoardList[] = [];
-  for (let i = 0; i < DEFAULT_LISTS.length; i++) {
-    const d = DEFAULT_LISTS[i];
-    const [row] = await db
-      .insert(boardListsTable)
-      .values({ ownerId: oid, title: d.title, color: d.color, position: i, isWon: !!d.isWon })
-      .returning();
-    created.push(row);
-  }
+  // Empresa nova abrindo o app: o Dashboard e o Kanban pedem as listas ao mesmo
+  // tempo, e cada pedido criava as 8 padrão — cinco pedidos juntos davam 40
+  // colunas no Kanban (auditoria de outubro/2026). A trava por empresa, presa à
+  // transação, faz o segundo pedido esperar o primeiro e encontrar as listas
+  // prontas; empresas diferentes não esperam umas pelas outras.
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${TRAVA_LISTAS_PADRAO}, ${oid})`);
+    const jaCriadas = await listasDe(tx);
+    if (jaCriadas.length) return jaCriadas;
 
-  const titleToId = new Map(created.map((r) => [r.title, r.id]));
-  const fallbackId = created[0]?.id;
-  const leads = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
-  let pos = 0;
-  for (const ld of leads) {
-    if (ld.listId != null) continue;
-    const tid = titleToId.get(ESTAGIO_TO_TITLE[ld.estagio ?? "prospeccao"] ?? "PROSPECT") ?? fallbackId;
-    if (tid != null) await db.update(leadsTable).set({ listId: tid, position: pos++ }).where(eq(leadsTable.id, ld.id));
-  }
+    const created: BoardList[] = [];
+    for (let i = 0; i < DEFAULT_LISTS.length; i++) {
+      const d = DEFAULT_LISTS[i];
+      const [row] = await tx
+        .insert(boardListsTable)
+        .values({ ownerId: oid, title: d.title, color: d.color, position: i, isWon: !!d.isWon })
+        .returning();
+      created.push(row);
+    }
 
-  return created;
+    const titleToId = new Map(created.map((r) => [r.title, r.id]));
+    const fallbackId = created[0]?.id;
+    const leads = await tx.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
+    let pos = 0;
+    for (const ld of leads) {
+      if (ld.listId != null) continue;
+      const tid = titleToId.get(ESTAGIO_TO_TITLE[ld.estagio ?? "prospeccao"] ?? "PROSPECT") ?? fallbackId;
+      if (tid != null) await tx.update(leadsTable).set({ listId: tid, position: pos++ }).where(eq(leadsTable.id, ld.id));
+    }
+
+    return created;
+  });
 }
 
 router.get("/board/lists", async (req, res): Promise<void> => {
@@ -133,6 +153,13 @@ router.put("/board/lists/:id", async (req, res): Promise<void> => {
   if (req.body?.is_won !== undefined) {
     updateData.isWon = !!req.body.is_won;
     wonChanged = true;
+    // Ganho e Perdido são mutuamente exclusivos — ligar um desliga o outro,
+    // a menos que o próprio request já esteja mexendo em is_lost também.
+    if (updateData.isWon && req.body?.is_lost === undefined) updateData.isLost = false;
+  }
+  if (req.body?.is_lost !== undefined) {
+    updateData.isLost = !!req.body.is_lost;
+    if (updateData.isLost && req.body?.is_won === undefined) updateData.isWon = false;
   }
   const [row] = await db
     .update(boardListsTable)
@@ -143,13 +170,26 @@ router.put("/board/lists/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Lista não encontrada" });
     return;
   }
-  // Mantém o estágio legado dos leads desta lista coerente com o novo is_won.
-  if (wonChanged) {
-    await db
+  // Mantém o estágio legado dos leads desta lista coerente com o novo is_won, e
+  // grava/limpa closed_at igual ao mover card por card — só marca a data em quem
+  // ainda não estava "ganho" (preserva a data de quem já tinha fechado).
+  // melhorias-72: numa transação só — os negócios que deixam de ser Ganho levam junto a receita ainda a receber deles.
+  if (wonChanged) await db.transaction(async (tx) => {
+    if (!row.isWon) {
+      const saindo = await tx.select({ id: leadsTable.id }).from(leadsTable)
+        .where(and(eq(leadsTable.listId, id), eq(leadsTable.ownerId, oid), eq(leadsTable.estagio, "ganho")));
+      if (saindo.length) await desfazerAoSairDoGanho(tx, oid, saindo.map((l) => l.id), req);
+    }
+    await tx
       .update(leadsTable)
-      .set({ estagio: row.isWon ? "ganho" : "prospeccao" })
+      .set({
+        estagio: row.isWon ? "ganho" : "prospeccao",
+        closedAt: row.isWon
+          ? sql`CASE WHEN ${leadsTable.estagio} <> 'ganho' THEN now() ELSE ${leadsTable.closedAt} END`
+          : sql`CASE WHEN ${leadsTable.estagio} = 'ganho' THEN NULL ELSE ${leadsTable.closedAt} END`,
+      })
       .where(and(eq(leadsTable.listId, id), eq(leadsTable.ownerId, oid)));
-  }
+  });
   res.json(mapList(row));
 });
 
@@ -176,7 +216,24 @@ router.delete("/board/lists/:id", async (req, res): Promise<void> => {
   // Move os cards desta lista para a primeira lista restante antes de excluir,
   // sincronizando o estágio legado com o is_won da lista de destino.
   const target = remaining.find((l) => l.id !== id);
-  if (target) await db.update(leadsTable).set({ listId: target.id, estagio: target.isWon ? "ganho" : "prospeccao" }).where(and(eq(leadsTable.listId, id), eq(leadsTable.ownerId, oid)));
+  // melhorias-72: numa transação só — indo para uma lista que não é Ganho, a receita a receber dos ganhos sai junto.
+  if (target) await db.transaction(async (tx) => {
+    if (!target.isWon) {
+      const saindo = await tx.select({ id: leadsTable.id }).from(leadsTable)
+        .where(and(eq(leadsTable.listId, id), eq(leadsTable.ownerId, oid), eq(leadsTable.estagio, "ganho")));
+      if (saindo.length) await desfazerAoSairDoGanho(tx, oid, saindo.map((l) => l.id), req);
+    }
+    await tx
+      .update(leadsTable)
+      .set({
+        listId: target.id,
+        estagio: target.isWon ? "ganho" : "prospeccao",
+        closedAt: target.isWon
+          ? sql`CASE WHEN ${leadsTable.estagio} <> 'ganho' THEN now() ELSE ${leadsTable.closedAt} END`
+          : sql`CASE WHEN ${leadsTable.estagio} = 'ganho' THEN NULL ELSE ${leadsTable.closedAt} END`,
+      })
+      .where(and(eq(leadsTable.listId, id), eq(leadsTable.ownerId, oid)));
+  });
   const [row] = await db.delete(boardListsTable).where(and(eq(boardListsTable.id, id), eq(boardListsTable.ownerId, oid))).returning();
   if (!row) {
     res.status(404).json({ error: "Lista não encontrada" });

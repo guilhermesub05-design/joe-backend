@@ -1,10 +1,27 @@
 import { Router, type IRouter } from "express";
 import { getModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
+import { exigeRecurso } from "../lib/plano";
 
 // ── Módulo b2b.ai / Gestor — Planejamento e Gestão Comercial ────────
 // Rotas agrupadas sob /api/b2b/gestor/*
 
 const router: IRouter = Router();
+
+// Guarda de plano — a MESMA de b2b_ai.ts, e pelo mesmo motivo.
+//
+// Este arquivo é um router IRMÃO daquele, montado ao lado em routes/index.ts.
+// A porta de lá até cobre estas rotas, mas só enquanto aquele router for
+// montado antes deste; com a porta aqui, as três rotas (previsão, auditoria de
+// vendedor, planejamento de sprint) não dependem da ordem dos routers para não
+// servir o módulo Pro a qualquer conta — e gastar Gemini nisso.
+//
+// Fica no topo, antes de qualquer rota, de propósito: rota nova acrescentada
+// abaixo já nasce protegida, sem ninguém precisar lembrar.
+//
+// Ancorada em "/b2b" (ver b2b_ai.ts): sem o caminho, a porta rodava também nas
+// requisições de passagem para os routers montados depois deste, e fechava
+// rotas que não são do JOE AI para quem não é Pro.
+router.use("/b2b", exigeRecurso("b2bai"));
 
 const UNAVAILABLE =
   "b2b.ai indisponível: configure a variável de ambiente GEMINI_API_KEY para habilitar o agente inteligente.";
@@ -102,6 +119,7 @@ router.post("/b2b/gestor/forecast", async (req, res): Promise<void> => {
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um Diretor de Vendas B2B experiente. Analise pipelines com rigor analítico e responda SEMPRE e APENAS com JSON válido, em português do Brasil, com valores monetários no formato 'R$ X.XXX,XX'.",
@@ -177,6 +195,7 @@ router.post("/b2b/gestor/auditoria-vendedor", async (req, res): Promise<void> =>
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um coach de vendas B2B sênior. Avalie a performance de vendedores com honestidade construtiva e responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
@@ -244,6 +263,7 @@ router.post("/b2b/gestor/planejamento-sprint", async (req, res): Promise<void> =
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um estrategista comercial B2B tático. Crie planos de ataque executáveis para equipes de vendas e responda SEMPRE e APENAS com JSON válido, em português do Brasil.",

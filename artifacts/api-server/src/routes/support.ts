@@ -1,10 +1,22 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request } from "express";
 import { eq, and, desc } from "drizzle-orm";
 import { db, supportTicketsTable, auditLogsTable } from "@workspace/db";
 import { getSupportModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
-import { isAdmin, ownerId } from "../lib/tenant";
+import { ownerId, veTodasAsEmpresas } from "../lib/tenant";
+import { ehGestao } from "../lib/permissoes";
 
 const router: IRouter = Router();
+
+// Dentro da empresa, o chamado é de quem o abriu: a gestão vê e mexe em todos
+// os da empresa; o vendedor, só nos dele. Antes, qualquer vendedor lia e
+// fechava (ou apagava) o chamado que o diretor tinha aberto.
+function soOsMeus(req: Request): boolean {
+  return !veTodasAsEmpresas(req) && !ehGestao(req.user?.role);
+}
+function ehMeu(req: Request, t: { autorEmail: string | null }): boolean {
+  const meu = (req.user?.email ?? "").trim().toLowerCase();
+  return !!meu && (t.autorEmail ?? "").trim().toLowerCase() === meu;
+}
 
 function toInt(v: unknown): number | null {
   if (v === undefined || v === null || v === "") return null;
@@ -13,9 +25,12 @@ function toInt(v: unknown): number | null {
 }
 
 // ── Listar chamados ────────────────────────────────────────────────
-// Admin vê todos os chamados (central de suporte). Usuário vê só os seus.
+// Admin, no portal dele, vê todos os chamados (central de suporte). Todo o
+// resto — inclusive o admin DENTRO da empresa de um cliente — vê os da empresa
+// em que está. Antes bastava ser admin, e a central inteira (assunto, texto e
+// autor dos chamados de todos os clientes) aparecia dentro do portal da Acme.
 router.get("/support/tickets", async (req, res): Promise<void> => {
-  const rows = isAdmin(req)
+  const rows = veTodasAsEmpresas(req)
     ? await db.select().from(supportTicketsTable).orderBy(desc(supportTicketsTable.createdAt))
     : await db
         .select()
@@ -23,7 +38,7 @@ router.get("/support/tickets", async (req, res): Promise<void> => {
         .where(eq(supportTicketsTable.ownerId, ownerId(req)))
         .orderBy(desc(supportTicketsTable.createdAt));
 
-  res.json(rows);
+  res.json(soOsMeus(req) ? rows.filter((t) => ehMeu(req, t)) : rows);
 });
 
 // ── Abrir chamado ──────────────────────────────────────────────────
@@ -70,9 +85,14 @@ router.put("/support/tickets/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Chamado não encontrado" });
     return;
   }
-  // Usuário comum só mexe nos próprios chamados.
-  if (!isAdmin(req) && existing.ownerId !== ownerId(req)) {
-    res.status(403).json({ error: "Sem permissão para este chamado" });
+  // Fora da central, só os chamados da empresa em que se está. 404, e não 403:
+  // um 403 confirmaria que o chamado de número tal existe em outro cliente.
+  if (!veTodasAsEmpresas(req) && existing.ownerId !== ownerId(req)) {
+    res.status(404).json({ error: "Chamado não encontrado" });
+    return;
+  }
+  if (soOsMeus(req) && !ehMeu(req, existing)) {
+    res.status(404).json({ error: "Chamado não encontrado" });
     return;
   }
 
@@ -83,8 +103,12 @@ router.put("/support/tickets/:id", async (req, res): Promise<void> => {
   if (status !== undefined) upd.status = String(status);
   if (prioridade !== undefined) upd.prioridade = String(prioridade);
   if (categoria !== undefined) upd.categoria = String(categoria);
-  // Só o admin (suporte) responde.
-  if (resposta !== undefined && isAdmin(req)) upd.resposta = resposta ? String(resposta) : null;
+  // Só o suporte responde — o admin na central, não de dentro do cliente.
+  if (resposta !== undefined && veTodasAsEmpresas(req)) upd.resposta = resposta ? String(resposta) : null;
+  if (Object.keys(upd).length === 0) {
+    res.status(400).json({ error: "Nada para atualizar." });
+    return;
+  }
 
   const [ticket] = await db.update(supportTicketsTable).set(upd).where(eq(supportTicketsTable.id, id)).returning();
   res.json(ticket);
@@ -99,7 +123,14 @@ router.delete("/support/tickets/:id", async (req, res): Promise<void> => {
   }
 
   const conds = [eq(supportTicketsTable.id, id)];
-  if (!isAdmin(req)) conds.push(eq(supportTicketsTable.ownerId, ownerId(req)));
+  if (!veTodasAsEmpresas(req)) conds.push(eq(supportTicketsTable.ownerId, ownerId(req)));
+  if (soOsMeus(req)) {
+    const [t] = await db.select({ autorEmail: supportTicketsTable.autorEmail }).from(supportTicketsTable).where(and(...conds));
+    if (!t || !ehMeu(req, t)) {
+      res.status(404).json({ error: "Chamado não encontrado" });
+      return;
+    }
+  }
 
   const [ticket] = await db.delete(supportTicketsTable).where(and(...conds)).returning();
   if (!ticket) {
@@ -126,7 +157,7 @@ router.post("/support/ai", async (req, res): Promise<void> => {
     return;
   }
 
-  const model = getSupportModel(SUPPORT_PROMPT);
+  const model = getSupportModel(SUPPORT_PROMPT, req.iaChaveOpenAi);
   if (!model) {
     res.status(503).json({ error: "Suporte por IA indisponível." });
     return;

@@ -1,169 +1,598 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JOE — Inteligência Comercial</title>
-  <meta name="description" content="JOE: A Inteligência Comercial que Evolui com Seus Dados. Antecipe tendências e converta mais com nosso algoritmo neural proprietário." />
+  <title>JOE · Vendas, lucro e gestão comercial com IA</title>
+  <meta name="description" content="Aumente suas vendas e garanta lucro real em cada operação. O JOE orquestra o planejamento de vendas, automatiza o funil com IA e calcula a margem exata dos seus produtos. Crie sua conta grátis, sem cartão, e teste o Pro por 14 dias." />
+  <meta name="theme-color" content="#05070b" />
+  <link rel="canonical" href="https://joeapp.com.br/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="JOE" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="JOE · Aumente suas vendas e garanta lucro real em cada operação" />
+  <meta property="og:description" content="Planejamento de vendas, funil automatizado com IA, a margem exata dos seus produtos e o controle total da gestão comercial. Crie sua conta grátis, sem cartão, e teste o Pro por 14 dias." />
+  <meta property="og:url" content="https://joeapp.com.br/" />
+  <meta property="og:image" content="https://joeapp.com.br/site-og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"], brand: ["JetBrains Mono", "Inter", "monospace"] },
-          colors: {
-            "joe-cyan": "#00e5ff",
-            "joe-magenta": "#7c3aed",
-            "joe-navy": "#0a0a0a",
-          },
-        },
-      },
-    };
-  </script>
+  <!-- As mesmas famílias do app (index.html): Inter, JetBrains Mono e Orbitron (só a marca). -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
+  <!-- CSS do Tailwind já compilado (pnpm run build:css, a partir de tailwind.config.cjs). -->
+  <link rel="stylesheet" href="/tailwind.css" />
+  <link rel="preload" as="image" href="/site-fundo.webp" imagesrcset="/site-fundo-800.webp 800w, /site-fundo.webp 1600w" imagesizes="100vw" />
   <style>
-    body {
-      background-color: #000;
-      background-image: radial-gradient(ellipse 120% 90% at 50% -10%, #141414 0%, #0f0f0f 35%, #0a0a0a 60%, #030308 85%, #000 100%);
-      min-height: 100vh;
+    html { scroll-behavior: smooth; scroll-padding-top: 6.5rem; }
+    body { background: #05070b; }
+    ::selection { background: rgba(34, 211, 238, .3); color: #fff; }
+    :focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; border-radius: 6px; }
+
+    .rotulo { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; }
+    .titulo { font-weight: 800; letter-spacing: -.025em; line-height: 1.06; color: #fff; text-wrap: balance; font-size: clamp(1.9rem, 3.6vw, 3rem); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; border-radius: 10px; font-weight: 700; font-size: 15px; line-height: 1; padding: 16px 22px; transition: background-color .2s, color .2s, border-color .2s, transform .2s; }
+    .btn-pri { background: #22d3ee; color: #031016; box-shadow: 0 0 0 1px rgba(34, 211, 238, .4), 0 18px 50px -18px rgba(34, 211, 238, .8); }
+    .btn-pri:hover { background: #67e8f9; transform: translateY(-1px); }
+    .btn-sec { border: 1px solid rgba(231, 237, 245, .22); color: #e7edf5; background: rgba(5, 7, 11, .45); backdrop-filter: blur(8px); }
+    .btn-sec:hover { border-color: rgba(45, 212, 191, .7); color: #5eead4; }
+    /* Vidro fosco: o que flutua sobre as imagens */
+    .vidro { background: rgba(12, 18, 26, .58); border: 1px solid rgba(231, 237, 245, .1); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+
+    /* Topo: a imagem de IA atrás de tudo, apagada e fundida no grafite */
+    .topo-veu { background: linear-gradient(180deg, rgba(5, 7, 11, .6) 0%, rgba(5, 7, 11, .35) 38%, rgba(5, 7, 11, .78) 78%, #05070b 100%), linear-gradient(90deg, rgba(5, 7, 11, .88) 0%, rgba(5, 7, 11, .55) 48%, rgba(5, 7, 11, .22) 100%); }
+    .moldura { border: 1px solid rgba(231, 237, 245, .12); border-radius: 14px; overflow: hidden; background: #0b1017; box-shadow: 0 40px 100px -40px rgba(0, 0, 0, .95), 0 0 0 1px rgba(0, 0, 0, .4); }
+    .moldura-barra { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid rgba(231, 237, 245, .08); background: #0e141c; }
+    .moldura-barra i { width: 8px; height: 8px; border-radius: 50%; background: rgba(231, 237, 245, .18); }
+    .brilho-teal { box-shadow: 0 0 0 1px rgba(45, 212, 191, .25), 0 50px 140px -50px rgba(45, 212, 191, .55); }
+    @keyframes flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .flutua { animation: flutua 6s ease-in-out infinite; }
+    .flutua.dois { animation-delay: -3s; }
+
+    /* O JOE AI em ação: as abas */
+    .aba-v { display: flex; flex-direction: column; gap: 4px; text-align: left; border-radius: 12px; border: 1px solid rgba(231, 237, 245, .08); background: rgba(255, 255, 255, .02); padding: 14px 16px; transition: border-color .2s, background-color .2s; }
+    .aba-v:hover { border-color: rgba(167, 139, 250, .45); }
+    .aba-v[aria-selected="true"] { border-color: rgba(167, 139, 250, .75); background: rgba(139, 92, 246, .12); }
+    .aba-v-t { font-size: 15px; font-weight: 700; color: #fff; }
+    .aba-v-d { font-size: 13.5px; line-height: 1.45; color: #a3b0bf; }
+    @keyframes surge { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    [role="tabpanel"]:not([hidden]) { animation: surge .35s ease both; }
+
+    /* Motor de Precificação Dinâmica: papel milimetrado ao fundo */
+    .planta { background-image: linear-gradient(rgba(45, 212, 191, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(45, 212, 191, .08) 1px, transparent 1px), linear-gradient(rgba(45, 212, 191, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(45, 212, 191, .035) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 25%, transparent 80%); mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 25%, transparent 80%); }
+    .campo { display: flex; flex-direction: column; gap: 4px; }
+    .campo > span { font-size: 13.5px; font-weight: 600; color: #e7edf5; }
+    .campo > small { font-size: 12px; color: #6e7b8b; }
+    .entrada { margin-top: 4px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(231, 237, 245, .14); background: rgba(255, 255, 255, .03); border-radius: 9px; padding: 0 12px; transition: border-color .2s, background-color .2s; }
+    .entrada:focus-within { border-color: #2dd4bf; background: rgba(45, 212, 191, .05); }
+    .entrada i { font-style: normal; font-family: "JetBrains Mono", monospace; font-size: 12px; color: #6e7b8b; }
+    .entrada input { width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; padding: 11px 0; color: #fff; font-family: "JetBrains Mono", monospace; font-size: 15px; font-variant-numeric: tabular-nums; }
+    #m2-barra { gap: 2px; }
+    #m2-barra span { height: 100%; transition: width .35s ease; }
+    #m2-barra span:first-child { border-radius: 99px 0 0 99px; }
+    #m2-barra span:last-child { border-radius: 0 99px 99px 0; }
+    .estado { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; border: 1px solid; padding: 12px 14px; font-size: 13.5px; line-height: 1.45; }
+    .estado b { display: block; font-size: 12px; font-family: "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .estado[data-estado="ok"] { border-color: rgba(47, 224, 138, .45); background: rgba(47, 224, 138, .08); color: #d5f8e6; }
+    .estado[data-estado="ok"] b { color: #2fe08a; }
+    .estado[data-estado="abaixo"] { border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .08); color: #fbecc6; }
+    .estado[data-estado="abaixo"] b { color: #fbbf24; }
+    .estado[data-estado="prejuizo"], .estado[data-estado="impossivel"] { border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .09); color: #fde0e0; }
+    .estado[data-estado="prejuizo"] b, .estado[data-estado="impossivel"] b { color: #f87171; }
+    .estado[data-estado="vazio"] { border-color: rgba(231, 237, 245, .12); color: #a3b0bf; }
+
+    /* Planos e preços (a vitrine): desenhada a partir de /api/publico/planos */
+    /* melhorias-54: os cinco planos, o Personalizado e o Enterprise lado a lado (rolam para o lado quando não cabem). */
+    .pc-grade { display: flex; gap: 12px; margin-top: 40px; text-align: left; align-items: stretch; overflow-x: auto; scroll-snap-type: x proximity; padding: 14px 2px 18px; width: min(1640px, calc(100vw - 32px)); margin-left: 50%; translate: -50% 0; scrollbar-width: thin; }
+    .pc-grade > .pc-card { flex: 1 1 0; min-width: 214px; max-width: 340px; scroll-snap-align: start; padding: 26px 16px 20px; gap: 8px; }
+    .pc-grade > .pc-aviso { flex: 1 0 100%; }
+    .pc-grade .pc-preco b { font-size: 34px; }
+    .pc-grade .pc-para { font-size: 13px; min-height: 58px; }
+    .pc-grade .pc-lista { font-size: 13px; gap: 7px; }
+    .pc-grade .pc-cta { font-size: 14px; padding: 12px 10px; }
+    .pc-grade .pc-selo { left: 16px; }
+    .pc-grade .pc-ent .pc-cta { margin-top: 10px; }
+    .pc-lista li.pc-dest { color: #67e8f9; font-weight: 700; }
+    .pc-fora li { color: #5d6977; text-decoration: line-through; }
+    .pc-fora li::before { content: "×"; color: #5d6977; }
+    .pc-pers { border-color: rgba(34, 211, 238, .35); }
+    button.pc-cta { width: 100%; border: 0; cursor: pointer; font-family: inherit; }
+    .pc-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; font-size: 13px; color: #6e7b8b; }
+    .pc-nav[hidden] { display: none; }
+    .pc-nav button { width: 36px; height: 36px; border-radius: 99px; border: 1px solid rgba(231, 237, 245, .2); background: transparent; color: #e7edf5; font-size: 16px; cursor: pointer; }
+    .pc-nav button:disabled { opacity: .35; cursor: default; }
+    @media (max-width: 720px) { .pc-grade > .pc-card { flex: 0 0 82%; max-width: none; } }
+    /* A tabela de marcação do Personalizado */
+    .pc-dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid rgba(231, 237, 245, .14); border-radius: 16px; background: #0c121a; color: #e7edf5; text-align: left; }
+    .pc-dlg::backdrop { background: rgba(3, 8, 14, .72); }
+    .pc-dlg header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 20px 10px; }
+    .pc-dlg h3 { margin: 0; font-size: 19px; color: #fff; }
+    .pc-dlg header p { margin: 4px 0 0; font-size: 14px; color: #a3b0bf; line-height: 1.5; }
+    .pc-x { flex: none; width: 36px; height: 36px; border: 0; background: none; color: #a3b0bf; font-size: 20px; cursor: pointer; }
+    .pc-tab-rolar { overflow: auto; max-height: calc(100dvh - 250px); padding: 0 20px; }
+    .pc-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .pc-tab th { font: 700 10.5px/1.3 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #6e7b8b; text-align: left; padding: 8px; border-bottom: 1px solid rgba(231, 237, 245, .12); }
+    .pc-tab td { padding: 10px 8px; border-bottom: 1px solid rgba(231, 237, 245, .08); vertical-align: middle; }
+    .pc-tab td b { display: block; color: #e7edf5; font-weight: 600; }
+    .pc-tab td small { display: block; color: #8b98a8; font-size: 12.5px; line-height: 1.4; }
+    .pc-tab td em { font-style: normal; font-size: 12px; color: #fbbf24; }
+    .pc-tab .dir { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; }
+    .pc-tab tr.on td { background: rgba(34, 211, 238, .06); }
+    .pc-tab input { width: 18px; height: 18px; accent-color: #22d3ee; cursor: pointer; }
+    .pc-dlg footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid rgba(231, 237, 245, .12); }
+    .pc-dlg footer .pc-total { flex: 1 1 260px; border: 0; padding: 0; }
+    .pc-dlg footer .pc-cta { margin: 0; flex: 1 1 220px; }
+    @media (max-width: 640px) { .pc-dlg { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 16px 16px 0 0; } .pc-tab td small { display: none; } }
+    .pc-mods { display: flex; flex-direction: column; gap: 8px; }
+    .pc-mod { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(231, 237, 245, .12); cursor: pointer; }
+    .pc-mod.on { border-color: rgba(34, 211, 238, .65); background: rgba(34, 211, 238, .07); }
+    .pc-mod input { width: 17px; height: 17px; accent-color: #22d3ee; flex: none; }
+    .pc-mod span.t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: #e7edf5; font-weight: 600; }
+    .pc-mod span.t small { font-size: 12.5px; color: #8b98a8; font-weight: 400; line-height: 1.4; }
+    .pc-mod b { font-size: 13px; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pc-qtd { display: inline-flex; align-items: center; border: 1px solid rgba(231, 237, 245, .2); border-radius: 8px; overflow: hidden; flex: none; }
+    .pc-qtd button { width: 30px; height: 30px; border: 0; background: transparent; color: #e7edf5; font-size: 16px; cursor: pointer; }
+    .pc-qtd button:disabled { opacity: .35; cursor: default; }
+    .pc-qtd span { min-width: 24px; text-align: center; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+    .pc-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; border-top: 1px solid rgba(231, 237, 245, .12); padding-top: 12px; color: #a3b0bf; font-size: 14px; }
+    .pc-total b { font-size: 30px; font-weight: 800; color: #fff; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .pc-ent { border-color: rgba(245, 158, 11, .45); background: linear-gradient(180deg, rgba(245, 158, 11, .09), rgba(12, 18, 26, .7) 50%); }
+    .pc-ent .pc-nome { color: #fbbf24; }
+    .pc-ent .pc-lista li::before { color: #fbbf24; }
+    .pc-ent .pc-cta { color: #fbbf24 !important; border-color: rgba(245, 158, 11, .55) !important; margin-top: auto; }
+    .pc-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 30px 24px 26px; border-radius: 16px; border: 1px solid rgba(231, 237, 245, .12); background: rgba(12, 18, 26, .62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    .pc-pop { border-color: rgba(34, 211, 238, .65); background: linear-gradient(180deg, rgba(34, 211, 238, .1), rgba(12, 18, 26, .7) 45%); box-shadow: 0 34px 90px -46px rgba(34, 211, 238, .8); }
+    .pc-selo { position: absolute; top: -11px; left: 24px; font: 700 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #031016; background: #22d3ee; border-radius: 6px; padding: 6px 9px; }
+    .pc-valor { font-size: 15px; font-weight: 700; line-height: 1.35; color: #fff; margin: 0; }
+    .pc-nome { font: 700 13px/1.2 "JetBrains Mono", monospace; letter-spacing: .18em; text-transform: uppercase; color: #e7edf5; margin: 0; }
+    .pc-para { font-size: 14px; line-height: 1.5; color: #a3b0bf; margin: 0; min-height: 42px; }
+    .pc-preco { margin: 6px 0 0; display: flex; align-items: baseline; gap: 6px; color: #fff; }
+    .pc-preco b { font-size: 46px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+    .pc-preco span { font-size: 14px; color: #a3b0bf; }
+    .pc-nota { font-size: 12.5px; color: #6e7b8b; margin: 0; }
+    .pc-cta { display: block; text-align: center; margin: 10px 0 6px; padding: 14px 16px; border-radius: 10px; font-weight: 700; font-size: 15px; color: #031016; background: #22d3ee; transition: background-color .2s, transform .2s; }
+    .pc-cta:hover { background: #67e8f9; transform: translateY(-1px); }
+    .pc-card:not(.pc-pop) .pc-cta { background: transparent; color: #67e8f9; border: 1px solid rgba(34, 211, 238, .5); }
+    .pc-card:not(.pc-pop) .pc-cta:hover { background: rgba(34, 211, 238, .1); }
+    .pc-m2 { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(45, 212, 191, .4); background: rgba(45, 212, 191, .08); font-size: 13px; line-height: 1.45; color: #cdeee8; }
+    .pc-m2 b { color: #5eead4; display: block; }
+    .pc-m2 svg { color: #2dd4bf; flex: none; margin-top: 2px; }
+    .pc-cotas, .pc-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.4; color: #c9d3de; }
+    .pc-cotas li { font-weight: 600; color: #e7edf5; }
+    .pc-lista li, .pc-cotas li { display: flex; gap: 9px; align-items: flex-start; }
+    .pc-lista li::before { content: "✓"; color: #22d3ee; font-weight: 800; flex: none; }
+    .pc-cotas li::before { content: ""; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: #2dd4bf; flex: none; }
+    .pc-base { margin: 10px 0 2px; font: 700 10.5px/1.3 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #6e7b8b; }
+    .pc-aviso { grid-column: 1 / -1; text-align: center; color: #a3b0bf; font-size: 15px; }
+    .pc-aviso a { color: #22d3ee; font-weight: 700; }
+    .pc-letras { margin-top: 26px; font-size: 13px; color: #6e7b8b; text-align: center; }
+    .pc-ciclo { display: inline-flex; gap: 4px; margin-top: 28px; padding: 4px; border-radius: 12px; border: 1px solid rgba(231, 237, 245, .12); background: rgba(255, 255, 255, .03); }
+    .pc-ciclo button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border: 0; border-radius: 9px; background: transparent; color: #a3b0bf; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .pc-ciclo button span { font: 700 10px/1 "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; padding: 4px 7px; border-radius: 5px; background: rgba(47, 224, 138, .14); color: #2fe08a; }
+    .pc-ciclo button[aria-pressed="true"] { background: #22d3ee; color: #031016; }
+    .pc-ciclo button[aria-pressed="true"] span { background: rgba(3, 16, 22, .14); color: #031016; }
+    /* Dentro do app da loja (Google Play ou App Store), o preço é o da loja: a vitrine do site não aparece ali. */
+    .no-app-da-loja #pc-ciclo, .no-app-da-loja #pc-grade, .no-app-da-loja #pc-extras, .no-app-da-loja #pc-letras { display: none !important; }
+    .pc-app { display: none; }
+    .no-app-da-loja .pc-app { display: block; margin: 28px auto 0; max-width: 36rem; }
+
+    #barra-demo { transform: translateY(140%); transition: transform .4s ease; }
+    #barra-demo[data-visivel="1"] { transform: translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .flutua, [role="tabpanel"]:not([hidden]) { animation: none; }
+      #barra-demo, #m2-barra span, .btn, .pc-cta { transition: none; }
     }
-    /* Grade fina de "painel de dados" */
-    .grid-overlay {
-      background-image:
-        linear-gradient(rgba(0, 229, 255, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 229, 255, 0.045) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(ellipse 90% 70% at 50% 20%, black 30%, transparent 75%);
-      -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 20%, black 30%, transparent 75%);
-    }
-    /* Ruído sutil */
-    .noise-overlay {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-    }
-    .glow-text-cyan { }
-    .glow-text-magenta { }
-    .img-fluid { max-width: 100%; height: auto; }
-    html { scroll-behavior: smooth; }
   </style>
+  <script>
+    // O app do Google Play abre o site com o referrer android-app://; o do iPhone traz o Capacitor (a marca fica na sessão).
+    (function () { var m = null; try { if (/^android-app:\/\/br\.com\.joeapp\.twa(\/|$)/.test(document.referrer || '')) sessionStorage.setItem('joe_app_loja', 'google');
+      var c = window.Capacitor; if (c && typeof c.getPlatform === 'function' && c.getPlatform() === 'ios') sessionStorage.setItem('joe_app_loja', 'apple');
+      m = sessionStorage.getItem('joe_app_loja'); if (m === 'google' || m === 'apple') document.documentElement.classList.add('no-app-da-loja'); } catch (e) {}
+      // O app mora em /login. Vai para lá, com a busca e o # intactos, o que era do app (#redefinir, #convite,
+      // #cadastro, #demonstracao, o retorno do login, ?evento, ?aba...) e a abertura do app instalado ou do app
+      // das lojas. As seções do site (e as do site anterior) e os ?utm_ ficam aqui.
+      try {
+        var h = (location.hash || '').slice(1);
+        var secao = /^(topo|conteudo|controle|precificacao|agente|planos|comece|solucao|produtos|hub|revops|seguranca|plataforma|sobre|metro)?$/.test(h);
+        var chaves = []; new URLSearchParams(location.search).forEach(function (v, k) { chaves.push(k); });
+        var doApp = !secao || chaves.some(function (k) { return !/^(utm_[a-z_]+|gclid|gbraid|wbraid|fbclid|msclkid|ref)$/i.test(k); });
+        var instalado = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        if (doApp || (!h && (instalado || m === 'google' || m === 'apple'))) { document.documentElement.style.visibility = 'hidden'; location.replace('/login' + location.search + location.hash); }
+      } catch (e) {}
+    })();
+  </script>
 </head>
-<body class="font-sans text-slate-200 antialiased overflow-x-hidden">
-  <!-- Camadas de fundo -->
-  <div class="fixed inset-0 grid-overlay pointer-events-none" aria-hidden="true"></div>
-  <div class="fixed inset-0 noise-overlay pointer-events-none" aria-hidden="true"></div>
-  <!-- Brilhos ambientes -->
-  <div class="relative z-10">
-    <!-- ============ HEADER ============ -->
-    <header class="max-w-7xl mx-auto px-6 lg:px-8 py-5 flex items-center justify-between">
-      <a href="#" class="font-brand text-2xl font-bold tracking-wide text-white select-none" >
-        JOE
+<body class="bg-joe-ink font-sans text-joe-texto antialiased overflow-x-hidden">
+  <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-cyan-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Pular para o conteúdo</a>
+
+  <!-- ============ TOPO (fixo) ============ -->
+  <header class="fixed inset-x-0 top-0 z-50 border-b border-white/[.06] bg-joe-ink/70 backdrop-blur-xl">
+    <div class="hidden border-b border-white/[.05] md:block">
+      <div class="mx-auto flex h-9 max-w-[1240px] items-center justify-between px-8 rotulo text-joe-mudo">
+        <a href="/login#demonstracao" class="inline-flex items-center gap-2 transition-colors hover:text-teal-300"><span class="h-1.5 w-1.5 rounded-full bg-joe-verde shadow-[0_0_10px_#2fe08a]"></span>Demonstração ao vivo, sem cadastro</a>
+        <div class="flex items-center gap-6">
+          <a href="#controle" class="transition-colors hover:text-teal-300">Segurança e LGPD</a>
+          <a href="/login#cadastro" class="transition-colors hover:text-teal-300">Criar conta grátis</a>
+          <a href="/login" class="transition-colors hover:text-teal-300">Entrar</a>
+        </div>
+      </div>
+    </div>
+    <div class="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-6 px-5 sm:px-8 md:h-[72px]">
+      <a href="#topo" class="flex items-center gap-2.5" aria-label="JOE — início">
+        <img src="/site-logo.webp" alt="" width="34" height="34" class="h-[34px] w-[34px]" />
+        <span class="font-logo text-[22px] font-extrabold tracking-[.06em] text-white">JOE</span>
       </a>
-
-      <!-- Navegação desktop -->
-      <nav class="hidden md:flex items-center gap-8 text-sm font-medium">
-        <a href="#recursos" class="text-slate-300 hover:text-joe-cyan transition-colors duration-300">Recursos</a>
-        <a href="#tecnologia" class="text-slate-300 hover:text-joe-cyan transition-colors duration-300">Tecnologia</a>
-        <a href="#demonstracao" class="text-slate-300 hover:text-joe-cyan transition-colors duration-300">Demonstração</a>
-        <a href="/" class="px-5 py-2 rounded-lg border border-joe-cyan/60 text-joe-cyan hover:bg-joe-cyan/10 hover:border-joe-cyan transition-all duration-300">
-          Login
-        </a>
+      <nav class="hidden items-center gap-7 text-[14px] font-medium text-joe-suave lg:flex" aria-label="Seções">
+        <a href="#controle" class="transition-colors hover:text-white">Controle de gestão</a>
+        <a href="#precificacao" class="inline-flex items-center gap-1.5 transition-colors hover:text-white">Precificação Dinâmica<span class="rounded bg-joe-teal/15 px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-wider text-joe-teal">NOVO</span></a>
+        <a href="#agente" class="transition-colors hover:text-white">Agente de IA</a>
+        <a href="#planos" class="transition-colors hover:text-white">Planos</a>
       </nav>
-
-      <!-- Botão menu mobile -->
-      <button id="menu-btn" class="md:hidden p-2 text-slate-300 hover:text-joe-cyan transition-colors" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-    </header>
-
-    <!-- Menu mobile -->
-    <nav id="mobile-menu" class="hidden md:hidden px-6 pb-4 flex flex-col gap-3 text-sm font-medium bg-joe-navy/80 backdrop-blur-md border-b border-white/5">
-      <a href="#recursos" class="py-2 text-slate-300 hover:text-joe-cyan transition-colors">Recursos</a>
-      <a href="#tecnologia" class="py-2 text-slate-300 hover:text-joe-cyan transition-colors">Tecnologia</a>
-      <a href="#demonstracao" class="py-2 text-slate-300 hover:text-joe-cyan transition-colors">Demonstração</a>
-      <a href="/" class="mt-1 px-5 py-2.5 rounded-lg border border-joe-cyan/60 text-joe-cyan text-center hover:bg-joe-cyan/10 transition-all">Login</a>
+      <div class="flex items-center gap-2 sm:gap-4">
+        <a href="/login" class="hidden text-[14px] font-semibold text-joe-texto transition-colors hover:text-cyan-300 sm:inline">Entrar</a>
+        <a href="/login#cadastro" id="cta-teste-topo" class="btn btn-pri !px-4 !py-3 text-[13px] uppercase tracking-[.06em] sm:!px-5">Criar conta grátis</a>
+        <button id="menu-btn" class="rounded-lg p-2 text-joe-suave transition-colors hover:text-cyan-300 lg:hidden" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </div>
+    </div>
+    <nav id="mobile-menu" class="hidden border-t border-white/[.06] bg-joe-ink/95 px-5 pb-5 pt-2 lg:hidden" aria-label="Menu">
+      <div class="flex flex-col text-[15px] font-medium text-joe-texto">
+        <a href="#controle" class="border-b border-white/[.06] py-3">Controle de gestão</a>
+        <a href="#precificacao" class="border-b border-white/[.06] py-3">Precificação Dinâmica <span class="ml-1 font-mono text-[10px] font-bold text-joe-teal">NOVO</span></a>
+        <a href="#agente" class="border-b border-white/[.06] py-3">Agente de IA</a>
+        <a href="#planos" class="border-b border-white/[.06] py-3">Planos</a>
+        <a href="/login#cadastro" class="border-b border-white/[.06] py-3 font-semibold text-cyan-300">Criar conta grátis</a>
+        <a href="/login" class="py-3 text-cyan-300">Entrar</a>
+      </div>
     </nav>
+  </header>
 
-    <!-- ============ HERO ============ -->
-    <main class="max-w-7xl mx-auto px-6 lg:px-8">
-      <section class="grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-16 py-14 md:py-20 lg:py-28">
-        <!-- Coluna esquerda: texto -->
-        <div class="text-center lg:text-left">
-          <p class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-joe-cyan/90 border border-joe-cyan/30 rounded-full px-4 py-1.5 mb-6 bg-joe-cyan/5">
-            <span class="w-1.5 h-1.5 rounded-full bg-joe-cyan animate-pulse"></span>
-            B2B SaaS · Algoritmo Neural
-          </p>
+  <main id="conteudo">
+    <!-- ============ HERO: vendas e lucro ============ -->
+    <section id="topo" class="relative isolate overflow-hidden" aria-labelledby="topo-titulo">
+      <img src="/site-fundo.webp" srcset="/site-fundo-800.webp 800w, /site-fundo.webp 1600w" sizes="100vw" alt="" width="1600" height="893" fetchpriority="high" class="absolute inset-0 -z-30 h-full w-full object-cover object-[62%_35%] opacity-55" />
+      <div class="topo-veu absolute inset-0 -z-20" aria-hidden="true"></div>
 
-          <h1 class="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-[1.1] tracking-tight text-white">
-            <span class="font-brand tracking-wide">JOE</span>: A <span class="text-joe-cyan glow-text-cyan">Inteligência Comercial</span>, que Evolui com <span class="text-joe-magenta glow-text-magenta" style="color:#8b5cf6">Seus Dados</span>.
-          </h1>
-
-          <p class="mt-6 text-lg md:text-xl text-slate-400 max-w-xl mx-auto lg:mx-0">
-            Antecipe tendências e converta mais com nosso algoritmo neural proprietário.
-          </p>
-
-          <div class="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-            <a href="#demonstracao"
-               class="inline-block px-8 py-4 rounded-xl bg-cyan-400 text-slate-950 font-bold text-base md:text-lg hover:bg-[#4deaff] hover:scale-105 active:scale-95 transition-all duration-300">
-              Solicitar Demonstração
-            </a>
+      <div class="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-14 pt-32 sm:px-8 md:pt-44 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+        <div>
+          <p class="rotulo text-teal-300">JOE · Jornada de Otimização Estratégica</p>
+          <h1 id="topo-titulo" class="mt-5 text-[clamp(2.3rem,4.7vw,4.1rem)] font-extrabold leading-[1.03] tracking-[-.035em] text-white [text-wrap:balance]">Aumente suas vendas e garanta <span class="bg-gradient-to-r from-cyan-300 via-teal-300 to-emerald-300 bg-clip-text text-transparent">lucro real</span> em cada operação.</h1>
+          <p class="mt-6 max-w-[54ch] text-[17px] leading-relaxed text-joe-suave sm:text-lg">O JOE orquestra o seu planejamento de vendas, automatiza o funil com Inteligência Artificial e calcula a margem exata dos seus produtos. Assuma o controle absoluto da sua gestão comercial.</p>
+          <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+            <a href="/login#cadastro" class="btn btn-pri">Criar conta grátis <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+            <a href="/login#demonstracao" id="cta-demo-topo" class="btn btn-sec"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Ver a demonstração</a>
           </div>
-
-          <div class="mt-8 flex items-center justify-center lg:justify-start gap-6 text-xs text-slate-500">
-            <span class="flex items-center gap-1.5"><span class="text-joe-cyan">✓</span> Setup em minutos</span>
-            <span class="flex items-center gap-1.5"><span class="text-joe-cyan">✓</span> Dados protegidos (LGPD)</span>
-          </div>
+          <p class="mt-5 font-mono text-[11.5px] tracking-[.08em] text-joe-mudo">Conta grátis, sem cartão de crédito · Teste o Pro por 14 dias · Demonstração sem cadastro</p>
         </div>
 
-        <!-- Coluna direita: imagem -->
-        <div id="tecnologia" class="relative flex items-center justify-center">
-          <img src="/landing-hero.jpeg"
-               alt="Cérebro neural brilhante conectado a gráficos de dados de vendas"
-               class="img-fluid relative rounded-2xl border border-white/10"
-               width="1600" height="900" loading="eager" />
+        <!-- O painel de vendas (simulado, com dados de exemplo) -->
+        <div class="relative">
+          <div class="vidro brilho-teal rounded-2xl p-5 sm:p-6" role="img" aria-label="Painel de vendas com dados de exemplo: receita do mês em 78% da meta, margem média de 21,4%, três negócios em risco, a receita subindo semana a semana rumo à meta e o ranking do time">
+            <div class="flex items-center justify-between gap-3">
+              <p class="flex items-center gap-2 text-[13px] font-semibold text-white"><span class="h-2 w-2 rounded-full bg-joe-verde shadow-[0_0_10px_#2fe08a]"></span>Painel comercial</p>
+              <p class="font-mono text-[10px] uppercase tracking-[.14em] text-joe-mudo">dados de exemplo</p>
+            </div>
+            <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+              <div class="col-span-2 rounded-xl border border-white/10 bg-white/[.03] p-3 sm:col-span-1"><p class="text-[11px] text-joe-mudo">Receita do mês</p><p class="mt-1 text-[18px] font-extrabold tracking-[-.02em] text-white tabular-nums sm:text-[22px]"><span class="text-[12px] font-bold text-joe-suave sm:text-[14px]">R$</span> 318 mil</p><p class="mt-1 text-[11px] font-semibold text-joe-teal">78% da meta</p></div>
+              <div class="rounded-xl border border-white/10 bg-white/[.03] p-3"><p class="text-[11px] text-joe-mudo">Margem média</p><p class="mt-1 text-[18px] font-extrabold tracking-[-.02em] text-white tabular-nums sm:text-[22px]">21,4%</p><p class="mt-1 text-[11px] font-semibold text-joe-verde">acima do alvo</p></div>
+              <div class="rounded-xl border border-white/10 bg-white/[.03] p-3"><p class="text-[11px] text-joe-mudo">Em risco</p><p class="mt-1 text-[18px] font-extrabold tracking-[-.02em] text-white tabular-nums sm:text-[22px]">3</p><p class="mt-1 text-[11px] font-semibold text-amber-300">sem contato há 7 dias</p></div>
+            </div>
+            <div class="mt-3 rounded-xl border border-white/10 bg-white/[.03] p-3">
+              <div class="flex items-center justify-between text-[11px] text-joe-mudo"><span>Receita por semana</span><span class="flex items-center gap-3"><span class="flex items-center gap-1.5"><i class="block h-0.5 w-3 rounded bg-joe-teal"></i>Receita</span><span class="flex items-center gap-1.5"><i class="block w-3 border-t border-dashed border-joe-suave"></i>Meta</span></span></div>
+              <svg viewBox="0 0 320 104" class="mt-2 block h-auto w-full" aria-hidden="true">
+                <defs><linearGradient id="g-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".38" /><stop offset="1" stop-color="#2dd4bf" stop-opacity="0" /></linearGradient></defs>
+                <path d="M0 26H320M0 52H320M0 78H320" stroke="#e7edf5" stroke-opacity=".07" stroke-width="1" />
+                <path d="M4 90 L48 82 L92 84 L136 68 L180 63 L224 50 L268 44 L312 30 L312 104 L4 104 Z" fill="url(#g-area)" />
+                <path d="M4 90 L48 82 L92 84 L136 68 L180 63 L224 50 L268 44 L312 30" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linejoin="round" />
+                <path d="M4 34 L312 20" fill="none" stroke="#a3b0bf" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="4 4" />
+                <circle cx="312" cy="30" r="4" fill="#2dd4bf" stroke="#0c121a" stroke-width="2" />
+              </svg>
+              <div class="mt-1 flex justify-between font-mono text-[10px] text-joe-mudo"><span>semana 1</span><span>hoje</span></div>
+            </div>
+            <div class="mt-3 rounded-xl border border-white/10 bg-white/[.03] p-3">
+              <p class="text-[11px] text-joe-mudo">Quem está performando · meta do mês</p>
+              <ul class="mt-2.5 space-y-2 text-[12px]">
+                <li class="grid grid-cols-[64px_1fr_38px] items-center gap-3"><span class="text-joe-texto">Carla</span><span class="h-1.5 rounded-full bg-white/10"><span class="block h-full w-[96%] rounded-full bg-gradient-to-r from-cyan-400 to-teal-300"></span></span><span class="text-right font-mono text-joe-suave">96%</span></li>
+                <li class="grid grid-cols-[64px_1fr_38px] items-center gap-3"><span class="text-joe-texto">Rafael</span><span class="h-1.5 rounded-full bg-white/10"><span class="block h-full w-[81%] rounded-full bg-gradient-to-r from-cyan-400 to-teal-300"></span></span><span class="text-right font-mono text-joe-suave">81%</span></li>
+                <li class="grid grid-cols-[64px_1fr_38px] items-center gap-3"><span class="text-joe-texto">Bruno</span><span class="h-1.5 rounded-full bg-white/10"><span class="block h-full w-[64%] rounded-full bg-gradient-to-r from-cyan-400 to-teal-300"></span></span><span class="text-right font-mono text-joe-suave">64%</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="vidro flutua absolute -bottom-20 left-8 hidden w-[270px] rounded-xl p-4 lg:block" aria-hidden="true">
+            <p class="rotulo text-violet-300">JOE AI</p>
+            <p class="mt-2 text-[13px] leading-snug text-joe-texto">3 negócios sem contato há 7 dias. Os follow-ups estão prontos para você revisar.</p>
+          </div>
         </div>
-      </section>
+      </div>
 
-      <!-- Âncoras de navegação (placeholders de seção) -->
-      <section id="recursos" class="py-16 border-t border-white/5">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 hover:border-joe-cyan/40 hover:bg-joe-cyan/[0.04] transition-all duration-300">
-            <div class="text-joe-cyan text-2xl mb-3">◆</div>
-            <h3 class="font-bold text-white mb-2">Pipeline Inteligente</h3>
-            <p class="text-sm text-slate-400">Kanban com score neural de qualificação que prioriza os leads certos, na hora certa.</p>
+      <!-- As ferramentas que se conectam (nomes; o JOE não é parceiro oficial de nenhuma) -->
+      <div class="mx-auto max-w-[1100px] px-5 pb-16 pt-10 text-center sm:px-8 md:pb-20 lg:pt-24">
+        <p class="rotulo text-joe-mudo">Integra com as ferramentas que o seu time já usa</p>
+        <ul class="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 text-[15px] font-semibold tracking-[-.01em] text-joe-suave/80 sm:gap-x-10 sm:text-base">
+          <li>WhatsApp</li><li>Meta Lead Ads</li><li>Google Ads</li><li>Google Agenda</li><li>HubSpot</li><li>RD Station</li><li>Asaas</li><li>Planilhas</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ CONTROLE DE GESTÃO E ACESSOS ============ -->
+    <!-- Só o que o JOE faz de verdade (cada item tem o código por trás). -->
+    <section id="controle" class="border-t border-white/[.06] bg-joe-grafite py-20 sm:py-28" aria-labelledby="controle-titulo">
+      <div class="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div class="max-w-[720px]">
+            <p class="rotulo text-teal-300">Controle de gestão e acessos</p>
+            <h2 id="controle-titulo" class="titulo mt-4">Visão 360° da operação. Controle total de quem vê o quê.</h2>
           </div>
-          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 hover:border-joe-magenta/40 hover:bg-joe-magenta/[0.05] transition-all duration-300">
-            <div class="text-joe-magenta text-2xl mb-3" style="color:#8b5cf6">◆</div>
-            <h3 class="font-bold text-white mb-2">Analytics Preditivo</h3>
-            <p class="text-sm text-slate-400">CAC, LTV, ROI e win rate em tempo real, com cálculo reverso de esforço de vendas.</p>
+          <p class="max-w-[44ch] text-joe-suave">O time inteiro trabalha no mesmo sistema. Você enxerga tudo, e cada dado fica no lugar certo.</p>
+        </div>
+        <div class="mt-12 grid gap-4 lg:grid-cols-3">
+          <article class="vidro flex flex-col rounded-2xl p-6 sm:p-7">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-joe-teal" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" /></svg>
+            <h3 class="mt-4 text-[19px] font-bold text-white">Isolamento de dados (Multi-Tenant)</h3>
+            <p class="mt-2 text-[14.5px] leading-relaxed text-joe-suave">Cada empresa num cofre próprio: dados, usuários e chaves de integração separados em toda consulta. Ninguém de fora enxerga o seu funil.</p>
+            <div class="mt-auto grid grid-cols-3 gap-2 pt-6" aria-hidden="true">
+              <div class="rounded-lg border border-joe-teal/60 bg-joe-teal/10 p-2.5 text-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-joe-teal"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></svg><p class="mt-1 text-[11px] font-semibold text-white">Sua empresa</p></div>
+              <div class="rounded-lg border border-white/10 bg-white/[.02] p-2.5 text-center opacity-50"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-joe-mudo"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg><p class="mt-1 text-[11px] text-joe-mudo">Outra empresa</p></div>
+              <div class="rounded-lg border border-white/10 bg-white/[.02] p-2.5 text-center opacity-50"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-joe-mudo"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg><p class="mt-1 text-[11px] text-joe-mudo">Outra empresa</p></div>
+            </div>
+          </article>
+          <article class="vidro flex flex-col rounded-2xl p-6 sm:p-7">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-joe-teal" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4" /><path d="M16 4.6a3.2 3.2 0 0 1 0 6.3M18.5 14.9c1.4.8 2.3 2.4 2.5 5.1" /></svg>
+            <h3 class="mt-4 text-[19px] font-bold text-white">Permissões por papel</h3>
+            <p class="mt-2 text-[14.5px] leading-relaxed text-joe-suave">Diretor, gestor, financeiro e vendedor veem só o que o papel permite; o vendedor enxerga apenas os próprios negócios. Você liga e desliga cada módulo.</p>
+            <div class="mt-auto pt-6" aria-hidden="true">
+              <div class="grid grid-cols-[1fr_repeat(3,44px)] gap-y-1.5 text-[11px]">
+                <span></span><span class="text-center text-joe-mudo">Funil</span><span class="text-center text-joe-mudo">Caixa</span><span class="text-center text-joe-mudo">Equipe</span>
+                <span class="text-joe-texto">Diretor</span><i class="mx-auto block h-3 w-6 rounded-full bg-joe-teal/80"></i><i class="mx-auto block h-3 w-6 rounded-full bg-joe-teal/80"></i><i class="mx-auto block h-3 w-6 rounded-full bg-joe-teal/80"></i>
+                <span class="text-joe-texto">Financeiro</span><i class="mx-auto block h-3 w-6 rounded-full bg-white/15"></i><i class="mx-auto block h-3 w-6 rounded-full bg-joe-teal/80"></i><i class="mx-auto block h-3 w-6 rounded-full bg-white/15"></i>
+                <span class="text-joe-texto">Vendedor</span><span class="text-center text-[10px] text-joe-teal">os dele</span><i class="mx-auto block h-3 w-6 rounded-full bg-white/15"></i><i class="mx-auto block h-3 w-6 rounded-full bg-white/15"></i>
+              </div>
+              <p class="mt-3 font-mono text-[10px] uppercase tracking-[.12em] text-joe-mudo">exemplo de configuração</p>
+            </div>
+          </article>
+          <article class="vidro flex flex-col rounded-2xl p-6 sm:p-7">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-joe-teal" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>
+            <h3 class="mt-4 text-[19px] font-bold text-white">Quem está performando, em tempo real</h3>
+            <p class="mt-2 text-[14.5px] leading-relaxed text-joe-suave">Ranking, metas e o funil de cada vendedor, atualizados a cada negócio que anda. Você age no mesmo dia, não no fechamento do mês.</p>
+            <ul class="mt-auto space-y-2 pt-6 text-[12px]" aria-hidden="true">
+              <li class="grid grid-cols-[1fr_auto] items-center gap-3"><span class="h-1.5 rounded-full bg-white/10"><span class="block h-full w-[92%] rounded-full bg-gradient-to-r from-cyan-400 to-teal-300"></span></span><span class="font-mono text-joe-suave">1º</span></li>
+              <li class="grid grid-cols-[1fr_auto] items-center gap-3"><span class="h-1.5 rounded-full bg-white/10"><span class="block h-full w-[74%] rounded-full bg-gradient-to-r from-cyan-400 to-teal-300"></span></span><span class="font-mono text-joe-suave">2º</span></li>
+              <li class="grid grid-cols-[1fr_auto] items-center gap-3"><span class="h-1.5 rounded-full bg-white/10"><span class="block h-full w-[51%] rounded-full bg-gradient-to-r from-cyan-400 to-teal-300"></span></span><span class="font-mono text-joe-suave">3º</span></li>
+            </ul>
+          </article>
+        </div>
+        <ul class="mt-4 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3">
+          <li class="flex gap-4 bg-joe-grafite p-6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-joe-teal" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" /><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg><div><p class="font-bold text-white">Trilha de auditoria</p><p class="mt-1 text-[14px] text-joe-suave">As ações importantes ficam registradas; a do financeiro só aceita inclusões.</p></div></li>
+          <li class="flex gap-4 bg-joe-grafite p-6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-joe-teal" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M10 17.5h4" /><path d="M9.5 9.5 11.3 11.3 14.8 7.8" /></svg><div><p class="font-bold text-white">Login em duas etapas</p><p class="mt-1 text-[14px] text-joe-suave">Com app autenticador; obrigatório na administração da plataforma.</p></div></li>
+          <li class="flex gap-4 bg-joe-grafite p-6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-joe-teal" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="m9 14 2 2 4-4" /></svg><div><p class="font-bold text-white">LGPD sem letra miúda</p><p class="mt-1 text-[14px] text-joe-suave">Exporte ou exclua seus dados. <a href="/privacidade.html" class="text-cyan-300 underline underline-offset-2">Privacidade</a> · <a href="/termos.html" class="text-cyan-300 underline underline-offset-2">Termos</a></p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ PRECIFICAÇÃO INTELIGENTE: O MOTOR DE MARGEM ============ -->
+    <section id="precificacao" class="relative isolate overflow-hidden border-t border-white/[.06] bg-joe-ink py-20 sm:py-28" aria-labelledby="precificacao-titulo">
+      <img src="/site-rede.webp" alt="" width="960" height="791" loading="lazy" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-[.16]" />
+      <div class="planta absolute inset-0 -z-10" aria-hidden="true"></div>
+      <div class="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div class="max-w-[780px]">
+            <p class="rotulo text-joe-teal">Precificação inteligente · Motor de Margem</p>
+            <h2 id="precificacao-titulo" class="titulo mt-4">Vender não basta. É preciso vender com lucro.</h2>
+            <p class="mt-5 max-w-[62ch] text-[17px] leading-relaxed text-joe-suave"><strong class="font-semibold text-white">Motor de Precificação Dinâmica.</strong> Ele analisa os seus custos ocultos, impostos e taxas e sugere o preço ideal para que cada produto maximize a rentabilidade da operação.</p>
           </div>
-          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 hover:border-joe-cyan/40 hover:bg-joe-cyan/[0.04] transition-all duration-300">
-            <div class="text-joe-cyan text-2xl mb-3">◆</div>
-            <h3 class="font-bold text-white mb-2">IA de Distribuição</h3>
-            <p class="text-sm text-slate-400">Leads distribuídos automaticamente pelo perfil DISC de cada vendedor da equipe.</p>
+          <p class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-joe-teal/40 bg-joe-teal/[.08] px-3 py-2 font-mono text-[11.5px] text-joe-suave lg:self-auto" data-recurso="Catálogo de Produtos">Incluído a partir do <b data-plano class="text-joe-teal">Standard</b></p>
+        </div>
+
+        <div class="mt-10 grid gap-4 md:grid-cols-3">
+          <article class="vidro rounded-2xl p-6">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-joe-teal" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            <h3 class="mt-4 text-[17px] font-bold text-white">Nenhum custo invisível</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-joe-suave">Impostos, taxas de transação e despesas rateadas entram na conta. Antes de a proposta sair, você vê a margem exata — e o alerta, se a venda dá prejuízo.</p>
+          </article>
+          <article class="vidro rounded-2xl p-6">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-joe-teal" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /><path d="M14 7h7v7" /></svg>
+            <h3 class="mt-4 text-[17px] font-bold text-white">Crescimento com lucro</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-joe-suave">O preço de venda ideal de cada produto, recalculado em tempo real quando um custo muda. O faturamento cresce e o lucro acompanha.</p>
+          </article>
+          <article class="vidro rounded-2xl p-6">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-joe-teal" aria-hidden="true"><path d="M19 5 5 19" /><circle cx="6.5" cy="6.5" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" /></svg>
+            <h3 class="mt-4 text-[17px] font-bold text-white">Desconto sem corroer a margem</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-joe-suave">Simule o preço negociado e veja na hora quanto sobra. O time negocia com segurança, sem erro de conta.</p>
+          </article>
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+          <form id="m2-form" class="vidro rounded-2xl p-6 sm:p-8" novalidate aria-labelledby="m2-tit">
+            <div class="flex items-center justify-between gap-4">
+              <p id="m2-tit" class="rotulo text-joe-teal">Simule agora</p>
+              <span class="font-mono text-[11px] text-joe-mudo">valores de exemplo</span>
+            </div>
+            <div class="mt-6 grid gap-5 sm:grid-cols-2">
+              <label class="campo"><span>Custo do produto</span><small>compra ou produção, por unidade</small><span class="entrada"><i>R$</i><input name="cd" inputmode="decimal" autocomplete="off" value="22,00" /></span></label>
+              <label class="campo"><span>Custos fixos rateados</span><small>a parte de aluguel, salários e sistemas</small><span class="entrada"><i>R$</i><input name="cf" inputmode="decimal" autocomplete="off" value="4,00" /></span></label>
+              <label class="campo"><span>Impostos, taxas e comissão</span><small>o que sai sobre o preço de venda</small><span class="entrada"><input name="dv" inputmode="decimal" autocomplete="off" value="15" /><i>%</i></span></label>
+              <label class="campo"><span>Margem de lucro desejada</span><small>o que sobra limpo, sobre o preço</small><span class="entrada"><input name="ml" inputmode="decimal" autocomplete="off" value="20" /><i>%</i></span></label>
+            </div>
+            <div class="mt-6 rounded-xl border border-white/10 bg-white/[.03] p-5">
+              <p class="rotulo text-joe-mudo">Preço ideal</p>
+              <p class="mt-2 flex flex-wrap items-baseline gap-x-2"><output id="m2-preco" class="text-[44px] font-extrabold leading-none tracking-[-.03em] text-white tabular-nums sm:text-[52px]">R$ 40,00</output><span class="whitespace-nowrap text-joe-suave">por unidade</span></p>
+              <p id="m2-extra" class="mt-2 text-[13.5px] text-joe-suave">Markup de 1,54× sobre o custo</p>
+              <div id="m2-barra" class="mt-5 flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
+                <span data-p="cd" class="bg-slate-400" style="width:55%"></span><span data-p="cf" class="bg-violet-500" style="width:10%"></span><span data-p="dv" class="bg-amber-400" style="width:15%"></span><span data-p="ml" class="bg-joe-verde" style="width:20%"></span>
+              </div>
+              <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-[12.5px] text-joe-suave sm:grid-cols-4">
+                <li class="flex items-center gap-2"><i class="h-2 w-2 shrink-0 rounded-full bg-slate-400"></i><span>Custo <b data-v="cd" class="block font-mono font-medium text-joe-texto">R$ 22,00</b></span></li>
+                <li class="flex items-center gap-2"><i class="h-2 w-2 shrink-0 rounded-full bg-violet-500"></i><span>Fixos <b data-v="cf" class="block font-mono font-medium text-joe-texto">R$ 4,00</b></span></li>
+                <li class="flex items-center gap-2"><i class="h-2 w-2 shrink-0 rounded-full bg-amber-400"></i><span>Impostos e taxas <b data-v="dv" class="block font-mono font-medium text-joe-texto">R$ 6,00</b></span></li>
+                <li class="flex items-center gap-2"><i class="h-2 w-2 shrink-0 rounded-full bg-joe-verde"></i><span>Lucro <b data-v="ml" class="block font-mono font-medium text-joe-texto">R$ 8,00</b></span></li>
+              </ul>
+            </div>
+            <div class="mt-5 grid items-start gap-4 sm:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+              <label class="campo"><span>Preço negociado</span><small>com o desconto que o cliente pediu</small><span class="entrada"><i>R$</i><input name="hoje" inputmode="decimal" autocomplete="off" value="35,00" /></span></label>
+              <p id="m2-status" class="estado sm:mt-6" data-estado="abaixo" role="status" aria-live="polite"><span><b>Abaixo da margem</b>Com R$ 35,00, sobram 10,7% de lucro — a meta é 20%.</span></p>
+            </div>
+            <p class="mt-5 text-[12px] leading-relaxed text-joe-mudo">Conta simplificada, para mostrar a lógica. No JOE, os custos saem dos seus cadastros e os impostos, do seu regime tributário.</p>
+          </form>
+
+          <div class="flex flex-col gap-6">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="rounded-2xl border border-red-400/15 bg-red-500/[.03] p-5">
+                <p class="rotulo text-red-300/70">Sem o motor</p>
+                <ul class="mt-4 space-y-3 text-[14px] text-joe-mudo">
+                  <li class="flex gap-2.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="mt-0.5 shrink-0 text-red-400/60" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>Desconto dado no escuro</li>
+                  <li class="flex gap-2.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="mt-0.5 shrink-0 text-red-400/60" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>Imposto e taxa esquecidos na conta</li>
+                  <li class="flex gap-2.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="mt-0.5 shrink-0 text-red-400/60" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>Margem que some no fim do mês</li>
+                </ul>
+              </div>
+              <div class="rounded-2xl border border-joe-teal/45 bg-joe-teal/[.07] p-5 shadow-[0_30px_90px_-50px_rgba(45,212,191,.8)]">
+                <p class="rotulo text-joe-teal">Com o motor</p>
+                <ul class="mt-4 space-y-3 text-[14px] text-joe-texto">
+                  <li class="flex gap-2.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-joe-teal" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Desconto simulado antes de fechar</li>
+                  <li class="flex gap-2.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-joe-teal" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Todos os custos na conta, sempre</li>
+                  <li class="flex gap-2.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-joe-teal" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Lucro planejado em cada venda</li>
+                </ul>
+              </div>
+            </div>
+            <div class="vidro rounded-2xl p-6">
+              <p class="rotulo text-joe-mudo">A fórmula do motor</p>
+              <p class="mt-3 font-mono text-[14px] leading-relaxed text-joe-suave sm:text-[15px]"><span class="text-joe-teal">Preço</span> = <span class="text-white">(custo + custos fixos)</span> ÷ <span class="text-white">(1 − (impostos e taxas + margem))</span></p>
+            </div>
+            <ul class="grid gap-3 sm:grid-cols-3">
+              <li class="estado" data-estado="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-joe-verde" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg><span><b>Na margem</b>Cobre tudo e dá o lucro planejado.</span></li>
+              <li class="estado" data-estado="abaixo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-amber-400" aria-hidden="true"><path d="M12 4 2.5 20h19z" /><path d="M12 10v4M12 17.2v.01" /></svg><span><b>Abaixo</b>Paga a conta, mas sobra menos.</span></li>
+              <li class="estado" data-estado="prejuizo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-red-400" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg><span><b>Prejuízo</b>Cada venda tira dinheiro do caixa.</span></li>
+            </ul>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- CTA final -->
-      <section id="demonstracao" class="py-20 text-center border-t border-white/5">
-        <h2 class="text-3xl md:text-4xl font-extrabold text-white">Pronto para <span class="text-joe-cyan glow-text-cyan">evoluir</span> suas vendas?</h2>
-        <p class="mt-4 text-slate-400 max-w-lg mx-auto">Veja o JOE em ação com os dados da sua operação.</p>
-        <a href="/"
-           class="mt-8 inline-block px-8 py-4 rounded-xl bg-cyan-400 text-slate-950 font-bold hover:bg-[#4deaff] hover:scale-105 active:scale-95 transition-all duration-300">
-          Solicitar Demonstração
-        </a>
-      </section>
-    </main>
+    <!-- ============ AGENTE DE VENDAS COM IA ============ -->
+    <section id="agente" class="border-t border-white/[.06] bg-joe-grafite py-20 sm:py-28" aria-labelledby="agente-titulo">
+      <div class="mx-auto grid max-w-[1240px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
+        <div>
+          <p class="rotulo text-violet-300">JOE AI · Aceleração do funil</p>
+          <h2 id="agente-titulo" class="titulo mt-4">Um agente de vendas que não deixa negócio esfriar.</h2>
+          <p class="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-joe-suave">O JOE AI acompanha cada lead, sugere o follow-up dos negócios parados e prepara a próxima ação. Um assistente autônomo para o seu time comercial — e você aprova tudo o que vai para o cliente.</p>
+          <div class="mt-8 flex flex-col gap-2" role="tablist" aria-label="O JOE AI em ação" aria-orientation="vertical">
+            <button type="button" role="tab" id="ag-leads" class="aba-v" aria-selected="true" aria-controls="ag-p-leads" tabindex="0"><span class="aba-v-t">Acompanha cada lead</span><span class="aba-v-d">O resumo do dia, negócio por negócio, com a próxima ação.</span></button>
+            <button type="button" role="tab" id="ag-follow" class="aba-v" aria-selected="false" aria-controls="ag-p-follow" tabindex="-1"><span class="aba-v-t">Sugere o follow-up</span><span class="aba-v-d">Quem precisa de contato hoje e o que dizer.</span></button>
+            <button type="button" role="tab" id="ag-recupera" class="aba-v" aria-selected="false" aria-controls="ag-p-recupera" tabindex="-1"><span class="aba-v-t">Recupera o que esfriou</span><span class="aba-v-d">O radar de quem parou e o plano para reativar.</span></button>
+          </div>
+          <div class="mt-7 flex flex-wrap gap-2">
+            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="Módulo JOE AI">JOE AI no <b data-plano class="text-white">Pro</b></p>
+            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="JOE Copilot">Copilot de reuniões a partir do <b data-plano class="text-white">Standard</b></p>
+          </div>
+        </div>
+        <div class="relative pb-0 sm:pb-12">
+          <figure class="moldura">
+            <div class="moldura-barra" aria-hidden="true"><i></i><i></i><i></i><span class="ml-2 font-mono text-[10.5px] text-joe-mudo">joeapp.com.br · JOE AI</span></div>
+            <img src="/site-joe-ai.webp" alt="A tela do JOE AI: resumo do dia, radar de gatilhos, treino de objeções e plano de recuperação" width="1200" height="675" loading="lazy" class="block h-auto w-full" />
+          </figure>
+          <div class="mt-4 sm:absolute sm:bottom-0 sm:left-6 sm:mt-0 sm:w-[360px]">
+            <div role="tabpanel" id="ag-p-leads" aria-labelledby="ag-leads" class="vidro rounded-xl p-4 text-[13.5px] leading-relaxed">
+              <p class="rotulo text-violet-300">JOE AI · resumo do dia</p>
+              <ul class="mt-3 space-y-1.5 text-joe-texto">
+                <li class="flex justify-between gap-4"><span>Negócios ativos no funil</span><b class="font-mono">12</b></li>
+                <li class="flex justify-between gap-4"><span>Com próxima ação para hoje</span><b class="font-mono">4</b></li>
+                <li class="flex justify-between gap-4"><span>Propostas sem resposta</span><b class="font-mono">2</b></li>
+              </ul>
+              <p class="mt-3 font-mono text-[10px] uppercase tracking-[.12em] text-joe-mudo">exemplo</p>
+            </div>
+            <div role="tabpanel" id="ag-p-follow" aria-labelledby="ag-follow" class="vidro rounded-xl p-4 text-[13.5px] leading-relaxed" hidden>
+              <p class="rotulo text-violet-300">JOE AI · follow-up sugerido</p>
+              <p class="mt-3 text-joe-texto">A proposta da Acme está há 5 dias sem resposta. Sugestão: ligar hoje e reforçar o prazo de entrega.</p>
+              <p class="mt-3 flex items-center justify-between gap-3"><span class="rounded-md bg-violet-500 px-2.5 py-1 text-[11.5px] font-bold text-white">Preparar a mensagem</span><span class="font-mono text-[10px] uppercase tracking-[.12em] text-joe-mudo">exemplo</span></p>
+            </div>
+            <div role="tabpanel" id="ag-p-recupera" aria-labelledby="ag-recupera" class="vidro rounded-xl p-4 text-[13.5px] leading-relaxed" hidden>
+              <p class="rotulo text-violet-300">JOE AI · radar de recuperação</p>
+              <p class="mt-3 text-joe-texto">3 negócios sem contato há mais de 7 dias. Preparei uma mensagem para cada um — revise e envie.</p>
+              <p class="mt-3 flex items-center justify-between gap-3"><span class="rounded-md bg-violet-500 px-2.5 py-1 text-[11.5px] font-bold text-white">Revisar e enviar</span><span class="font-mono text-[10px] uppercase tracking-[.12em] text-joe-mudo">exemplo</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <footer class="border-t border-white/5 py-8 text-center text-xs text-slate-600">
-      © 2026 <span class="font-brand">JOE</span> — Inteligência Comercial. Todos os direitos reservados.
-    </footer>
+    <!-- ============ PLANOS ============ -->
+    <!-- Os cards vêm de /api/publico/planos: a mesma matriz que trava o app
+         (a aba Planos) e o mesmo preço da cobrança. Mudou lá, muda aqui. -->
+    <section id="planos" class="border-t border-white/[.06] bg-joe-ink py-20 text-center sm:py-28" aria-labelledby="planos-titulo">
+      <div class="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <p class="rotulo text-teal-300">Planos</p>
+        <h2 id="planos-titulo" class="titulo mx-auto mt-4 max-w-[760px]">Um plano para cada meta de crescimento.</h2>
+        <p id="planos-teste" class="mx-auto mt-5 max-w-2xl text-[17px] text-joe-suave">Crie sua conta grátis, sem cartão, e teste o Pro por 14 dias. No fim, você escolhe o plano — ou continua no Gratuito.</p>
+        <!-- Mensal ou anual: o anual é 12 meses pelo preço de 10 (o mesmo preço da cobrança). -->
+        <div id="pc-ciclo" class="pc-ciclo" role="group" aria-label="Forma de cobrança"><button type="button" data-ciclo="mensal" aria-pressed="true">Mensal</button><button type="button" data-ciclo="anual" aria-pressed="false">Anual <span>2 meses grátis</span></button></div>
+        <div id="pc-grade" class="pc-grade" aria-live="polite"><p class="pc-aviso">Carregando os planos…</p></div>
+        <div id="pc-extras" class="pc-extras"></div>
+        <p class="pc-app pc-aviso">Os planos e os preços ficam dentro do app, em Planos. <a href="/login#cadastro">Crie sua conta grátis</a>.</p>
+        <p id="pc-letras" class="pc-letras">Preços mensais, sem fidelidade. Pagamento por Pix, boleto ou cartão.</p>
+      </div>
+    </section>
+
+    <!-- ============ CTA FINAL ============ -->
+    <section id="comece" class="relative isolate overflow-hidden border-t border-white/[.06] bg-joe-ink py-24 sm:py-32" aria-labelledby="cta-titulo">
+      <img src="/site-fundo-800.webp" alt="" width="800" height="447" loading="lazy" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-30" />
+      <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,7,11,.5),#05070b_75%)]" aria-hidden="true"></div>
+      <div class="mx-auto max-w-[880px] px-5 text-center sm:px-8">
+        <p class="rotulo text-teal-300">Comece agora</p>
+        <h2 id="cta-titulo" class="mt-4 text-[clamp(2rem,4.4vw,3.6rem)] font-extrabold leading-[1.02] tracking-[-.035em] text-white [text-wrap:balance]">Comece a <span class="bg-gradient-to-r from-cyan-300 to-emerald-300 bg-clip-text text-transparent">vender mais</span> hoje</h2>
+        <p class="mx-auto mt-6 max-w-[54ch] text-[17px] leading-relaxed text-joe-suave">Crie sua conta grátis, sem cartão, e teste o Pro por 14 dias com os dados da sua operação. Ou abra a demonstração e veja o JOE funcionando agora.</p>
+        <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a href="/login#cadastro" class="btn btn-pri">Criar conta grátis <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+          <a href="/login#demonstracao" class="btn btn-sec"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>Ver a demonstração</a>
+        </div>
+        <p class="mt-6 text-[14px] text-joe-mudo">Já tem conta? <a href="/login" class="font-semibold text-cyan-300">Entrar</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-white/[.06] bg-joe-ink">
+    <div class="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div>
+        <a href="#topo" class="inline-flex items-center gap-2.5" aria-label="JOE — voltar ao topo"><img src="/site-logo.webp" alt="" width="30" height="30" class="h-[30px] w-[30px]" /><span class="font-logo text-[20px] font-extrabold tracking-[.06em] text-white">JOE</span></a>
+        <p class="mt-4 max-w-[36ch] text-[14px] leading-relaxed text-joe-mudo">Jornada de Otimização Estratégica. Vendas, margem e gestão comercial com IA.</p>
+      </div>
+      <nav aria-label="O produto">
+        <p class="rotulo text-joe-mudo">Produto</p>
+        <ul class="mt-4 space-y-2.5 text-[14px] text-joe-suave">
+          <li><a href="#controle" class="hover:text-cyan-300">Controle de gestão</a></li>
+          <li><a href="#precificacao" class="hover:text-cyan-300">Precificação Dinâmica</a></li>
+          <li><a href="#agente" class="hover:text-cyan-300">Agente de IA</a></li>
+          <li><a href="#planos" class="hover:text-cyan-300">Planos</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Conta e documentos">
+        <p class="rotulo text-joe-mudo">Conta e documentos</p>
+        <ul class="mt-4 space-y-2.5 text-[14px] text-joe-suave">
+          <li><a href="/login" class="hover:text-cyan-300">Entrar</a></li>
+          <li><a href="/privacidade.html" class="hover:text-cyan-300">Política de privacidade</a></li>
+          <li><a href="/termos.html" class="hover:text-cyan-300">Termos de uso</a></li>
+          <li><a href="/excluir-conta" class="hover:text-cyan-300">Excluir conta</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="border-t border-white/[.06]">
+      <p class="mx-auto max-w-[1240px] px-5 py-6 font-mono text-[11px] tracking-[.06em] text-joe-mudo sm:px-8">© 2026 <span class="font-logo font-bold text-joe-suave">JOE</span> — Jornada de Otimização Estratégica. Todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  <!-- A demonstração sempre à mão (some ao fechar, nesta visita) -->
+  <div id="barra-demo" class="fixed bottom-3 left-3 right-3 z-40 mx-auto flex max-w-[560px] items-center gap-3 rounded-xl border border-cyan-400/30 bg-joe-ink/90 py-2 pl-4 pr-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,.9)] backdrop-blur-xl" role="region" aria-label="Demonstração sem cadastro" data-visivel="0">
+    <span class="h-2 w-2 shrink-0 rounded-full bg-joe-verde shadow-[0_0_10px_#2fe08a]" aria-hidden="true"></span>
+    <p class="min-w-0 flex-1 text-[13.5px] leading-snug text-joe-texto"><b class="font-semibold">Demonstração sem cadastro.</b> <span class="hidden text-joe-suave sm:inline">Uma empresa de exemplo só sua.</span></p>
+    <a href="/login#demonstracao" class="btn btn-pri !px-4 !py-2.5 text-[13px]" tabindex="-1">Abrir</a>
+    <button type="button" id="barra-demo-fechar" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-joe-mudo transition-colors hover:bg-white/5 hover:text-joe-texto" aria-label="Fechar o aviso da demonstração" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
   </div>
 
   <script>
+    // ── Menu do celular ──
     const btn = document.getElementById("menu-btn");
     const menu = document.getElementById("mobile-menu");
     function setMenu(open) {
@@ -173,6 +602,245 @@
     btn.addEventListener("click", () => setMenu(menu.classList.contains("hidden")));
     menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+
+    // ── O JOE AI em ação: abas (setas, Home e End trocam) ──
+    (function () {
+      const abas = [...document.querySelectorAll('[role="tab"]')];
+      const paineis = abas.map((a) => document.getElementById(a.getAttribute("aria-controls")));
+      const escolher = (i, foco) => {
+        abas.forEach((a, k) => { const sim = k === i; a.setAttribute("aria-selected", String(sim)); a.tabIndex = sim ? 0 : -1; paineis[k].hidden = !sim; });
+        if (foco) abas[i].focus();
+      };
+      abas.forEach((a, i) => {
+        a.addEventListener("click", () => escolher(i));
+        a.addEventListener("keydown", (e) => {
+          const ir = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: abas.length - 1 }[e.key];
+          if (ir === undefined) return;
+          e.preventDefault(); escolher((ir + abas.length) % abas.length, true);
+        });
+      });
+      const porHash = () => { const i = abas.findIndex((a) => "#" + a.id === location.hash); if (i >= 0) escolher(i); };
+      window.addEventListener("hashchange", porHash); porHash();
+    })();
+
+    // ── O Motor de Precificação: a calculadora (a mesma fórmula do app, simplificada) ──
+    (function () {
+      const f = document.getElementById("m2-form");
+      if (!f) return;
+      const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const pct = (v) => (v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+      const ler = (nome) => {
+        let s = String(f.elements[nome].value || "").replace(/\s|R\$|%/g, "");
+        if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+        const v = Number(s);
+        return s !== "" && Number.isFinite(v) && v >= 0 ? v : NaN;
+      };
+      const saida = document.getElementById("m2-preco"), extra = document.getElementById("m2-extra"), estado = document.getElementById("m2-status");
+      const barra = {}; f.querySelectorAll("#m2-barra [data-p]").forEach((el) => { barra[el.dataset.p] = el; });
+      const valor = {}; f.querySelectorAll("[data-v]").forEach((el) => { valor[el.dataset.v] = el; });
+      const mostrar = (tipo, titulo, texto) => { estado.dataset.estado = tipo; estado.innerHTML = ""; const s = document.createElement("span"); const b = document.createElement("b"); b.textContent = titulo; s.append(b, document.createTextNode(texto)); estado.append(s); };
+      const conta = () => {
+        const cd = ler("cd"), cf = ler("cf"), dv = ler("dv") / 100, ml = ler("ml") / 100, hoje = ler("hoje");
+        const base = (cd || 0) + (cf || 0), divisor = 1 - ((dv || 0) + (ml || 0));
+        if (!(base > 0) || Number.isNaN(cd) || Number.isNaN(cf) || Number.isNaN(dv) || Number.isNaN(ml)) {
+          saida.textContent = "—"; extra.textContent = "Preencha os custos, os impostos e a margem.";
+          mostrar("vazio", "Faltam números", "Com os quatro campos preenchidos, o preço aparece aqui."); return;
+        }
+        if (divisor <= 0) {
+          saida.textContent = "—"; extra.textContent = "Impostos e taxas + margem somam 100% ou mais.";
+          Object.values(barra).forEach((el) => { el.style.width = "0"; });
+          mostrar("impossivel", "Nenhum preço fecha a conta", "Com impostos, taxas e margem somando 100% ou mais, o preço nunca cobre o custo. Reduza a margem."); return;
+        }
+        const preco = base / divisor;
+        saida.textContent = brl(preco);
+        extra.textContent = `Markup de ${(preco / base).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}× sobre o custo`;
+        const partes = { cd: cd, cf: cf, dv: preco * dv, ml: preco * ml };
+        Object.entries(partes).forEach(([k, v]) => { barra[k].style.width = ((v / preco) * 100).toFixed(2) + "%"; valor[k].textContent = brl(v); });
+        if (!(hoje > 0)) { mostrar("vazio", "Preço negociado", "Digite o preço com desconto para ver quanto sobra."); return; }
+        const lucro = hoje - base - hoje * dv, margem = lucro / hoje;
+        if (lucro < 0) mostrar("prejuizo", "Prejuízo", `Com ${brl(hoje)}, cada unidade tira ${brl(-lucro)} do seu caixa. O mínimo que paga tudo é ${brl(base / (1 - dv))}.`);
+        else if (margem + 1e-9 < ml) mostrar("abaixo", "Abaixo da margem", `Com ${brl(hoje)}, sobram ${pct(margem)} de lucro — a meta é ${pct(ml)}.`);
+        else mostrar("ok", "Na margem", `Com ${brl(hoje)}, sobram ${pct(margem)} de lucro — a meta é ${pct(ml)}.`);
+      };
+      f.addEventListener("input", conta);
+      f.addEventListener("submit", (e) => e.preventDefault());
+      conta();
+    })();
+
+    // ── A barra da demonstração: aparece depois do topo; fechada, some nesta visita ──
+    (function () {
+      const barra = document.getElementById("barra-demo"), fechar = document.getElementById("barra-demo-fechar"), cta = document.getElementById("comece");
+      let fechada = false;
+      try { fechada = sessionStorage.getItem("joe_barra_demo") === "fechada"; } catch (e) {}
+      const focaveis = barra.querySelectorAll("a, button");
+      const ver = () => {
+        const fim = cta.getBoundingClientRect().top < window.innerHeight;
+        const mostra = !fechada && window.scrollY > 900 && !fim;
+        barra.dataset.visivel = mostra ? "1" : "0";
+        focaveis.forEach((el) => { el.tabIndex = mostra ? 0 : -1; });
+      };
+      fechar.addEventListener("click", () => { fechada = true; try { sessionStorage.setItem("joe_barra_demo", "fechada"); } catch (e) {} ver(); });
+      window.addEventListener("scroll", ver, { passive: true });
+      ver();
+    })();
+
+    // ── Os planos, a partir da matriz do app (a aba Planos) ──
+    (function () {
+      const grade = document.getElementById("pc-grade");
+      const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const reais = (v) => "R$ " + Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+      // O módulo que traz o Motor de Precificação (as abas Precificação e Serviços; o nome é o da matriz, lib/plano-regras.ts).
+      const PRECIFICACAO = "Catálogo de Produtos";
+      // Os tokens de IA (melhorias-51): 2,5 mi, 1 mi, 820 mil.
+      const tok = (n) => n >= 1e6 ? `${(Math.floor(n / 1e4) / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi` : n >= 1e3 ? `${Math.floor(n / 1e3).toLocaleString("pt-BR")} mil` : String(n);
+      // Mensal ou anual (12 meses pelo preço de 10): a chave redesenha os cards.
+      let dados = null, ciclo = "mensal", contato = null, dlg = null;
+      const letras = document.getElementById("pc-letras");
+      const meses = () => (dados && dados.anual && dados.anual.meses_pagos) || 10;
+      const noCiclo = (v) => (ciclo === "anual" ? v * meses() : v);
+      const por = () => (ciclo === "anual" ? "ano" : "mês");
+      // melhorias-54: os cinco planos, o Personalizado e o Enterprise lado a lado. As linhas de cada card vêm
+      // prontas do servidor (a matriz e o que o Master Admin escreveu no Command Center), as mesmas do app.
+      const cardDoPlano = (p, d) => {
+        const anual = ciclo === "anual", pago = !!p.preco, preco = anual && pago ? p.preco_anual : p.preco;
+        const nota = anual && pago ? `equivale a ${reais(Math.round((p.preco_anual / 12) * 100) / 100)}/mês · ${12 - meses()} meses grátis` : p.nota;
+        const avulso = p.avulso && p.cotas.vendedores !== null ? `<p class="pc-nota">Vendedor avulso: + ${esc(reais(noCiclo(p.avulso)))}/${por()} cada, além dos ${p.cotas.vendedores}.</p>` : "";
+        const fora = (p.fora || []).map((t) => `<li>${esc(t)}</li>`).join("");
+        return `<article class="pc-card${p.popular ? " pc-pop" : ""}" aria-label="Plano ${esc(p.nome)}">
+            ${p.popular ? '<span class="pc-selo">Mais popular</span>' : ""}
+            <h3 class="pc-nome">${esc(p.nome)}</h3>
+            <p class="pc-para">${esc(p.para)}</p>
+            <p class="pc-preco"><b>${esc(reais(preco))}</b>${pago ? `<span>/${por()}</span>` : ""}</p>
+            <p class="pc-nota">${esc(nota)}</p>${avulso}
+            <a class="pc-cta" href="/login#cadastro">${pago ? `Testar ${d.teste ? d.teste.dias : 14} dias grátis` : "Criar conta grátis"}</a>
+            <ul class="pc-lista">${(p.itens || []).map((it) => `<li${it.destaque ? ' class="pc-dest"' : ""}>${esc(it.t)}</li>`).join("")}</ul>
+            ${fora ? `<ul class="pc-lista pc-fora">${fora}</ul>` : ""}
+          </article>`;
+      };
+      const cardDoPersonalizado = (d) => {
+        const pers = d.personalizado;
+        if (!pers) return "";
+        const n = (pers.itens || []).filter((i) => i.chave !== "ia").length;
+        return `<article class="pc-card pc-pers" aria-label="Plano Personalizado">
+            <h3 class="pc-nome">Personalizado</h3>
+            <p class="pc-para">Monte o seu: marque só as funcionalidades que a sua operação usa.</p>
+            <p class="pc-preco"><b>${esc(reais(noCiclo(pers.base)))}</b><span>/${por()}</span></p>
+            <p class="pc-nota">a partir de · a base, sem fidelidade</p>
+            <button type="button" class="pc-cta" data-abrir="pers">Montar o meu plano</button>
+            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} vendedores (+ ${esc(reais(noCiclo(pers.avulso || 29)))}/${por()} por vendedor a mais)</li><li>${n} funcionalidades avulsas para escolher</li><li>Pacotes de IA de 1 mi de tokens por mês</li></ul>
+          </article>`;
+      };
+      const cardDoEnterprise = (d) => {
+        const e = d.enterprise || {};
+        const falar = contato ? `mailto:${encodeURIComponent(contato)}?subject=${encodeURIComponent("JOE Enterprise")}` : "/login#cadastro";
+        return `<article class="pc-card pc-ent" aria-label="Plano Enterprise">
+            <h3 class="pc-nome">Enterprise</h3>
+            <p class="pc-para">${esc(e.para || "Para operações grandes, com a conversa antes do contrato.")}</p>
+            <p class="pc-preco"><b>${esc(reais(e.a_partir_de || 997))}</b><span>/mês</span></p>
+            <p class="pc-nota">a partir de · combinado com a equipe do JOE</p>
+            <a class="pc-cta" href="${esc(falar)}">Falar com a gente</a>
+            <ul class="pc-lista">${(e.linhas || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+          </article>`;
+      };
+      // As setas aparecem quando os cards não cabem na largura (a grade rola para o lado).
+      const nav = document.createElement("div");
+      nav.className = "pc-nav"; nav.hidden = true;
+      nav.innerHTML = '<button type="button" data-d="-1" aria-label="Planos anteriores">‹</button><span>Arraste para o lado para ver todos os planos</span><button type="button" data-d="1" aria-label="Próximos planos">›</button>';
+      grade.insertAdjacentElement("afterend", nav);
+      const setas = () => {
+        const sobra = grade.scrollWidth - grade.clientWidth, [a, b] = nav.querySelectorAll("button");
+        nav.hidden = sobra < 8; a.disabled = grade.scrollLeft <= 4; b.disabled = grade.scrollLeft >= sobra - 4;
+      };
+      nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) grade.scrollBy({ left: Number(b.dataset.d) * Math.max(240, grade.clientWidth * 0.8), behavior: "smooth" }); });
+      grade.addEventListener("scroll", setas, { passive: true });
+      window.addEventListener("resize", setas);
+      const desenhar = () => {
+        const d = dados;
+        if (!d) return;
+        if (letras) letras.textContent = ciclo === "anual"
+          ? `No anual, 12 meses pelo preço de ${meses()}, pagos uma vez por ano. Pagamento por Pix, boleto ou cartão.`
+          : "Preços mensais, sem fidelidade. Pagamento por Pix, boleto ou cartão.";
+        grade.innerHTML = d.planos.map((p) => cardDoPlano(p, d)).join("") + cardDoPersonalizado(d) + cardDoEnterprise(d);
+        requestAnimationFrame(setas);
+        if (dlg && dlg.open) tabela();
+      };
+      const extras = desenhar;
+      // O Personalizado: a tabela de marcação (cada funcionalidade com o preço avulso; o total sai na hora).
+      const escolha = {};
+      const itensP = () => (dados && dados.personalizado && dados.personalizado.itens) || [];
+      const incluidos = () => { const s = {}; itensP().forEach((i) => { if (escolha[i.chave] > 0) (i.inclui || []).forEach((x) => { s[x] = i.chave; }); }); return s; };
+      const tabela = () => {
+        const pers = dados.personalizado, inc = incluidos(), nomes = Object.fromEntries(itensP().map((i) => [i.chave, i.nome]));
+        const linhas = itensP().map((i) => {
+          const q = escolha[i.chave] || 0, dentro = inc[i.chave];
+          const nota = dentro ? `<em>incluso em ${esc(nomes[dentro])}</em>` : i.requisito ? `<em>leva junto: ${esc(nomes[i.requisito] || i.requisito)}</em>` : "";
+          if (i.maximo > 1) {
+            return `<tr class="${q ? "on" : ""}"><td></td><td><b>${esc(i.nome)}</b><small>${esc(i.detalhe)}</small></td><td class="dir"><span class="pc-qtd" role="group" aria-label="${esc(i.nome)}: quantos">`
+              + `<button type="button" data-mod="${i.chave}" data-v="${q - 1}" aria-label="Menos"${q <= 0 ? " disabled" : ""}>−</button><span aria-live="polite">${q}</span>`
+              + `<button type="button" data-mod="${i.chave}" data-v="${q + 1}" aria-label="Mais"${q >= i.maximo ? " disabled" : ""}>+</button></span><div>${esc(reais(noCiclo(i.preco)))} cada</div></td></tr>`;
+          }
+          return `<tr class="${q || dentro ? "on" : ""}"><td><input type="checkbox" data-mod="${i.chave}" aria-label="${esc(i.nome)}"${q || dentro ? " checked" : ""}${dentro ? " disabled" : ""}></td>`
+            + `<td><b>${esc(i.nome)}</b><small>${esc(i.detalhe)}</small>${nota}</td><td class="dir">${dentro ? "—" : esc(reais(noCiclo(i.preco)))}</td></tr>`;
+        }).join("");
+        const mensal = pers.base + itensP().reduce((s, i) => s + (inc[i.chave] ? 0 : (escolha[i.chave] || 0) * i.preco), 0);
+        dlg.innerHTML = `<header><div><h3 id="pc-dlg-titulo">Monte o seu Personalizado</h3><p>Base de ${esc(reais(noCiclo(pers.base)))}/${por()}: ${esc((pers.base_itens || []).join(", "))}, com até ${pers.vendedores} vendedores. Marque cada funcionalidade que quer contratar — o total sai na hora.</p></div>`
+          + `<button type="button" class="pc-x" data-fechar aria-label="Fechar">✕</button></header>`
+          + `<div class="pc-tab-rolar"><table class="pc-tab"><thead><tr><th style="width:34px"><span class="sr-only">Marcar</span></th><th>Funcionalidade</th><th class="dir">Por ${por()}</th></tr></thead><tbody>${linhas}</tbody></table></div>`
+          + `<footer><p class="pc-total"><span>Total do Personalizado${escolha.ia ? ` · ${tok(escolha.ia * 1e6)} de tokens de IA por mês` : ""}</span><span><b>${esc(reais(noCiclo(mensal)))}</b>/${por()}</span></p>`
+          + `<a class="pc-cta" href="/login#cadastro">Criar conta grátis e montar dentro do app</a></footer>`;
+      };
+      const marcar = (k, on) => {
+        if (on) { escolha[k] = 1; const it = itensP().find((i) => i.chave === k); if (it && it.requisito) escolha[it.requisito] = 1; }
+        else { delete escolha[k]; itensP().forEach((i) => { if (i.requisito === k) delete escolha[i.chave]; }); }
+        tabela();
+      };
+      const abrirTabela = () => {
+        if (!dados || !dados.personalizado) return;
+        if (!dlg) {
+          dlg = document.createElement("dialog");
+          dlg.className = "pc-dlg"; dlg.setAttribute("aria-labelledby", "pc-dlg-titulo");
+          document.body.appendChild(dlg);
+          dlg.addEventListener("click", (e) => {
+            if (e.target === dlg || e.target.closest("[data-fechar]")) { dlg.close(); return; }
+            const b = e.target.closest("button[data-mod]");
+            if (!b || b.disabled) return;
+            const it = itensP().find((i) => i.chave === b.dataset.mod);
+            escolha[b.dataset.mod] = Math.max(0, Math.min(it ? it.maximo : 10, Number(b.dataset.v) || 0));
+            tabela();
+          });
+          dlg.addEventListener("change", (e) => { const c = e.target; if (c && c.dataset && c.dataset.mod) marcar(c.dataset.mod, c.checked); });
+        }
+        tabela();
+        if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+      };
+      grade.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-abrir=pers]")) abrirTabela(); });
+      // O contato do Enterprise: o e-mail público da empresa (Command Center › Documentos legais).
+      fetch("/api/publico/legal").then((r) => (r.ok ? r.json() : null)).then((l) => { if (l && l.email) { contato = l.email; extras(); } }).catch(() => {});
+      // "a partir do Standard", "no Pro": o plano mais barato que tem o módulo, lido da mesma matriz.
+      const marcarPlanos = (d) => {
+        document.querySelectorAll("[data-recurso]").forEach((el) => {
+          const p = d.planos.find((x) => (x.recursos || []).includes(el.dataset.recurso));
+          const alvo = el.querySelector("[data-plano]");
+          if (p && alvo) alvo.textContent = p.nome;
+        });
+      };
+      document.querySelectorAll("#pc-ciclo button").forEach((b) => b.addEventListener("click", () => {
+        ciclo = b.dataset.ciclo === "anual" ? "anual" : "mensal";
+        document.querySelectorAll("#pc-ciclo button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        desenhar();
+      }));
+      fetch("/api/publico/planos").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+        if (d.teste) {
+          const t = document.getElementById("planos-teste");
+          if (t) t.textContent = `Crie sua conta grátis, sem cartão, e teste o ${d.teste.nome} por ${d.teste.dias} dias. No fim, você escolhe o plano — ou continua no Gratuito.`;
+        }
+        dados = d;
+        desenhar();
+        marcarPlanos(d);
+      }).catch(() => {
+        grade.innerHTML = '<p class="pc-aviso">Não deu para carregar os planos agora. <a href="/login#cadastro">Crie sua conta grátis</a> e veja tudo por dentro.</p>';
+      });
+    })();
   </script>
 </body>
 </html>

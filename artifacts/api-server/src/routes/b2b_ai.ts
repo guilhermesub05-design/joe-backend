@@ -1,37 +1,29 @@
-import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { Router, type IRouter, type Request } from "express";
 import { db, isDatabaseConfigured, leadsTable, sellersTable, auditLogsTable, settingsTable } from "@workspace/db";
 import { desc, inArray, eq, and } from "drizzle-orm";
 import { getModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
 import { isWppConnected, sendWppText } from "../lib/whatsapp";
 import { ownerId } from "../lib/tenant";
+import { exigeRecurso } from "../lib/plano";
+import { alcance, condDoAlcance } from "../lib/alcance";
 
 // ── Módulo b2b.ai — agente inteligente do Plano Pro ─────────────────
 // Rotas agrupadas sob /api/b2b/*
 
 const router: IRouter = Router();
 
-// Guarda de plano: o módulo JOE AI é exclusivo do Plano Pro. O plano ativo é
-// persistido em `settings.plan` (fonte de verdade no servidor). Bloqueio
-// puramente client-side pode ser contornado chamando os endpoints diretamente.
-async function requirePro(req: Request, res: Response, next: NextFunction): Promise<void> {
-  if (!isDatabaseConfigured) {
-    res.status(503).json({ error: "Banco de dados indisponível." });
-    return;
-  }
-  try {
-    const rows = await db.select().from(settingsTable).where(eq(settingsTable.ownerId, ownerId(req))).orderBy(desc(settingsTable.id)).limit(1);
-    const plan = rows[0]?.plan ?? "free";
-    if (plan !== "pro") {
-      res.status(403).json({ error: "O módulo JOE AI é exclusivo do plano Pro." });
-      return;
-    }
-    next();
-  } catch {
-    res.status(503).json({ error: "Não foi possível validar o plano." });
-  }
-}
-
-router.use(requirePro);
+// Guarda de plano: o módulo JOE AI é exclusivo do Plano Pro. Esta era a ÚNICA
+// trava de plano de verdade que o app tinha — todas as outras eram cadeado de
+// CSS. A regra saiu daqui e foi pra lib/plano.ts, onde mora uma vez só e é
+// usada também pelo cadeado do menu e pela recomendação da tela de Planos.
+//
+// ANCORADA EM "/b2b", e isso não é detalhe: este router é montado na raiz em
+// routes/index.ts, e um `router.use(porta)` sem caminho roda em TODA requisição
+// que passa por ele — inclusive as que só estão de passagem para os routers
+// montados depois. Sem o caminho, a conta Gratuita e a Standard levavam 403 em
+// /funil/leads, /inbox/messages, /feature-flags/effective e /joe/tts, que nada
+// têm a ver com o JOE AI (achado da auditoria de outubro/2026).
+router.use("/b2b", exigeRecurso("b2bai"));
 
 const UNAVAILABLE =
   "b2b.ai indisponível: configure a variável de ambiente GEMINI_API_KEY para habilitar o agente inteligente.";
@@ -82,6 +74,7 @@ router.post("/b2b/triagem", async (req, res): Promise<void> => {
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um analista de pré-vendas B2B sênior. Avalie leads com rigor e responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
@@ -143,6 +136,7 @@ router.post("/b2b/analisar-reuniao", async (req, res): Promise<void> => {
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um assistente de CRM especializado em reuniões comerciais B2B. Extraia informações com precisão e responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
@@ -219,6 +213,7 @@ router.post("/b2b/redator-estrategico", async (req, res): Promise<void> => {
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       systemInstruction:
         "Você é um closer de vendas B2B de elite e redator estratégico. Escreva textos altamente persuasivos em português do Brasil, focados em quebrar objeções e conduzir ao fechamento. Entregue APENAS o texto final pronto para copiar e colar — sem comentários, sem explicações, sem markdown de título.",
     });
@@ -263,9 +258,14 @@ interface LeadLite {
   temTelefone: boolean;
 }
 
-async function fetchLeadsLite(oid: number): Promise<LeadLite[]> {
+// O vendedor só manda a IA ler (e só dispara para) os negócios DELE; a gestão,
+// os da empresa inteira — o mesmo alcance do Kanban (lib/alcance.ts).
+async function fetchLeadsLite(req: Request): Promise<LeadLite[]> {
   if (!isDatabaseConfigured) return [];
-  const rows = await db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid));
+  const rows = await db
+    .select()
+    .from(leadsTable)
+    .where(and(eq(leadsTable.ownerId, ownerId(req)), condDoAlcance(alcance(req), leadsTable.sellerId)));
   return rows.map((l) => ({
     id: l.id,
     nome: l.nome,
@@ -303,7 +303,7 @@ router.post("/b2b/segmentacao", async (req, res): Promise<void> => {
     res.status(503).json({ error: UNAVAILABLE });
     return;
   }
-  const leads = await fetchLeadsLite(ownerId(req));
+  const leads = await fetchLeadsLite(req);
   if (leads.length === 0) {
     res.status(400).json({ error: "Não há leads na base para segmentar. Cadastre leads no CRM primeiro." });
     return;
@@ -311,6 +311,7 @@ router.post("/b2b/segmentacao", async (req, res): Promise<void> => {
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um estrategista de growth B2B. Analise a base de leads e proponha segmentos acionáveis para campanhas de disparo e tráfego pago. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
@@ -373,11 +374,18 @@ ${listagem}`;
 });
 
 // ── POST /api/b2b/copy-disparo — gera variações de mensagem ─────────
+// O gerador precisa soar como um vendedor sênior escrevendo pessoalmente pro
+// lead, não como um copywriter de e-mail marketing genérico — por isso o
+// prompt é bem mais prescritivo que os outros endpoints (técnicas concretas,
+// proibições explícitas de frases-clichê e de inventar fatos) em vez de só
+// pedir "mensagens persuasivas" e confiar no bom senso do modelo.
 router.post("/b2b/copy-disparo", async (req, res): Promise<void> => {
   if (!isGeminiConfigured()) { res.status(503).json({ error: UNAVAILABLE }); return; }
 
   const objetivo = str(req.body?.objetivo);
   const publico = str(req.body?.publico);
+  const produto = str(req.body?.produto);
+  const abordagem = str(req.body?.abordagem);
   const canal = str(req.body?.canal)?.toLowerCase() === "email" ? "e-mail" : "WhatsApp";
   if (!objetivo?.trim() && !publico?.trim()) {
     res.status(400).json({ error: "Envie ao menos 'objetivo' ou 'publico'." });
@@ -386,18 +394,31 @@ router.post("/b2b/copy-disparo", async (req, res): Promise<void> => {
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
-      systemInstruction:
-        "Você é um copywriter B2B especialista em campanhas de disparo com alta taxa de resposta. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
+      systemInstruction: `Você é um vendedor B2B sênior — um dos que mais fecham negócio na empresa — escrevendo pessoalmente pro lead, não um redator de marketing genérico. Você sabe exatamente o que faz alguém responder uma mensagem de prospecção/reativação no ${canal === "e-mail" ? "e-mail" : "WhatsApp"} em vez de ignorar:
+- Abertura que soa como conversa entre humanos, nunca como disparo em massa ou comunicado de empresa.
+- Uma ideia por mensagem, direto ao ponto — sem enrolação, sem "esperamos que esteja bem".
+- Um gatilho real por mensagem (curiosidade genuína, reciprocidade/valor entregue antes de pedir algo, urgência que faz sentido pro contexto, prova social) — nunca vários ao mesmo tempo, e NUNCA um gatilho fabricado.
+- Termina com UMA pergunta de baixíssimo atrito, fácil de responder em poucas palavras — nunca "clique aqui", "me chame quando puder" ou um link solto.
+- Proibido usar clichês de e-mail marketing datado: "Prezado(a)", "Gostaríamos de informar", "Não perca essa oportunidade", "Estamos entrando em contato para...", "Espero que esteja tudo bem", emojis em excesso.
+- Regra inegociável: NUNCA invente números, cases, nomes de clientes, depoimentos, prêmios ou qualquer fato que não tenha sido informado no contexto abaixo. Sem prova social real, venda pela relevância e clareza da oferta, não por blefe.
+Responda SEMPRE e APENAS com JSON válido, em português do Brasil.`,
     });
     if (!model) { res.status(503).json({ error: UNAVAILABLE }); return; }
 
-    const prompt = `Crie 3 variações de mensagem para uma campanha de disparo por ${canal}. Responda APENAS com JSON:
-{ "variacoes": [ { "titulo": string (rótulo curto da variação), "mensagem": string } ] }
-Use os placeholders {nome} e {empresa} onde fizer sentido. Mensagens curtas, humanas e com uma chamada para ação clara.
+    const prompt = `Escreva 3 variações de mensagem para uma campanha de ${objetivo?.trim() ? "" : "prospecção/reativação "}disparo por ${canal}. Cada variação tem que usar uma tática de venda DIFERENTE das outras (ex.: uma abre com pergunta consultiva sobre a dor do lead, outra entrega valor/insight antes de pedir qualquer coisa, outra cria urgência genuína ligada ao objetivo) — não repita a mesma estrutura três vezes com sinônimos.
+
+Responda APENAS com JSON:
+{ "variacoes": [ { "titulo": string (nome curto da tática usada, ex: "Pergunta consultiva"), "mensagem": string } ] }
+
+Regras:
+- Use os placeholders {nome} e {empresa} pra personalizar — nunca escreva um nome de pessoa genérico como "João" no lugar deles.
+- Mensagens curtas (2 a 4 linhas), como um vendedor de verdade digitaria no ${canal === "e-mail" ? "e-mail" : "WhatsApp"} — nunca como um comunicado.
+- Termine cada uma com a pergunta de baixo atrito descrita nas instruções.
 
 Objetivo da campanha: ${objetivo?.trim() || "não informado"}
-Público/segmento: ${publico?.trim() || "geral"}
+Público/segmento: ${publico?.trim() || "geral"}${abordagem?.trim() ? `\nÂngulo de abordagem recomendado pra esse público (use como direção, não copie literalmente): ${abordagem.trim()}` : ""}${produto?.trim() ? `\nO que a empresa vende / diferencial a explorar: ${produto.trim()}` : ""}
 Canal: ${canal}`;
 
     const result = await model.generateContent(prompt);
@@ -424,8 +445,9 @@ router.post("/b2b/trafego-pago", async (req, res): Promise<void> => {
   const canalPref = str(req.body?.canal);
 
   try {
-    const leads = await fetchLeadsLite(ownerId(req));
+    const leads = await fetchLeadsLite(req);
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um gestor de tráfego pago sênior (Meta Ads e Google Ads) focado em B2B. Use os dados do CRM para embasar recomendações de segmentação, verba e criativos. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
@@ -469,18 +491,19 @@ router.post("/b2b/disparo", async (req, res): Promise<void> => {
     ? (req.body.lead_ids as unknown[]).map((n) => Number(n)).filter((n) => Number.isFinite(n))
     : [];
   const mensagem = str(req.body?.mensagem)?.trim();
-  const operador = str(req.body?.operador) ?? req.user?.name ?? "Sistema";
+  // Quem disparou é quem está logado — nunca um nome vindo no corpo do pedido.
+  const operador = req.user?.name ?? "Sistema";
 
   if (leadIds.length === 0) { res.status(400).json({ error: "Selecione ao menos um lead para o disparo." }); return; }
   if (!mensagem) { res.status(400).json({ error: "A mensagem do disparo não pode ser vazia." }); return; }
-  if (!isWppConnected()) {
+  if (!isWppConnected(ownerId(req))) {
     res.status(400).json({ error: "WhatsApp não conectado. Conecte a sessão em WhatsApp antes de disparar." });
     return;
   }
   if (!isDatabaseConfigured) { res.status(503).json({ error: "Banco de dados indisponível." }); return; }
 
   const oid = ownerId(req);
-  const leads = await fetchLeadsLite(oid);
+  const leads = await fetchLeadsLite(req);
   const alvo = leads.filter((l) => leadIds.includes(l.id) && l.temTelefone);
   if (alvo.length === 0) {
     res.status(400).json({ error: "Nenhum dos leads selecionados possui telefone válido." });
@@ -494,7 +517,7 @@ router.post("/b2b/disparo", async (req, res): Promise<void> => {
       .replace(/\{empresa\}/g, lead.empresa);
     const phone = String(lead.telefone).replace(/\D/g, "");
     try {
-      await sendWppText(phone, texto);
+      await sendWppText(oid, phone, texto);
       resultados.push({ lead_id: lead.id, nome: lead.nome, ok: true });
     } catch (err) {
       resultados.push({ lead_id: lead.id, nome: lead.nome, ok: false, erro: (err as Error).message });
@@ -605,6 +628,7 @@ router.post("/b2b/distribuicao-disc", async (req, res): Promise<void> => {
 
   try {
     const model = getModel({
+      chaveOpenAi: req.iaChaveOpenAi,
       generationConfig: { responseMimeType: "application/json" },
       systemInstruction:
         "Você é um gestor comercial especialista em perfis DISC. Distribua os leads entre os vendedores de modo que cada lead vá para o vendedor cujo perfil DISC melhor conduz aquele tipo de negociação, equilibrando a carga total entre a equipe. Responda SEMPRE e APENAS com JSON válido, em português do Brasil.",
@@ -682,7 +706,7 @@ router.post("/b2b/distribuicao-disc/aplicar", async (req, res): Promise<void> =>
   if (!isDatabaseConfigured) { res.status(503).json({ error: "Banco de dados indisponível." }); return; }
   const atribuicoes = Array.isArray(req.body?.atribuicoes) ? (req.body.atribuicoes as unknown[]) : [];
   if (atribuicoes.length === 0) { res.status(400).json({ error: "Nenhuma atribuição para aplicar." }); return; }
-  const operador = str(req.body?.operador) ?? req.user?.name ?? "Sistema";
+  const operador = req.user?.name ?? "Sistema";
   const oid = ownerId(req);
 
   const sellerRows = await db.select({ id: sellersTable.id }).from(sellersTable).where(eq(sellersTable.ownerId, oid));

@@ -1,6 +1,12 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import MailComposer from "nodemailer/lib/mail-composer";
+import { randomUUID } from "node:crypto";
+import { lookup } from "node:dns/promises";
 import { db, settingsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
+import { exigirModuloLigado } from "./pausas";
+import { demonstracaoDaEmpresa } from "./demonstracao-marca";
+import { PORTAS_DE_EMAIL, enderecoDe, hostValido, ipInterno, portaPermitida, type AnexoParaEnviar } from "./email-regras";
 
 // Envio de e-mail via SMTP. Duas fontes de credenciais, nesta ordem:
 //  1) Configuração por portal (tenant) salva em `settings` — o usuário conecta
@@ -13,7 +19,24 @@ import { eq, desc } from "drizzle-orm";
 export const EMAIL_PROVIDERS: Record<string, { host: string; port: number }> = {
   gmail: { host: "smtp.gmail.com", port: 465 },
   outlook: { host: "smtp-mail.outlook.com", port: 587 },
+  yahoo: { host: "smtp.mail.yahoo.com", port: 465 },
 };
+
+/**
+ * O servidor próprio de e-mail (o do domínio da empresa) antes de o JOE conectar:
+ * um nome válido, uma porta de e-mail e um endereço fora da rede interna — senão o
+ * campo "servidor" viraria uma porta para o JOE sondar a rede onde ele roda.
+ * EMAIL_SERVIDOR_LOCAL_PERMITIDO=1 só nos testes (o servidor de e-mail de mentira).
+ */
+export async function conferirServidorDeEmail(host: string, porta: number, tipo: "imap" | "smtp"): Promise<void> {
+  if (process.env.EMAIL_SERVIDOR_LOCAL_PERMITIDO === "1") return;
+  const h = hostValido(host);
+  if (!h) throw new Error("Servidor de e-mail inválido: informe só o nome (ex.: imap.suaempresa.com.br).");
+  if (!portaPermitida(tipo, porta)) throw new Error(`A porta ${porta} não é de e-mail. Use ${PORTAS_DE_EMAIL[tipo].join(", ")}.`);
+  const ends = await lookup(h, { all: true }).catch(() => [] as { address: string }[]);
+  if (!ends.length) throw new Error(`Não achei o servidor ${h}. Confira o nome.`);
+  if (ends.some((e) => ipInterno(e.address))) throw new Error("Esse servidor de e-mail aponta para uma rede interna: o JOE não conecta nele.");
+}
 
 export interface MailAttachment {
   filename: string;
@@ -129,8 +152,18 @@ function buildTransporter(acc: ResolvedAccount): Transporter {
 
 // Envio usando a conta do portal quando configurada; senão cai no env global.
 export async function sendEmailForOwner(oid: number, input: SendEmailInput): Promise<void> {
+  // O interruptor global do Command Center: "Envio de e-mails" pausado não
+  // deixa sair nada, de empresa nenhuma (lib/pausas.ts).
+  await exigirModuloLigado("email_envio");
+  // A demonstração sem cadastro nunca manda e-mail — nem pela conta da
+  // plataforma, que é para onde a empresa sem conta própria cai. Sem esta
+  // linha, agendar uma reunião com um "lead" de e-mail qualquer mandaria o
+  // convite pelo servidor do JOE: um disparador aberto, sem cadastro.
+  if (await demonstracaoDaEmpresa(oid)) throw new Error("Na demonstração o JOE não manda e-mail.");
   const s = await getOwnerSettingsRow(oid);
-  const acc = (s && resolveOwnerAccount(s)) || resolveEnvAccount();
+  const daEmpresa = s ? resolveOwnerAccount(s) : null;
+  if (daEmpresa && (s?.emailProvider || "").trim().toLowerCase() === "smtp") await conferirServidorDeEmail(daEmpresa.host, daEmpresa.port, "smtp");
+  const acc = daEmpresa || resolveEnvAccount();
   if (!acc) {
     throw new Error(
       "E-mail não configurado. Conecte uma conta Gmail/Outlook em Configurações ou defina as variáveis SMTP no servidor.",
@@ -150,8 +183,71 @@ export async function sendEmailForOwner(oid: number, input: SendEmailInput): Pro
   }
 }
 
+// ── A aba E-mail (melhorias-55): enviar com Cc, Cco, anexos e na mesma conversa ──
+
+export interface EmailDaCaixa {
+  to: string[]; cc?: string[]; bcc?: string[]; subject: string; text: string;
+  attachments?: AnexoParaEnviar[]; inReplyTo?: string | null; references?: string[];
+}
+
+/** A conta da empresa para a aba E-mail (sem cair na conta da plataforma: o e-mail sai em nome da empresa). */
+async function contaDaCaixa(oid: number): Promise<{ acc: ResolvedAccount; provider: string }> {
+  const s = await getOwnerSettingsRow(oid);
+  const acc = s ? resolveOwnerAccount(s) : null;
+  if (!s || !acc) throw new Error("Conecte o e-mail da empresa em Configurações › Integração de E-mail para enviar pela aba E-mail.");
+  const provider = (s.emailProvider || "").trim().toLowerCase();
+  if (provider === "smtp") await conferirServidorDeEmail(acc.host, acc.port, "smtp");
+  return { acc, provider };
+}
+
+function montar(acc: ResolvedAccount, m: EmailDaCaixa, id: string, data: Date, comCco: boolean): Promise<Buffer> {
+  const no = new MailComposer({
+    from: acc.from, to: m.to, cc: m.cc?.length ? m.cc : undefined, bcc: m.bcc?.length ? m.bcc : undefined,
+    subject: m.subject, text: m.text, attachments: m.attachments, messageId: id, date: data,
+    inReplyTo: m.inReplyTo || undefined, references: m.references?.length ? m.references : undefined,
+  }).compile();
+  // O Cco não vai no cabeçalho para quem recebe; na cópia de Enviados e no rascunho, vai.
+  no.keepBcc = comCco;
+  return no.build();
+}
+
+function idNovo(acc: ResolvedAccount): string {
+  const dominio = (enderecoDe(acc.from) ?? enderecoDe(acc.user) ?? "joeapp.com.br").split("@")[1];
+  return `<${randomUUID()}@${dominio}>`;
+}
+
+/**
+ * Envia pela conta da empresa e devolve a cópia (com o Cco) para a pasta Enviados.
+ * O Gmail e o Outlook guardam sozinhos o que sai pelo SMTP deles; os outros, não.
+ */
+export async function enviarDaCaixa(oid: number, m: EmailDaCaixa): Promise<{ copia: Buffer; servidorGuarda: boolean; messageId: string }> {
+  await exigirModuloLigado("email_envio");
+  if (await demonstracaoDaEmpresa(oid)) throw new Error("Na demonstração o JOE não manda e-mail.");
+  const { acc, provider } = await contaDaCaixa(oid);
+  const id = idNovo(acc), data = new Date();
+  const [paraEnviar, copia] = await Promise.all([montar(acc, m, id, data, false), montar(acc, m, id, data, true)]);
+  try {
+    await buildTransporter(acc).sendMail({
+      envelope: { from: enderecoDe(acc.from) ?? acc.user, to: [...m.to, ...(m.cc ?? []), ...(m.bcc ?? [])] },
+      raw: paraEnviar,
+    });
+  } catch (err) {
+    throw friendlySmtpError(err);
+  }
+  return { copia, servidorGuarda: provider === "gmail" || provider === "outlook", messageId: String(id) };
+}
+
+/** O rascunho montado (com o Cco), para guardar na pasta Rascunhos. */
+export async function montarRascunho(oid: number, m: EmailDaCaixa): Promise<Buffer> {
+  const s = await getOwnerSettingsRow(oid);
+  const acc = (s && resolveOwnerAccount(s)) || (s?.emailUser ? { host: "", port: 0, user: s.emailUser, pass: "", from: (s.emailFrom || "").trim() || s.emailUser } : null);
+  if (!acc) throw new Error("Conecte o e-mail da empresa em Configurações › Integração de E-mail.");
+  return montar(acc, m, idNovo(acc), new Date(), true);
+}
+
 // Envio global (apenas variáveis de ambiente). Mantido para compatibilidade.
 export async function sendEmail(input: SendEmailInput): Promise<void> {
+  await exigirModuloLigado("email_envio");
   const acc = resolveEnvAccount();
   if (!acc) {
     throw new Error(

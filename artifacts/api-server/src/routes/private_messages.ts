@@ -2,12 +2,14 @@ import { Router, type IRouter } from "express";
 import { db, privateMessagesTable } from "@workspace/db";
 import { or, and, eq, desc } from "drizzle-orm";
 import { ownerId } from "../lib/tenant";
+import { meuNome } from "../lib/quem-sou";
 
 const router: IRouter = Router();
 
 // GET /dm?me=X&with=Y — conversa entre dois usuários (também aceita from/to)
 router.get("/dm", async (req, res): Promise<void> => {
-  const me = String(req.query.me ?? req.query.from ?? "");
+  // "me" é quem está logado (lib/quem-sou.ts); o ?me= do navegador é ignorado.
+  const me = await meuNome(req);
   const other = String(req.query.with ?? req.query.to ?? "");
   const oid = ownerId(req);
   if (!me || !other) { res.status(400).json({ error: "me e with obrigatórios" }); return; }
@@ -29,7 +31,7 @@ router.get("/dm", async (req, res): Promise<void> => {
 
 // POST /dm — enviar mensagem privada. Aceita {me,with,content} ou {fromUser,toUser,text}
 router.post("/dm", async (req, res): Promise<void> => {
-  const fromUser = req.body.me ?? req.body.fromUser ?? req.body.author;
+  const fromUser = await meuNome(req);
   const toUser = req.body.with ?? req.body.toUser ?? req.body.to;
   const text = req.body.content ?? req.body.text;
   const oid = ownerId(req);
@@ -40,7 +42,7 @@ router.post("/dm", async (req, res): Promise<void> => {
 
 // GET /dm/unread?me=X — total de não lidas (e detalhamento por remetente)
 router.get("/dm/unread", async (req, res): Promise<void> => {
-  const me = String(req.query.me ?? req.query.user ?? "");
+  const me = await meuNome(req);
   const oid = ownerId(req);
   if (!me) { res.json({ count: 0, byUser: {} }); return; }
   const msgs = await db.select().from(privateMessagesTable).where(and(eq(privateMessagesTable.ownerId, oid), eq(privateMessagesTable.toUser, me), eq(privateMessagesTable.lida, false)));
@@ -51,7 +53,9 @@ router.get("/dm/unread", async (req, res): Promise<void> => {
 
 // PUT /dm/read?from=X&to=Y — marcar como lidas
 router.put("/dm/read", async (req, res): Promise<void> => {
-  const { from, to } = req.query as { from: string; to: string };
+  // Só marca como lidas as mensagens que chegaram para quem está logado.
+  const from = String((req.query as Record<string, unknown>).from ?? "");
+  const to = await meuNome(req);
   const oid = ownerId(req);
   await db.update(privateMessagesTable).set({ lida: true }).where(and(eq(privateMessagesTable.ownerId, oid), eq(privateMessagesTable.fromUser, from), eq(privateMessagesTable.toUser, to)));
   res.json({ ok: true });

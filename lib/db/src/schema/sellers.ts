@@ -1,4 +1,4 @@
-import { pgTable, serial, text, numeric, integer, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, numeric, integer, timestamp, pgEnum, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -17,7 +17,14 @@ export const sellersTable = pgTable("sellers", {
   discProfile: text("disc_profile"),
   avatar: text("avatar"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+},
+(t) => [
+  // ── Índices ────────────────────────────────────────────────────────
+  // Tabela pequena, mas lida em quase toda tela (Dashboard, Kanban, Ranking,
+  // Analytics) — o índice evita varredura repetida a cada request.
+  index("sellers_owner_idx").on(t.ownerId),
+],
+);
 
 export const insertSellerSchema = createInsertSchema(sellersTable).omit({ id: true, createdAt: true });
 export type InsertSeller = z.infer<typeof insertSellerSchema>;
