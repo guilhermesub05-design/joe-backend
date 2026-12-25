@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Joe Conversa — Construtor de Fluxos</title>
+<script>
+  // Anti-FOUC: aplica o tema salvo (mesma chave usada no app principal,
+  // joe_theme) antes do primeiro paint, pra não piscar de dark pra light.
+  (function(){
+    try{
+      var t = localStorage.getItem('joe_theme');
+      if(t === 'light') document.documentElement.setAttribute('data-theme','light');
+    }catch(e){}
+  })();
+</script>
+<link rel="stylesheet" href="https://unpkg.com/@xyflow/react@12.11.6/dist/style.css" />
+<style>
+  :root{
+    --bg:#0b0b0d; --panel:#141414; --panel-2:#191919; --border:#262626;
+    --text:#e7e7ea; --muted:#a1a1a1; --accent:#00e5ff; --accent-2:#38bdf8;
+    --green:#2fe08a; --red:#ff5d6c; --amber:#f5b942; --green-text:#2fe08a;
+    --hover-1:#222; --hover-2:#161616; --danger-bg:#1c1113; --danger-bg-2:#2a1414;
+    --danger-bg-3:#26161a; --danger-border:#3a1a1e; --track-off:#333;
+  }
+  /* --green segue "cru" (preenchimento de badge/dot, precisa só de 3:1 e
+     de continuar contrastando com o texto escuro fixo #04140c do wa-badge).
+     --green-text é a variante calibrada pra ≥4.5:1 quando a cor é o próprio
+     texto (ex.: número de KPI), igual ao padrão *-text do index.html. */
+  html[data-theme="light"]{
+    --bg:#eef0f3; --panel:#ffffff; --panel-2:#f3f4f6; --border:#e3e6ec;
+    --text:#111827; --muted:#6b7280; --accent-2:#0272ab;
+    --green:#16a34a; --red:#d12222; --amber:#ad5009; --green-text:#117c38;
+    --hover-1:#e9ebef; --hover-2:#eef0f3; --danger-bg:#fef2f2; --danger-bg-2:#fef2f2;
+    --danger-bg-3:#fde8e8; --danger-border:#fecaca; --track-off:#d1d5db;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:13px; overflow:hidden;
+  }
+  #app{height:100vh;display:flex;flex-direction:column}
+
+  /* ── Top bar ─────────────────────────────────────────────────────── */
+  .topbar{
+    height:52px; flex:0 0 auto; display:flex; align-items:center; gap:14px;
+    padding:0 16px; background:var(--panel); border-bottom:1px solid var(--border);
+    z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.2px;color:var(--text);white-space:nowrap}
+  .brand span.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .back-link{color:var(--muted);text-decoration:none;font-size:12px;display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:7px}
+  .back-link:hover{background:var(--hover-1);color:var(--text)}
+  .flow-name{
+    background:transparent;border:1px solid transparent;color:var(--text);font-weight:700;font-size:14px;
+    padding:6px 8px;border-radius:7px;min-width:120px;max-width:280px;
+  }
+  .flow-name:hover,.flow-name:focus{border-color:var(--border);background:var(--panel-2);outline:none}
+  .save-status{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .save-status .sdot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .save-status.saved .sdot{background:var(--green)}
+  .save-status.saving .sdot{background:var(--amber);animation:pulse 1s infinite}
+  .save-status.error .sdot{background:var(--red)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .spacer{flex:1}
+  .btn{
+    border:1px solid var(--border);background:var(--panel-2);color:var(--text);border-radius:8px;
+    padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;
+    transition:background .12s,border-color .12s;
+  }
+  .btn:hover{background:var(--hover-1);border-color:var(--border)}
+  .btn-accent{background:var(--accent);border-color:var(--accent);color:#00181c}
+  .btn-accent:hover{background:#33ecff}
+  .btn-ghost{background:transparent}
+  .btn-sm{padding:5px 9px;font-size:11.5px;border-radius:6px}
+  .btn-danger{color:var(--red)}
+  select.flow-picker{
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:8px;
+    padding:7px 9px;font-size:12.5px;max-width:220px;
+  }
+
+  /* ── Layout body ─────────────────────────────────────────────────── */
+  .body-row{flex:1;display:flex;min-height:0}
+
+  /* ── Palette ─────────────────────────────────────────────────────── */
+  .palette{
+    width:216px;flex:0 0 auto;background:var(--panel);border-right:1px solid var(--border);
+    padding:14px 10px;overflow-y:auto;
+  }
+  .palette h4{margin:4px 6px 10px;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+  .pal-item{
+    display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;margin-bottom:6px;
+    background:var(--panel-2);border:1px solid var(--border);cursor:grab;user-select:none;
+    transition:border-color .12s,transform .08s;
+  }
+  .pal-item:hover{border-color:var(--accent-2)}
+  .pal-item:active{cursor:grabbing;transform:scale(.98)}
+  .pal-item .ic{font-size:16px;width:20px;text-align:center}
+  .pal-item .tt{font-weight:700;font-size:12px}
+  .pal-item .ds{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .pal-hint{font-size:10.5px;color:var(--muted);margin:12px 6px 0;line-height:1.5}
+
+  /* ── Canvas ──────────────────────────────────────────────────────── */
+  .canvas-wrap{flex:1;position:relative;min-width:0}
+  .react-flow__pane{cursor:default}
+  .react-flow__attribution{display:none}
+
+  /* ── Node cards ──────────────────────────────────────────────────── */
+  .jnode{
+    background:var(--panel);border:1.5px solid var(--border);border-radius:12px;min-width:230px;max-width:280px;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+  .jnode.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,.15)}
+  .jnode .jhead{
+    display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid var(--border);
+    border-radius:12px 12px 0 0;font-weight:700;font-size:12px;
+  }
+  .jnode .jhead .ic{font-size:15px}
+  .jnode .jbody{padding:10px 11px;font-size:11.5px;color:var(--muted);line-height:1.5}
+  .jnode .jbody b{color:var(--text)}
+  .jnode .jbody .snippet{color:var(--text);white-space:pre-wrap;word-break:break-word;max-height:54px;overflow:hidden}
+  .jnode .branch-row{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 11px;
+    border-top:1px solid var(--border);font-size:11px;color:var(--text);position:relative;
+  }
+  .jnode .branch-row .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jnode .branch-row.timeout{color:var(--amber)}
+  .jnode .branch-row.else{color:var(--muted)}
+  .type-trigger .jhead{color:#7CFC9A;background:rgba(47,224,138,.08)}
+  .type-sendText .jhead,.type-sendAudio .jhead{color:var(--accent-2);background:rgba(56,189,248,.08)}
+  .type-sendButtons .jhead{color:#c084fc;background:rgba(192,132,252,.08)}
+  .type-aiAssistant .jhead{color:var(--accent);background:rgba(0,229,255,.08)}
+  .type-condition .jhead{color:var(--amber);background:rgba(245,185,66,.08)}
+  .type-delay .jhead{color:#9aa0a6;background:rgba(154,160,166,.08)}
+  .type-moveKanban .jhead{color:#ff9f6b;background:rgba(255,159,107,.08)}
+  .type-scheduleMeeting .jhead{color:#5ee6c8;background:rgba(94,230,200,.08)}
+  .type-bookingSlots .jhead{color:#60d6ff;background:rgba(96,214,255,.08)}
+  .type-askOrigem .jhead{color:#f0a8e0;background:rgba(240,168,224,.08)}
+  html[data-theme="light"] .type-trigger .jhead{color:#15803d;background:rgba(21,128,61,.1)}
+  html[data-theme="light"] .type-sendText .jhead,html[data-theme="light"] .type-sendAudio .jhead{background:rgba(2,132,199,.1)}
+  html[data-theme="light"] .type-sendButtons .jhead{color:#7c3aed;background:rgba(124,58,237,.1)}
+  html[data-theme="light"] .type-aiAssistant .jhead{color:#0e7490;background:rgba(14,116,144,.1)}
+  html[data-theme="light"] .type-condition .jhead{background:rgba(180,83,9,.1)}
+  html[data-theme="light"] .type-delay .jhead{color:var(--muted);background:rgba(107,114,128,.1)}
+  html[data-theme="light"] .type-moveKanban .jhead{color:#c2410c;background:rgba(194,65,12,.1)}
+  html[data-theme="light"] .type-scheduleMeeting .jhead{color:#0f766e;background:rgba(15,118,110,.1)}
+  html[data-theme="light"] .type-bookingSlots .jhead{color:#0369a1;background:rgba(3,105,161,.1)}
+  html[data-theme="light"] .type-askOrigem .jhead{color:#a21caf;background:rgba(162,28,175,.1)}
+
+  /* Painel de Controle (análise por fluxo) */
+  .modal-wide{width:680px}
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:20px}
+  .kpi-card{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .kpi-card .kv{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
+  .kpi-card .kl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+  .pc-section-title{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:20px 0 10px}
+  .pc-section-title:first-of-type{margin-top:0}
+  .funnel-row{margin-bottom:11px}
+  .funnel-row .fr-top{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;margin-bottom:4px}
+  .funnel-row .fr-label{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .funnel-row .fr-count{color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .funnel-bar-wrap{height:9px;border-radius:99px;background:var(--panel-2);overflow:hidden;border:1px solid var(--border)}
+  .funnel-bar{height:100%;border-radius:99px;transition:width .3s}
+
+  /* Painel lateral do WhatsApp, embutido no Construtor Visual */
+  .wa-panel{position:fixed;top:53px;left:216px;bottom:0;width:340px;background:var(--panel);border-right:1px solid var(--border);box-shadow:8px 0 24px rgba(0,0,0,.35);display:flex;flex-direction:column;z-index:60}
+  .wa-panel-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);flex:0 0 auto}
+  .wa-panel-title{font-weight:700;font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wa-conv-list{flex:1;overflow-y:auto;padding:6px 0}
+  .wa-conv-item{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+  .wa-conv-item:hover{background:var(--hover-2)}
+  .wa-conv-name{font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .wa-conv-last{font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wa-badge{background:var(--green);color:#04140c;font-size:9px;font-weight:800;min-width:16px;height:16px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;flex:0 0 auto}
+  .wa-thread{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .wa-msg{max-width:85%;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:12px;align-self:flex-start}
+  .wa-msg.me{align-self:flex-end;background:#0c2e1e;border-color:#1d4d35}
+  html[data-theme="light"] .wa-msg.me{background:#e6f7ef;border-color:#b8ecd2}
+  .wa-msg p{margin:0;white-space:pre-wrap;word-break:break-word}
+  .wa-msg .wa-msg-time{display:block;margin-top:3px;font-size:8.5px;color:var(--muted);text-align:right}
+  .wa-input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border);flex:0 0 auto}
+  .wa-input-row input{flex:1;background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:12px}
+
+  .react-flow__handle{width:9px;height:9px;background:var(--muted);border:2px solid var(--panel)}
+  .react-flow__handle-right,.react-flow__handle-left{top:auto}
+  .react-flow__handle.target{background:#555}
+  .react-flow__edge-path{stroke:#4b5563;stroke-width:1.8}
+  .react-flow__edge.selected .react-flow__edge-path{stroke:var(--accent)}
+  .react-flow__controls{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .react-flow__controls button{background:var(--panel);border-bottom:1px solid var(--border);fill:var(--text)}
+  .react-flow__controls button:hover{background:var(--hover-1)}
+  .react-flow__minimap{background:var(--panel) !important;border:1px solid var(--border);border-radius:8px}
+
+  /* ── Inspector ───────────────────────────────────────────────────── */
+  .inspector{
+    width:328px;flex:0 0 auto;background:var(--panel);border-left:1px solid var(--border);
+    padding:16px;overflow-y:auto;
+  }
+  .inspector h3{margin:0 0 3px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .inspector .sub{font-size:11px;color:var(--muted);margin-bottom:16px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+  .field input[type=text],.field input[type=number],.field input[type=time],.field textarea,.field select{
+    width:100%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:8px;
+    padding:8px 9px;font-size:12.5px;font-family:inherit;
+  }
+  .field textarea{resize:vertical;min-height:64px;line-height:1.5}
+  .field .hint{font-size:10.5px;color:var(--muted);margin-top:4px}
+  .field-row{display:flex;gap:8px}
+  .field-row .field{flex:1}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .toggle-row label{font-size:11.5px;font-weight:600;color:var(--text)}
+  .switch{position:relative;width:36px;height:20px;flex:0 0 auto}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:var(--track-off);border-radius:20px;cursor:pointer;transition:.15s}
+  .slider:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+  input:checked + .slider{background:var(--accent)}
+  input:checked + .slider:before{transform:translateX(16px)}
+  .rule-card{background:var(--panel-2);border:1px solid var(--border);border-radius:9px;padding:9px;margin-bottom:8px}
+  .rule-card .rule-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+  .rule-card .rule-top .rid{font-size:10px;color:var(--muted);font-family:monospace}
+  .rule-card select,.rule-card input{margin-bottom:6px}
+  .icon-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:5px}
+  .icon-btn:hover{color:var(--red);background:var(--danger-bg-2)}
+  .add-rule-btn{width:100%;padding:8px;border:1px dashed var(--border);border-radius:8px;background:transparent;color:var(--accent-2);font-size:11.5px;cursor:pointer;font-weight:600}
+  .add-rule-btn:hover{border-color:var(--accent-2);background:rgba(56,189,248,.06)}
+  .opt-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  .opt-row input{flex:1}
+  .empty-inspector{color:var(--muted);font-size:12px;line-height:1.7;text-align:center;padding:40px 10px}
+  .empty-inspector .ic{font-size:30px;display:block;margin-bottom:10px;opacity:.5}
+  .delete-node-btn{width:100%;margin-top:6px;padding:9px;border-radius:8px;border:1px solid var(--danger-border);background:var(--danger-bg);color:var(--red);font-size:12px;font-weight:700;cursor:pointer}
+  .delete-node-btn:hover{background:var(--danger-bg-3)}
+
+  /* ── Modal ───────────────────────────────────────────────────────── */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:14px;width:420px;max-width:92vw;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .modal-head{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+  .modal-head h3{margin:0;font-size:14.5px}
+  .modal-body{padding:16px 18px;overflow-y:auto}
+  .modal-foot{padding:14px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+  .close-x{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+  .lead-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid var(--border);border-radius:9px;margin-bottom:7px;cursor:pointer}
+  .lead-item:hover{border-color:var(--accent-2);background:var(--hover-2)}
+  .lead-item .nm{font-weight:700;font-size:12.5px}
+  .lead-item .ph{font-size:11px;color:var(--muted)}
+
+  /* ── Toast ───────────────────────────────────────────────────────── */
+  #toast-host{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:var(--panel-2);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:9px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:toastin .15s ease-out}
+  .toast.success{border-color:rgba(47,224,138,.4)}
+  .toast.error{border-color:rgba(255,93,108,.4)}
+  @keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  .gate{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+  .gate a{color:var(--accent-2)}
+
+  /* ── Mini calendário (nó Agendar Reunião) ───────────────────────────── */
+  .mini-cal{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:10px}
+  .mini-cal-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;text-transform:capitalize;margin-bottom:8px}
+  .mini-cal-head .icon-btn{font-size:15px;padding:2px 9px;color:var(--text)}
+  .mini-cal-head .icon-btn:hover{background:var(--hover-1);color:var(--text)}
+  .mini-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .mini-cal-dow{margin-bottom:3px}
+  .mini-cal-dow span{text-align:center;font-size:9.5px;color:var(--muted);font-weight:700}
+  .mini-cal-day{position:relative;aspect-ratio:1;border:none;background:transparent;color:var(--text);font-size:11px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .mini-cal-day:hover:not(:disabled){background:var(--hover-1)}
+  .mini-cal-day.out{color:var(--muted);opacity:.5}
+  .mini-cal-day.past{color:var(--muted);opacity:.35;cursor:not-allowed}
+  .mini-cal-day.today{box-shadow:inset 0 0 0 1px var(--accent-2)}
+  .mini-cal-day.selected{background:var(--accent);color:#00181c;font-weight:800}
+  .mini-cal-day .mini-cal-dot{position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:#5ee6c8}
+  .mini-cal-day.selected .mini-cal-dot{background:#00181c}
+  .mini-cal-agenda{display:flex;flex-direction:column;gap:4px;max-height:112px;overflow-y:auto;margin-top:6px}
+  .mini-cal-agenda-item{font-size:11px;color:var(--muted);padding:4px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel-2)}
+  .mini-cal-agenda-item.clash{color:var(--amber);border-color:rgba(245,185,66,.4);background:rgba(245,185,66,.08)}
+
+  /* ── Seletor de dias da semana (nó Agendamento Interativo) ──────────── */
+  .dow-picker{display:flex;gap:4px}
+  .dow-chip{flex:1;padding:7px 0;text-align:center;border-radius:6px;border:1px solid var(--border);background:var(--panel-2);color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer}
+  .dow-chip:hover{border-color:var(--accent-2)}
+  .dow-chip.active{background:var(--accent);border-color:var(--accent);color:#00181c}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast-host"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+    "react/jsx-dev-runtime": "https://esm.sh/react@18.3.1/jsx-dev-runtime",
+    "react-dom": "https://esm.sh/react-dom@18.3.1?external=react",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react,react-dom",
+    "@xyflow/react": "https://esm.sh/@xyflow/react@12.11.6?external=react,react-dom",
+    "htm": "https://esm.sh/htm@3.1.1?external=react"
+  }
+}
+</script>
+
+<script>
+  // Rede de segurança: se o módulo (imports do esm.sh, etc.) falhar por
+  // qualquer motivo, mostra o erro na tela em vez de deixar a página em
+  // branco — sem isso, uma falha de import vira uma tela preta muda.
+  window.addEventListener("error", function (ev) {
+    showFatalError(ev.error || ev.message);
+  });
+  window.addEventListener("unhandledrejection", function (ev) {
+    showFatalError(ev.reason);
+  });
+  function showFatalError(err) {
+    var app = document.getElementById("app");
+    if (!app || app.dataset.mounted === "1") return; // já renderizou de verdade
+    var msg = (err && err.stack) ? err.stack : String(err);
+    app.innerHTML =
+      '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">' +
+      '<div style="max-width:640px;background:#141414;border:1px solid #3a1a1e;border-radius:12px;padding:22px;color:#e7e7ea;font-family:monospace;font-size:12px">' +
+      '<div style="color:#ff5d6c;font-weight:700;font-size:14px;margin-bottom:10px">⚠ Falha ao carregar o Construtor Visual</div>' +
+      '<div style="color:#a1a1a1;margin-bottom:10px;font-family:-apple-system,sans-serif">Tire um print desta tela e envie — isso ajuda a identificar o problema exato.</div>' +
+      '<pre style="white-space:pre-wrap;word-break:break-word;margin:0">' + msg.replace(/</g, "&lt;") + '</pre>' +
+      '</div></div>';
+  }
+</script>
+
+<script type="module">
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { createRoot } from "react-dom/client";
+import htm from "htm";
+import {
+  ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Handle, Position,
+  useNodesState, useEdgesState, addEdge, useReactFlow, BackgroundVariant, useNodes, useEdges,
+} from "@xyflow/react";
+
+const html = htm.bind(React.createElement);
+const e = React.createElement;
+
+/* ════════════════════════════════════════════════════════════════════
+   Auth + API helper — replica o padrão do public/index.html (token em
+   localStorage, sem cookies): b2b_token / b2b_portal.
+   ════════════════════════════════════════════════════════════════════ */
+const TOKEN = localStorage.getItem("b2b_token");
+const PORTAL = localStorage.getItem("b2b_portal");
+
+async function api(method, path, body) {
+  const headers = { "Content-Type": "application/json" };
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  if (PORTAL) headers["x-portal-id"] = PORTAL;
+  let resp;
+  try {
+    resp = await fetch("/api" + path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    return { error: "Falha de rede — verifique sua conexão." };
+  }
+  let data;
+  try { data = await resp.json(); } catch { data = null; }
+  if (!resp.ok) return { error: (data && data.error) || ("Erro HTTP " + resp.status) };
+  return data;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Toast
+   ════════════════════════════════════════════════════════════════════ */
+function toast(msg, kind) {
+  const host = document.getElementById("toast-host");
+  const div = document.createElement("div");
+  div.className = "toast " + (kind || "");
+  div.textContent = msg;
+  host.appendChild(div);
+  setTimeout(() => { div.style.opacity = "0"; div.style.transition = "opacity .25s"; }, 2400);
+  setTimeout(() => div.remove(), 2700);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Definições dos tipos de nó (ícone, título, cor) — espelha flow-types.ts
+   ════════════════════════════════════════════════════════════════════ */
+const NODE_DEFS = {
+  trigger:         { icon: "▶️", label: "Início",           desc: "Ponto de partida do fluxo" },
+  sendText:        { icon: "💬", label: "Enviar Texto",     desc: "Mensagem de texto no WhatsApp" },
+  sendButtons:     { icon: "🔘", label: "Enviar Botões",    desc: "Texto + opções de resposta rápida" },
+  sendAudio:       { icon: "🎤", label: "Enviar Áudio",      desc: "Áudio humanizado (nota de voz)" },
+  aiAssistant:     { icon: "🤖", label: "Assistente de IA",  desc: "Conversa livre guiada por IA (GPT)" },
+  condition:       { icon: "🔀", label: "Condição",          desc: "Ramifica por regra" },
+  delay:           { icon: "⏱️", label: "Aguardar",          desc: "Pausa incondicional" },
+  moveKanban:      { icon: "📋", label: "Mover no Kanban",   desc: "Move o lead pra outra lista" },
+  scheduleMeeting: { icon: "📅", label: "Agendar Reunião",   desc: "Cria compromisso na Agenda" },
+  bookingSlots:    { icon: "🗓️", label: "Agendamento Interativo", desc: "Lead escolhe o horário livre" },
+  askOrigem:       { icon: "🧭", label: "Perguntar Origem",   desc: "De onde o lead veio, pro Painel de Controle" },
+};
+const PALETTE_ORDER = ["trigger","sendText","sendButtons","sendAudio","aiAssistant","condition","delay","moveKanban","scheduleMeeting","bookingSlots","askOrigem"];
+
+let __idSeq = 1;
+function newId(prefix) { return prefix + "-" + (Date.now().toString(36)) + (__idSeq++); }
+
+function defaultDataFor(type) {
+  switch (type) {
+    case "trigger": return {};
+    case "sendText": return { texto: "Olá! 👋" };
+    case "sendButtons": return { texto: "Escolha uma opção:", opcoes: [{ id: newId("opt"), label: "Opção 1" }, { id: newId("opt"), label: "Opção 2" }] };
+    case "sendAudio": return { audioUrl: "" };
+    case "aiAssistant": return { nome: "Assistente", instrucoes: "Você é um assistente de vendas educado e objetivo. Ajude o lead e responda dúvidas sobre o produto.", temperatura: 0.7, regras: [] };
+    case "condition": return { regras: [] };
+    case "delay": return { segundos: 3600 };
+    case "moveKanban": return { listId: null };
+    case "scheduleMeeting": return { titulo: "Reunião com {{empresa}}", diasAPartirDeAgora: 1, horario: "10:00", lembreteMinutos: 30 };
+    case "bookingSlots": return { titulo: "Reunião com {{empresa}}", duracaoMinutos: 60, horaInicio: "00:00", horaFim: "23:59", diasSemana: [0,1,2,3,4,5,6], diasParaFrente: 7, antecedenciaMinMinutos: 60, lembreteMinutos: 30 };
+    case "askOrigem": return { texto: "Antes de encerrar, uma última pergunta: de onde você nos conheceu?", opcoes: ["Instagram", "Indicação", "Google", "WhatsApp direto", "Outro"] };
+    default: return {};
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Handle helpers
+   ════════════════════════════════════════════════════════════════════ */
+function BranchHandle({ id, label, top, extraClass, kind }) {
+  return html`
+    <div class="branch-row ${extraClass || ""}" style=${{ position: "relative" }}>
+      <span class="lbl">${label}</span>
+      <${Handle} type="source" position=${Position.Right} id=${id}
+        style=${{ position: "absolute", right: -6, top: "50%" }} />
+    </div>
+  `;
+}
+
+function TargetDot() {
+  return e(Handle, { type: "target", position: Position.Top });
+}
+
+/* ── Nó: trigger ─────────────────────────────────────────────────── */
+function TriggerNode({ data, selected }) {
+  return html`
+    <div class="jnode type-trigger ${selected ? "selected" : ""}">
+      <div class="jhead"><span class="ic">${NODE_DEFS.trigger.icon}</span> Início</div>
+      <div class="jbody">Canal: <b>${data.canal || "qualquer"}</b><br/>Disparado ao iniciar o fluxo pra um lead.</div>
+      <${BranchHandle} id="default" label="Início do fluxo →" />
+    </div>
+  `;
+}
+
+/* melhorias-96: o bloco de mensagem espera o lead responder antes de seguir? A mesma regra do servidor
+   (lib/funil/espera-regras.ts): "Sem resposta" ligado espera; a escolha feita no bloco vale; bloco sem
+   escolha (os de antes) espera só se o próximo for uma Condição, que lê a resposta. */
+function esperaResposta(id, data, nodes, edges) {
+  if (data && data.timeoutSegundos) return true;
+  if (data && typeof data.esperarResposta === "boolean") return data.esperarResposta;
+  const saida = (edges || []).find((e) => e.source === id && (e.sourceHandle ?? "default") === "default");
+  const proximo = saida && (nodes || []).find((n) => n.id === saida.target);
+  return !!proximo && proximo.type === "condition";
+}
+
+/* ── Nó: sendText / sendAudio (mesma forma: default + timeout opcional) ── */
+function MessageLikeNode({ id, type, data, selected }) {
+  const def = NODE_DEFS[type];
+  const espera = esperaResposta(id, data, useNodes(), useEdges());
+  const preview = type === "sendAudio"
+    ? (data.audioUrl ? "🎧 áudio definido" : "— nenhum áudio definido —")
+    : (data.texto || "— vazio —");
+  return html`
+    <div class="jnode type-${type} ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${def.icon}</span> ${def.label}</div>
+      <div class="jbody"><div class="snippet">${preview}</div></div>
+      <${BranchHandle} id="default" label=${espera ? (data.timeoutSegundos ? "Lead respondeu →" : "Quando o lead responder →") : "Em seguida →"} />
+      ${data.timeoutSegundos ? html`<${BranchHandle} id="timeout" label=${"Sem resposta (" + data.timeoutSegundos + "s) →"} extraClass="timeout" />` : null}
+    </div>
+  `;
+}
+
+/* ── Nó: sendButtons (1 handle por opção) ───────────────────────── */
+function ButtonsNode({ data, selected }) {
+  const opcoes = data.opcoes || [];
+  return html`
+    <div class="jnode type-sendButtons ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.sendButtons.icon}</span> Enviar Botões</div>
+      <div class="jbody"><div class="snippet">${data.texto || "— vazio —"}</div></div>
+      ${opcoes.map((o) => html`<${BranchHandle} key=${o.id} id=${o.id} label=${(o.label || "opção") + " →"} />`)}
+      ${data.timeoutSegundos ? html`<${BranchHandle} id="timeout" label=${"Sem resposta (" + data.timeoutSegundos + "s) →"} extraClass="timeout" />` : null}
+    </div>
+  `;
+}
+
+/* ── Nó: aiAssistant (1 handle por regra + timeout opcional) ───── */
+function AiAssistantNode({ data, selected }) {
+  const regras = data.regras || [];
+  return html`
+    <div class="jnode type-aiAssistant ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.aiAssistant.icon}</span> ${data.nome || "Assistente de IA"}</div>
+      <div class="jbody">
+        <div class="snippet">${data.instrucoes || "— instruções não definidas —"}</div>
+        <div style=${{ marginTop: 6 }}>Temperatura: <b>${data.temperatura ?? 0.7}</b></div>
+      </div>
+      ${regras.length === 0 ? html`<div class="branch-row else">conversa continua até o lead sair →</div>` : null}
+      ${regras.map((r) => html`<${BranchHandle} key=${r.handleId} id=${r.handleId} label=${(r.label || r.handleId) + " →"} />`)}
+      ${data.timeoutSegundos ? html`<${BranchHandle} id="timeout" label=${"Sem resposta (" + data.timeoutSegundos + "s) →"} extraClass="timeout" />` : null}
+    </div>
+  `;
+}
+
+/* ── Nó: condition (1 handle por regra + else fixo) ─────────────── */
+function ConditionNode({ data, selected }) {
+  const regras = data.regras || [];
+  return html`
+    <div class="jnode type-condition ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.condition.icon}</span> Condição</div>
+      <div class="jbody">Avalia as regras em ordem — a 1ª que bater decide o caminho.</div>
+      ${regras.map((r) => html`<${BranchHandle} key=${r.handleId} id=${r.handleId} label=${(r.label || r.handleId) + " →"} />`)}
+      <${BranchHandle} id="else" label="Nenhuma regra bateu →" extraClass="else" />
+    </div>
+  `;
+}
+
+/* ── Nó: delay ───────────────────────────────────────────────────── */
+function DelayNode({ data, selected }) {
+  return html`
+    <div class="jnode type-delay ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.delay.icon}</span> Aguardar</div>
+      <div class="jbody">Espera <b>${fmtSegundos(data.segundos)}</b> antes de continuar.</div>
+      <${BranchHandle} id="default" label="Continuar →" />
+    </div>
+  `;
+}
+
+/* ── Nó: moveKanban ──────────────────────────────────────────────── */
+function MoveKanbanNode({ data, selected, boardLists }) {
+  const lista = (boardLists || []).find((l) => l.id === data.listId);
+  return html`
+    <div class="jnode type-moveKanban ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.moveKanban.icon}</span> Mover no Kanban</div>
+      <div class="jbody">Lista: <b>${lista ? lista.title : (data.listId ? "#" + data.listId : "— não definida —")}</b></div>
+      <${BranchHandle} id="default" label="Continuar →" />
+    </div>
+  `;
+}
+
+/* ── Nó: scheduleMeeting ─────────────────────────────────────────── */
+function ScheduleMeetingNode({ data, selected }) {
+  return html`
+    <div class="jnode type-scheduleMeeting ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.scheduleMeeting.icon}</span> Agendar Reunião</div>
+      <div class="jbody">
+        <div class="snippet"><b>${data.titulo || "Reunião"}</b></div>
+        <div style=${{ marginTop: 4 }}>${data.diasAPartirDeAgora ?? 1} dia(s) a partir de agora, às ${data.horario || "09:00"}</div>
+      </div>
+      <${BranchHandle} id="default" label="Continuar →" />
+    </div>
+  `;
+}
+
+/* ── Nó: bookingSlots ────────────────────────────────────────────── */
+function BookingSlotsCanvasNode({ data, selected }) {
+  const diasSemana = data.diasSemana || [];
+  const rotuloDias = diasSemana.length && diasSemana.length < 7 ? diasSemana.length + " dia(s)/sem" : "todos os dias";
+  const brb = data.modo === "barbearia";
+  return html`
+    <div class="jnode type-bookingSlots ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.bookingSlots.icon}</span> Agendamento Interativo</div>
+      <div class="jbody">
+        ${brb ? html`
+          <div class="snippet"><b>✂️ Barbearia</b></div>
+          <div style=${{ marginTop: 4 }}>serviço → barbeiro → dia → horário</div>
+        ` : html`
+          <div class="snippet"><b>${data.titulo || "Reunião"}</b></div>
+          <div style=${{ marginTop: 4 }}>${data.duracaoMinutos ?? 60}min · ${data.horaInicio || "00:00"}–${data.horaFim || "23:59"} · ${rotuloDias}</div>
+        `}
+      </div>
+      <${BranchHandle} id="default" label=${brb ? "Horário marcado →" : "Reunião confirmada →"} />
+      ${data.timeoutSegundos ? html`<${BranchHandle} id="timeout" label="Sem resposta" extraClass="timeout" />` : null}
+      <${BranchHandle} id="sem_vaga" label=${brb ? "Sem serviço ou barbeiro" : "Sem horário livre"} extraClass="else" />
+    </div>
+  `;
+}
+
+/* ── Nó: askOrigem (pergunta de onde o lead veio — só saída padrão) ── */
+function AskOrigemCanvasNode({ data, selected }) {
+  const opcoes = data.opcoes || [];
+  return html`
+    <div class="jnode type-askOrigem ${selected ? "selected" : ""}">
+      <${TargetDot} />
+      <div class="jhead"><span class="ic">${NODE_DEFS.askOrigem.icon}</span> Perguntar Origem</div>
+      <div class="jbody">
+        <div class="snippet">${data.texto || "— vazio —"}</div>
+        <div style=${{ marginTop: 4, color: "#8a8a8a", fontSize: 11 }}>${opcoes.length} opç${opcoes.length === 1 ? "ão" : "ões"}: ${opcoes.join(", ") || "—"}</div>
+      </div>
+      <${BranchHandle} id="default" label="Continuar →" />
+      ${data.timeoutSegundos ? html`<${BranchHandle} id="timeout" label=${"Sem resposta (" + data.timeoutSegundos + "s) →"} extraClass="timeout" />` : null}
+    </div>
+  `;
+}
+
+function fmtSegundos(s) {
+  s = Number(s) || 0;
+  if (s < 60) return s + "s";
+  if (s < 3600) return Math.round(s / 60) + "min";
+  if (s < 86400) return Math.round(s / 3600) + "h";
+  return Math.round(s / 86400) + "d";
+}
+
+const NODE_TYPES = {
+  trigger: TriggerNode,
+  sendText: (p) => e(MessageLikeNode, { ...p, type: "sendText" }),
+  sendAudio: (p) => e(MessageLikeNode, { ...p, type: "sendAudio" }),
+  sendButtons: ButtonsNode,
+  aiAssistant: AiAssistantNode,
+  condition: ConditionNode,
+  delay: DelayNode,
+  moveKanban: MoveKanbanNode,
+  scheduleMeeting: ScheduleMeetingNode,
+  bookingSlots: BookingSlotsCanvasNode,
+  askOrigem: AskOrigemCanvasNode,
+};
+
+/* ════════════════════════════════════════════════════════════════════
+   Inspector — painel de edição do nó selecionado
+   ════════════════════════════════════════════════════════════════════ */
+function Toggle({ checked, onChange }) {
+  return html`
+    <label class="switch">
+      <input type="checkbox" checked=${!!checked} onChange=${(ev) => onChange(ev.target.checked)} />
+      <span class="slider"></span>
+    </label>
+  `;
+}
+
+function RuleEditor({ regras, onChange, allowElse }) {
+  const update = (idx, patch) => {
+    const next = regras.slice();
+    next[idx] = { ...next[idx], ...patch };
+    onChange(next);
+  };
+  const remove = (idx) => onChange(regras.filter((_, i) => i !== idx));
+  const add = () => onChange([...regras, {
+    handleId: newId("regra"), label: "", op: "in", value: "",
+    expressao: { in: ["", { var: "resposta_texto_normalizada" }] },
+  }]);
+
+  const setOpValue = (idx, op, value) => {
+    const expressao = op === "eq"
+      ? { "==": [{ var: "resposta_texto_normalizada" }, (value || "").toLowerCase()] }
+      : { in: [(value || "").toLowerCase(), { var: "resposta_texto_normalizada" }] };
+    update(idx, { op, value, expressao });
+  };
+
+  return html`
+    <div>
+      ${regras.map((r, idx) => html`
+        <div class="rule-card" key=${r.handleId}>
+          <div class="rule-top">
+            <span class="rid">seta: ${r.handleId}</span>
+            <button class="icon-btn" title="Remover" onClick=${() => remove(idx)}>✕</button>
+          </div>
+          <input type="text" placeholder="Rótulo da seta (ex.: Quer falar com humano)"
+            value=${r.label || ""} onInput=${(ev) => update(idx, { label: ev.target.value })} />
+          <div class="field-row" style=${{ marginTop: 6 }}>
+            <select value=${r.op || "in"} onChange=${(ev) => setOpValue(idx, ev.target.value, r.value)}>
+              <option value="in">resposta contém</option>
+              <option value="eq">resposta é exatamente</option>
+            </select>
+            <input type="text" placeholder="valor..." value=${r.value || ""}
+              onInput=${(ev) => setOpValue(idx, r.op || "in", ev.target.value)} />
+          </div>
+        </div>
+      `)}
+      <button class="add-rule-btn" onClick=${add}>+ Adicionar regra / seta</button>
+      ${allowElse ? html`<div class="field-row" style=${{ marginTop: 8 }}><div class="hint">Sem match nas regras acima → segue pela seta "senão".</div></div>` : null}
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   AudioField — upload de arquivo OU gravação direto do microfone,
+   convertido pra data URL base64 (mesma convenção que o motor já entende:
+   ver resolveAudioSource em flow-engine.ts). Sem servidor de mídia à parte.
+   ════════════════════════════════════════════════════════════════════ */
+const RECORD_MIME_CANDIDATES = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+
+function pickRecorderMime() {
+  if (typeof MediaRecorder === "undefined") return "";
+  for (const m of RECORD_MIME_CANDIDATES) {
+    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch { /* ignore */ }
+  }
+  return "";
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function AudioField({ value, onChange }) {
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const recRef = useRef(null);
+  const chunksRef = useRef([]);
+  const timerRef = useRef(null);
+  const streamRef = useRef(null);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
+  }, []);
+
+  const onFile = async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    setErr("");
+    setBusy(true);
+    try {
+      const dataUrl = await blobToDataUrl(file);
+      onChange(dataUrl);
+    } catch {
+      setErr("Não consegui ler esse arquivo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startRecording = async () => {
+    setErr("");
+    if (!navigator.mediaDevices || typeof MediaRecorder === "undefined") {
+      setErr("Este navegador não permite gravar áudio direto aqui. Use o botão de enviar arquivo.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mime = pickRecorderMime();
+      const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || mime || "audio/webm" });
+        setBusy(true);
+        try {
+          const dataUrl = await blobToDataUrl(blob);
+          onChange(dataUrl);
+        } catch {
+          setErr("Falha ao processar a gravação.");
+        } finally {
+          setBusy(false);
+        }
+      };
+      recRef.current = rec;
+      rec.start();
+      setRecording(true);
+      setSeconds(0);
+      timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
+    } catch {
+      setErr("Não consegui acessar o microfone — verifique a permissão do navegador.");
+    }
+  };
+
+  const stopRecording = () => {
+    if (recRef.current && recRef.current.state !== "inactive") recRef.current.stop();
+    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+    setRecording(false);
+  };
+
+  const mmss = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+
+  return html`
+    <div>
+      ${value ? html`
+        <audio controls src=${value} style=${{ width: "100%", marginBottom: 8, height: 34 }}></audio>
+      ` : null}
+      <div style=${{ display: "flex", gap: 8, marginBottom: 6 }}>
+        ${!recording ? html`
+          <button type="button" class="btn btn-sm" style=${{ flex: 1, justifyContent: "center" }} onClick=${startRecording} disabled=${busy}>
+            🎙️ Gravar áudio
+          </button>
+        ` : html`
+          <button type="button" class="btn btn-sm btn-danger" style=${{ flex: 1, justifyContent: "center", borderColor: "#ff5d6c" }} onClick=${stopRecording}>
+            ⏺ Gravando... ${mmss(seconds)} — parar
+          </button>
+        `}
+        <label class="btn btn-sm" style=${{ flex: 1, justifyContent: "center", cursor: "pointer" }}>
+          📁 Enviar arquivo
+          <input type="file" accept="audio/*" style=${{ display: "none" }} onChange=${onFile} disabled=${busy} />
+        </label>
+      </div>
+      ${busy ? html`<div class="hint">Processando áudio...</div>` : null}
+      ${err ? html`<div class="hint" style=${{ color: "var(--red)" }}>${err}</div>` : null}
+      <details style=${{ marginTop: 6 }}>
+        <summary style=${{ cursor: "pointer", fontSize: 10.5, color: "#7a7a7a" }}>Ou cole uma URL / data URL manualmente</summary>
+        <textarea style=${{ marginTop: 6 }} value=${value || ""} onInput=${(ev) => onChange(ev.target.value)} placeholder="https://... ou data:audio/ogg;base64,..." />
+      </details>
+      <div class="hint">Enviado como nota de voz (PTT), não como arquivo anexado. Gravado no formato que o seu navegador suportar (geralmente Opus) — se o WhatsApp não aceitar como nota de voz num caso raro, prefira enviar um arquivo .ogg/.mp3 já pronto.</div>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Mini calendário do nó "Agendar Reunião" — mostra os compromissos já
+   marcados na Agenda de verdade (GET /api/meetings) pra ajudar a escolher
+   um dia/horário livre. Importante: este nó é um MODELO usado por todo
+   lead que passar por ele — por baixo dos panos continua guardando
+   "X dias a partir do momento em que o lead chega aqui" (diasAPartirDeAgora),
+   nunca uma data fixa; o calendário só traduz isso pra uma data visível,
+   sempre relativa a hoje.
+   ════════════════════════════════════════════════════════════════════ */
+function MeetingCalendarField({ diasAPartirDeAgora, horario, onChange }) {
+  const [meetings, setMeetings] = useState(null); // null = carregando
+  const [loadErr, setLoadErr] = useState("");
+  const [monthOffset, setMonthOffset] = useState(0);
+
+  useEffect(() => {
+    api("GET", "/meetings?upcoming=1").then((r) => {
+      if (Array.isArray(r)) setMeetings(r.filter((m) => m.status !== "cancelada"));
+      else { setMeetings([]); setLoadErr("Não consegui carregar sua Agenda agora — o agendamento automático funciona normalmente."); }
+    });
+  }, []);
+
+  const hoje = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
+  const dayKey = (d) => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  const todayKey = dayKey(hoje);
+
+  const selectedDate = useMemo(() => {
+    const d = new Date(hoje);
+    d.setDate(d.getDate() + Math.max(0, diasAPartirDeAgora ?? 0));
+    return d;
+  }, [hoje, diasAPartirDeAgora]);
+  const selKey = dayKey(selectedDate);
+
+  const viewMonth = useMemo(() => new Date(selectedDate.getFullYear(), selectedDate.getMonth() + monthOffset, 1), [selectedDate, monthOffset]);
+
+  const meetingsByDay = useMemo(() => {
+    const map = {};
+    (meetings || []).forEach((m) => {
+      const k = dayKey(new Date(m.scheduledAt));
+      (map[k] = map[k] || []).push(m);
+    });
+    return map;
+  }, [meetings]);
+
+  const pickDate = (d) => {
+    const diasCalc = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - hoje) / 86400000);
+    onChange({ diasAPartirDeAgora: Math.max(0, diasCalc) });
+  };
+
+  const firstOfMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+  const gridStart = new Date(firstOfMonth);
+  gridStart.setDate(gridStart.getDate() - firstOfMonth.getDay());
+  const days = Array.from({ length: 42 }, (_, i) => { const d = new Date(gridStart); d.setDate(d.getDate() + i); return d; });
+
+  const meetingsOnSelectedDay = (meetingsByDay[selKey] || []).slice().sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
+  const hhmm = (iso) => { const t = new Date(iso); return String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); };
+  const horarioAtual = horario || "09:00";
+  const temConflito = meetingsOnSelectedDay.some((m) => hhmm(m.scheduledAt) === horarioAtual);
+
+  const rotuloDias = diasAPartirDeAgora === 0 ? "no mesmo dia em que o lead entra no fluxo" : diasAPartirDeAgora === 1 ? "1 dia depois de o lead entrar no fluxo" : `${diasAPartirDeAgora} dias depois de o lead entrar no fluxo`;
+
+  return html`
+    <div class="mini-cal">
+      <div class="mini-cal-head">
+        <button type="button" class="icon-btn" onClick=${() => setMonthOffset((m) => m - 1)}>‹</button>
+        <span>${viewMonth.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</span>
+        <button type="button" class="icon-btn" onClick=${() => setMonthOffset((m) => m + 1)}>›</button>
+      </div>
+      <div class="mini-cal-grid mini-cal-dow">
+        ${["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => html`<span key=${i}>${d}</span>`)}
+      </div>
+      <div class="mini-cal-grid">
+        ${days.map((d) => {
+          const k = dayKey(d);
+          const cls = ["mini-cal-day"];
+          if (d.getMonth() !== viewMonth.getMonth()) cls.push("out");
+          if (k === selKey) cls.push("selected");
+          else if (k === todayKey) cls.push("today");
+          const isPast = d < hoje;
+          if (isPast) cls.push("past");
+          const count = (meetingsByDay[k] || []).length;
+          return html`
+            <button type="button" key=${k} class=${cls.join(" ")} disabled=${isPast} onClick=${() => pickDate(d)} title=${count ? count + " compromisso(s) nesse dia" : ""}>
+              ${d.getDate()}
+              ${count ? html`<span class="mini-cal-dot"></span>` : null}
+            </button>
+          `;
+        })}
+      </div>
+      <div class="field-row" style=${{ marginTop: 10 }}>
+        <div class="field" style=${{ marginBottom: 0 }}>
+          <label>Data escolhida</label>
+          <input type="text" readOnly value=${selectedDate.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })} />
+        </div>
+        <div class="field" style=${{ marginBottom: 0 }}>
+          <label>Horário</label>
+          <input type="time" value=${horarioAtual} onInput=${(ev) => onChange({ horario: ev.target.value })} />
+        </div>
+      </div>
+      <div class="hint" style=${{ marginTop: 8 }}>Compromissos nesse dia:</div>
+      ${meetings === null ? html`<div class="hint">Carregando sua Agenda...</div>` : meetingsOnSelectedDay.length === 0 ? html`<div class="hint">Nenhum — dia livre.</div>` : html`
+        <div class="mini-cal-agenda">
+          ${meetingsOnSelectedDay.map((m) => html`<div key=${m.id} class=${"mini-cal-agenda-item" + (hhmm(m.scheduledAt) === horarioAtual ? " clash" : "")}>${hhmm(m.scheduledAt)} — ${m.titulo}</div>`)}
+        </div>
+      `}
+      ${temConflito ? html`<div class="hint" style=${{ color: "var(--amber)" }}>⚠ Já existe um compromisso marcado pra esse horário nesse dia.</div>` : null}
+      ${loadErr ? html`<div class="hint" style=${{ color: "var(--red)" }}>${loadErr}</div>` : null}
+      <div class="hint" style=${{ marginTop: 8 }}>Este nó é um modelo: a reunião é marcada ${rotuloDias}, sempre às ${horarioAtual}. Escolher uma data aqui é só pra visualizar sua agenda e calcular esse intervalo — não é uma data fixa pra um lead específico.</div>
+    </div>
+  `;
+}
+
+function Inspector({ node, onPatch, onDelete, boardLists, nodes, edges }) {
+  if (!node) {
+    return html`
+      <div class="inspector">
+        <div class="empty-inspector">
+          <span class="ic">🖱️</span>
+          Selecione um nó no canvas<br/>pra editar seus dados,<br/>ou arraste um novo bloco<br/>da paleta à esquerda.
+        </div>
+      </div>
+    `;
+  }
+  const def = NODE_DEFS[node.type];
+  const data = node.data || {};
+  const patch = (p) => onPatch(node.id, p);
+  const espera = (node.type === "sendText" || node.type === "sendAudio") && esperaResposta(node.id, data, nodes, edges);
+  const escolhaDeEspera = html`
+      <div class="toggle-row">
+        <label>Esperar o lead responder antes de seguir</label>
+        <${Toggle} checked=${espera} onChange=${(v) => patch(v ? { esperarResposta: true } : { esperarResposta: false, timeoutSegundos: undefined })} />
+      </div>
+      <div class="field" style=${{ marginTop: -6 }}><div class="hint">${espera
+        ? "O JOE manda esta mensagem e só segue quando o lead responder."
+        : "O JOE manda esta mensagem e já segue para o próximo bloco, sem esperar resposta."}</div></div>`;
+
+  let body = null;
+  if (node.type === "trigger") {
+    body = html`
+      <div class="field">
+        <label>Canal aceito</label>
+        <select value=${data.canal || "qualquer"} onChange=${(ev) => patch({ canal: ev.target.value })}>
+          <option value="qualquer">Qualquer</option>
+          <option value="texto">Somente texto</option>
+          <option value="voz">Somente voz</option>
+        </select>
+      </div>
+    `;
+  } else if (node.type === "sendText") {
+    body = html`
+      <div class="field">
+        <label>Mensagem</label>
+        <textarea value=${data.texto || ""} onInput=${(ev) => patch({ texto: ev.target.value })} placeholder="Digite a mensagem que o JOE vai enviar..." />
+        <div class="hint">Use {{nome}} e {{empresa}} pra personalizar com os dados do lead.</div>
+      </div>
+      ${escolhaDeEspera}
+      ${espera ? html`
+      <div class="toggle-row">
+        <label>Timeout se não responder</label>
+        <${Toggle} checked=${!!data.timeoutSegundos} onChange=${(v) => patch({ timeoutSegundos: v ? 3600 : undefined })} />
+      </div>
+      ${data.timeoutSegundos ? html`
+        <div class="field">
+          <label>Segundos até o timeout</label>
+          <input type="number" min="10" value=${data.timeoutSegundos} onInput=${(ev) => patch({ timeoutSegundos: parseInt(ev.target.value, 10) || 60 })} />
+          <div class="hint">${fmtSegundos(data.timeoutSegundos)}</div>
+        </div>
+      ` : null}
+      ` : null}
+    `;
+  } else if (node.type === "sendAudio") {
+    body = html`
+      <div class="field">
+        <label>Áudio</label>
+        <${AudioField} value=${data.audioUrl || ""} onChange=${(audioUrl) => patch({ audioUrl })} />
+      </div>
+      ${escolhaDeEspera}
+      ${espera ? html`
+      <div class="toggle-row">
+        <label>Timeout se não responder</label>
+        <${Toggle} checked=${!!data.timeoutSegundos} onChange=${(v) => patch({ timeoutSegundos: v ? 3600 : undefined })} />
+      </div>
+      ${data.timeoutSegundos ? html`
+        <div class="field">
+          <label>Segundos até o timeout</label>
+          <input type="number" min="10" value=${data.timeoutSegundos} onInput=${(ev) => patch({ timeoutSegundos: parseInt(ev.target.value, 10) || 60 })} />
+        </div>
+      ` : null}
+      ` : null}
+    `;
+  } else if (node.type === "sendButtons") {
+    const opcoes = data.opcoes || [];
+    const updOpt = (idx, label) => {
+      const next = opcoes.slice(); next[idx] = { ...next[idx], label };
+      patch({ opcoes: next });
+    };
+    const rmOpt = (idx) => patch({ opcoes: opcoes.filter((_, i) => i !== idx) });
+    const addOpt = () => patch({ opcoes: [...opcoes, { id: newId("opt"), label: "Nova opção" }] });
+    body = html`
+      <div class="field">
+        <label>Mensagem</label>
+        <textarea value=${data.texto || ""} onInput=${(ev) => patch({ texto: ev.target.value })} />
+        <div class="hint">Use {{nome}} e {{empresa}} pra personalizar com os dados do lead.</div>
+      </div>
+      <div class="field">
+        <label>Opções (botões)</label>
+        ${opcoes.map((o, idx) => html`
+          <div class="opt-row" key=${o.id}>
+            <input type="text" value=${o.label} onInput=${(ev) => updOpt(idx, ev.target.value)} />
+            <button class="icon-btn" onClick=${() => rmOpt(idx)}>✕</button>
+          </div>
+        `)}
+        <button class="add-rule-btn" onClick=${addOpt}>+ Adicionar opção</button>
+        <div class="hint">O WhatsApp pode recusar botões nativos — o JOE cai automaticamente pra uma lista numerada (1, 2, 3...) e entende a resposta por número ou pelo texto do botão.</div>
+      </div>
+      <div class="toggle-row">
+        <label>Timeout se não responder</label>
+        <${Toggle} checked=${!!data.timeoutSegundos} onChange=${(v) => patch({ timeoutSegundos: v ? 3600 : undefined })} />
+      </div>
+      ${data.timeoutSegundos ? html`
+        <div class="field">
+          <label>Segundos até o timeout</label>
+          <input type="number" min="10" value=${data.timeoutSegundos} onInput=${(ev) => patch({ timeoutSegundos: parseInt(ev.target.value, 10) || 60 })} />
+        </div>
+      ` : null}
+    `;
+  } else if (node.type === "aiAssistant") {
+    body = html`
+      <div class="field">
+        <label>Nome do assistente</label>
+        <input type="text" value=${data.nome || ""} onInput=${(ev) => patch({ nome: ev.target.value })} />
+      </div>
+      <div class="field">
+        <label>Mensagem inicial (opcional — se vazio, a IA gera a abertura)</label>
+        <textarea value=${data.mensagemInicial || ""} onInput=${(ev) => patch({ mensagemInicial: ev.target.value })} placeholder="Ex.: Oi {{nome}}! Vi que você se interessou pelo nosso produto..." />
+      </div>
+      <div class="field">
+        <label>Instruções (prompt do assistente)</label>
+        <textarea style=${{ minHeight: 110 }} value=${data.instrucoes || ""} onInput=${(ev) => patch({ instrucoes: ev.target.value })} placeholder="Descreva como o assistente deve se comportar, o que pode/não pode dizer, tom de voz..." />
+        <div class="hint">Use {{nome}} e {{empresa}} em qualquer um dos dois campos acima pra personalizar com os dados do lead.</div>
+      </div>
+      <div class="field">
+        <label>Temperatura (criatividade): ${data.temperatura ?? 0.7}</label>
+        <input type="range" min="0" max="1" step="0.1" value=${data.temperatura ?? 0.7}
+          onInput=${(ev) => patch({ temperatura: parseFloat(ev.target.value) })} style=${{ width: "100%" }} />
+      </div>
+      <div class="toggle-row">
+        <label>Timeout se não responder</label>
+        <${Toggle} checked=${!!data.timeoutSegundos} onChange=${(v) => patch({ timeoutSegundos: v ? 3600 : undefined })} />
+      </div>
+      ${data.timeoutSegundos ? html`
+        <div class="field">
+          <label>Segundos até o timeout</label>
+          <input type="number" min="10" value=${data.timeoutSegundos} onInput=${(ev) => patch({ timeoutSegundos: parseInt(ev.target.value, 10) || 60 })} />
+        </div>
+      ` : null}
+      <div class="field">
+        <label>Regras de saída (opcional)</label>
+        <div class="hint" style=${{ marginBottom: 8 }}>Sem regras, o assistente continua a conversa livremente até o lead sair ou o timeout vencer. Adicione regras pra desviar pra outro nó (ex.: handoff humano) quando o lead disser algo específico.</div>
+        <${RuleEditor} regras=${data.regras || []} onChange=${(regras) => patch({ regras })} />
+      </div>
+    `;
+  } else if (node.type === "condition") {
+    body = html`
+      <div class="field">
+        <label>Regras (avaliadas em ordem)</label>
+        <${RuleEditor} regras=${data.regras || []} onChange=${(regras) => patch({ regras })} allowElse=${true} />
+      </div>
+    `;
+  } else if (node.type === "delay") {
+    body = html`
+      <div class="field">
+        <label>Tempo de espera</label>
+        <div class="field-row">
+          <input type="number" min="1" value=${data.segundos || 0} onInput=${(ev) => patch({ segundos: parseInt(ev.target.value, 10) || 0 })} />
+          <select value=${"s"} onChange=${(ev) => {
+            const mult = { s: 1, m: 60, h: 3600, d: 86400 }[ev.target.value];
+            patch({ segundos: (data.segundos || 0) });
+          }} style=${{ display: "none" }}></select>
+        </div>
+        <div class="hint">Em segundos. ${fmtSegundos(data.segundos)}. Atalhos:</div>
+        <div style=${{ display: "flex", gap: 6, marginTop: 6 }}>
+          ${[["10min",600],["1h",3600],["6h",21600],["1d",86400],["3d",259200]].map(([lbl,val]) => html`
+            <button key=${lbl} class="btn btn-sm" onClick=${() => patch({ segundos: val })}>${lbl}</button>
+          `)}
+        </div>
+      </div>
+    `;
+  } else if (node.type === "moveKanban") {
+    body = html`
+      <div class="field">
+        <label>Lista de destino no Kanban</label>
+        <select value=${data.listId || ""} onChange=${(ev) => patch({ listId: parseInt(ev.target.value, 10) || null })}>
+          <option value="">— selecione —</option>
+          ${(boardLists || []).map((l) => html`<option key=${l.id} value=${l.id}>${l.title}${l.is_won ? " (fechamento)" : ""}</option>`)}
+        </select>
+      </div>
+    `;
+  } else if (node.type === "scheduleMeeting") {
+    body = html`
+      <div class="field">
+        <label>Título</label>
+        <input type="text" value=${data.titulo || ""} onInput=${(ev) => patch({ titulo: ev.target.value })} />
+        <div class="hint">Use {{nome}} e {{empresa}} pra personalizar.</div>
+      </div>
+      <div class="field">
+        <label>Descrição (opcional)</label>
+        <textarea value=${data.descricao || ""} onInput=${(ev) => patch({ descricao: ev.target.value })} />
+      </div>
+      <div class="field">
+        <label>Local (opcional)</label>
+        <input type="text" value=${data.local || ""} onInput=${(ev) => patch({ local: ev.target.value })} placeholder="Google Meet, escritório..." />
+      </div>
+      <div class="field">
+        <label>Quando (sua Agenda)</label>
+        <${MeetingCalendarField} diasAPartirDeAgora=${data.diasAPartirDeAgora ?? 1} horario=${data.horario || "09:00"} onChange=${(p) => patch(p)} />
+      </div>
+      <div class="field">
+        <label>Lembrete (minutos antes)</label>
+        <input type="number" min="0" value=${data.lembreteMinutos ?? 30} onInput=${(ev) => patch({ lembreteMinutos: parseInt(ev.target.value, 10) || 0 })} />
+      </div>
+    `;
+  } else if (node.type === "bookingSlots") {
+    const diasSemana = data.diasSemana && data.diasSemana.length ? data.diasSemana : [0, 1, 2, 3, 4, 5, 6];
+    const toggleDia = (i) => {
+      const set = new Set(diasSemana);
+      if (set.has(i)) { if (set.size > 1) set.delete(i); } else set.add(i);
+      patch({ diasSemana: Array.from(set).sort() });
+    };
+    const brb = data.modo === "barbearia";
+    const seletorDaAgenda = html`
+      <div class="field">
+        <label>Agenda de</label>
+        <select value=${brb ? "barbearia" : "reuniao"} onChange=${(ev) => patch({ modo: ev.target.value === "barbearia" ? "barbearia" : undefined })}>
+          <option value="reuniao">Reuniões (a Agenda do JOE)</option>
+          <option value="barbearia">Barbearia (os barbeiros e os serviços)</option>
+        </select>
+      </div>
+    `;
+    body = brb ? html`
+      ${seletorDaAgenda}
+      <div class="field">
+        <label>Mensagem antes da lista (opcional)</label>
+        <textarea value=${data.mensagemIntro || ""} onInput=${(ev) => patch({ mensagemIntro: ev.target.value })} placeholder="✂️ Vamos marcar! Qual serviço você quer? Responda com o número:" />
+        <div class="hint">O cliente escolhe o serviço, o barbeiro (se houver mais de um), o dia e o horário, respondendo com o número; 0 volta um passo. Só aparecem os horários livres na cadeira de cada barbeiro: o turno, o almoço e o que já está marcado. Os serviços, os preços e a equipe ficam em Produtos › Serviços › Barbearia.</div>
+      </div>
+      <div class="field">
+        <label>Dias pra frente</label>
+        <input type="number" min="1" max="20" value=${data.diasParaFrente ?? 7} onInput=${(ev) => patch({ diasParaFrente: parseInt(ev.target.value, 10) || 7 })} />
+      </div>
+      <div class="toggle-row">
+        <label>Timeout se não escolher</label>
+        <${Toggle} checked=${!!data.timeoutSegundos} onChange=${(v) => patch({ timeoutSegundos: v ? 3600 : undefined })} />
+      </div>
+      ${data.timeoutSegundos ? html`
+        <div class="field">
+          <label>Segundos até o timeout</label>
+          <input type="number" min="10" value=${data.timeoutSegundos} onInput=${(ev) => patch({ timeoutSegundos: parseInt(ev.target.value, 10) || 60 })} />
+          <div class="hint">${fmtSegundos(data.timeoutSegundos)}</div>
+        </div>
+      ` : null}
+      <div class="hint" style=${{ marginTop: 4 }}>O horário marcado entra na agenda da barbearia e na Agenda do JOE, com o lembrete. "Sem serviço ou barbeiro": a barbearia ainda não tem serviço com preço ou barbeiro cadastrado.</div>
+    ` : html`
+      ${seletorDaAgenda}
+      <div class="field">
+        <label>Título da reunião</label>
+        <input type="text" value=${data.titulo || ""} onInput=${(ev) => patch({ titulo: ev.target.value })} />
+        <div class="hint">Use {{nome}} e {{empresa}} pra personalizar.</div>
+      </div>
+      <div class="field">
+        <label>Descrição (opcional)</label>
+        <textarea value=${data.descricao || ""} onInput=${(ev) => patch({ descricao: ev.target.value })} />
+      </div>
+      <div class="field">
+        <label>Local (opcional)</label>
+        <input type="text" value=${data.local || ""} onInput=${(ev) => patch({ local: ev.target.value })} placeholder="Google Meet, escritório..." />
+      </div>
+      <div class="field">
+        <label>Mensagem antes do calendário (opcional)</label>
+        <textarea value=${data.mensagemIntro || ""} onInput=${(ev) => patch({ mensagemIntro: ev.target.value })} placeholder="Vamos marcar! Escolha o dia que você prefere:" />
+        <div class="hint">O lead escolhe primeiro o dia (só aparecem dias com horário livre), depois o horário daquele dia — em 2 mensagens, como marcar num Google Meet/Agenda.</div>
+      </div>
+      <div class="field">
+        <label>Dias da semana atendidos</label>
+        <div class="dow-picker">
+          ${["D", "S", "T", "Q", "Q", "S", "S"].map((lbl, i) => html`
+            <button key=${i} type="button" class="dow-chip ${diasSemana.includes(i) ? "active" : ""}" onClick=${() => toggleDia(i)}>${lbl}</button>
+          `)}
+        </div>
+        <div class="hint">Marcado = atende nesse dia. Padrão: todos os dias.</div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Horário — início</label>
+          <input type="time" value=${data.horaInicio || "00:00"} onInput=${(ev) => patch({ horaInicio: ev.target.value })} />
+        </div>
+        <div class="field">
+          <label>Horário — fim</label>
+          <input type="time" value=${data.horaFim || "23:59"} onInput=${(ev) => patch({ horaFim: ev.target.value })} />
+        </div>
+      </div>
+      <div class="hint" style=${{ marginTop: -8, marginBottom: 14 }}>Padrão 00:00–23:59 = atende em qualquer horário. Ajuste se o seu negócio tiver horário de funcionamento fixo.</div>
+      <div class="field">
+        <label>Duração de cada horário</label>
+        <input type="number" min="15" step="5" value=${data.duracaoMinutos ?? 60} onInput=${(ev) => patch({ duracaoMinutos: parseInt(ev.target.value, 10) || 60 })} />
+        <div style=${{ display: "flex", gap: 6, marginTop: 6 }}>
+          ${[["15min", 15], ["30min", 30], ["1h", 60], ["2h", 120]].map(([lbl, val]) => html`
+            <button key=${lbl} type="button" class="btn btn-sm" onClick=${() => patch({ duracaoMinutos: val })}>${lbl}</button>
+          `)}
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Dias pra frente</label>
+          <input type="number" min="1" value=${data.diasParaFrente ?? 7} onInput=${(ev) => patch({ diasParaFrente: parseInt(ev.target.value, 10) || 7 })} />
+        </div>
+        <div class="field">
+          <label>Antecedência mínima (min)</label>
+          <input type="number" min="0" value=${data.antecedenciaMinMinutos ?? 60} onInput=${(ev) => patch({ antecedenciaMinMinutos: parseInt(ev.target.value, 10) || 0 })} />
+        </div>
+      </div>
+      <div class="field">
+        <label>Lembrete (minutos antes)</label>
+        <input type="number" min="0" value=${data.lembreteMinutos ?? 30} onInput=${(ev) => patch({ lembreteMinutos: parseInt(ev.target.value, 10) || 0 })} />
+      </div>
+      <div class="toggle-row">
+        <label>Timeout se não escolher</label>
+        <${Toggle} checked=${!!data.timeoutSegundos} onChange=${(v) => patch({ timeoutSegundos: v ? 3600 : undefined })} />
+      </div>
+      ${data.timeoutSegundos ? html`
+        <div class="field">
+          <label>Segundos até o timeout</label>
+          <input type="number" min="10" value=${data.timeoutSegundos} onInput=${(ev) => patch({ timeoutSegundos: parseInt(ev.target.value, 10) || 60 })} />
+          <div class="hint">${fmtSegundos(data.timeoutSegundos)}</div>
+        </div>
+      ` : null}
+      <div class="hint" style=${{ marginTop: 4 }}>A lista de horários é montada na hora, cruzando essas regras com sua Agenda de verdade — nenhum horário já ocupado aparece pro lead.</div>
+    `;
+  } else if (node.type === "askOrigem") {
+    const opcoes = data.opcoes || [];
+    const updOpt = (idx, valor) => {
+      const next = opcoes.slice(); next[idx] = valor;
+      patch({ opcoes: next });
+    };
+    const rmOpt = (idx) => patch({ opcoes: opcoes.filter((_, i) => i !== idx) });
+    const addOpt = () => patch({ opcoes: [...opcoes, "Nova opção"] });
+    body = html`
+      <div class="field">
+        <label>Pergunta</label>
+        <textarea value=${data.texto || ""} onInput=${(ev) => patch({ texto: ev.target.value })} placeholder="De onde você nos conheceu?" />
+        <div class="hint">Normalmente fica no fim do fluxo. A resposta escolhida vira o "canal de origem" desse lead no Painel de Controle.</div>
+      </div>
+      <div class="field">
+        <label>Opções de canal</label>
+        ${opcoes.map((o, idx) => html`
+          <div class="opt-row" key=${idx}>
+            <input type="text" value=${o} onInput=${(ev) => updOpt(idx, ev.target.value)} />
+            <button class="icon-btn" onClick=${() => rmOpt(idx)}>✕</button>
+          </div>
+        `)}
+        <button class="add-rule-btn" onClick=${addOpt}>+ Adicionar opção</button>
+        <div class="hint">Enviadas como lista numerada — o lead responde com o número ou o texto da opção.</div>
+      </div>
+      <div class="toggle-row">
+        <label>Timeout se não responder</label>
+        <${Toggle} checked=${!!data.timeoutSegundos} onChange=${(v) => patch({ timeoutSegundos: v ? 3600 : undefined })} />
+      </div>
+      ${data.timeoutSegundos ? html`
+        <div class="field">
+          <label>Segundos até o timeout</label>
+          <input type="number" min="10" value=${data.timeoutSegundos} onInput=${(ev) => patch({ timeoutSegundos: parseInt(ev.target.value, 10) || 60 })} />
+        </div>
+      ` : null}
+    `;
+  }
+
+  return html`
+    <div class="inspector">
+      <h3><span>${def.icon}</span> ${def.label}</h3>
+      <div class="sub">${def.desc}</div>
+      ${body}
+      ${node.type !== "trigger" ? html`<button class="delete-node-btn" onClick=${() => onDelete(node.id)}>Excluir este nó</button>` : null}
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Modal genérico de texto (novo fluxo / renomear)
+   ════════════════════════════════════════════════════════════════════ */
+function PromptModal({ title, initial, onCancel, onConfirm }) {
+  const [val, setVal] = useState(initial || "");
+  return html`
+    <div class="modal-backdrop" onClick=${onCancel}>
+      <div class="modal" onClick=${(ev) => ev.stopPropagation()} style=${{ width: 380 }}>
+        <div class="modal-head"><h3>${title}</h3><button class="close-x" onClick=${onCancel}>✕</button></div>
+        <div class="modal-body">
+          <input type="text" style=${{ width: "100%", background: "var(--panel-2)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 8, padding: "9px 10px", fontSize: 13 }}
+            value=${val} onInput=${(ev) => setVal(ev.target.value)} autoFocus
+            onKeyDown=${(ev) => { if (ev.key === "Enter" && val.trim()) onConfirm(val.trim()); }} />
+        </div>
+        <div class="modal-foot">
+          <button class="btn" onClick=${onCancel}>Cancelar</button>
+          <button class="btn btn-accent" disabled=${!val.trim()} onClick=${() => onConfirm(val.trim())}>Confirmar</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Modal "Testar fluxo" — escolhe um lead do funil e chama /iniciar
+   ════════════════════════════════════════════════════════════════════ */
+function TestFlowModal({ flowId, onClose }) {
+  const [leads, setLeads] = useState(null);
+  const [q, setQ] = useState("");
+  const [busyId, setBusyId] = useState(null);
+
+  useEffect(() => {
+    api("GET", "/leads").then((r) => setLeads(Array.isArray(r) ? r : []));
+  }, []);
+
+  const filtered = (leads || []).filter((l) => {
+    if (!q.trim()) return true;
+    const s = (l.nome + " " + l.empresa + " " + (l.telefone || "")).toLowerCase();
+    return s.includes(q.toLowerCase());
+  });
+
+  const iniciar = async (lead) => {
+    setBusyId(lead.id);
+    const r = await api("POST", "/funil/flows/" + flowId + "/iniciar", { lead_id: lead.id });
+    setBusyId(null);
+    if (r && r.error) { toast(r.error, "error"); return; }
+    toast("Fluxo iniciado para " + (lead.nome || lead.empresa) + "!", "success");
+    onClose();
+  };
+
+  return html`
+    <div class="modal-backdrop" onClick=${onClose}>
+      <div class="modal" onClick=${(ev) => ev.stopPropagation()}>
+        <div class="modal-head"><h3>Testar fluxo com um lead</h3><button class="close-x" onClick=${onClose}>✕</button></div>
+        <div class="modal-body">
+          <div class="hint" style=${{ marginBottom: 10 }}>Qualquer lead do seu Kanban serve — não precisa ter "iniciado o funil" antes.</div>
+          <input type="text" placeholder="Buscar por nome, empresa ou telefone..." value=${q} onInput=${(ev) => setQ(ev.target.value)}
+            style=${{ width: "100%", background: "var(--panel-2)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 8, padding: "9px 10px", fontSize: 12.5, marginBottom: 12 }} />
+          ${leads === null ? html`<div class="hint">Carregando leads...</div>` : null}
+          ${leads && filtered.length === 0 ? html`<div class="hint">Nenhum lead encontrado.</div>` : null}
+          ${filtered.slice(0, 60).map((l) => html`
+            <div class="lead-item" key=${l.id} onClick=${() => !busyId && iniciar(l)}>
+              <div>
+                <div class="nm">${l.nome || l.empresa || "Lead #" + l.id}</div>
+                <div class="ph">${l.empresa || ""} ${l.telefone ? "· " + l.telefone : ""}</div>
+              </div>
+              <span class="btn btn-sm ${busyId === l.id ? "" : "btn-accent"}">${busyId === l.id ? "..." : "Iniciar →"}</span>
+            </div>
+          `)}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Painel de Controle — conversão pela conversa (chegada até o resultado,
+   nó a nó, a partir do histórico gravado em contexto._historicoNodes pelo
+   motor) e distribuição por canal de origem (funil_leads.origem, preenchido
+   pelo nó "Perguntar Origem" quando o lead responde).
+   ════════════════════════════════════════════════════════════════════ */
+function trunc(s, n) {
+  s = String(s || "");
+  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+
+function labelDoNode(node, boardLists) {
+  const def = NODE_DEFS[node.type] || { label: node.type };
+  const d = node.data || {};
+  switch (node.type) {
+    case "sendText":
+    case "sendButtons":
+      return d.texto ? trunc(d.texto, 42) : def.label;
+    case "aiAssistant":
+      return d.nome || def.label;
+    case "bookingSlots":
+      if (d.modo === "barbearia") return "Agendar na barbearia";
+      return d.titulo ? trunc(d.titulo, 42) : def.label;
+    case "scheduleMeeting":
+      return d.titulo ? trunc(d.titulo, 42) : def.label;
+    case "moveKanban": {
+      const lista = (boardLists || []).find((l) => l.id === d.listId);
+      return lista ? "Mover → " + lista.title : def.label;
+    }
+    case "delay":
+      return "Aguardar " + fmtSegundos(d.segundos);
+    default:
+      return def.label;
+  }
+}
+
+// Ordena os nós do fluxo por alcançabilidade a partir do trigger (BFS pelas
+// setas, ignorando de qual handle saem) — dá a sequência "de chegada até o
+// resultado" mesmo em fluxos com ramificações. Nó órfão (sem trigger que
+// chegue até ele) entra no fim, pra nunca desaparecer do relatório.
+function ordemDoFluxo(nodes, edges) {
+  const byId = {};
+  nodes.forEach((n) => { byId[n.id] = n; });
+  const trigger = nodes.find((n) => n.type === "trigger");
+  const ordem = [];
+  const visitados = new Set();
+  const fila = trigger ? [trigger.id] : [];
+  while (fila.length) {
+    const id = fila.shift();
+    if (visitados.has(id) || !byId[id]) continue;
+    visitados.add(id);
+    ordem.push(byId[id]);
+    edges.filter((e) => e.source === id).forEach((e) => { if (!visitados.has(e.target)) fila.push(e.target); });
+  }
+  nodes.forEach((n) => { if (!visitados.has(n.id)) ordem.push(n); });
+  return ordem;
+}
+
+// Nós sem nenhuma seta saindo — os "resultados finais" possíveis do fluxo.
+function nosTerminais(nodes, edges) {
+  const comSaida = new Set(edges.map((e) => e.source));
+  return nodes.filter((n) => !comSaida.has(n.id) && n.type !== "trigger");
+}
+
+const PC_CORES_ORIGEM = ["var(--accent)", "var(--accent-2)", "var(--green)", "var(--amber)", "#c084fc", "#ff9f6b", "var(--red)", "var(--muted)"];
+
+function PainelControleModal({ flowId, nodes, edges, boardLists, onClose }) {
+  const [dados, setDados] = useState(null);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    api("GET", "/funil/flows/" + flowId + "/analytics").then((r) => {
+      if (!r || r.error) { setErro((r && r.error) || "Falha ao carregar os números do fluxo."); return; }
+      setDados(r);
+    });
+  }, [flowId]);
+
+  const corpo = () => {
+    if (erro) return html`<div class="hint">${erro}</div>`;
+    if (!dados) return html`<div class="hint">Carregando...</div>`;
+
+    const total = dados.total_iniciados || 0;
+    const taxaConclusao = total ? Math.round((dados.concluidos / total) * 100) : 0;
+    const ordem = ordemDoFluxo(nodes, edges);
+    const idsTerminais = new Set(nosTerminais(nodes, edges).map((n) => n.id));
+    const resultados = ordem.filter((n) => idsTerminais.has(n.id) && (dados.por_node[n.id] || 0) > 0);
+    const origemOrdenada = Object.entries(dados.por_origem || {}).sort((a, b) => b[1] - a[1]);
+
+    return html`
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kv">${total}</div><div class="kl">Leads iniciados</div></div>
+        <div class="kpi-card"><div class="kv" style=${{ color: "var(--green-text)" }}>${dados.concluidos}</div><div class="kl">Concluídos</div></div>
+        <div class="kpi-card"><div class="kv" style=${{ color: "var(--amber)" }}>${dados.em_andamento}</div><div class="kl">Em andamento</div></div>
+        <div class="kpi-card"><div class="kv" style=${{ color: "var(--red)" }}>${dados.erros}</div><div class="kl">Erros</div></div>
+        <div class="kpi-card"><div class="kv" style=${{ color: "var(--accent)" }}>${taxaConclusao}%</div><div class="kl">Taxa de conclusão</div></div>
+      </div>
+
+      <div class="pc-section-title">Conversão pela conversa — chegada até o resultado</div>
+      ${total === 0
+        ? html`<div class="hint">Nenhum lead passou por esse fluxo ainda.</div>`
+        : ordem.map((n) => {
+            const alcancaram = dados.por_node[n.id] || 0;
+            const pct = total ? Math.round((alcancaram / total) * 100) : 0;
+            const def = NODE_DEFS[n.type] || {};
+            return html`
+              <div class="funnel-row" key=${n.id}>
+                <div class="fr-top">
+                  <span class="fr-label">${def.icon || ""} ${labelDoNode(n, boardLists)}</span>
+                  <span class="fr-count">${alcancaram} (${pct}%)</span>
+                </div>
+                <div class="funnel-bar-wrap"><div class="funnel-bar" style=${{ width: pct + "%", background: "var(--accent)" }}></div></div>
+              </div>
+            `;
+          })}
+
+      ${resultados.length > 0 ? html`
+        <div class="pc-section-title">Resultados finais</div>
+        ${resultados.map((n) => {
+          const qtd = dados.por_node[n.id] || 0;
+          const pct = total ? Math.round((qtd / total) * 100) : 0;
+          const def = NODE_DEFS[n.type] || {};
+          return html`
+            <div class="funnel-row" key=${"res-" + n.id}>
+              <div class="fr-top">
+                <span class="fr-label">${def.icon || ""} ${labelDoNode(n, boardLists)}</span>
+                <span class="fr-count">${qtd} (${pct}%)</span>
+              </div>
+              <div class="funnel-bar-wrap"><div class="funnel-bar" style=${{ width: pct + "%", background: "var(--green)" }}></div></div>
+            </div>
+          `;
+        })}
+      ` : null}
+
+      <div class="pc-section-title">Por canal de origem</div>
+      ${origemOrdenada.length === 0
+        ? html`<div class="hint">Sem dados ainda.</div>`
+        : origemOrdenada.map(([k, n], i) => {
+            const pct = total ? Math.round((n / total) * 100) : 0;
+            return html`
+              <div class="funnel-row" key=${k}>
+                <div class="fr-top"><span class="fr-label">${k}</span><span class="fr-count">${n} (${pct}%)</span></div>
+                <div class="funnel-bar-wrap"><div class="funnel-bar" style=${{ width: pct + "%", background: PC_CORES_ORIGEM[i % PC_CORES_ORIGEM.length] }}></div></div>
+              </div>
+            `;
+          })}
+      <div class="hint" style=${{ marginTop: 16 }}>"Não informado" = leads que ainda não passaram (ou não vão passar) pelo bloco "Perguntar Origem" do fluxo.</div>
+    `;
+  };
+
+  return html`
+    <div class="modal-backdrop" onClick=${onClose}>
+      <div class="modal modal-wide" onClick=${(ev) => ev.stopPropagation()}>
+        <div class="modal-head"><h3>📊 Painel de Controle</h3><button class="close-x" onClick=${onClose}>✕</button></div>
+        <div class="modal-body">${corpo()}</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Painel lateral do WhatsApp — embutido no Construtor Visual, pra acompanhar
+   (e responder) a conversa de um lead sem sair da tela de edição do fluxo.
+   Mesmos endpoints da aba WhatsApp do CRM (GET/POST /api/whatsapp/chats...).
+   ════════════════════════════════════════════════════════════════════ */
+function WhatsAppSidePanel({ open, onClose }) {
+  const [chats, setChats] = useState([]);
+  const [q, setQ] = useState("");
+  const [activeJid, setActiveJid] = useState(null);
+  const [msgs, setMsgs] = useState([]);
+  const [reply, setReply] = useState("");
+  const [sending, setSending] = useState(false);
+  const [connected, setConnected] = useState(null);
+  const threadRef = useRef(null);
+  // Reinício automático pra quem já terminou o fluxo: liga/desliga direto daqui.
+  // É a mesma escolha da empresa que o quadro do Funil de Vendas mostra
+  // (PUT /api/funil/ajustes); só a gestão da empresa muda.
+  const [reiniciaAtivo, setReiniciaAtivo] = useState(null);
+  const [reiniciaBusy, setReiniciaBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    api("GET", "/feature-flags/effective").then((r) => {
+      if (r && typeof r.funil_reinicia_apos_concluido === "boolean") setReiniciaAtivo(r.funil_reinicia_apos_concluido);
+    });
+  }, [open]);
+
+  // Grava pela empresa, como o quadro do Funil de Vendas (só a gestão pode; o servidor responde quem não pode).
+  const toggleReinicia = async () => {
+    if (reiniciaBusy || reiniciaAtivo === null) return;
+    const novo = !reiniciaAtivo;
+    setReiniciaBusy(true);
+    try {
+      const r = await api("PUT", "/funil/ajustes", { reinicia: novo });
+      if (!r || r.error) { toast((r && r.error) || "Falha ao salvar — tente de novo", "error"); return; }
+      setReiniciaAtivo(!!r.reinicia);
+      toast(r.reinicia ? "Reinício automático ligado — quem já terminou o fluxo volta do zero se mandar mensagem de novo" : "Reinício automático desligado — quem já terminou fica quieto se mandar mensagem de novo", "success");
+    } catch { toast("Falha ao salvar — tente de novo", "error"); }
+    finally { setReiniciaBusy(false); }
+  };
+
+  const loadChats = useCallback(() => {
+    api("GET", "/whatsapp/chats").then((r) => {
+      if (!r || r.error) { setConnected(false); return; }
+      setConnected(true);
+      setChats(r.chats || []);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    loadChats();
+    const t = setInterval(loadChats, 6000);
+    return () => clearInterval(t);
+  }, [open, loadChats]);
+
+  const carregarMensagens = useCallback((jid, scrollToEnd) => {
+    api("GET", "/whatsapp/chats/messages?jid=" + encodeURIComponent(jid)).then((r) => {
+      setMsgs((r && r.messages) || []);
+      if (scrollToEnd) setTimeout(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, 30);
+    });
+  }, []);
+
+  const openConv = (jid) => { setActiveJid(jid); carregarMensagens(jid, true); };
+
+  useEffect(() => {
+    if (!activeJid) return;
+    const t = setInterval(() => carregarMensagens(activeJid, false), 6000);
+    return () => clearInterval(t);
+  }, [activeJid, carregarMensagens]);
+
+  const enviar = async () => {
+    const texto = reply.trim();
+    if (!texto || !activeJid) return;
+    setReply("");
+    setSending(true);
+    const r = await api("POST", "/whatsapp/chats/send", { jid: activeJid, message: texto });
+    setSending(false);
+    if (r && r.error) { toast("Falha ao enviar: " + r.error, "error"); setReply(texto); return; }
+    carregarMensagens(activeJid, true);
+  };
+
+  if (!open) return null;
+
+  const filtrados = chats.filter((c) => !c.isGroup && (!q.trim() || (c.name + " " + (c.lastMessage || "")).toLowerCase().includes(q.toLowerCase())));
+  const chatAtivo = chats.find((c) => c.jid === activeJid);
+
+  return html`
+    <div class="wa-panel">
+      <div class="wa-panel-head">
+        ${activeJid ? html`<button class="icon-btn" onClick=${() => setActiveJid(null)} title="Voltar">←</button>` : null}
+        <span class="wa-panel-title">${activeJid ? (chatAtivo ? chatAtivo.name : "Conversa") : "WhatsApp"}</span>
+        ${reiniciaAtivo !== null ? html`
+          <button class="icon-btn" disabled=${reiniciaBusy} onClick=${toggleReinicia}
+            title="Quando ligado, o bot reinicia o fluxo do zero pra quem já terminou e manda mensagem de novo. Quando desligado, ele fica quieto."
+            style=${{ fontSize: 10.5, fontWeight: 700, padding: "3px 8px", borderRadius: 6, whiteSpace: "nowrap", background: reiniciaAtivo ? "rgba(47,224,138,.15)" : "rgba(255,93,108,.15)", color: "var(--" + (reiniciaAtivo ? "green" : "red") + ")", opacity: reiniciaBusy ? 0.6 : 1 }}
+          >🔁 Reinício: ${reiniciaAtivo ? "Ligado" : "Desligado"}</button>
+        ` : null}
+        <button class="icon-btn" onClick=${onClose} title="Fechar">✕</button>
+      </div>
+      ${connected === false ? html`<div class="hint" style=${{ padding: 14 }}>WhatsApp não conectado. Conecte um número na aba WhatsApp do CRM.</div>` : null}
+      ${connected && !activeJid ? html`
+        <div style=${{ padding: "10px 12px 0", flex: "0 0 auto" }}>
+          <input type="text" placeholder="Buscar conversa..." value=${q} onInput=${(ev) => setQ(ev.target.value)}
+            style=${{ width: "100%", background: "var(--panel-2)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: 8, padding: "8px 10px", fontSize: 12 }} />
+        </div>
+        <div class="wa-conv-list">
+          ${filtrados.length === 0
+            ? html`<div class="hint" style=${{ padding: 14 }}>Nenhuma conversa ainda.</div>`
+            : filtrados.map((c) => html`
+                <div class="wa-conv-item" key=${c.jid} onClick=${() => openConv(c.jid)}>
+                  <div class="wa-conv-name"><span>${c.name}</span>${c.unread ? html`<span class="wa-badge">${c.unread}</span>` : null}</div>
+                  <div class="wa-conv-last">${c.lastMessage || ""}</div>
+                </div>
+              `)}
+        </div>
+      ` : null}
+      ${connected && activeJid ? html`
+        <div class="wa-thread" ref=${threadRef}>
+          ${msgs.length === 0
+            ? html`<div class="hint" style=${{ margin: "auto" }}>Nenhuma mensagem nesta conversa.</div>`
+            : msgs.map((m, i) => html`
+                <div key=${i} class="wa-msg ${m.fromMe ? "me" : ""}">
+                  <p>${m.text}</p>
+                  <span class="wa-msg-time">${m.ts ? new Date(m.ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                </div>
+              `)}
+        </div>
+        <div class="wa-input-row">
+          <input type="text" placeholder="Digite uma mensagem..." value=${reply}
+            onInput=${(ev) => setReply(ev.target.value)}
+            onKeyDown=${(ev) => { if (ev.key === "Enter") enviar(); }} />
+          <button class="btn btn-sm btn-accent" disabled=${sending || !reply.trim()} onClick=${enviar}>Enviar</button>
+        </div>
+      ` : null}
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Canvas — área central com ReactFlow + drag&drop da paleta
+   ════════════════════════════════════════════════════════════════════ */
+function Canvas({ nodes, edges, setNodes, onNodesChange, onEdgesChange, onConnect, boardLists, onSelectNode }) {
+  const wrapRef = useRef(null);
+  const { screenToFlowPosition } = useReactFlow();
+
+  const onDrop = useCallback((ev) => {
+    ev.preventDefault();
+    const type = ev.dataTransfer.getData("application/joe-node-type");
+    if (!type || !NODE_DEFS[type]) return;
+    const pos = screenToFlowPosition({ x: ev.clientX, y: ev.clientY });
+    const id = newId(type);
+    setNodes((nds) => nds.concat({ id, type, position: pos, data: defaultDataFor(type) }));
+  }, [screenToFlowPosition, setNodes]);
+
+  const onDragOver = useCallback((ev) => { ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; }, []);
+
+  const nodeTypesWithLists = useMemo(() => {
+    const out = {};
+    for (const k of Object.keys(NODE_TYPES)) {
+      out[k] = k === "moveKanban" ? (p) => e(MoveKanbanNode, { ...p, boardLists }) : NODE_TYPES[k];
+    }
+    return out;
+  }, [boardLists]);
+
+  return html`
+    <div class="canvas-wrap" ref=${wrapRef} onDrop=${onDrop} onDragOver=${onDragOver}>
+      <${ReactFlow}
+        nodes=${nodes}
+        edges=${edges}
+        onNodesChange=${onNodesChange}
+        onEdgesChange=${onEdgesChange}
+        onConnect=${onConnect}
+        nodeTypes=${nodeTypesWithLists}
+        onSelectionChange=${(sel) => onSelectNode(sel.nodes && sel.nodes[0] ? sel.nodes[0].id : null)}
+        fitView
+        deleteKeyCode=${["Backspace", "Delete"]}
+        defaultEdgeOptions=${{ animated: false }}
+        proOptions=${{ hideAttribution: true }}
+      >
+        <${Background} variant=${BackgroundVariant.Dots} gap=${18} size=${1} color=${document.documentElement.getAttribute("data-theme") === "light" ? "#c7cbd3" : "#2a2a2a"} />
+        <${Controls} />
+        <${MiniMap} pannable zoomable nodeColor=${document.documentElement.getAttribute("data-theme") === "light" ? "#cbd0d8" : "#333"} maskColor="rgba(0,0,0,.5)" />
+      <//>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Palette (drag source)
+   ════════════════════════════════════════════════════════════════════ */
+// Blocos em teste que só aparecem na paleta pra quem tem a feature flag
+// correspondente ligada (ver lib/feature-flags.ts no backend) — um fluxo que
+// já usa o bloco continua funcionando normalmente mesmo com a flag
+// desligada; isso só esconde o bloco de quem ainda não devia usá-lo.
+const PALETTE_FLAG_POR_TIPO = { askOrigem: "funil_ask_origem" };
+
+function Palette({ flags }) {
+  const onDragStart = (ev, type) => {
+    ev.dataTransfer.setData("application/joe-node-type", type);
+    ev.dataTransfer.effectAllowed = "move";
+  };
+  const tiposVisiveis = PALETTE_ORDER.filter((type) => {
+    const flagKey = PALETTE_FLAG_POR_TIPO[type];
+    return !flagKey || (flags && flags[flagKey]);
+  });
+  return html`
+    <div class="palette">
+      <h4>Blocos</h4>
+      ${tiposVisiveis.map((type) => {
+        const def = NODE_DEFS[type];
+        return html`
+          <div class="pal-item" key=${type} draggable="true" onDragStart=${(ev) => onDragStart(ev, type)}>
+            <span class="ic">${def.icon}</span>
+            <div>
+              <div class="tt">${def.label}</div>
+              <div class="ds">${def.desc}</div>
+            </div>
+          </div>
+        `;
+      })}
+      <div class="pal-hint">Arraste um bloco pro canvas. Conecte as setas saindo da direita de um nó até o topo do próximo pra montar o fluxo.</div>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Status do WhatsApp — número conectado (Baileys/QR), online ou não.
+   Consulta GET /api/whatsapp/status (mesmo endpoint da aba WhatsApp do CRM)
+   e atualiza sozinho a cada 15s.
+   ════════════════════════════════════════════════════════════════════ */
+function formatTelefoneBR(digits) {
+  const d = String(digits || "").replace(/\D/g, "");
+  if (d.length < 10) return "+" + d;
+  const semDDI = d.length > 11 && d.startsWith("55") ? d.slice(2) : d;
+  const ddi = d.length > 11 && d.startsWith("55") ? "55 " : "";
+  const ddd = semDDI.slice(0, 2);
+  const resto = semDDI.slice(2);
+  const meio = resto.length > 4 ? resto.slice(0, resto.length - 4) : resto;
+  const fim = resto.length > 4 ? resto.slice(-4) : "";
+  return "+" + ddi + "(" + ddd + ") " + meio + (fim ? "-" + fim : "");
+}
+
+function WhatsAppStatusPill({ embedded, onNavigateWhatsapp }) {
+  const [status, setStatus] = useState(null); // null = carregando
+
+  useEffect(() => {
+    let alive = true;
+    const check = () => {
+      api("GET", "/whatsapp/status").then((r) => { if (alive) setStatus(r && !r.error ? r : { status: "disconnected" }); });
+    };
+    check();
+    const t = setInterval(check, 15000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
+  const connected = status && status.status === "connected";
+  const label = status === null
+    ? "Verificando WhatsApp..."
+    : connected
+      ? formatTelefoneBR(status.number) + (status.name ? " · " + status.name : "")
+      : status.status === "connecting" || status.status === "qr"
+        ? "WhatsApp conectando..."
+        : "WhatsApp desconectado";
+
+  const dotColor = status === null ? "#666" : connected ? "#2fe08a" : (status.status === "connecting" || status.status === "qr") ? "#f5b942" : "#ff5d6c";
+
+  return html`
+    <button
+      class="btn btn-sm"
+      title=${connected ? "Este é o número conectado no seu WhatsApp — os fluxos rodam nele." : "Conecte um número em WhatsApp no menu do CRM pra os fluxos funcionarem de verdade."}
+      onClick=${connected ? undefined : onNavigateWhatsapp}
+      style=${{ cursor: connected ? "default" : "pointer", gap: 7 }}
+    >
+      <span style=${{ width: 8, height: 8, borderRadius: "50%", background: dotColor, flex: "0 0 auto", boxShadow: connected ? "0 0 6px " + dotColor : "none" }}></span>
+      ${label}
+      ${!connected && status !== null ? html`<span style=${{ color: "var(--accent-2)", marginLeft: 2 }}>Conectar →</span>` : null}
+    </button>
+  `;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   App raiz
+   ════════════════════════════════════════════════════════════════════ */
+function sanitizeNodes(nodes) {
+  return nodes.map((n) => ({ id: n.id, type: n.type, position: n.position, data: n.data }));
+}
+function sanitizeEdges(edges) {
+  return edges.map((ed) => ({ id: ed.id, source: ed.source, target: ed.target, sourceHandle: ed.sourceHandle || "default" }));
+}
+
+function App() {
+  const [flows, setFlows] = useState([]);
+  const [flowId, setFlowId] = useState(null);
+  const [flowName, setFlowName] = useState("");
+  const [loadingFlow, setLoadingFlow] = useState(false);
+  const [boardLists, setBoardLists] = useState([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [selectedNodeId, setSelectedNodeId] = useState(null);
+  const [saveState, setSaveState] = useState("saved"); // saved | saving | error
+  const [showNewFlow, setShowNewFlow] = useState(false);
+  const [showTest, setShowTest] = useState(false);
+  const [showPainel, setShowPainel] = useState(false);
+  const [showWhatsapp, setShowWhatsapp] = useState(false);
+  // Feature flags por conta (ver lib/feature-flags.ts no backend) — controla
+  // quais funcionalidades em teste aparecem pra essa conta. Começa {} (tudo
+  // escondido) até a resposta chegar, pra nunca mostrar por 1 instante algo
+  // que devia estar desligado.
+  const [flags, setFlags] = useState({});
+  const saveTimer = useRef(null);
+  const skipNextAutosave = useRef(false);
+  // Tema claro/escuro — mesma chave (joe_theme) do app principal, pra ficar
+  // sincronizado entre as duas telas.
+  const [theme, setTheme] = useState(() => document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+  const applyTheme = (next) => {
+    setTheme(next);
+    if (next === "light") document.documentElement.setAttribute("data-theme", "light");
+    else document.documentElement.removeAttribute("data-theme");
+  };
+  const toggleTheme = () => {
+    const next = theme === "light" ? "dark" : "light";
+    applyTheme(next);
+    try { localStorage.setItem("joe_theme", next); } catch (e) {}
+  };
+  // Quando embutido num iframe (aba Funil de Vendas do CRM), o app principal
+  // e este iframe são janelas separadas — mudar o tema lá não re-renderiza
+  // aqui sozinho. O evento "storage" dispara nas OUTRAS janelas da mesma
+  // origem quando o localStorage muda (não na janela que fez a mudança), o
+  // que cobre exatamente esse caso: liga/desliga o tema aqui junto com o CRM.
+  useEffect(() => {
+    const onStorage = (ev) => {
+      if (ev.key !== "joe_theme" && ev.key !== null) return;
+      applyTheme(ev.newValue === "light" ? "light" : "dark");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    api("GET", "/board/lists").then((r) => setBoardLists(Array.isArray(r) ? r : []));
+    api("GET", "/funil/flows").then((r) => {
+      const list = Array.isArray(r) ? r : [];
+      setFlows(list);
+      if (list.length > 0) loadFlow(list[0].id);
+    });
+    api("GET", "/feature-flags/effective").then((r) => setFlags(r && !r.error ? r : {}));
+  }, []);
+
+  function loadFlow(id) {
+    setLoadingFlow(true);
+    setSelectedNodeId(null);
+    api("GET", "/funil/flows/" + id).then((r) => {
+      setLoadingFlow(false);
+      if (!r || r.error) { toast((r && r.error) || "Falha ao carregar fluxo.", "error"); return; }
+      skipNextAutosave.current = true;
+      setFlowId(r.id);
+      setFlowName(r.nome);
+      const def = r.definicao || { nodes: [], edges: [] };
+      setNodes(def.nodes || []);
+      setEdges((def.edges || []).map((ed) => ({ ...ed, id: ed.id || (ed.source + "-" + ed.target + "-" + (ed.sourceHandle || "default")) })));
+      setSaveState("saved");
+    });
+  }
+
+  const onConnect = useCallback((params) => {
+    setEdges((eds) => addEdge({ ...params, id: newId("edge"), sourceHandle: params.sourceHandle || "default" }, eds));
+  }, [setEdges]);
+
+  const patchNode = useCallback((id, patch) => {
+    setNodes((nds) => nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n)));
+  }, [setNodes]);
+
+  const deleteNode = useCallback((id) => {
+    setNodes((nds) => nds.filter((n) => n.id !== id));
+    setEdges((eds) => eds.filter((ed) => ed.source !== id && ed.target !== id));
+    setSelectedNodeId(null);
+  }, [setNodes, setEdges]);
+
+  // Autosave debounced sempre que nodes/edges mudam de verdade.
+  // melhorias-81: sem fluxo nenhum na empresa, o canvas aceitava blocos e dizia "Todas as alterações salvas" sem
+  // gravar nada — e o WhatsApp ficava sem fluxo. Agora o primeiro bloco cria o fluxo no servidor (com o nome
+  // digitado, ou "Atendimento no WhatsApp"), e o efeito roda de novo com o id e grava os blocos.
+  const criandoFluxo = useRef(false);
+  useEffect(() => {
+    if (skipNextAutosave.current) { skipNextAutosave.current = false; return; }
+    if (!flowId) {
+      if (!nodes.length || criandoFluxo.current) return;
+      criandoFluxo.current = true;
+      setSaveState("saving");
+      (async () => {
+        const nome = (flowName || "").trim() || "Atendimento no WhatsApp";
+        const r = await api("POST", "/funil/flows", { nome });
+        criandoFluxo.current = false;
+        if (!r || r.error) { setSaveState("error"); toast((r && r.error) || "Não deu para criar o fluxo. Tente de novo.", "error"); return; }
+        setFlows((f) => [r, ...f]);
+        setFlowName(r.nome);
+        setFlowId(r.id);
+        toast("Fluxo “" + r.nome + "” criado: é ele que responde no WhatsApp.", "success");
+      })();
+      return;
+    }
+    setSaveState("saving");
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      const r = await api("PUT", "/funil/flows/" + flowId, {
+        nodes: sanitizeNodes(nodes),
+        edges: sanitizeEdges(edges),
+      });
+      if (r && r.error) { setSaveState("error"); toast(r.error, "error"); }
+      else setSaveState("saved");
+    }, 1200);
+    return () => clearTimeout(saveTimer.current);
+    // eslint-disable-next-line
+  }, [nodes, edges, flowId]);
+
+  const renameFlow = async (novoNome) => {
+    setFlowName(novoNome);
+    const r = await api("PUT", "/funil/flows/" + flowId, { nome: novoNome });
+    if (r && r.error) toast(r.error, "error");
+  };
+
+  const createFlow = async (nome) => {
+    setShowNewFlow(false);
+    const r = await api("POST", "/funil/flows", { nome });
+    if (!r || r.error) { toast((r && r.error) || "Falha ao criar fluxo.", "error"); return; }
+    setFlows((f) => [r, ...f]);
+    skipNextAutosave.current = true;
+    setFlowId(r.id);
+    setFlowName(r.nome);
+    setNodes(r.definicao.nodes || []);
+    setEdges(r.definicao.edges || []);
+    toast("Fluxo criado!", "success");
+  };
+
+  const selectedNode = nodes.find((n) => n.id === selectedNodeId) || null;
+
+  if (!TOKEN) {
+    return html`
+      <div class="gate">
+        <div style=${{ fontSize: 15 }}>Você precisa estar logado no JOE pra abrir o Construtor de Fluxos.</div>
+        <a href="/login">← Voltar pro login</a>
+      </div>
+    `;
+  }
+
+  const embedded = window.self !== window.top;
+
+  // Navega pra aba WhatsApp do CRM. Vai direto pelo topo da janela (mesma
+  // origem, seja embutido no iframe do Funil de Vendas ou não) em vez de só
+  // um postMessage — assim funciona mesmo se o listener da página pai não
+  // tiver sido registrado a tempo, e sempre acontece alguma coisa visível.
+  const navigateWhatsapp = () => {
+    try {
+      window.top.location.href = "/app?openTab=whatsapp";
+    } catch (err) {
+      window.location.href = "/app?openTab=whatsapp";
+    }
+  };
+
+  return html`
+    <div id="app">
+      <div class="topbar">
+        ${embedded
+          ? html`<a class="back-link" href="/funil-builder.html" target="_blank">⤢ Tela cheia</a>`
+          : html`<a class="back-link" href="/app">← CRM</a>`}
+        <div class="brand"><span class="dot"></span> Joe Conversa</div>
+        ${flows.length > 0 ? html`
+          <select class="flow-picker" value=${flowId || ""} onChange=${(ev) => loadFlow(parseInt(ev.target.value, 10))}>
+            ${flows.map((f) => html`<option key=${f.id} value=${f.id}>${f.nome}</option>`)}
+          </select>
+        ` : null}
+        <input class="flow-name" value=${flowName} onInput=${(ev) => setFlowName(ev.target.value)}
+          onBlur=${(ev) => flowId && renameFlow(ev.target.value)} placeholder="Nome do fluxo" />
+        <button class="btn btn-sm" onClick=${() => setShowNewFlow(true)}>+ Novo fluxo</button>
+        <div class="spacer"></div>
+        <${WhatsAppStatusPill} embedded=${embedded} onNavigateWhatsapp=${navigateWhatsapp} />
+        <div class="save-status ${!flowId && saveState === "saved" ? "error" : saveState}"><span class="sdot"></span>
+          ${saveState === "saving" ? "Salvando..." : saveState === "error" ? "Erro ao salvar" : !flowId ? "Nenhum fluxo salvo: arraste um bloco para criar" : "Todas as alterações salvas"}
+        </div>
+        <button class="btn btn-sm" onClick=${() => setShowWhatsapp((v) => !v)}>💬 WhatsApp</button>
+        ${flags.funil_painel_controle ? html`<button class="btn btn-sm" disabled=${!flowId} onClick=${() => setShowPainel(true)}>📊 Painel de Controle</button>` : null}
+        <button class="btn" disabled=${!flowId} onClick=${() => setShowTest(true)}>▶ Testar em um lead</button>
+        <button class="btn btn-sm btn-ghost" title="Alternar tema" onClick=${toggleTheme}>${theme === "light" ? "🌙" : "☀️"}</button>
+      </div>
+      <div class="body-row">
+        <${Palette} flags=${flags} />
+        ${loadingFlow ? html`<div class="canvas-wrap" style=${{ display: "flex", alignItems: "center", justifyContent: "center", color: "#a1a1a1" }}>Carregando fluxo...</div>` : html`
+          <${ReactFlowProvider}>
+            <${Canvas}
+              nodes=${nodes} edges=${edges} setNodes=${setNodes}
+              onNodesChange=${onNodesChange} onEdgesChange=${onEdgesChange} onConnect=${onConnect}
+              boardLists=${boardLists} onSelectNode=${setSelectedNodeId}
+            />
+          <//>
+        `}
+        <${Inspector} node=${selectedNode} onPatch=${patchNode} onDelete=${deleteNode} boardLists=${boardLists} nodes=${nodes} edges=${edges} />
+      </div>
+      ${showNewFlow ? html`<${PromptModal} title="Nome do novo fluxo" initial="Novo fluxo" onCancel=${() => setShowNewFlow(false)} onConfirm=${createFlow} />` : null}
+      ${showTest && flowId ? html`<${TestFlowModal} flowId=${flowId} onClose=${() => setShowTest(false)} />` : null}
+      ${showPainel && flowId && flags.funil_painel_controle ? html`<${PainelControleModal} flowId=${flowId} nodes=${nodes} edges=${edges} boardLists=${boardLists} onClose=${() => setShowPainel(false)} />` : null}
+      <${WhatsAppSidePanel} open=${showWhatsapp} onClose=${() => setShowWhatsapp(false)} />
+    </div>
+  `;
+}
+
+document.getElementById("app").dataset.mounted = "1";
+createRoot(document.getElementById("app")).render(e(App));
+</script>
+</body>
+</html>

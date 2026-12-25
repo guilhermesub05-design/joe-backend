@@ -1,7 +1,11 @@
 import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
-import { db, leadsTable, boardListsTable, auditLogsTable } from "@workspace/db";
+import { db, leadsTable, boardListsTable, auditLogsTable, leadHistoryTable, sellersTable, contactsTable, objecoesTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
+import { alcance, condDoAlcance, vendedorDoQueSeCria } from "../lib/alcance";
+import { notificar } from "../lib/push";
+import { dadosDaRua, textoDoEndereco } from "../lib/prospeccao-regras";
+import { desfazerAoSairDoGanho, type DesfeitoNoGanho } from "../lib/negocio-financeiro";
 
 const router: IRouter = Router();
 
@@ -16,26 +20,64 @@ function toJSON(l: typeof leadsTable.$inferSelect) {
     contact_id: l.contactId,
     list_id: l.listId,
     position: l.position,
+    closed_at: l.closedAt,
+    motivo_perda: l.motivoPerda,
+    motivo_perda_detalhe: l.motivoPerdaDetalhe,
+    origem: l.origem,
+    obs: l.obs,
+    // A prospecção na rua (melhorias-53): o CNPJ, a razão social, o endereço e o ponto no mapa.
+    razao_social: l.razaoSocial,
+    place_id: l.placeId,
+    endereco_texto: textoDoEndereco(l.endereco),
   };
 }
 
 // Confirma que a lista pertence ao portal e retorna o estágio legado coerente
 // com o conceito de "ganho" da lista (para as métricas antigas continuarem OK).
 // Retorna { ok:false } quando o list_id é de outro portal / inexistente.
-async function resolveList(oid: number, listId: number): Promise<{ ok: boolean; estagio?: "ganho" | "prospeccao" }> {
+async function resolveList(oid: number, listId: number): Promise<{ ok: boolean; estagio?: "ganho" | "prospeccao"; isLost?: boolean; title?: string }> {
   const [list] = await db
     .select()
     .from(boardListsTable)
     .where(and(eq(boardListsTable.id, listId), eq(boardListsTable.ownerId, oid)));
   if (!list) return { ok: false };
-  return { ok: true, estagio: list.isWon ? "ganho" : "prospeccao" };
+  return { ok: true, estagio: list.isWon ? "ganho" : "prospeccao", isLost: list.isLost, title: list.title };
 }
+
+// ── Valores que o banco só aceita de uma lista ──────────────────────
+// Um estágio fora da lista chegava ao Postgres e voltava como erro 500 ("Erro
+// interno"); agora volta 400, dizendo o que está errado.
+const ESTAGIOS: readonly string[] = ["prospeccao", "qualificado", "negociacao", "ganho"];
+const MOTIVOS_DE_PERDA: readonly string[] = ["preco", "concorrente", "timing", "sem_fit", "outro"];
+const estagioInvalido = (v: unknown) => v !== undefined && v !== null && !ESTAGIOS.includes(String(v));
+const motivoInvalido = (v: unknown) => v !== undefined && v !== null && v !== "" && !MOTIVOS_DE_PERDA.includes(String(v));
+
+// O vendedor e o cliente apontados num negócio têm de ser DESTA empresa. Sem
+// isso dava para gravar o id de um vendedor ou contato de outro cliente: nada
+// vazava na hora, mas o negócio nascia apontando para fora da empresa.
+async function daEmpresa(qual: "vendedor" | "cliente", id: unknown, oid: number): Promise<boolean> {
+  if (id === undefined || id === null || id === "") return true;
+  const n = Number(id);
+  if (!Number.isSafeInteger(n) || n <= 0) return false;
+  if (qual === "vendedor") {
+    const [s] = await db.select({ id: sellersTable.id }).from(sellersTable).where(and(eq(sellersTable.id, n), eq(sellersTable.ownerId, oid))).limit(1);
+    return !!s;
+  }
+  const [c] = await db.select({ id: contactsTable.id }).from(contactsTable).where(and(eq(contactsTable.id, n), eq(contactsTable.ownerId, oid))).limit(1);
+  return !!c;
+}
+
+/** O que a tela precisa saber do Ganho depois de mover/salvar: entrou (abre a janela) ou saiu (o que saiu do Financeiro). */
+const comGanho = (entrou: boolean, f: DesfeitoNoGanho | null) => ({ entrou, cancelados: f?.cancelados ?? [], recebidos: f?.recebidos ?? [] });
 
 router.get("/leads", async (req, res): Promise<void> => {
   const { estagio } = req.query;
   const oid = ownerId(req);
 
   const conds = [eq(leadsTable.ownerId, oid)];
+  // O vendedor vê os negócios dele (lib/alcance.ts); a gestão, todos.
+  const meu = condDoAlcance(alcance(req), leadsTable.sellerId);
+  if (meu) conds.push(meu);
   if (estagio && typeof estagio === "string") {
     conds.push(eq(leadsTable.estagio, estagio as "prospeccao" | "qualificado" | "negociacao" | "ganho"));
   }
@@ -50,7 +92,7 @@ router.get("/leads", async (req, res): Promise<void> => {
 });
 
 router.post("/leads", async (req, res): Promise<void> => {
-  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id, contact_id, list_id } = req.body;
+  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id, contact_id, list_id, origem, obs } = req.body;
   const oid = ownerId(req);
 
   if (!nome || !empresa) {
@@ -59,7 +101,35 @@ router.post("/leads", async (req, res): Promise<void> => {
   }
 
   // Quando um list_id é informado, valida a posse e deriva o estágio legado da lista.
+  const a = alcance(req);
+  if (a.tipo === "nada") { res.status(403).json({ error: a.motivo }); return; }
+  if (estagioInvalido(estagio)) { res.status(400).json({ error: "Estágio inválido." }); return; }
+  // O que veio da rua (CNPJ, endereço, o ponto no mapa): inválido recusa com o motivo.
+  const rua = dadosDaRua(req.body);
+  if (!rua.ok) { res.status(400).json({ error: rua.erro }); return; }
+  // O mesmo lugar do mapa não vira dois negócios: quem chega depois é avisado
+  // (e, se o negócio é dele ou ele é da gestão, recebe o id para abrir).
+  if (rua.campos.placeId) {
+    const [ja] = await db.select({ id: leadsTable.id, empresa: leadsTable.empresa, sellerId: leadsTable.sellerId })
+      .from(leadsTable).where(and(eq(leadsTable.ownerId, oid), eq(leadsTable.placeId, rua.campos.placeId))).limit(1);
+    if (ja) {
+      const visivel = a.tipo === "todos" || (a.tipo === "meus" && ja.sellerId === a.sellerId);
+      res.status(409).json({
+        error: visivel ? `Este lugar já está no funil: ${ja.empresa}.` : "Este lugar já está no funil da empresa, com outro vendedor.",
+        lead_id: visivel ? ja.id : null,
+      });
+      return;
+    }
+  }
+  // O vendedor não escolhe o dono do negócio que cria: é ele mesmo.
+  const sellerFinal = vendedorDoQueSeCria(a, seller_id);
+  if (!(await daEmpresa("vendedor", sellerFinal, oid)) || !(await daEmpresa("cliente", contact_id, oid))) {
+    res.status(400).json({ error: "Vendedor ou cliente não encontrado nesta empresa." });
+    return;
+  }
+
   let estagioFinal: "prospeccao" | "qualificado" | "negociacao" | "ganho" = estagio ?? "prospeccao";
+  let listaTitulo: string | undefined;
   if (list_id != null) {
     const r = await resolveList(oid, Number(list_id));
     if (!r.ok) {
@@ -67,6 +137,7 @@ router.post("/leads", async (req, res): Promise<void> => {
       return;
     }
     estagioFinal = r.estagio!;
+    listaTitulo = r.title;
   }
 
   const [lead] = await db.insert(leadsTable).values({
@@ -82,8 +153,11 @@ router.post("/leads", async (req, res): Promise<void> => {
     segmento: segmento || null,
     faturamento: faturamento || null,
     decisor: decisor || null,
-    sellerId: seller_id || null,
+    sellerId: sellerFinal,
     contactId: contact_id || null,
+    origem: origem || null,
+    obs: obs || null,
+    ...rua.campos,
   }).returning();
 
   await db.insert(auditLogsTable).values({
@@ -93,12 +167,40 @@ router.post("/leads", async (req, res): Promise<void> => {
     detalhes: `Lead criado: ${empresa} (${nome}) - Estágio: ${lead.estagio}`,
   });
 
+  // Já nasce numa lista do Kanban — registra a entrada em lead_history (mesma
+  // marcação usada em /leads/move) pra que o tempo na primeira etapa também
+  // conte no relatório de Gargalo por Etapa.
+  if (listaTitulo) {
+    await db.insert(leadHistoryTable).values({
+      ownerId: oid,
+      leadId: lead.id,
+      tipo: "estagio",
+      titulo: listaTitulo,
+      descricao: null,
+      operador: "Sistema",
+    });
+  }
+
+  // A gestão criou o negócio já para um vendedor: ele fica sabendo (o sino e o celular).
+  if (a.tipo === "todos" && sellerFinal) avisarLeadAtribuido(oid, lead, req.user?.userId ?? null);
+
   res.status(201).json(toJSON(lead));
 });
+
+// O aviso para o vendedor que recebeu um negócio (quem passou não recebe o próprio aviso).
+function avisarLeadAtribuido(oid: number, lead: { id: number; sellerId: number | null; empresa: string; nome: string }, porQuem: number | null): void {
+  if (!lead.sellerId) return;
+  void notificar({
+    empresaId: oid, sellerId: lead.sellerId, tipo: "lead_atribuido", titulo: "Negócio novo para você",
+    mensagem: `${lead.empresa}${lead.nome && lead.nome !== lead.empresa ? ` — ${lead.nome}` : ""}`, dados: { aba: "kanban", lead: lead.id }, exceto: porQuem,
+  }).catch(() => undefined);
+}
 
 // POST /leads/move — move um card entre listas e reordena (Kanban Trello).
 router.post("/leads/move", async (req, res): Promise<void> => {
   const oid = ownerId(req);
+  // O vendedor só move (e reordena) os cards dele.
+  const meu = condDoAlcance(alcance(req), leadsTable.sellerId);
   const id = parseInt(String(req.body?.id), 10);
   const listId = parseInt(String(req.body?.list_id), 10);
   if (isNaN(id) || isNaN(listId)) {
@@ -116,13 +218,36 @@ router.post("/leads/move", async (req, res): Promise<void> => {
     return;
   }
 
+  const [leadAntes] = await db
+    .select({ estagio: leadsTable.estagio, listId: leadsTable.listId })
+    .from(leadsTable)
+    .where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid), meu));
+  const mudouDeLista = leadAntes?.listId !== listId;
+
   // Mantém o estágio legado coerente com o conceito de "ganho" da lista, para as
-  // métricas antigas continuarem funcionando.
-  const [lead] = await db
-    .update(leadsTable)
-    .set({ listId, estagio: list.isWon ? "ganho" : "prospeccao" })
-    .where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid)))
-    .returning();
+  // métricas antigas continuarem funcionando. closed_at só é gravado na hora em
+  // que o negócio ENTRA numa coluna de fechamento — se ele já estava fechado e só
+  // trocou de posição/coluna de fechamento, a data original é preservada; se sai
+  // de uma coluna de fechamento, o negócio deixou de estar fechado.
+  const entrouGanho = list.isWon && leadAntes?.estagio !== "ganho";
+  const saiuGanho = !list.isWon && leadAntes?.estagio === "ganho";
+  const updateData: Record<string, unknown> = { listId, estagio: list.isWon ? "ganho" : "prospeccao" };
+  if (entrouGanho) updateData.closedAt = new Date();
+  else if (saiuGanho) updateData.closedAt = null;
+  // Saindo de uma lista "Perdido" — o motivo registrado não vale mais pra esse
+  // negócio reaberto. Ao ENTRAR numa lista "Perdido" o motivo é capturado à
+  // parte pelo frontend (modal), não aqui.
+  if (!list.isLost) {
+    updateData.motivoPerda = null;
+    updateData.motivoPerdaDetalhe = null;
+  }
+
+  // melhorias-72: saindo do Ganho, a receita ainda a receber do negócio sai do Financeiro na mesma transação
+  // (a já recebida fica, e volta em _ganho.recebidos para a tela perguntar).
+  const { lead, financeiro } = await db.transaction(async (tx) => {
+    const [lead] = await tx.update(leadsTable).set(updateData).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid), meu)).returning();
+    return { lead, financeiro: lead && saiuGanho ? await desfazerAoSairDoGanho(tx, oid, [id], req) : null };
+  });
   if (!lead) {
     res.status(404).json({ error: "Lead não encontrado" });
     return;
@@ -136,7 +261,7 @@ router.post("/leads/move", async (req, res): Promise<void> => {
     await db
       .update(leadsTable)
       .set({ position: i, listId })
-      .where(and(eq(leadsTable.id, orderedIds[i]), eq(leadsTable.ownerId, oid)));
+      .where(and(eq(leadsTable.id, orderedIds[i]), eq(leadsTable.ownerId, oid), meu));
   }
 
   await db.insert(auditLogsTable).values({
@@ -146,13 +271,33 @@ router.post("/leads/move", async (req, res): Promise<void> => {
     detalhes: `Lead ${lead.empresa} (ID ${id}) movido para a lista: ${list.title}`,
   });
 
-  res.json(toJSON(lead));
+  // Registra a transição em lead_history (tipo "estagio") pra dar
+  // base ao relatório de Gargalo por Etapa (/analytics/gargalo) — o tempo
+  // entre duas mudanças de estágio consecutivas de um mesmo lead é quanto
+  // ele ficou parado na etapa anterior. Só grava quando o card TROCOU de
+  // lista de verdade — um simples reordenar dentro da mesma coluna não é
+  // uma transição de etapa e não deve resetar essa contagem. Só entra na
+  // conta a partir de agora: leads que já estavam parados numa etapa antes
+  // dessa mudança existir não têm como ser reconstituídos retroativamente.
+  if (mudouDeLista) {
+    await db.insert(leadHistoryTable).values({
+      ownerId: oid,
+      leadId: id,
+      tipo: "estagio",
+      titulo: list.title,
+      descricao: null,
+      operador: req.user?.name ?? "Sistema",
+    });
+  }
+
+  res.json({ ...toJSON(lead), _ganho: comGanho(entrouGanho, financeiro) });
 });
 
 // DELETE /leads/all — reset completo (alias usado pelo frontend)
 router.delete("/leads/all", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   await db.delete(leadsTable).where(eq(leadsTable.ownerId, oid));
+  await db.delete(objecoesTable).where(eq(objecoesTable.ownerId, oid));
 
   await db.insert(auditLogsTable).values({
     ownerId: oid,
@@ -213,7 +358,7 @@ router.get("/leads/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [lead] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, ownerId(req))));
+  const [lead] = await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, ownerId(req)), condDoAlcance(alcance(req), leadsTable.sellerId)));
 
   if (!lead) {
     res.status(404).json({ error: "Lead não encontrado" });
@@ -232,8 +377,26 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id, contact_id, list_id, position } = req.body;
+  const { nome, empresa, email, telefone, valor, score, estagio, segmento, faturamento, decisor, seller_id, contact_id, list_id, position, motivo_perda, motivo_perda_detalhe, origem, obs } = req.body;
   const oid = ownerId(req);
+  const a = alcance(req);
+  const meu = condDoAlcance(a, leadsTable.sellerId);
+  if (estagioInvalido(estagio)) { res.status(400).json({ error: "Estágio inválido." }); return; }
+  if (motivoInvalido(motivo_perda)) { res.status(400).json({ error: "Motivo de perda inválido." }); return; }
+  const rua = dadosDaRua(req.body);
+  if (!rua.ok) { res.status(400).json({ error: rua.erro }); return; }
+  if ((a.tipo === "todos" && !(await daEmpresa("vendedor", seller_id, oid))) || !(await daEmpresa("cliente", contact_id, oid))) {
+    res.status(400).json({ error: "Vendedor ou cliente não encontrado nesta empresa." });
+    return;
+  }
+
+  // O vendedor de antes: passar o negócio para outro avisa o novo dono.
+  const sellerAntes = seller_id !== undefined && a.tipo === "todos"
+    ? (await db.select({ sellerId: leadsTable.sellerId }).from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid))))[0]?.sellerId ?? null
+    : undefined;
+  const leadAntes = (list_id !== undefined || estagio !== undefined)
+    ? (await db.select({ estagio: leadsTable.estagio }).from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid), meu)))[0]
+    : undefined;
 
   const updateData: Record<string, unknown> = {};
   if (nome !== undefined) updateData.nome = nome;
@@ -252,6 +415,12 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
         return;
       }
       updateData.estagio = r.estagio!;
+      // Saindo de uma lista "Perdido" pra outra que não é — limpa o motivo,
+      // ele não faz mais sentido pra esse negócio reaberto.
+      if (!r.isLost && motivo_perda === undefined) {
+        updateData.motivoPerda = null;
+        updateData.motivoPerdaDetalhe = null;
+      }
     }
     updateData.listId = list_id;
   }
@@ -259,14 +428,44 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
   if (segmento !== undefined) updateData.segmento = segmento;
   if (faturamento !== undefined) updateData.faturamento = faturamento;
   if (decisor !== undefined) updateData.decisor = decisor;
-  if (seller_id !== undefined) updateData.sellerId = seller_id;
+  // Quem distribui os negócios é a gestão: o vendedor não passa o dele adiante
+  // nem puxa o de um colega mudando o seller_id.
+  if (seller_id !== undefined && a.tipo === "todos") updateData.sellerId = seller_id || null;
   if (contact_id !== undefined) updateData.contactId = contact_id;
-  const [lead] = await db.update(leadsTable).set(updateData).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid))).returning();
+  if (motivo_perda !== undefined) updateData.motivoPerda = motivo_perda || null;
+  if (motivo_perda_detalhe !== undefined) updateData.motivoPerdaDetalhe = motivo_perda_detalhe || null;
+  if (origem !== undefined) updateData.origem = origem || null;
+  // `|| null` e não `?? null`: observação apagada pelo vendedor chega como
+  // string vazia e tem que virar nulo, senão o campo fica "preenchido com
+  // nada" e o front mostra caixa vazia sem saber se há texto.
+  if (obs !== undefined) updateData.obs = obs || null;
+  Object.assign(updateData, rua.campos);
+
+  // closed_at: grava a data real na 1ª vez que o negócio vira "ganho" por
+  // qualquer via (troca de lista ou edição direta do campo estagio); limpa
+  // quando ele deixa de ser "ganho".
+  if (updateData.estagio !== undefined && leadAntes) {
+    if (updateData.estagio === "ganho" && leadAntes.estagio !== "ganho") updateData.closedAt = new Date();
+    else if (updateData.estagio !== "ganho" && leadAntes.estagio === "ganho") updateData.closedAt = null;
+  }
+
+  // Nada para gravar (ex.: o vendedor só mandou seller_id): o Drizzle recusaria
+  // um UPDATE vazio com erro 500. Responde com o negócio como está.
+  const entrouGanho = !!leadAntes && updateData.estagio === "ganho" && leadAntes.estagio !== "ganho";
+  const saiuGanho = !!leadAntes && updateData.estagio !== undefined && updateData.estagio !== "ganho" && leadAntes.estagio === "ganho";
+  const { lead, financeiro } = Object.keys(updateData).length === 0
+    ? { lead: (await db.select().from(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid), meu)))[0], financeiro: null }
+    : await db.transaction(async (tx) => {
+      const [lead] = await tx.update(leadsTable).set(updateData).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid), meu)).returning();
+      return { lead, financeiro: lead && saiuGanho ? await desfazerAoSairDoGanho(tx, oid, [id], req) : null };
+    });
 
   if (!lead) {
     res.status(404).json({ error: "Lead não encontrado" });
     return;
   }
+
+  if (sellerAntes !== undefined && lead.sellerId && lead.sellerId !== sellerAntes) avisarLeadAtribuido(oid, lead, req.user?.userId ?? null);
 
   if (estagio) {
     await db.insert(auditLogsTable).values({
@@ -277,7 +476,7 @@ router.put("/leads/:id", async (req, res): Promise<void> => {
     });
   }
 
-  res.json(toJSON(lead));
+  res.json({ ...toJSON(lead), _ganho: comGanho(entrouGanho, financeiro) });
 });
 
 router.delete("/leads/:id", async (req, res): Promise<void> => {
@@ -290,12 +489,14 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
   }
 
   const oid = ownerId(req);
-  const [lead] = await db.delete(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid))).returning();
+  const [lead] = await db.delete(leadsTable).where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, oid), condDoAlcance(alcance(req), leadsTable.sellerId))).returning();
 
   if (!lead) {
     res.status(404).json({ error: "Lead não encontrado" });
     return;
   }
+  // A memória de objeções é do negócio: vai junto com ele.
+  await db.delete(objecoesTable).where(and(eq(objecoesTable.leadId, id), eq(objecoesTable.ownerId, oid)));
 
   await db.insert(auditLogsTable).values({
     ownerId: oid,
@@ -311,6 +512,7 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
 router.delete("/leads", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   await db.delete(leadsTable).where(eq(leadsTable.ownerId, oid));
+  await db.delete(objecoesTable).where(eq(objecoesTable.ownerId, oid));
 
   await db.insert(auditLogsTable).values({
     ownerId: oid,

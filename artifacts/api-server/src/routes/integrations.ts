@@ -2,6 +2,14 @@ import { Router, type IRouter } from "express";
 import { db, leadsTable, contactsTable, auditLogsTable, settingsTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
 import { ownerId } from "../lib/tenant";
+import { exigeRecurso } from "../lib/plano";
+import { alcance } from "../lib/alcance";
+import { crmPorTelefone } from "../lib/crm-contexto";
+import { getModel, geminiUserError } from "../lib/gemini";
+import { lerRespostaDaIa, pedidoDoVendedor, respostaAtual } from "../lib/email-ia-regras";
+import { SISTEMA_WHATSAPP, montarPedidoDoWhatsapp } from "../lib/whatsapp-ia-regras";
+import { db as dbJoe, companiesTable as empresasJoe } from "@workspace/db";
+import { eq as igual } from "drizzle-orm";
 import {
   startWppSession,
   disconnectWppSession,
@@ -10,10 +18,14 @@ import {
   sendWppText,
   sendWppImage,
   getWppChats,
+  ressincronizarAgenda,
   getWppMessages,
   getWppMediaInfo,
   markWppChatRead,
 } from "../lib/whatsapp";
+import { oficialAtiva } from "../lib/whatsapp-oficial";
+import { souDono } from "../lib/processos";
+import { estadoNoBanco, marcarDesconectada, pedirAoDono } from "../lib/whatsapp-ponte";
 import { signMediaToken, MEDIA_TOKEN_TTL_MS } from "../lib/media-token";
 import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -34,103 +46,25 @@ async function getSettings(oid: number) {
   return rows[0] ?? null;
 }
 
-// ── HubSpot: import leads ─────────────────────────────────────────
-// Leads de demonstração entram sempre em "Prospecção" (topo do funil), igual à
-// importação real do HubSpot — a equipe qualifica manualmente a partir daí.
-const MOCK_HUBSPOT_LEADS = [
-  { nome: "Carlos Mendes", empresa: "TechBrasil Corp", email: "carlos@techbrasil.com", valor: 28000, score: 90, estagio: "prospeccao" as const },
-  { nome: "Ana Ferreira", empresa: "Inova Soluções", email: "ana@inova.com", valor: 14500, score: 75, estagio: "prospeccao" as const },
-  { nome: "Roberto Lima", empresa: "Grupo Nexus", email: "roberto@nexus.com", valor: 42000, score: 95, estagio: "prospeccao" as const },
-  { nome: "Mariana Costa", empresa: "Digital Corp", email: "mariana@digital.com", valor: 9800, score: 65, estagio: "prospeccao" as const },
-  { nome: "Paulo Silva", empresa: "Inovatech", email: "paulo@inovatech.com", valor: 18200, score: 80, estagio: "prospeccao" as const },
-];
+// As duas importações antigas do HubSpot deram lugar ao assistente "Importar
+// dados (HubSpot / CSV)" (routes/migracao.ts): a de negócios trazia só 50, com
+// nome e valor inventados ("[HubSpot]", R$ 5.000), e as duas duplicavam a cada
+// clique. Quem ainda chamar (uma tela antiga aberta) recebe o caminho novo.
+const IMPORTACAO_NOVA = "A importação do HubSpot agora é pelo botão \"Importar dados (HubSpot / CSV)\", no Kanban ou em Contatos: traz contatos e negócios com as datas originais, as etapas e os proprietários, sem duplicar.";
 
-router.post("/integrations/pull", async (req, res): Promise<void> => {
-  const oid = ownerId(req);
-  const body = (req.body ?? {}) as { token?: string; demo?: boolean };
-  const settings = await getSettings(oid);
-  const token = body.token || settings?.hubspotToken;
-  let imported = 0;
+// O token do HubSpot deixou de sair em texto no GET /settings — de lá vem a
+// máscara "••••••••". O front reenvia o que recebeu, então estas duas rotas
+// precisam saber ignorar a máscara e usar o token guardado no banco. Sem
+// isto, a importação passaria a responder "token não configurado" para quem
+// tem o token configurado: a máscara tem 8 caracteres e o piso é 10.
+const MASCARA_SEGREDO = "••••••••";
+function tokenDoCorpo(v: unknown): string | null {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t && t !== MASCARA_SEGREDO ? t : null;
+}
 
-  // Explicit demo mode (no real data) only when the caller asks for it AND there
-  // is no token configured — used purely to seed sample leads for a first look.
-  if (body.demo === true && !(token && token.length > 10)) {
-    for (const lead of MOCK_HUBSPOT_LEADS) {
-      await db.insert(leadsTable).values({ ownerId: oid, ...lead, valor: String(lead.valor), segmento: "Tecnologia" });
-      imported++;
-    }
-    await db.insert(auditLogsTable).values({ ownerId: oid, operador: "Sistema", evento: "HUBSPOT_SIMULACAO", detalhes: `${imported} leads demo importados` });
-    res.json({ success: true, imported, message: `${imported} leads de demonstração importados.`, source: "demo" });
-    return;
-  }
-
-  // No token → do NOT invent fake leads. Tell the user to configure their key.
-  if (!token || token.length < 10) {
-    res.status(400).json({ success: false, error: "Token HubSpot não configurado. Salve seu token em Integrações para importar negócios reais." });
-    return;
-  }
-
-  // Real HubSpot deals import.
-  const dealsUrl = (props: string): string =>
-    `https://api.hubapi.com/crm/v3/objects/deals?limit=50&properties=${props}`;
-  const dealHeaders = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-
-  let response: Response;
-  try {
-    response = await fetch(dealsUrl("dealname,amount,dealstage,closedate,hs_deal_stage_probability"), { headers: dealHeaders });
-    // 400 costuma indicar uma propriedade inexistente no portal do cliente.
-    // Tenta novamente apenas com as propriedades essenciais antes de desistir.
-    if (response.status === 400) {
-      response = await fetch(dealsUrl("dealname,amount,dealstage"), { headers: dealHeaders });
-    }
-  } catch {
-    res.status(502).json({ success: false, error: "Falha de conexão com o HubSpot. Verifique sua internet e tente novamente." });
-    return;
-  }
-
-  if (!response.ok) {
-    const err = (await response.json().catch(() => ({}))) as { message?: string };
-    const reason = response.status === 401
-      ? "Token HubSpot inválido ou expirado."
-      : response.status === 403
-        ? "Token sem permissão. Habilite o escopo crm.objects.deals.read no seu Private App."
-        : (err.message ? `HubSpot: ${err.message}` : `Erro ao consultar negócios no HubSpot (HTTP ${response.status}).`);
-    res.status(response.status).json({ success: false, error: reason });
-    return;
-  }
-
-  const data = await response.json() as {
-    results?: Array<{ properties?: { dealname?: string; amount?: string; dealstage?: string } }>;
-  };
-
-  const results = data.results ?? [];
-  if (results.length === 0) {
-    res.json({ success: true, imported: 0, message: "Nenhum negócio encontrado no HubSpot para importar.", source: "hubspot_api" });
-    return;
-  }
-
-  // Todo negócio importado do HubSpot entra SEMPRE em "Prospecção", para que a
-  // equipe qualifique manualmente dentro do funil do Joe. O estágio de origem
-  // no HubSpot é ignorado de propósito (o pedido do cliente é iniciar no topo
-  // do funil, não herdar o estágio do HubSpot).
-  for (const deal of results) {
-    const props = deal.properties;
-    if (!props) continue;
-    await db.insert(leadsTable).values({
-      ownerId: oid,
-      nome: props.dealname ?? "Lead HubSpot",
-      empresa: `${props.dealname ?? "Empresa"} [HubSpot]`,
-      email: null,
-      valor: String(parseFloat(props.amount ?? "0") || 5000),
-      score: 70,
-      estagio: "prospeccao",
-      segmento: "Tecnologia",
-    });
-    imported++;
-  }
-
-  await db.insert(auditLogsTable).values({ ownerId: oid, operador: "Sistema", evento: "HUBSPOT_SYNC", detalhes: `${imported} negócios importados da API real HubSpot` });
-  res.json({ success: true, imported, message: `${imported} negócios importados do HubSpot!`, source: "hubspot_api" });
+router.post("/integrations/pull", (_req, res): void => {
+  res.status(410).json({ success: false, error: IMPORTACAO_NOVA });
 });
 
 // ── HubSpot: push single contact ──────────────────────────────────
@@ -192,120 +126,56 @@ router.get("/integrations/hubspot/status", async (req, res): Promise<void> => {
   }
 });
 
-// ── HubSpot: import the existing CONTACTS database into the CLIENT BASE ──
-// Os contatos entram na aba "Contatos" (base de clientes), NÃO diretamente no
-// funil (CRM). O usuário decide quais promover para o CRM depois, pelo botão
-// "Enviar para o CRM" em cada contato.
-router.post("/integrations/hubspot/contacts", async (req, res): Promise<void> => {
-  const oid = ownerId(req);
-  const settings = await getSettings(oid);
-  const token = (req.body as { token?: string }).token || settings?.hubspotToken;
-  if (!token || token.length < 10) {
-    res.status(400).json({ error: "Token HubSpot não configurado. Adicione-o nas Configurações." });
-    return;
-  }
-
-  const MAX_CONTACTS = 1000;
-  const props = "firstname,lastname,email,phone,company,jobtitle,lifecyclestage";
-
-  try {
-    // Evita duplicar contatos já existentes na base de clientes (por e-mail).
-    const existingRows = await db.select({ email: contactsTable.email }).from(contactsTable).where(eq(contactsTable.ownerId, oid));
-    const seen = new Set(
-      existingRows.map((r) => (r.email ?? "").trim().toLowerCase()).filter(Boolean),
-    );
-
-    let imported = 0, skipped = 0, fetched = 0;
-    let after: string | undefined;
-
-    do {
-      const url = new URL("https://api.hubapi.com/crm/v3/objects/contacts");
-      url.searchParams.set("limit", "100");
-      url.searchParams.set("properties", props);
-      if (after) url.searchParams.set("after", after);
-
-      const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      });
-      if (!response.ok) {
-        const err = (await response.json().catch(() => ({}))) as { message?: string };
-        res.status(response.status).json({ error: err.message ?? "Erro ao consultar contatos no HubSpot" });
-        return;
-      }
-
-      const data = (await response.json()) as {
-        results?: Array<{ properties?: Record<string, string | null> }>;
-        paging?: { next?: { after?: string } };
-      };
-      const results = data.results ?? [];
-      fetched += results.length;
-
-      for (const c of results) {
-        const p = c.properties ?? {};
-        const email = (p.email ?? "").trim();
-        const emailKey = email.toLowerCase();
-        if (email && seen.has(emailKey)) { skipped++; continue; }
-        if (email) seen.add(emailKey);
-
-        const nome = [p.firstname ?? "", p.lastname ?? ""].map((x) => x.trim()).filter(Boolean).join(" ")
-          || null;
-        await db.insert(contactsTable).values({
-          ownerId: oid,
-          empresa: (p.company ?? "").trim() || nome || email || "—",
-          nome,
-          email: email || null,
-          telefone: (p.phone ?? "").trim() || null,
-          cargo: (p.jobtitle ?? "").trim() || null,
-          observacoes: "Importado do HubSpot",
-        });
-        imported++;
-      }
-
-      after = data.paging?.next?.after;
-    } while (after && imported + skipped < MAX_CONTACTS);
-
-    await db.insert(auditLogsTable).values({
-      ownerId: oid,
-      operador: "Sistema",
-      evento: "HUBSPOT_CONTACTS_SYNC",
-      detalhes: `${imported} contatos importados do HubSpot para a base de clientes (${skipped} já existentes ignorados, ${fetched} avaliados)`,
-    });
-
-    res.json({
-      success: true,
-      imported,
-      skipped,
-      fetched,
-      message: `${imported} contatos importados para a base de clientes${skipped ? ` · ${skipped} já existiam` : ""}.`,
-      source: "hubspot_api",
-    });
-  } catch {
-    res.status(500).json({ error: "Falha de conexão com HubSpot" });
-  }
+// ── HubSpot: a base de contatos → o assistente de migração ─────────
+router.post("/integrations/hubspot/contacts", (_req, res): void => {
+  res.status(410).json({ success: false, error: IMPORTACAO_NOVA });
 });
 
 // ── WhatsApp Web (QR / Baileys): start session & get QR ───────────
-router.post("/whatsapp/connect", async (_req, res): Promise<void> => {
-  const state = await startWppSession();
+router.post("/whatsapp/connect", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  // Este processo não tem o WhatsApp (e não alcança o dono): o pedido vai pelo
+  // banco, o dono conecta em segundos, e a tela acompanha pelo status.
+  if (!souDono()) {
+    await pedirAoDono(oid, "conectar");
+    res.json({ status: "connecting", qr: null, number: null, name: null, lastError: null, pedido: true });
+    return;
+  }
+  const state = await startWppSession(oid, true); // alguém clicou na tela (melhorias-95)
   res.json(state);
 });
 
 // ── WhatsApp Web: connection status (poll target) ─────────────────
-router.get("/whatsapp/status", async (_req, res): Promise<void> => {
-  res.json(getWppState());
+router.get("/whatsapp/status", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  // A API oficial ligada: conectada, de qualquer processo (não depende da sessão do QR).
+  if (oficialAtiva(oid)) { res.json(getWppState(oid)); return; }
+  // Este processo não é o dono do WhatsApp: o estado vem do que o dono publicou
+  // no banco (whatsapp-ponte.ts) — o QR code aparece não importa quem atenda.
+  if (!souDono()) {
+    res.json(await estadoNoBanco(oid).catch(() => ({ status: "connecting", qr: null, number: null, name: null, lastError: null })));
+    return;
+  }
+  res.json(getWppState(oid));
 });
 
 // ── WhatsApp Web: disconnect / logout ─────────────────────────────
-router.post("/whatsapp/disconnect", async (req, res): Promise<void> => {
+router.post("/whatsapp/disconnect", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const { operador } = req.body as { operador?: string };
-  await disconnectWppSession();
-  await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_DESCONECTADO", detalhes: "Sessão WhatsApp Web (QR) encerrada" });
+  if (!souDono()) {
+    // Pelo banco: o dono desconecta em segundos (whatsapp-ponte.ts).
+    await pedirAoDono(oid, "desconectar");
+  } else {
+    await disconnectWppSession(oid);
+    await marcarDesconectada(oid).catch(() => undefined);
+  }
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "WHATSAPP_DESCONECTADO", detalhes: "Sessão WhatsApp Web (QR) encerrada" });
   res.json({ success: true });
 });
 
 // ── WhatsApp: send message (unified — QR session first, then Cloud API) ──
-router.post("/whatsapp/send", async (req, res): Promise<void> => {
+router.post("/whatsapp/send", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const { to, message, lead_id, operador, withLogo } = req.body as { to?: string; message?: string; lead_id?: number; operador?: string; withLogo?: boolean };
 
@@ -319,13 +189,14 @@ router.post("/whatsapp/send", async (req, res): Promise<void> => {
 
   // 1. WhatsApp Web (QR session) has priority when connected.
   let qrError: string | null = null;
-  if (isWppConnected()) {
+  if (isWppConnected(oid)) {
     try {
       const msgId = sendLogo
-        ? await sendWppImage(phone, LOGO_PATH, message)
-        : await sendWppText(phone, message);
-      await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via sessão QR${sendLogo ? " (com logo)" : ""} (msg: ${msgId})` });
-      res.json({ success: true, channel: "qr", message_id: msgId, to: phone });
+        ? await sendWppImage(oid, phone, LOGO_PATH, message)
+        : await sendWppText(oid, phone, message);
+      const canal = oficialAtiva(oid) ? "oficial" : "qr";
+      await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via ${canal === "oficial" ? "API oficial" : "sessão QR"}${sendLogo ? " (com logo)" : ""} (msg: ${msgId})` });
+      res.json({ success: true, channel: canal, message_id: msgId, to: phone });
       return;
     } catch (err) {
       // Do not fail hard — fall through to the Cloud API when available.
@@ -333,57 +204,91 @@ router.post("/whatsapp/send", async (req, res): Promise<void> => {
     }
   }
 
-  // 2. Fallback to WhatsApp Business Cloud API when credentials are set.
-  const settings = await getSettings(oid);
-  const token = settings?.wppToken;
-  const phoneId = settings?.wppPhoneId;
-
-  if (!token || !phoneId) {
-    const reason = qrError
-      ? `Falha ao enviar pela sessão QR (${qrError}) e nenhuma Business API configurada.`
-      : "Nenhum canal WhatsApp ativo. Conecte via QR Code ou configure a Business API.";
-    res.status(400).json({ error: reason });
-    return;
-  }
-
-  try {
-    const r = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: phone,
-        type: "text",
-        text: { preview_url: false, body: message },
-      }),
-    });
-
-    const d = await r.json() as { messages?: Array<{ id: string }>; error?: { message: string } };
-
-    if (r.ok && d.messages?.[0]) {
-      await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `WhatsApp enviado para +${phone} via Business API (msg: ${d.messages[0].id})` });
-      res.json({ success: true, channel: "api", message_id: d.messages[0].id, to: phone });
-    } else {
-      res.status(r.status).json({ error: d.error?.message ?? "Erro ao enviar mensagem" });
-    }
-  } catch {
-    res.status(500).json({ error: "Falha de conexão com a API do WhatsApp" });
-  }
+  // 2. Nenhum canal: a sessão do QR caiu (ou nunca foi lida) e a API oficial não está ligada.
+  //    (A oficial, quando ligada, já respondeu acima: isWppConnected é verdade e o envio vai pela Meta.)
+  res.status(400).json({
+    error: qrError
+      ? `Não consegui enviar pelo WhatsApp (${qrError}).`
+      : "Nenhum canal WhatsApp ativo. Conecte pelo QR Code ou ligue a API oficial em WhatsApp › API oficial.",
+  });
 });
 
 // ── WhatsApp Inbox: list conversations ────────────────────────────
-router.get("/whatsapp/chats", async (_req, res): Promise<void> => {
-  if (!isWppConnected()) { res.status(400).json({ error: "Sessão WhatsApp não conectada", chats: [] }); return; }
-  res.json({ chats: getWppChats() });
+router.get("/whatsapp/chats", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  // 200, não 400: "ainda não conectado" é um estado válido da tela, não um
+  // erro de requisição do cliente — o frontend só precisa da lista vazia.
+  if (!isWppConnected(oid)) { res.json({ error: "Sessão WhatsApp não conectada", chats: [] }); return; }
+  res.json({ chats: await getWppChats(oid) });
+});
+
+// ── WhatsApp Inbox: puxar de novo a lista de contatos ─────────────
+// O nome salvo na sua agenda chega uma vez só, no pareamento. Se ele se
+// perdeu, este botão pede o retrato completo de volta — sem QR, sem
+// desconectar. Ver ressincronizarAgenda() em lib/whatsapp.ts.
+router.post("/whatsapp/contatos/ressincronizar", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  // Na API oficial não há agenda de celular para puxar: as conversas já estão no banco.
+  if (oficialAtiva(oid)) { res.json({ ok: true, contatos: 0, chats: await getWppChats(oid) }); return; }
+  const r = await ressincronizarAgenda(oid);
+  if (!r.ok) { res.status(409).json({ error: r.motivo ?? "não foi possível ressincronizar" }); return; }
+  res.json({ ok: true, contatos: r.contatos, chats: await getWppChats(oid) });
 });
 
 // ── WhatsApp Inbox: messages of one conversation ──────────────────
 router.get("/whatsapp/chats/messages", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const jid = String(req.query.jid ?? "");
   if (!jid) { res.status(400).json({ error: "jid obrigatório" }); return; }
-  markWppChatRead(jid);
-  res.json({ messages: getWppMessages(jid) });
+  markWppChatRead(oid, jid);
+  res.json({ messages: await getWppMessages(oid, jid) });
+});
+
+// ── O JOE responde no WhatsApp (melhorias-63) ─────────────────────
+// As últimas mensagens da conversa e o que o CRM sabe do contato (achado pelo telefone, com o mesmo alcance do Kanban)
+// vão para a IA; a resposta volta para a caixa de texto e quem envia é a pessoa. Gasta os créditos de IA (402 sem saldo).
+router.post("/whatsapp/joe-responde", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const jid = typeof b.jid === "string" ? b.jid.trim().slice(0, 120) : "";
+  if (!jid) { res.status(400).json({ error: "Abra uma conversa primeiro." }); return; }
+  if (/@g\.us$/.test(jid)) { res.status(400).json({ error: "O JOE responde nas conversas com uma pessoa, não em grupos." }); return; }
+  const msgs = await Promise.resolve(getWppMessages(oid, jid)).catch(() => []);
+  if (!msgs.length) { res.status(400).json({ error: "Ainda não há mensagens nesta conversa para o JOE ler." }); return; }
+  const model = getModel({ chaveOpenAi: req.iaChaveOpenAi, generationConfig: { responseMimeType: "application/json", temperature: 0.5 }, systemInstruction: SISTEMA_WHATSAPP });
+  if (!model) { res.status(503).json({ error: "A IA do JOE não está configurada no servidor." }); return; }
+  const telefone = jid.replace(/@.*$/, "");
+  const [crm, minha] = await Promise.all([
+    crmPorTelefone(oid, alcance(req), /@lid$/.test(jid) ? "" : telefone),
+    dbJoe.select({ nome: empresasJoe.nome }).from(empresasJoe).where(igual(empresasJoe.id, oid)).limit(1).then((r) => r[0]?.nome ?? "").catch(() => ""),
+  ]);
+  const nome = typeof b.nome === "string" ? b.nome.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  const vendedor = req.user?.name ?? "";
+  const pedido = pedidoDoVendedor(b.pedido);
+  const numero = /^\d{10,15}$/.test(telefone) ? `+${telefone}` : "";
+  try {
+    const result = await model.generateContent(montarPedidoDoWhatsapp({
+      hoje: new Date(), vendedor, empresa: minha, contato: [crm.negocio?.nome || crm.cliente?.nome || nome, numero ? `(${numero})` : ""].filter(Boolean).join(" "),
+      conversa: msgs.map((m) => ({ fromMe: !!m.fromMe, text: String(m.text ?? ""), ts: Number(m.ts) || Date.now(), mediaType: (m as { mediaType?: string }).mediaType })),
+      negocio: crm.negocio, outroVendedor: crm.outro, cliente: crm.cliente ? { nome: crm.cliente.nome ?? "", empresa: crm.cliente.empresa } : null,
+      propostas: crm.propostas, historico: crm.historico, pedido, atual: pedido ? respostaAtual(b.atual) : "",
+    }));
+    const r = lerRespostaDaIa(result.response.text(), vendedor);
+    if (!r) { res.status(502).json({ error: "O JOE não conseguiu escrever a resposta agora. Tente de novo." }); return; }
+    const n = crm.negocio;
+    res.json({
+      ...r,
+      contexto: {
+        negocio: n ? { id: n.id, nome: n.nome, empresa: n.empresa, etapa: n.etapa, valor: n.valor } : null,
+        outro: crm.outro, cliente: crm.cliente ? { id: crm.cliente.id, nome: crm.cliente.nome } : null,
+        propostas: crm.propostas.length, historico: crm.historico.length, mensagens: Math.min(msgs.length, 30),
+      },
+    });
+  } catch (err) {
+    req.log.warn({ msg: err instanceof Error ? err.message : String(err) }, "[joe-responde whatsapp] a IA falhou");
+    const ge = geminiUserError(err, "O JOE não conseguiu escrever a resposta agora. Tente de novo.");
+    res.status(ge.status).json({ error: ge.error });
+  }
 });
 
 // ── WhatsApp Inbox: mint a short-lived media token ────────────────
@@ -396,10 +301,11 @@ router.get("/whatsapp/media-token", (req, res): void => {
 
 // ── WhatsApp Inbox: stream inline media (images / stickers) ───────
 router.get("/whatsapp/media", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const jid = String(req.query.jid ?? "");
   const id = String(req.query.id ?? "");
   if (!jid || !id) { res.status(400).json({ error: "jid e id obrigatórios" }); return; }
-  const info = getWppMediaInfo(jid, id);
+  const info = getWppMediaInfo(oid, jid, id);
   if (!info) { res.status(404).json({ error: "Mídia não encontrada" }); return; }
   try {
     await stat(info.path);
@@ -413,15 +319,15 @@ router.get("/whatsapp/media", async (req, res): Promise<void> => {
 });
 
 // ── WhatsApp Inbox: reply within a conversation ───────────────────
-router.post("/whatsapp/chats/send", async (req, res): Promise<void> => {
+router.post("/whatsapp/chats/send", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const { jid, message, operador } = req.body as { jid?: string; message?: string; operador?: string };
   if (!jid) { res.status(400).json({ error: "jid obrigatório" }); return; }
   if (!message) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
-  if (!isWppConnected()) { res.status(400).json({ error: "Sessão WhatsApp não conectada" }); return; }
-  const oid = ownerId(req);
+  if (!isWppConnected(oid)) { res.status(400).json({ error: "Sessão WhatsApp não conectada" }); return; }
   try {
-    const msgId = await sendWppText(jid, message);
-    await db.insert(auditLogsTable).values({ ownerId: oid, operador: operador ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `Resposta enviada no inbox para ${jid} (msg: ${msgId})` });
+    const msgId = await sendWppText(oid, jid, message);
+    await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "WHATSAPP_ENVIADO", detalhes: `Resposta enviada no inbox para ${jid} (msg: ${msgId})` });
     res.json({ success: true, message_id: msgId });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
@@ -430,13 +336,14 @@ router.post("/whatsapp/chats/send", async (req, res): Promise<void> => {
 
 // ── WhatsApp Inbox: mark conversation as read ─────────────────────
 router.post("/whatsapp/chats/read", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
   const { jid } = req.body as { jid?: string };
-  if (jid) markWppChatRead(jid);
+  if (jid) markWppChatRead(oid, jid);
   res.json({ success: true });
 });
 
 // ── WhatsApp: test credentials ────────────────────────────────────
-router.post("/whatsapp/test", async (req, res): Promise<void> => {
+router.post("/whatsapp/test", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
   const { token, phone_id } = req.body as { token?: string; phone_id?: string };
 
   const t = token;
@@ -445,7 +352,7 @@ router.post("/whatsapp/test", async (req, res): Promise<void> => {
   if (!t || !pid) { res.status(400).json({ error: "Token e Phone ID são obrigatórios" }); return; }
 
   try {
-    const r = await fetch(`https://graph.facebook.com/v20.0/${pid}`, {
+    const r = await fetch(`https://graph.facebook.com/v23.0/${pid}`, {
       headers: { Authorization: `Bearer ${t}` },
     });
     const d = await r.json() as { display_phone_number?: string; verified_name?: string; error?: { message: string } };
@@ -467,7 +374,7 @@ router.post("/whatsapp/log", async (req, res): Promise<void> => {
   };
   await db.insert(auditLogsTable).values({
     ownerId: ownerId(req),
-    operador: operador ?? "Sistema",
+    operador: req.user?.name ?? "Sistema",
     evento: "WHATSAPP_ENVIADO",
     detalhes: `WhatsApp para ${empresa ?? "—"} (${telefone ?? "—"}) — Template: ${template ?? "custom"}`,
   });

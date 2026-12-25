@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excluir a sua conta — JOE</title>
+  <meta name="description" content="Como pedir a exclusão da sua conta do JOE (site e apps para Android e iPhone): pelo app ou por esta página, o que é excluído, o que fica guardado por lei e em quanto tempo." />
+  <meta name="robots" content="index, follow" />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/tailwind.css" />
+  <style>
+    body { background-color: #000; background-image: radial-gradient(ellipse 120% 90% at 50% -10%, #141414 0%, #0f0f0f 35%, #0a0a0a 60%, #030308 85%, #000 100%); min-height: 100vh; }
+    .doc-topo, .doc { max-width: 46rem; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+    .doc-topo { display: flex; align-items: center; justify-content: space-between; padding-top: 24px; padding-bottom: 24px; }
+    .doc { padding-bottom: 96px; }
+    .doc-selo { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #22d3ee; border: 1px solid rgba(34,211,238,.3); border-radius: 999px; padding: 4px 12px; margin: 0 0 16px; }
+    .doc h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 800; color: #fff; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+    .doc-data { margin-top: 12px; font-size: 14px; color: #64748b; }
+    .doc-corpo { margin-top: 28px; font-size: 15px; line-height: 1.7; color: #cbd5e1; }
+    .doc-corpo section { margin-top: 32px; }
+    .doc-corpo h2 { font-size: 20px; font-weight: 700; color: #fff; margin: 0 0 12px; }
+    .doc-corpo p { margin: 0 0 12px; }
+    .doc-corpo ul, .doc-corpo ol { margin: 0 0 12px; padding-left: 22px; }
+    .doc-corpo ul { list-style: disc; } .doc-corpo ol { list-style: decimal; }
+    .doc-corpo li { margin: 6px 0; }
+    .doc-corpo strong { color: #fff; }
+    .doc a { color: #22d3ee; text-decoration: underline; text-underline-offset: 2px; }
+    .doc a:hover { color: #4deaff; }
+    .doc a:focus-visible, .doc-topo a:focus-visible, .ex-campo:focus-visible, .ex-btn:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+    .ex-caixa { margin-top: 16px; padding: 20px; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; background: rgba(255,255,255,.025); }
+    .ex-caixa label { display: block; font-size: 13px; font-weight: 600; color: #e2e8f0; margin: 0 0 6px; }
+    .ex-campo { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: #0b0b0e; color: #f1f5f9; font: 400 15px Inter, system-ui, sans-serif; padding: 10px 12px; }
+    textarea.ex-campo { min-height: 84px; resize: vertical; }
+    .ex-linha { margin-bottom: 14px; }
+    .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 11px 18px; font: 700 14px Inter, system-ui, sans-serif; cursor: pointer; background: #f87171; color: #1a0606; }
+    .ex-btn:disabled { opacity: .55; cursor: default; }
+    .ex-msg { margin: 14px 0 0; padding: 11px 13px; border-radius: 10px; font-size: 14px; line-height: 1.55; }
+    .ex-msg.ok { background: rgba(47,224,138,.1); border: 1px solid rgba(47,224,138,.3); color: #bbf7d0; }
+    .ex-msg.erro { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: #fecaca; }
+    .ex-pequeno { font-size: 13px; color: #94a3b8; }
+    .doc-rodape { border-top: 1px solid rgba(255,255,255,.05); padding: 32px 24px; text-align: center; font-size: 12px; color: #475569; }
+    .doc-rodape a { color: #64748b; }
+  </style>
+</head>
+<body class="font-sans text-slate-300 antialiased">
+  <header class="doc-topo">
+    <a href="/" class="font-brand text-white" style="font-size:20px;font-weight:700;letter-spacing:.06em;text-decoration:none">JOE</a>
+    <a href="/" class="text-xs text-slate-400 hover:text-joe-cyan" style="text-decoration:none">← Voltar ao site</a>
+  </header>
+
+  <main class="doc">
+    <p class="doc-selo">Conta e privacidade</p>
+    <h1>Excluir a sua conta do JOE</h1>
+    <p class="doc-data">Vale para o site joeapp.com.br e para o app <strong>JOE — Inteligência Comercial</strong> no Google Play e na App Store<span data-legal-se="razao_social" hidden>, de <span data-legal="razao_social"></span></span>.</p>
+
+    <div class="doc-corpo">
+      <section id="pedir" aria-labelledby="pedir-tit">
+        <h2 id="pedir-tit">Como pedir</h2>
+        <ol>
+          <li><strong>Pelo app ou pelo site, já logado:</strong> toque na sua foto (Meu perfil) › <strong>Excluir minha conta</strong> › Pedir a exclusão da conta.</li>
+          <li><strong>Sem entrar na conta:</strong> use o formulário abaixo. Mandamos um link para o e-mail da conta, e o pedido só vale depois que você clicar nele (assim ninguém pede a exclusão da conta de outra pessoa).</li>
+        </ol>
+        <p>O pedido é atendido em até <strong>15 dias</strong>, e você recebe um e-mail quando terminar. Enquanto ele não for atendido, dá para desistir em Meu perfil.</p>
+
+        <div class="ex-caixa" id="ex-caixa">
+          <form id="ex-form" novalidate>
+            <div class="ex-linha"><label for="ex-email">E-mail da conta</label><input id="ex-email" class="ex-campo" type="email" autocomplete="email" maxlength="160" required placeholder="voce@suaempresa.com.br"></div>
+            <div class="ex-linha"><label for="ex-motivo">Por que você está saindo? <span class="ex-pequeno">(opcional)</span></label><textarea id="ex-motivo" class="ex-campo" maxlength="500"></textarea></div>
+            <button class="ex-btn" type="submit" id="ex-enviar">Pedir a exclusão da conta</button>
+          </form>
+          <div id="ex-confirmar" hidden>
+            <p style="margin:0 0 12px">Você abriu o link do e-mail. Confirme para registrar o pedido de exclusão da sua conta.</p>
+            <button class="ex-btn" type="button" id="ex-confirmar-btn">Confirmar o pedido de exclusão</button>
+          </div>
+          <p id="ex-msg" class="ex-msg" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section id="o-que-sai" aria-labelledby="sai-tit">
+        <h2 id="sai-tit">O que é excluído</h2>
+        <ul>
+          <li><strong>A sua conta:</strong> o login, o nome, o e-mail, a foto e as preferências.</li>
+          <li><strong>Se você é o único diretor da empresa no JOE</strong> (ou a única pessoa nela), a empresa inteira sai junto: contatos, negócios, conversas, propostas, agenda, lançamentos financeiros e a equipe. A assinatura é encerrada antes — a do site é cancelada; a do Google Play é encerrada, com o valor do tempo que falta devolvido; a da App Store só você cancela, nos Ajustes do iPhone › seu nome › Assinaturas (a Apple não deixa o JOE cancelar), e o pedido espera esse cancelamento.</li>
+          <li><strong>Nos outros casos</strong> (você não é diretor, ou a empresa tem outro diretor), sai só a sua conta: o que você registrou no trabalho é da empresa e fica com ela.</li>
+        </ul>
+      </section>
+
+      <section id="o-que-fica" aria-labelledby="fica-tit">
+        <h2 id="fica-tit">O que fica guardado (e por quanto tempo)</h2>
+        <ul>
+          <li>O registro de que o pedido foi feito e atendido (quem pediu e quando) — é a prova de que cumprimos o seu direito.</li>
+          <li>Os registros de acesso, por 6 meses (Marco Civil da Internet).</li>
+          <li>Os registros de cobrança e documentos fiscais, pelo prazo da lei.</li>
+        </ul>
+        <p>Mais detalhes na <a href="/privacidade.html#exclusao">Política de Privacidade</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="doc-rodape">
+    © 2026 <span class="font-brand">JOE</span> — Inteligência Comercial · <a href="/privacidade.html">Política de Privacidade</a> · <a href="/termos.html">Termos de Uso</a>
+  </footer>
+
+  <script>
+    (function () {
+      var msg = document.getElementById('ex-msg');
+      function mostrar(texto, tipo) { msg.textContent = texto; msg.className = 'ex-msg ' + tipo; msg.hidden = false; }
+      function enviar(caminho, corpo) {
+        return fetch(caminho, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); });
+      }
+      var token = null;
+      try { token = new URLSearchParams(location.search).get('confirmar'); } catch (e) {}
+      if (token) {
+        document.getElementById('ex-form').hidden = true;
+        document.getElementById('ex-confirmar').hidden = false;
+        document.getElementById('ex-confirmar-btn').addEventListener('click', function () {
+          var b = this; b.disabled = true;
+          enviar('/api/publico/exclusao/confirmar', { token: token }).then(function (r) {
+            if (r.ok) {
+              document.getElementById('ex-confirmar').hidden = true;
+              mostrar('Pedido confirmado. Ele é atendido em até ' + (r.j.prazo_dias || 15) + ' dias, e você recebe um e-mail quando terminar.', 'ok');
+              try { history.replaceState(null, '', location.pathname); } catch (e) {}
+            } else { b.disabled = false; mostrar(r.j.error || 'Não deu para confirmar agora. Tente de novo.', 'erro'); }
+          }).catch(function () { b.disabled = false; mostrar('Sem conexão. Tente de novo em instantes.', 'erro'); });
+        });
+      }
+      document.getElementById('ex-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var email = document.getElementById('ex-email').value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mostrar('Informe o e-mail da conta.', 'erro'); return; }
+        var b = document.getElementById('ex-enviar'); b.disabled = true;
+        enviar('/api/publico/exclusao', { email: email, motivo: document.getElementById('ex-motivo').value.trim() }).then(function (r) {
+          b.disabled = false;
+          if (r.ok) { mostrar(r.j.mensagem || 'Se houver uma conta com esse e-mail, chega lá um link para confirmar o pedido.', 'ok'); document.getElementById('ex-form').reset(); }
+          else mostrar(r.j.error || 'Não deu para registrar agora. Tente de novo.', 'erro');
+        }).catch(function () { b.disabled = false; mostrar('Sem conexão. Tente de novo em instantes.', 'erro'); });
+      });
+      // Quem é a empresa por trás do JOE (Command Center › Documentos legais).
+      fetch('/api/publico/legal').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!d) return;
+        document.querySelectorAll('[data-legal]').forEach(function (el) { var v = d[el.getAttribute('data-legal')]; if (v) el.textContent = v; });
+        document.querySelectorAll('[data-legal-se]').forEach(function (el) { el.hidden = !d[el.getAttribute('data-legal-se')]; });
+      }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>

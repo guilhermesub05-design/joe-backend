@@ -32,7 +32,7 @@ API Node.js/Express para o Joe CRM — gestão e inteligência comercial B2B com
 Base URL: `/api`
 
 ### Auth
-- `POST /login` — autenticar (admin@joeapp.com / admin123) — retorna token de sessão
+- `POST /login` — autenticar — retorna token de sessão
 - `GET /me` — revalida o token atual e retorna o usuário da sessão (usado no refresh)
 - `POST /logout` — revoga a sessão atual no servidor
 

@@ -1,0 +1,97 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// O WhatsApp pela API oficial da Meta (lib/whatsapp-oficial.ts)
+//
+//   GET  /webhooks/whatsapp/:chave   a Meta confere o endereço (hub.challenge) — público
+//   POST /webhooks/whatsapp/:chave   os avisos da Meta (assinados) — público
+//   GET  /whatsapp/oficial           a situação, o endereço do aviso e os modelos (gestão)
+//   PUT  /whatsapp/oficial           conferir as credenciais na Meta e ligar (gestão)
+//   PUT  /whatsapp/oficial/modelo    o modelo de abertura (fora da janela de 24 h)
+//   POST /whatsapp/oficial/teste     uma mensagem de teste para um número
+//   DELETE /whatsapp/oficial         desligar e apagar o token e a chave secreta
+//
+// O token e a chave secreta do app nunca voltam para o navegador.
+// ─────────────────────────────────────────────────────────────────────────────
+import { Router, type IRouter, type Request, type Response } from "express";
+import { ownerId } from "../lib/tenant";
+import { ehGestao, type Papel } from "../lib/permissoes";
+import { exigeRecurso } from "../lib/plano";
+import { enderecoDoLink } from "../lib/esqueci-senha";
+import {
+  ErroDaMeta, configurar, desligar, enviarTeste, escolherModelo, receberAvisoOficial, statusDaEmpresa, verificarEndereco,
+} from "../lib/whatsapp-oficial";
+
+// ── O aviso da Meta: público; quem prova que veio dela é a assinatura ───────
+export const webhookWhatsappRouter: IRouter = Router();
+
+webhookWhatsappRouter.get("/webhooks/whatsapp/:chave", async (req, res): Promise<void> => {
+  const desafio = await verificarEndereco(String(req.params.chave ?? ""), req.query as Record<string, unknown>).catch(() => null);
+  if (desafio === null) { res.status(403).type("text/plain").send("O token de verificação não confere."); return; }
+  res.status(200).type("text/plain").send(desafio);
+});
+
+webhookWhatsappRouter.post("/webhooks/whatsapp/:chave", async (req, res): Promise<void> => {
+  try {
+    const cru = (req as Request & { corpoCru?: Buffer }).corpoCru;
+    const r = await receberAvisoOficial(String(req.params.chave ?? ""), cru, req.headers["x-hub-signature-256"], req.body);
+    res.status(r.status).json({ ok: r.status === 200 });
+  } catch (err) {
+    // 500: a Meta manda o aviso de novo (e a mensagem repetida não duplica).
+    req.log?.error?.({ err }, "[whatsapp oficial] aviso da Meta não processado — ela tenta de novo");
+    res.status(500).json({ ok: false });
+  }
+});
+
+// ── A tela: WhatsApp › API oficial ──────────────────────────────────────────
+const router: IRouter = Router();
+
+const base = (req: Request) => enderecoDoLink({ appUrl: process.env.APP_URL, host: req.get("host"), protocolo: req.protocol });
+function daGestao(req: Request, res: Response): boolean {
+  if (ehGestao(req.user?.role as Papel)) return true;
+  res.status(403).json({ error: "Quem conecta o WhatsApp da empresa é a gestão (diretor ou gestor)." });
+  return false;
+}
+function quemMuda(req: Request, res: Response): boolean {
+  if (!daGestao(req, res)) return false;
+  if (!req.visitandoPortal) return true;
+  res.status(403).json({ error: "Visitando o portal de um cliente, não dá para mudar as credenciais do WhatsApp dele." });
+  return false;
+}
+function responderErro(res: Response, err: unknown): void {
+  if (err instanceof ErroDaMeta) { res.status(err.status >= 500 ? 502 : err.status === 409 ? 409 : 400).json({ error: err.message }); return; }
+  throw err;
+}
+const operador = (req: Request) => req.user?.name ?? "Gestão";
+
+router.get("/whatsapp/oficial", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!daGestao(req, res)) return;
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await statusDaEmpresa(ownerId(req), base(req)));
+});
+
+router.put("/whatsapp/oficial", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  try { res.json(await configurar({ empresa: ownerId(req), operador: operador(req), dados: (req.body ?? {}) as Record<string, unknown>, base: base(req) })); }
+  catch (err) { responderErro(res, err); }
+});
+
+router.put("/whatsapp/oficial/modelo", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const nome = typeof b.nome === "string" && b.nome.trim() ? b.nome.trim().slice(0, 512) : null;
+  const idioma = typeof b.idioma === "string" && b.idioma.trim() ? b.idioma.trim().slice(0, 20) : null;
+  try { res.json(await escolherModelo({ empresa: ownerId(req), operador: operador(req), nome, idioma, base: base(req) })); }
+  catch (err) { responderErro(res, err); }
+});
+
+router.post("/whatsapp/oficial/teste", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  try { res.json({ ok: true, id: await enviarTeste(ownerId(req), String((req.body as Record<string, unknown>)?.para ?? "")) }); }
+  catch (err) { responderErro(res, err); }
+});
+
+router.delete("/whatsapp/oficial", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  res.json(await desligar({ empresa: ownerId(req), operador: operador(req), base: base(req) }));
+});
+
+export default router;

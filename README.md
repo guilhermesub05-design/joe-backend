@@ -43,7 +43,7 @@ pnpm --filter @workspace/api-server run dev
 O servidor sobe na porta **8080** (ou na porta definida em `PORT`).
 Acesse `http://localhost:8080`.
 
-**Login padrão:** `admin@joeapp.com` / `admin123`
+**Primeiro acesso:** não há login de fábrica. Defina `SEED_ADMIN_PASSWORD` antes da primeira subida (o administrador nasce com ela) ou, sem ela, defina a senha com `lib/db/resetar-senha.mjs`.
 
 ### Produção
 

@@ -56,3 +56,23 @@ artifacts/api-server/.wpp-session/
 # User-uploaded proposal attachments (runtime data)
 uploads/
 **/uploads/
+
+# Segredos e dados locais (sync/producao-2026-12-24): nunca no Git
+.env
+.env.*
+.wpp-session*
+.joe-dados/
+*.pem
+*.p8
+*.p12
+*.key
+*.jks
+*.keystore
+signing-key-info*
+backup-JOE-*.tar.gz
+
+# Pacotes de fonte e de deploy (vão para o hPanel, não para o Git)
+*.zip
+*.tar.gz
+*.tgz
+*.bundle

@@ -1,7 +1,19 @@
 import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
-import { db, contactsTable, leadsTable, auditLogsTable } from "@workspace/db";
+import { db, contactsTable, leadsTable, auditLogsTable, sellersTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
+import { alcance, condDoAlcance, vendedorDoQueSeCria } from "../lib/alcance";
+
+// A base de clientes é da empresa: todo mundo consulta. Mudar e apagar, o
+// vendedor só os clientes dele; a gestão, qualquer um. E o vendedor apontado
+// num cliente tem de ser desta empresa.
+async function vendedorDaEmpresa(id: unknown, oid: number): Promise<boolean> {
+  if (id === undefined || id === null || id === "") return true;
+  const n = Number(id);
+  if (!Number.isSafeInteger(n) || n <= 0) return false;
+  const [s] = await db.select({ id: sellersTable.id }).from(sellersTable).where(and(eq(sellersTable.id, n), eq(sellersTable.ownerId, oid))).limit(1);
+  return !!s;
+}
 
 const router: IRouter = Router();
 
@@ -30,6 +42,9 @@ router.post("/contacts", async (req, res): Promise<void> => {
     res.status(400).json({ error: "empresa é obrigatória" });
     return;
   }
+  const a = alcance(req);
+  const dono = vendedorDoQueSeCria(a, seller_id ?? sellerId);
+  if (!(await vendedorDaEmpresa(dono, oid))) { res.status(400).json({ error: "Vendedor não encontrado nesta empresa." }); return; }
 
   const [contact] = await db.insert(contactsTable).values({
     ownerId: oid,
@@ -42,7 +57,7 @@ router.post("/contacts", async (req, res): Promise<void> => {
     segmento: segmento || null,
     endereco: endereco || null,
     observacoes: observacoes || null,
-    sellerId: seller_id ?? sellerId ?? null,
+    sellerId: dono,
   }).returning();
 
   await db.insert(auditLogsTable).values({
@@ -64,7 +79,8 @@ router.get("/contacts/:id", async (req, res): Promise<void> => {
   const [contact] = await db.select().from(contactsTable).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid)));
   if (!contact) { res.status(404).json({ error: "Cliente não encontrado" }); return; }
 
-  const leads = await db.select().from(leadsTable).where(and(eq(leadsTable.contactId, id), eq(leadsTable.ownerId, oid))).orderBy(desc(leadsTable.dataCriacao));
+  // Os negócios do cliente seguem o recorte: o vendedor vê os dele.
+  const leads = await db.select().from(leadsTable).where(and(eq(leadsTable.contactId, id), eq(leadsTable.ownerId, oid), condDoAlcance(alcance(req), leadsTable.sellerId))).orderBy(desc(leadsTable.dataCriacao));
 
   res.json({
     ...formatContact(contact),
@@ -97,10 +113,17 @@ router.put("/contacts/:id", async (req, res): Promise<void> => {
   if (segmento !== undefined) updateData.segmento = segmento;
   if (endereco !== undefined) updateData.endereco = endereco;
   if (observacoes !== undefined) updateData.observacoes = observacoes;
-  if (seller_id !== undefined) updateData.sellerId = seller_id;
-  if (sellerId !== undefined) updateData.sellerId = sellerId;
+  const a = alcance(req);
+  const novoDono = seller_id !== undefined ? seller_id : sellerId;
+  if (novoDono !== undefined && a.tipo === "todos") {
+    if (!(await vendedorDaEmpresa(novoDono, oid))) { res.status(400).json({ error: "Vendedor não encontrado nesta empresa." }); return; }
+    updateData.sellerId = novoDono || null;
+  }
 
-  const [contact] = await db.update(contactsTable).set(updateData).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid))).returning();
+  const meu = condDoAlcance(a, contactsTable.sellerId);
+  const [contact] = Object.keys(updateData).length === 0
+    ? await db.select().from(contactsTable).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid), meu))
+    : await db.update(contactsTable).set(updateData).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid), meu)).returning();
   if (!contact) { res.status(404).json({ error: "Cliente não encontrado" }); return; }
 
   res.json(formatContact(contact));
@@ -112,10 +135,11 @@ router.delete("/contacts/:id", async (req, res): Promise<void> => {
   if (isNaN(id)) { res.status(400).json({ error: "ID inválido" }); return; }
   const oid = ownerId(req);
 
-  await db.update(leadsTable).set({ contactId: null }).where(and(eq(leadsTable.contactId, id), eq(leadsTable.ownerId, oid)));
-
-  const [contact] = await db.delete(contactsTable).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid))).returning();
+  // Primeiro o cliente (com o alcance), depois os negócios dele: na ordem
+  // inversa, quem não podia apagar o cliente desvinculava os negócios mesmo assim.
+  const [contact] = await db.delete(contactsTable).where(and(eq(contactsTable.id, id), eq(contactsTable.ownerId, oid), condDoAlcance(alcance(req), contactsTable.sellerId))).returning();
   if (!contact) { res.status(404).json({ error: "Cliente não encontrado" }); return; }
+  await db.update(leadsTable).set({ contactId: null }).where(and(eq(leadsTable.contactId, id), eq(leadsTable.ownerId, oid)));
 
   await db.insert(auditLogsTable).values({
     ownerId: oid,

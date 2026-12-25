@@ -2,14 +2,15 @@ import { Router, type IRouter, type Request, type Response, type NextFunction } 
 import { eq, and, sql, desc } from "drizzle-orm";
 import { db, salesTable, sellersTable, productsTable, auditLogsTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
+import { ehGestao } from "../lib/permissoes";
 
 const router: IRouter = Router();
 
-// Só admin e gestor registram/consultam vendas (vendedor não tem acesso).
+// Só a gestão (gestor, diretor, Master Admin) registra/consulta vendas; vendedor não.
 function requireManager(req: Request, res: Response, next: NextFunction): void {
   const role = req.user?.role;
   if (!role) { res.status(401).json({ error: "Não autenticado. Faça login novamente." }); return; }
-  if (role !== "admin" && role !== "gestor") {
+  if (!ehGestao(role)) {
     res.status(403).json({ error: "Você não tem permissão para esta ação." });
     return;
   }
