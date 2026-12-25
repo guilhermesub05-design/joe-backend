@@ -4166,6 +4166,19 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#33280b;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-chart-line" style="color:#fbbf24;font-size:13px"></i></div><span id="m-roi-badge" class="badge ba">—</span></div><p id="m-roi" class="kpi-num"><span id="m-roi-val">0x</span> <span id="m-roi-mom" class="mom-badge"></span></p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Retorno do investimento <span class="kpi-par">(ROI)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">ROI (retorno sobre o investimento): quantas vezes o que se gasta para conquistar um cliente volta em receita (LTV ÷ CAC). O selo ao lado compara com o mês anterior.</span></span></span></p><div class="pbar-wrap"><div id="m-roi-bar" class="pbar" style="width:0%;background:#fbbf24"></div></div><p id="m-roi-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Alvo: 3x</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#3a1220;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-user-slash" style="color:#ff8fa3;font-size:13px"></i></div><span id="m-churn-badge" class="badge br">—</span></div><p id="m-churn" class="kpi-num"><span id="m-churn-val">—</span> <span id="m-churn-mom" class="mom-badge"></span></p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Cancelamentos <span class="kpi-par">(Churn)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Churn (taxa de cancelamento): de cada 100 clientes, quantos cancelaram no mês. Você informa em "Editar dados".</span></span></span></p><div class="pbar-wrap"><div id="m-churn-bar" class="pbar" style="width:0%;background:#ff8fa3"></div></div><p id="m-churn-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Meta: até 3%</p></div>
   </div>
+  <!-- Issue #10: a margem bruta do mês (aparece quando há venda de produto com custo) e o alerta de produto vendido sem custo. -->
+  <div id="dash-margem" class="card" style="display:none;margin-bottom:12px;align-items:center;gap:18px;flex-wrap:wrap">
+    <div style="min-width:150px">
+      <p style="color:#8a8a8a;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">MARGEM BRUTA DO MÊS<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">O que sobrou do que foi vendido depois de pagar o custo do produto (custo de aquisição + frete de entrada, cadastrados em Produtos). Conta só as vendas de produto com custo.</span></span></p>
+      <p id="dash-margem-pct" style="color:#ededed;font-size:30px;font-weight:800;margin:0;font-variant-numeric:tabular-nums">—</p>
+    </div>
+    <p id="dash-margem-det" style="color:#a1a1a1;font-size:12px;margin:0;flex:1;min-width:220px"></p>
+  </div>
+  <div id="dash-margem-alerta" style="display:none;background:#33280b;border:1px solid #fde68a;border-radius:9px;padding:12px 16px;margin-bottom:14px;align-items:center;gap:11px">
+    <i class="fa-solid fa-triangle-exclamation" style="color:#fbbf24;font-size:15px;flex-shrink:0" aria-hidden="true"></i>
+    <p id="dash-margem-alerta-txt" style="color:#fbbf24;font-size:12px;margin:0;flex:1"></p>
+    <button class="btn-s" onclick="showTab('produtos')" style="background:#3d2f0e;color:#fbbf24;border:none;flex-shrink:0">Cadastrar o custo →</button>
+  </div>
   <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-bottom:12px">
     <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0">Funil de Vendas<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">O "% avançaram" compara quantos negócios estão nesta etapa com quantos estão na anterior: mostra onde o funil afunila. Não é exato, porque um negócio pode entrar direto em qualquer etapa.</span></span></p><button class="btn-s" onclick="showTab('kanban')" style="background:#0f2327;color:#22d3ee;border:none">Ver Kanban →</button></div><div id="dash-funnel" style="display:flex;flex-direction:column;gap:9px"></div></div>
     <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 13px">Meta do Mês<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Quanto da meta do mês os negócios ganhos já alcançaram.</span></span></p><div style="text-align:center;margin-bottom:12px"><div style="position:relative;height:170px;margin-bottom:6px"><canvas id="chart-meta-gauge"></canvas></div><p id="dash-meta-pct" style="display:none">0%</p><div class="pbar-wrap" style="display:none"><div id="dash-meta-bar" class="pbar" style="width:0%"></div></div><div style="display:flex;justify-content:space-between;font-size:9px;margin-top:4px"><span id="dash-meta-atual" style="color:#22d3ee">R$0</span><span id="dash-meta-alvo" style="color:#8a8a8a">R$0</span></div></div><div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid #1f1f1f;padding-top:11px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Negócios<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Todos os negócios do Kanban, em todas as etapas.</span></span></span><span id="dash-total" style="color:#ededed;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Clientes ganhos<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Negócios que fecharam: estão na coluna de Ganho.</span></span></span><span id="dash-ganhos" style="color:#2fe08a;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Receita<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">A soma do valor de todos os negócios ganhos.</span></span></span><span id="dash-receita" style="color:#ededed;font-weight:700">R$0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Valor médio por venda (ticket médio)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Ticket médio: quanto vale, em média, cada venda (receita ÷ clientes ganhos).</span></span></span><span id="dash-ticket" style="color:#22d3ee;font-weight:700">R$0</span></div></div><div id="dash-ritmo-wrap" style="margin-top:11px;padding-top:11px;border-top:1px solid #1f1f1f"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="color:#a1a1a1;font-size:10.5px;font-weight:700">RITMO DO MÊS<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Projeção de fechamento do mês com base no ritmo diário de vendas até agora (receita do mês ÷ dias já passados × dias do mês), comparado com a Meta Mensal configurada.</span></span></span><span id="dash-ritmo-badge" class="badge bb">—</span></div><p id="dash-ritmo-texto" style="font-size:11px;color:#a1a1a1;margin:4px 0 0;line-height:1.5">Calculando...</p></div></div>
@@ -11379,6 +11392,25 @@ function renderDiagStat(id, valor, sufixo, amostra, hintFn, hintPoucos, hintZero
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────
+// Issue #10: a margem bruta do mês e o alerta de produto vendido sem custo (GET /api/analytics/margem).
+async function dashMargemCarregar(){
+  const card=document.getElementById('dash-margem'),alerta=document.getElementById('dash-margem-alerta');
+  if(!card||!alerta)return;
+  let m=null;
+  try{const r=await fetch('/api/analytics/margem');if(r.ok)m=await r.json();}catch(_){}
+  const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  if(m&&m.margem!=null){
+    document.getElementById('dash-margem-pct').textContent=(m.margem/100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+    document.getElementById('dash-margem-det').textContent=`${brl(m.lucro)} de lucro bruto em ${brl(m.receita)} vendidos (${m.vendasComCusto} ${m.vendasComCusto===1?'venda':'vendas'} de produto com custo), depois de ${brl(m.custo)} de custo.`;
+    card.style.display='flex';
+  }else card.style.display='none';
+  const sem=(m&&m.semCusto)||[];
+  if(sem.length){
+    const nomes=sem.slice(0,3).map(s=>s.nome).join(', ')+(sem.length>3?` e mais ${sem.length-3}`:'');
+    document.getElementById('dash-margem-alerta-txt').innerHTML=`<b>${sem.length===1?'1 produto vendido':sem.length+' produtos vendidos'} este mês sem custo cadastrado</b> (${esc(nomes)}). Essas vendas ficam fora da margem até o custo ser cadastrado em Produtos.`;
+    alerta.style.display='flex';
+  }else alerta.style.display='none';
+}
 async function loadDashboard(){
   // O vendedor tem o painel DELE: os números da empresa são da gestão (a rota
   // responde 403 para ele, e o Dashboard abria cheio de zeros). A gestão vê a
@@ -11396,6 +11428,7 @@ async function loadDashboard(){
   const pRitmo=fetch('/api/analytics/goal-pace').then(r=>r.json());pRitmo.catch(()=>{});
   const pVendedores=listaDeVendedores();
   const pAtividade=fetch('/api/audit?limit=8').then(r=>r.json()).catch(()=>[]);
+  dashMargemCarregar();
   renderRevenueTrendChart();
   renderMotivosPerdaChart();
   renderOrigemChart();

@@ -1,6 +1,9 @@
 import { Router, type IRouter } from "express";
-import { eq, and, asc, desc } from "drizzle-orm";
-import { db, leadsTable, sellersTable, settingsTable, boardListsTable, leadHistoryTable, metricSnapshotsTable } from "@workspace/db";
+import { eq, and, asc, desc, gte } from "drizzle-orm";
+import { db, leadsTable, sellersTable, settingsTable, boardListsTable, leadHistoryTable, metricSnapshotsTable, salesTable, productsTable } from "@workspace/db";
+import { soGestao } from "../lib/portas-da-gestao";
+import { lerCentavos } from "../lib/precificacao-regras";
+import { margemDoMes } from "../lib/margem-dashboard-regras";
 import { ownerId } from "../lib/tenant";
 import { ritmoDoMes, ehGanho, noMesDe } from "../lib/painel";
 
@@ -683,6 +686,32 @@ router.get("/analytics/funnel", async (req, res): Promise<void> => {
   });
 
   res.json(funnel);
+});
+
+// GET /analytics/margem — a margem bruta do mês no Dashboard (issue #10): as
+// vendas do mês com o custo do produto (aquisição + frete de entrada) e os
+// produtos vendidos sem custo cadastrado, para o alerta. Só a gestão.
+router.get("/analytics/margem", soGestao, async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const agora = new Date();
+  const rows = await db
+    .select({
+      criadaEm: salesTable.createdAt, produtoId: salesTable.productId, produtoNome: salesTable.productName,
+      quantidade: salesTable.quantity, valor: salesTable.value,
+      custo: productsTable.custoAquisicao, frete: productsTable.freteEntrada, nomeAtual: productsTable.name,
+    })
+    .from(salesTable)
+    .leftJoin(productsTable, and(eq(productsTable.id, salesTable.productId), eq(productsTable.ownerId, oid)))
+    .where(and(eq(salesTable.ownerId, oid), gte(salesTable.createdAt, new Date(agora.getTime() - 32 * 86_400_000))));
+  const vendas = rows.filter((r) => noMesDe(r.criadaEm, agora)).map((r) => {
+    const custo = lerCentavos(r.custo);
+    return {
+      produtoId: r.produtoId, produtoNome: r.nomeAtual ?? r.produtoNome, quantidade: r.quantidade,
+      valor: lerCentavos(r.valor) ?? 0,
+      custoUnitario: custo == null ? null : custo + (lerCentavos(r.frete) ?? 0),
+    };
+  });
+  res.json(margemDoMes(vendas));
 });
 
 export default router;
