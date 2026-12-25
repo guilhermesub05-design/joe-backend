@@ -341,7 +341,23 @@ const e = React.createElement;
    Auth + API helper — replica o padrão do public/index.html (token em
    localStorage, sem cookies): b2b_token / b2b_portal.
    ════════════════════════════════════════════════════════════════════ */
-const TOKEN = localStorage.getItem("b2b_token");
+// Issue #8: o token é o MESMO da página do JOE que abriu o construtor. Antes,
+// ele lia só o localStorage: quem entrou sem "manter conectado" (token no
+// sessionStorage) via a tela de login dentro do app, e um token antigo de
+// outra conta no localStorage (a demonstração aberta noutra aba) trazia os
+// leads de exemplo dela para a conta de verdade. Agora pergunta primeiro à
+// página do JOE (o iframe da aba Funil ou a aba que abriu esta), e só sem ela
+// lê o armazenamento, na mesma ordem em que o app restaura a sessão.
+function tokenDoJoe(w) {
+  for (const dono of [w.parent !== w ? w.parent : null, w.opener]) {
+    try {
+      const t = dono && typeof dono.joeTokenAtual === "function" ? dono.joeTokenAtual() : null;
+      if (t) return t;
+    } catch (_) { /* outra origem: segue */ }
+  }
+  try { return w.localStorage.getItem("b2b_token") || w.sessionStorage.getItem("b2b_token"); } catch (_) { return null; }
+}
+const TOKEN = tokenDoJoe(window);
 const PORTAL = localStorage.getItem("b2b_portal");
 
 async function api(method, path, body) {
