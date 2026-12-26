@@ -2112,7 +2112,7 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ia_cerebro" text;--> statement-
 -- Equipe e os convites mexem nele (um "desligar" não pode voltar no próximo boot).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'sellers' AND column_name = 'user_id') THEN
-    ALTER TABLE "sellers" ADD COLUMN "user_id" integer;
+    ALTER TABLE "sellers" ADD COLUMN IF NOT EXISTS "user_id" integer;
     UPDATE "sellers" s SET "user_id" = u."id" FROM "users" u WHERE s."user_id" IS NULL AND u."company_id" = s."owner_id" AND coalesce(trim(s."email"), '') <> '' AND lower(trim(u."email")) = lower(trim(s."email")) AND (SELECT count(*) FROM "sellers" s2 WHERE s2."owner_id" = s."owner_id" AND lower(trim(s2."email")) = lower(trim(s."email"))) = 1 AND (SELECT count(*) FROM "users" u2 WHERE u2."company_id" = s."owner_id" AND lower(trim(u2."email")) = lower(trim(s."email"))) = 1 AND NOT EXISTS (SELECT 1 FROM "sellers" s3 WHERE s3."owner_id" = s."owner_id" AND s3."user_id" = u."id");
   END IF;
 END $$;--> statement-breakpoint
