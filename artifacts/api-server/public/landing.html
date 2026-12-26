@@ -727,7 +727,7 @@
             <p class="pc-preco"><b>${esc(reais(noCiclo(pers.base)))}</b><span>/${por()}</span></p>
             <p class="pc-nota">a partir de · a base, sem fidelidade</p>
             <button type="button" class="pc-cta" data-abrir="pers">Montar o meu plano</button>
-            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} vendedores (+ ${esc(reais(noCiclo(pers.avulso || 29)))}/${por()} por vendedor a mais)</li><li>${n} funcionalidades avulsas para escolher</li><li>Pacotes de IA de 1 mi de tokens por mês</li></ul>
+            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} vendedores (+ ${esc(reais(noCiclo(pers.avulso || 29)))}/${por()} por vendedor a mais)</li><li>${n} funcionalidades avulsas para escolher</li><li>A IA pela conta de IA da sua empresa (a OpenRouter, em 1 clique)</li></ul>
           </article>`;
       };
       const cardDoEnterprise = (d) => {

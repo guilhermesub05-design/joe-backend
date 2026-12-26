@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Funcionalidades — JOE</title>
+<script>
+  // Anti-FOUC: aplica o tema salvo (mesma chave joe_theme do app principal)
+  // antes do primeiro paint.
+  (function(){
+    try{
+      var t = localStorage.getItem('joe_theme');
+      if(t === 'light') document.documentElement.setAttribute('data-theme','light');
+    }catch(e){}
+  })();
+</script>
+<style>
+  :root{
+    --bg:#0b0b0d; --panel:#141414; --panel-2:#191919; --border:#262626;
+    --text:#ededed; --muted:#8a8a8a; --accent:#00e5ff; --accent-2:#8b5cf6;
+    --green:#2fe08a; --red:#ff5470; --amber:#fbbf24; --track-off:#333;
+  }
+  html[data-theme="light"]{
+    --bg:#f3f4f6; --panel:#ffffff; --panel-2:#f3f4f6; --border:#e5e7eb;
+    --text:#111827; --muted:#686f7c; --accent-2:#7c3aed;
+    --green:#15803d; --red:#d82323; --amber:#b45309; --track-off:#d1d5db;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  /* --accent (ciano) não tem override pro claro de propósito: os dois usos
+     de texto que importam (.role-gestor, .view-btn.active) ficam sobre chip
+     de fundo fixo #0f2327 (sempre escuro), então precisam do ciano vívido
+     nos dois temas. O link solto <a>, que fica sobre o fundo normal da
+     página, ganha sua própria cor no claro logo abaixo. */
+  html[data-theme="light"] a{color:#0e7490}
+  .topbar{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:0;z-index:5}
+  .back-link{font-size:12px;color:var(--muted);flex-shrink:0}
+  .back-link:hover{color:var(--text)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .wrap{max-width:920px;margin:0 auto;padding:22px 20px 60px}
+  .lead{color:var(--muted);font-size:12.5px;margin:0 0 22px;line-height:1.5}
+  .gate{max-width:420px;margin:80px auto;text-align:center;color:var(--muted);font-size:13px;line-height:1.8}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;overflow:hidden}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 18px;border-bottom:1px solid var(--border)}
+  .card-title{font-size:14px;font-weight:700;color:var(--text)}
+  .card-desc{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5;max-width:480px}
+  .switch-lbl{display:flex;align-items:center;gap:9px;cursor:pointer;flex-shrink:0;white-space:nowrap}
+  .switch-lbl input{position:absolute;opacity:0;width:0;height:0}
+  .switch{width:34px;height:19px;border-radius:99px;background:var(--track-off);position:relative;transition:background .15s;flex-shrink:0}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .15s}
+  .switch-lbl input:checked + .switch{background:var(--green)}
+  .switch-lbl input:checked + .switch::after{transform:translateX(15px)}
+  .switch-txt{font-size:11px;font-weight:600;color:var(--muted)}
+  .switch-lbl input:checked ~ .switch-txt{color:var(--green)}
+  .contas-list{padding:6px 18px}
+  .conta-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .conta-row:last-child{border-bottom:none}
+  .conta-info{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+  .conta-nome{font-size:12.5px;font-weight:600;color:var(--text)}
+  .conta-email{font-size:11px;color:var(--muted)}
+  .role-badge{font-size:9px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:99px;text-transform:uppercase;flex-shrink:0}
+  .role-admin{background:#1a1430;color:var(--accent-2)}
+  .role-gestor{background:#0f2327;color:var(--accent)}
+  .role-vendedor{background:#132018;color:var(--green)}
+  html[data-theme="light"] .role-admin{background:#f5f3ff}
+  html[data-theme="light"] .role-gestor{background:#ecfeff;color:#0891b2}
+  html[data-theme="light"] .role-vendedor{background:#ecfdf5}
+  .sel-override{background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:600;flex-shrink:0;cursor:pointer}
+  .sel-override:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .vazio{color:var(--muted);font-size:11.5px;padding:10px 0}
+  /* ── Visão em matriz (flags × contas) ─────────────────────────── */
+  .view-toggle{display:flex;gap:6px;margin-bottom:18px}
+  .view-btn{background:var(--panel);border:1px solid var(--border);color:var(--muted);font-size:11.5px;font-weight:700;padding:7px 13px;border-radius:8px;cursor:pointer}
+  .view-btn.active{background:#0f2327;border-color:#1e4a52;color:var(--accent)}
+  html[data-theme="light"] .view-btn.active{background:#ecfeff;border-color:#a5f3fc;color:#0891b2}
+  .matrix-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+  table.matrix{border-collapse:collapse;width:100%;font-size:11.5px}
+  table.matrix th,table.matrix td{padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle}
+  table.matrix thead th{position:sticky;top:0;background:var(--panel-2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:800;text-align:left;border-bottom:1px solid var(--border)}
+  table.matrix tbody tr:last-child td{border-bottom:none}
+  table.matrix tbody tr:hover{background:var(--panel-2)}
+  .matrix-flag-col{position:sticky;left:0;background:var(--panel);min-width:220px;white-space:normal;z-index:1}
+  table.matrix thead th.matrix-flag-col{background:var(--panel-2);z-index:2}
+  .matrix-flag-nome{font-weight:700;color:var(--text);font-size:12.5px}
+  .matrix-flag-desc{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.4;max-width:260px;white-space:normal}
+  .matrix-conta-head{text-align:center!important}
+  .matrix-conta-nome{font-size:10.5px;font-weight:700;color:var(--text)}
+  .matrix-conta-role{font-size:8.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:1px}
+  .sel-cell{background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 7px;font-size:10.5px;font-weight:600;cursor:pointer;width:100%;min-width:104px}
+  .sel-cell.is-on{border-color:#1f5c3f;color:var(--green)}
+  .sel-cell.is-off{border-color:#4a2530;color:#ff8fa3}
+  .sel-cell.is-padrao{color:var(--muted)}
+  html[data-theme="light"] .sel-cell.is-on{border-color:#bbf7d0}
+  html[data-theme="light"] .sel-cell.is-off{border-color:#fecdd3;color:var(--red)}
+  .matrix-padrao-cell{text-align:center!important}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--red);color:#fff;font-size:12.5px;font-weight:600;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:all .2s;z-index:50}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">Carregando...</div>
+<div id="toast"></div>
+<script>
+const TOKEN = localStorage.getItem("b2b_token");
+
+async function api(method, path, body) {
+  const headers = { "Content-Type": "application/json" };
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  let resp;
+  try {
+    resp = await fetch("/api" + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+  } catch {
+    return { error: "Falha de rede — verifique sua conexão." };
+  }
+  let data;
+  try { data = await resp.json(); } catch { data = null; }
+  if (!resp.ok) return { error: (data && data.error) || ("Erro HTTP " + resp.status) };
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function applyTheme(next) {
+  if (next === "light") document.documentElement.setAttribute("data-theme", "light");
+  else document.documentElement.removeAttribute("data-theme");
+  render();
+}
+function toggleTheme() {
+  const light = document.documentElement.getAttribute("data-theme") === "light";
+  const next = light ? "dark" : "light";
+  applyTheme(next);
+  try { localStorage.setItem("joe_theme", next); } catch (e) {}
+}
+// Se essa tela ficar aberta numa aba enquanto o tema muda no CRM (outra
+// aba/janela), o evento "storage" avisa aqui e reaplica.
+window.addEventListener("storage", (ev) => {
+  if (ev.key !== "joe_theme" && ev.key !== null) return;
+  applyTheme(ev.newValue === "light" ? "light" : "dark");
+});
+
+function toast(msg, kind) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.background = kind === "error" ? "var(--red)" : "var(--green)";
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 3000);
+}
+
+const ROLE_LABELS = { admin: "Admin", gestor: "Gestor", vendedor: "Vendedor" };
+
+let state = { flags: [], overrides: [], contas: [] };
+
+function overrideDe(flagKey, contaId) {
+  return state.overrides.find((o) => o.flag_key === flagKey && o.owner_id === contaId);
+}
+
+async function carregar() {
+  const app = document.getElementById("app");
+  if (!TOKEN) {
+    app.innerHTML = '<div class="gate">Você precisa estar logado no JOE pra abrir isso.<br><a href="/">← Voltar pro login</a></div>';
+    return;
+  }
+  const r = await api("GET", "/admin/feature-flags");
+  if (!r || r.error) {
+    app.innerHTML = '<div class="gate">' + esc((r && r.error) || "Falha ao carregar.") + '<br><a href="/">← Voltar pro CRM</a></div>';
+    return;
+  }
+  state = r;
+  render();
+}
+
+function cardHtml(f) {
+  const contasHtml = state.contas.map((c) => {
+    const ov = overrideDe(f.key, c.id);
+    const valor = ov ? String(ov.habilitado) : "padrao";
+    return (
+      '<div class="conta-row">' +
+        '<div class="conta-info">' +
+          '<span class="conta-nome">' + esc(c.name) + '</span>' +
+          '<span class="conta-email">' + esc(c.email) + '</span>' +
+          '<span class="role-badge role-' + esc(c.role) + '">' + esc(ROLE_LABELS[c.role] || c.role) + '</span>' +
+        '</div>' +
+        '<select data-flag="' + esc(f.key) + '" data-conta="' + c.id + '" class="sel-override">' +
+          '<option value="padrao"' + (valor === "padrao" ? " selected" : "") + '>Padrão (' + (f.ativo_padrao ? "ligado" : "desligado") + ')</option>' +
+          '<option value="true"' + (valor === "true" ? " selected" : "") + '>Ligado</option>' +
+          '<option value="false"' + (valor === "false" ? " selected" : "") + '>Desligado</option>' +
+        '</select>' +
+      '</div>'
+    );
+  }).join("");
+
+  return (
+    '<div class="card">' +
+      '<div class="card-head">' +
+        '<div>' +
+          '<div class="card-title">' + esc(f.nome) + '</div>' +
+          '<div class="card-desc">' + esc(f.descricao || "") + '</div>' +
+        '</div>' +
+        '<label class="switch-lbl">' +
+          '<input type="checkbox" data-padrao="' + esc(f.key) + '"' + (f.ativo_padrao ? " checked" : "") + ' />' +
+          '<span class="switch"></span>' +
+          '<span class="switch-txt">' + (f.ativo_padrao ? "Ligado pra todo mundo" : "Desligado por padrão") + '</span>' +
+        '</label>' +
+      '</div>' +
+      '<div class="contas-list">' + (contasHtml || '<div class="vazio">Nenhuma conta cadastrada.</div>') + '</div>' +
+    '</div>'
+  );
+}
+
+function matrixHtml() {
+  const cols = state.contas.map((c) =>
+    '<th class="matrix-conta-head"><div class="matrix-conta-nome">' + esc(c.name) + '</div><div class="matrix-conta-role">' + esc(ROLE_LABELS[c.role] || c.role) + '</div></th>'
+  ).join("");
+
+  const rows = state.flags.map((f) => {
+    const cells = state.contas.map((c) => {
+      const ov = overrideDe(f.key, c.id);
+      const valor = ov ? String(ov.habilitado) : "padrao";
+      const cls = valor === "true" ? "is-on" : valor === "false" ? "is-off" : "is-padrao";
+      return (
+        '<td>' +
+          '<select data-flag="' + esc(f.key) + '" data-conta="' + c.id + '" class="sel-cell ' + cls + '">' +
+            '<option value="padrao"' + (valor === "padrao" ? " selected" : "") + '>Padrão (' + (f.ativo_padrao ? "on" : "off") + ')</option>' +
+            '<option value="true"' + (valor === "true" ? " selected" : "") + '>Ligado</option>' +
+            '<option value="false"' + (valor === "false" ? " selected" : "") + '>Desligado</option>' +
+          '</select>' +
+        '</td>'
+      );
+    }).join("");
+    return (
+      '<tr>' +
+        '<td class="matrix-flag-col"><div class="matrix-flag-nome">' + esc(f.nome) + '</div><div class="matrix-flag-desc">' + esc(f.descricao || "") + '</div></td>' +
+        '<td class="matrix-padrao-cell">' +
+          '<label class="switch-lbl" style="justify-content:center">' +
+            '<input type="checkbox" data-padrao="' + esc(f.key) + '"' + (f.ativo_padrao ? " checked" : "") + ' />' +
+            '<span class="switch"></span>' +
+          '</label>' +
+        '</td>' +
+        cells +
+      '</tr>'
+    );
+  }).join("");
+
+  return (
+    '<div class="matrix-wrap"><table class="matrix"><thead><tr>' +
+      '<th class="matrix-flag-col">Funcionalidade</th><th class="matrix-conta-head">Padrão geral</th>' + cols +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>'
+  );
+}
+
+let currentView = "matrix";
+
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML =
+    '<div class="topbar"><a class="back-link" href="/">← CRM</a><div class="brand"><span class="dot"></span> Funcionalidades em teste</div>' +
+      '<button class="view-btn" style="margin-left:auto" title="Alternar tema" onclick="toggleTheme()">' + (document.documentElement.getAttribute("data-theme") === "light" ? "🌙" : "☀️") + '</button></div>' +
+    '<div class="wrap">' +
+      '<p class="lead">Cada funcionalidade nova nasce desligada pra todo mundo (menos admins). Ligue o "padrão geral" quando já validou e quiser liberar geral, ou libere conta por conta enquanto ainda está testando.</p>' +
+      '<div class="view-toggle">' +
+        '<button class="view-btn' + (currentView === "matrix" ? " active" : "") + '" onclick="setView(\'matrix\')">▦ Matriz</button>' +
+        '<button class="view-btn' + (currentView === "cards" ? " active" : "") + '" onclick="setView(\'cards\')">☰ Cartões</button>' +
+      '</div>' +
+      '<div id="cards">' + (currentView === "matrix" ? matrixHtml() : state.flags.map(cardHtml).join("")) + '</div>' +
+    '</div>';
+
+  document.querySelectorAll("[data-padrao]").forEach((el) => {
+    el.addEventListener("change", () => togglePadrao(el.dataset.padrao, el.checked));
+  });
+  document.querySelectorAll(".sel-override,.sel-cell").forEach((el) => {
+    el.addEventListener("change", () => toggleOverride(el.dataset.flag, parseInt(el.dataset.conta, 10), el.value));
+  });
+}
+
+function setView(v) { currentView = v; render(); }
+
+async function togglePadrao(key, ativo) {
+  const r = await api("PUT", "/admin/feature-flags/" + encodeURIComponent(key), { ativo_padrao: ativo });
+  if (!r || r.error) { toast((r && r.error) || "Falha ao salvar.", "error"); await carregar(); return; }
+  const f = state.flags.find((x) => x.key === key);
+  if (f) f.ativoPadrao = f.ativo_padrao = ativo;
+  toast(ativo ? "Ligado pra todo mundo." : "Desligado por padrão.");
+  render();
+}
+
+async function toggleOverride(key, contaId, valor) {
+  const habilitado = valor === "padrao" ? null : valor === "true";
+  const r = await api("PUT", "/admin/feature-flags/" + encodeURIComponent(key) + "/overrides/" + contaId, { habilitado });
+  if (!r || r.error) { toast((r && r.error) || "Falha ao salvar.", "error"); await carregar(); return; }
+  state.overrides = state.overrides.filter((o) => !(o.flag_key === key && o.owner_id === contaId));
+  if (habilitado !== null) state.overrides.push({ flag_key: key, owner_id: contaId, habilitado });
+  toast("Salvo.");
+  render();
+}
+
+carregar();
+</script>
+</body>
+</html>
