@@ -280,10 +280,12 @@ export const FERRAMENTAS_DO_NEGOCIO: FerramentaCompleta[] = [
       const brl = (n: number) => reais(Math.round(n * 100));
       let porVendedor: { vendedor: string; vendido: string; negocios: number }[] | undefined;
       if (ctx.alcance.tipo === "todos" && m.receita_mes > 0) {
-        const linhas = m.por_vendedor.filter((v) => v.receita_mes > 0)
-          .map((v) => ({ nome: v.nome, valor: v.receita_mes, n: m.bases.fechado_crm.itens.filter((x) => x.vendedor_id === v.id).length }));
-        const semDono = m.bases.fechado_crm.itens.filter((x) => x.vendedor_id === null || !m.por_vendedor.some((v) => v.id === x.vendedor_id));
-        if (semDono.length) linhas.push({ nome: "sem vendedor", valor: semDono.reduce((s, x) => s + x.valor, 0), n: semDono.length });
+        // A linha "Sem dono" (id null) vem da fonte única (issue #5): o que não é de ninguém da Equipe.
+        const daEquipe = new Set(m.por_vendedor.filter((v) => v.id !== null).map((v) => v.id));
+        const linhas = m.por_vendedor.filter((v) => v.receita_mes > 0).map((v) => ({
+          nome: v.id === null ? "sem vendedor" : v.nome, valor: v.receita_mes,
+          n: m.bases.fechado_crm.itens.filter((x) => (v.id === null ? x.vendedor_id === null || !daEquipe.has(x.vendedor_id) : x.vendedor_id === v.id)).length,
+        }));
         porVendedor = linhas.sort((a, b) => b.valor - a.valor).slice(0, 8).map((x) => ({ vendedor: x.nome, vendido: brl(x.valor), negocios: x.n }));
       }
       return {

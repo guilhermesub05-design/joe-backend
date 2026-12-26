@@ -4746,6 +4746,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <p style="color:#fbbf24;font-size:12px;margin:0;flex:1">Nenhuma coluna do Kanban está marcada como <b>Ganho</b> — por isso a taxa de fechamento, o custo e o valor por cliente e o retorno aparecem zerados, mesmo que existam negócios fechados no seu funil.</p>
     <button class="btn-s" onclick="showTab('kanban')" style="background:#3d2f0e;color:#fbbf24;border:none;flex-shrink:0">Marcar no Kanban →</button>
   </div>
+  <div id="dash-sem-dono"></div>
   <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px">
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0b2522;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrows-rotate" style="color:#2dd4bf;font-size:13px"></i></div><span id="m-mrr-badge" class="badge bg">MRR</span></div><p id="m-mrr" class="kpi-num"><span id="m-mrr-val">R$0</span> <span id="m-mrr-mom" class="mom-badge"></span></p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Receita mensal <span class="kpi-par">(MRR)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip" style="left:0;transform:none">MRR (receita recorrente mensal): a receita que se repete todo mês (assinaturas e contratos). Você também pode informar o valor em Configurações. O selo ao lado compara com o mês anterior.</span></span></span></p><div class="pbar-wrap"><div id="m-mrr-bar" class="pbar" style="width:0%;background:#2dd4bf"></div></div><p id="m-mrr-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Receita que se repete todo mês</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0f2327;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-trophy" style="color:#22d3ee;font-size:13px"></i></div><span id="m-wr-badge" class="badge bb">—</span></div><p id="m-wr" class="kpi-num">0%</p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Taxa de fechamento <span class="kpi-par">(Win Rate)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Win Rate (taxa de fechamento): de cada 100 negócios, quantos viraram clientes.</span></span></span></p><div class="pbar-wrap"><div id="m-wr-bar" class="pbar" style="width:0%;background:#22d3ee"></div></div><p id="m-wr-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Meta: 30%</p></div>
@@ -4830,7 +4831,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 <div id="tab-kanban" class="tab-section">
   <div id="pp-kanban" class="pp-card" style="display:none"></div>
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-    <p style="color:#a1a1a1;font-size:12px;margin:0"><span id="k-total" style="color:#ededed;font-weight:700">0</span> negócios no funil<span id="k-search-info" style="display:none"></span></p>
+    <p style="color:#a1a1a1;font-size:12px;margin:0"><span id="k-total" style="color:#ededed;font-weight:700">0</span> negócios no funil<span id="k-search-info" style="display:none"></span></p><div id="k-sem-dono" style="margin-top:8px"></div>
     <div style="display:flex;gap:7px;flex-wrap:wrap">
       <div class="kb-search-wrap">
         <i class="fa-solid fa-magnifying-glass"></i>
@@ -5894,7 +5895,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   </div>
   <!-- Leaderboard + Prêmios -->
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-    <div><h3 style="color:#ededed;font-weight:800;font-size:15px;margin:0 0 12px"><i class="fa-solid fa-ranking-star" style="color:#fbbf24;margin-right:7px"></i>Leaderboard</h3><div id="rank-list" style="display:flex;flex-direction:column;gap:8px"></div></div>
+    <div><h3 style="color:#ededed;font-weight:800;font-size:15px;margin:0 0 12px"><i class="fa-solid fa-ranking-star" style="color:#fbbf24;margin-right:7px"></i>Leaderboard</h3><div id="rank-sem-dono"></div><div id="rank-list" style="display:flex;flex-direction:column;gap:8px"></div></div>
     <div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
         <h3 style="color:#ededed;font-weight:800;font-size:15px;margin:0"><i class="fa-solid fa-gift" style="color:#8b5cf6;margin-right:7px"></i>Catálogo de Prêmios</h3>
@@ -6798,6 +6799,20 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 </div>
 
 <!-- Modal: Perfil do vendedor -->
+<div id="modal-sem-dono" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-sem-dono')">
+  <div class="modal-box" style="max-width:640px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><p style="color:#ededed;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-user-tag" style="color:#fbbf24;margin-right:8px"></i>Negócios sem dono</p><button type="button" class="btn-g" onclick="closeModal('modal-sem-dono')" aria-label="Fechar">✕</button></div>
+    <p style="color:#8a8a8a;font-size:11.5px;margin:0 0 10px">Sem vendedor, ou de um vendedor que saiu da Equipe. Enquanto não têm dono, entram na receita da empresa como "Sem dono" e não aparecem na carteira de ninguém.</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <label style="color:#a1a1a1;font-size:12px">Atribuir a</label>
+      <select id="sd-vendedor" style="flex:1;min-width:180px"></select>
+      <button type="button" class="btn-p" onclick="semDonoAtribuir(false)">Atribuir os marcados</button>
+      <button type="button" class="btn-g" id="sd-todos" onclick="semDonoAtribuir(true)">Atribuir todos</button>
+    </div>
+    <div id="sd-lista" style="max-height:55vh;overflow:auto"></div>
+  </div>
+</div>
+
 <div id="modal-metricas" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-metricas')">
   <div class="modal-box" style="max-width:620px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><p id="metricas-titulo" style="color:#ededed;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-sack-dollar" style="color:#2fe08a;margin-right:8px"></i>Receita do mês</p><button type="button" class="btn-g" onclick="closeModal('modal-metricas')" aria-label="Fechar">✕</button></div>
@@ -12052,6 +12067,47 @@ async function metricasDetalhe(){
   corpo.innerHTML=parcela(m.bases.fechado_crm)+parcela(m.bases.vendas_avulsas)
     +`<p style="color:#8a8a8a;font-size:11px;margin:4px 0 0">${esc(m.meta.rotulo)}${m.meta.valor?': R$'+fmt(m.meta.valor):''}. No ritmo, o mês fecha em R$${fmt(m.projecao.no_ritmo)}; com o funil aberto ponderado, R$${fmt(m.projecao.com_funil)}.${m.mrr?' MRR: R$'+fmt(m.mrr.valor)+' ('+esc(m.mrr.rotulo.toLowerCase())+').':''}</p>`;
 }
+// ═══ Negócios sem dono (issue #5) ═════════════════════════════════════
+// O alerta (Dashboard e Kanban, só para a gestão) e a atribuição: GET /api/leads/sem-dono e POST /api/leads/atribuir.
+let SD={dados:null};
+async function semDonoAlerta(){
+  const alvos=['dash-sem-dono','k-sem-dono'].map(id=>document.getElementById(id)).filter(Boolean);
+  if(!alvos.length)return;
+  if(currentUser?.role==='vendedor'){alvos.forEach(a=>a.innerHTML='');return;}
+  let d=null;try{const r=await fetch('/api/leads/sem-dono');if(r.ok)d=await r.json();}catch(_){}
+  SD.dados=d;
+  const html=d&&d.n>0?`<div role="status" style="display:flex;align-items:center;gap:11px;background:#33280b;border:1px solid #fde68a;border-radius:9px;padding:10px 14px;margin-bottom:12px"><i class="fa-solid fa-user-tag" style="color:#fbbf24" aria-hidden="true"></i><p style="color:#fbbf24;font-size:12px;margin:0;flex:1"><b>${d.n} ${d.n===1?'negócio sem dono':'negócios sem dono'}</b> (R$${fmt(d.valor)}): ${d.n===1?'não está na carteira de ninguém e entra':'não estão na carteira de ninguém e entram'} no Ranking como "Sem dono".</p><button type="button" class="btn-s" onclick="semDonoAbrir()" style="background:#3d2f0e;color:#fbbf24;border:none;flex-shrink:0">Atribuir →</button></div>`:'';
+  alvos.forEach(a=>a.innerHTML=html);
+}
+async function semDonoAbrir(){
+  if(!SD.dados)await semDonoAlerta();
+  const d=SD.dados;if(!d)return;
+  document.getElementById('sd-vendedor').innerHTML=(d.vendedores||[]).length?d.vendedores.map(v=>`<option value="${v.id}">${esc(v.nome)}</option>`).join(''):'<option value="">Cadastre alguém na Equipe primeiro</option>';
+  document.getElementById('sd-todos').textContent=`Atribuir todos (${d.n})`;
+  document.getElementById('sd-lista').innerHTML=d.itens.length?`<table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr><th style="text-align:left;padding:4px"><input type="checkbox" aria-label="Marcar todos" onchange="document.querySelectorAll('.sd-ck').forEach(c=>c.checked=this.checked)"></th><th style="text-align:left;padding:4px;color:#8a8a8a">Negócio</th><th style="text-align:left;padding:4px;color:#8a8a8a">Etapa</th><th style="text-align:right;padding:4px;color:#8a8a8a">Valor</th></tr>${d.itens.map(l=>`<tr style="border-top:1px solid #1f1f1f"><td style="padding:5px 4px"><input type="checkbox" class="sd-ck" value="${l.id}" aria-label="Marcar ${esc(l.empresa||l.nome)}"></td><td style="padding:5px 4px;color:#ededed">${esc(l.empresa||l.nome||('Negócio #'+l.id))}</td><td style="padding:5px 4px;color:#a1a1a1">${esc(l.lista||'—')}</td><td style="padding:5px 4px;color:#ededed;text-align:right;font-variant-numeric:tabular-nums">R$${fmt(l.valor)}</td></tr>`).join('')}</table>${d.mostrando<d.n?`<p style="color:#8a8a8a;font-size:11px;margin:8px 0 0">Mostrando os ${d.mostrando} de maior valor; "Atribuir todos" vale para os ${d.n}.</p>`:''}`:'<p style="color:#8a8a8a;font-size:12px">Nenhum negócio sem dono.</p>';
+  document.getElementById('modal-sem-dono').style.display='flex';
+}
+async function semDonoAtribuir(todos){
+  const sid=Number(document.getElementById('sd-vendedor').value);
+  if(!sid){toast('Escolha o vendedor.','error');return;}
+  const ids=[...document.querySelectorAll('.sd-ck:checked')].map(c=>Number(c.value));
+  if(!todos&&!ids.length){toast('Marque ao menos um negócio.','error');return;}
+  const r=await fetch('/api/leads/atribuir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(todos?{seller_id:sid,todos:true}:{seller_id:sid,lead_ids:ids})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast(j.error||'Não consegui atribuir agora.','error');return;}
+  toast(`${j.atribuidos} ${j.atribuidos===1?'negócio atribuído':'negócios atribuídos'} a ${j.vendedor}.`,'success');
+  closeModal('modal-sem-dono');SD.dados=null;await semDonoAlerta();
+  if(currentTab==='kanban'&&typeof loadKanban==='function')loadKanban();
+  if(currentTab==='dashboard'&&typeof loadDashboard==='function')loadDashboard();
+}
+// O Ranking fecha com a empresa: a linha "Sem dono" da fonte única (GET /api/metricas).
+async function rankSemDono(){
+  const el=document.getElementById('rank-sem-dono');if(!el)return;
+  if(currentUser?.role==='vendedor'){el.innerHTML='';return;}
+  let m=null;try{const r=await fetch('/api/metricas');if(r.ok)m=await r.json();}catch(_){}
+  const sem=m&&(m.por_vendedor||[]).find(v=>v.id===null);
+  el.innerHTML=m?`<p style="color:#8a8a8a;font-size:11.5px;margin:0 0 10px">Receita do mês da empresa: <b style="color:#ededed">R$${fmt(m.receita_mes)}</b>${sem?` · <span style="color:#fbbf24">Sem dono: R$${fmt(sem.receita_mes)}</span> <button type="button" class="pp-link" onclick="semDonoAbrir()">Atribuir</button>`:''} · a soma do Ranking${sem?' com o "Sem dono"':''} fecha com ela.</p>`:'';
+}
 async function loadDashboard(){
   // O vendedor tem o painel DELE: os números da empresa são da gestão (a rota
   // responde 403 para ele, e o Dashboard abria cheio de zeros). A gestão vê a
@@ -12070,6 +12126,7 @@ async function loadDashboard(){
   const pVendedores=listaDeVendedores();
   const pAtividade=fetch('/api/audit?limit=8').then(r=>r.json()).catch(()=>[]);
   dashMargemCarregar();
+  semDonoAlerta();
   renderRevenueTrendChart();
   renderMotivosPerdaChart();
   renderOrigemChart();
@@ -12681,6 +12738,7 @@ async function saveMetrics(){
 // do card. Vem junto com o quadro, sem o padrão do funil (?padrao=0, leve).
 let kbObjecoes={};
 async function loadKanban(){
+  semDonoAlerta();
   ppCarregar('kanban');
   const needsSellers = !sellers || !sellers.length;
   const [lists,ls,sl,obj] = await Promise.all([api('GET','/api/board/lists'), fetch('/api/leads').then(r=>r.json()).catch(()=>null), needsSellers ? fetch('/api/sellers').then(r=>r.json()).catch(()=>null) : Promise.resolve(null), api('GET','/api/objecoes/resumo?padrao=0').catch(()=>null)]);
@@ -14682,7 +14740,7 @@ async function loadTeam(){
       <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:12px">
         <div style="display:flex;align-items:center;gap:10px">
           <div style="width:40px;height:40px;background:#22d3ee;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:16px">${esc(v.name[0])}</div>
-          <div><p style="color:#ededed;font-weight:700;font-size:13px;margin:0">${esc(v.name)}${discBadge(v.disc_profile)}</p><p style="color:#a1a1a1;font-size:10.5px;margin:0">${esc(v.role||'Sales Executive')}</p></div>
+          <div><p style="color:#ededed;font-weight:700;font-size:13px;margin:0">${esc(v.name)}${discBadge(v.disc_profile)}${v.userId==null&&v.user_id==null?'<span title="Este cadastro não está ligado a nenhum login: a pessoa não vê os negócios dela. Ligue em Usuários &amp; Acessos." style="margin-left:6px;font-size:9.5px;font-weight:700;color:#fbbf24;background:#33280b;border-radius:99px;padding:1px 7px">sem login</span>':''}</p><p style="color:#a1a1a1;font-size:10.5px;margin:0">${esc(v.role||'Sales Executive')}</p></div>
         </div>
         <div style="display:flex;gap:5px" onclick="event.stopPropagation()">
           <button onclick="openSaleModal(${v.id})" class="btn-s" style="background:#0c2e1e;color:#2fe08a;border:none" title="Registrar venda"><i class="fa-solid fa-cart-plus"></i></button>
@@ -15937,6 +15995,7 @@ function previewFechamento(){fcCarregar();}
 
 // ── RANKING ───────────────────────────────────────────────────────
 async function loadRanking(){
+  rankSemDono();
   const sr=await listaDeVendedores();sellers=sr;
   const sorted=[...sr].sort((a,b)=>(receitaMesDe(b)||0)-(receitaMesDe(a)||0));
   const medals=['gold','silver','bronze'];

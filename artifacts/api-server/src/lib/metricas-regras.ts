@@ -46,7 +46,8 @@ export type Metricas = {
   };
   ritmo: Ritmo;
   projecao: { no_ritmo: number; com_funil: number; funil_aberto_ponderado: number };
-  por_vendedor: { id: number; nome: string; receita_mes: number; fechado_crm: number; vendas_avulsas: number; cota: number | null; pct_da_cota: number | null }[];
+  /** Um por vendedor da Equipe e, na visão da empresa, a linha "Sem dono" (id null) com o que não é de ninguém da Equipe: a soma fecha com a receita do mês. */
+  por_vendedor: { id: number | null; nome: string; receita_mes: number; fechado_crm: number; vendas_avulsas: number; cota: number | null; pct_da_cota: number | null }[];
   mrr: { valor: number; rotulo: string; informado_em: string | null } | null;
 };
 
@@ -134,13 +135,21 @@ export function metricasDoMes(e: {
 
   const porVendedor = e.vendedores
     .filter((v) => !doVendedor || v.id === e.sellerId)
-    .map((v) => {
+    .map((v): Metricas["por_vendedor"][number] => {
       const f = r2(ganhosDoMes.filter((l) => l.sellerId === v.id).reduce((s, l) => s + l.valor, 0));
       const a = r2(vendasDoMes.filter((x) => x.sellerId === v.id).reduce((s, x) => s + x.valor, 0));
       const cota = v.cota && v.cota > 0 ? v.cota : null;
       return { id: v.id, nome: v.nome, receita_mes: r2(f + a), fechado_crm: f, vendas_avulsas: a, cota, pct_da_cota: cota ? Math.round(((f + a) / cota) * 1000) / 10 : null };
     })
     .sort((x, y) => y.receita_mes - x.receita_mes);
+  // Issue #5: o que não é de ninguém da Equipe (sem vendedor, ou de um vendedor
+  // removido) vira a linha "Sem dono", para o Ranking fechar com a empresa.
+  if (!doVendedor) {
+    const daEquipe = new Set(e.vendedores.map((v) => v.id));
+    const f = r2(ganhosDoMes.filter((l) => l.sellerId == null || !daEquipe.has(l.sellerId)).reduce((s, l) => s + l.valor, 0));
+    const a = r2(vendasDoMes.filter((x) => !daEquipe.has(x.sellerId)).reduce((s, x) => s + x.valor, 0));
+    if (f + a > 0) porVendedor.push({ id: null, nome: "Sem dono", receita_mes: r2(f + a), fechado_crm: f, vendas_avulsas: a, cota: null, pct_da_cota: null });
+  }
 
   return {
     mes, nome_do_mes: NOME_DO_MES.format(ref), de_quem: doVendedor ? "vendedor" : "empresa",

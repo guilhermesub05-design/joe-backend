@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import leadsRouter from "./leads";
+import negociosSemDonoRouter from "./negocios-sem-dono";
 import boardRouter from "./board";
 import sellersRouter from "./sellers";
 import chatRouter from "./chat";
@@ -326,6 +327,8 @@ router.use(joeMemoriaRouter);
 router.use(supportRouter);
 router.use(planoRouter);
 router.use(copilotRouter);
+// Antes do leadsRouter: /leads/sem-dono não pode cair em /leads/:id (issue #5).
+router.use(negociosSemDonoRouter);
 router.use(leadsRouter);
 router.use(boardRouter);
 router.use(sellersRouter);

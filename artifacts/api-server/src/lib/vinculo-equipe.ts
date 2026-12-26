@@ -22,7 +22,7 @@
 //   recusar   — o cadastro pedido não existe, ou já é de outro login.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type CadastroDaEquipe = { id: number; name: string; email: string | null };
+export type CadastroDaEquipe = { id: number; name: string; email: string | null; userId?: number | null };
 
 /** O que a tela pediu: um cadastro (id), "novo", "nenhum", ou null (automático). */
 export type PedidoDeVinculo = number | "novo" | "nenhum" | null;
@@ -35,6 +35,24 @@ export type DecisaoDeVinculo =
   | { acao: "escolher"; candidatos: number[] }
   | { acao: "nada" }
   | { acao: "recusar"; motivo: string };
+
+/**
+ * O cadastro da Equipe de um login (issue #5): pelo user_id gravado; sem ele,
+ * pelo e-mail — mas só num cadastro que ainda não é de outro login, e só se
+ * houver um. Dois cadastros com o mesmo e-mail não ligam ninguém: não adivinha.
+ */
+export function cadastroDoLogin(
+  equipe: readonly { id: number; email: string | null; userId: number | null }[],
+  userId: number,
+  email: unknown,
+): number | null {
+  const porId = equipe.find((s) => s.userId === userId);
+  if (porId) return porId.id;
+  const alvo = normalizarEmail(email);
+  if (!alvo) return null;
+  const porEmail = equipe.filter((s) => s.userId == null && normalizarEmail(s.email) === alvo);
+  return porEmail.length === 1 ? porEmail[0]!.id : null;
+}
 
 export function normalizarEmail(e: unknown): string {
   return String(e ?? "").trim().toLowerCase();
@@ -64,6 +82,7 @@ export function lerPedidoDeVinculo(v: unknown): PedidoDeVinculo {
  */
 export function cadastrosLivres(equipe: readonly CadastroDaEquipe[], emailsComLogin: ReadonlySet<string>): CadastroDaEquipe[] {
   return equipe.filter((s) => {
+    if (s.userId != null) return false; // já é de um login pelo id (issue #5)
     const e = normalizarEmail(s.email);
     return !e || !emailsComLogin.has(e);
   });

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, sql } from "drizzle-orm";
-import { db, sellersTable, salesTable, auditLogsTable } from "@workspace/db";
+import { db, sellersTable, salesTable, auditLogsTable, usersTable } from "@workspace/db";
 import { ownerId, esquecerVinculo } from "../lib/tenant";
 import { NOME_PLANO, matrizDePlanos, planoDaRequisicao, usoDoDono } from "../lib/plano";
 import { cotasComSobMedida, esquecerSobMedida, sobMedidaDoPedido } from "../lib/licenca-sob-medida";
@@ -35,6 +35,21 @@ async function emailDoCadastro(bruto: unknown, oid: number, semId?: number): Pro
   return { ok: true, valor: e };
 }
 const ERRO_NUMERO = "Meta, receita e comissão precisam ser números.";
+
+/**
+ * O login que o e-mail do cadastro liga (issue #5): o único login da empresa
+ * com esse e-mail, se ainda não for de outro cadastro. Sem e-mail, ou sem
+ * login certo, o cadastro fica sem login ligado (null).
+ */
+async function loginDoEmail(oid: number, email: string | null, semSellerId?: number): Promise<number | null> {
+  if (!email) return null;
+  const logins = await db.select({ id: usersTable.id }).from(usersTable)
+    .where(and(eq(usersTable.companyId, oid), sql`lower(trim(${usersTable.email})) = ${email}`));
+  if (logins.length !== 1) return null;
+  const [outro] = await db.select({ id: sellersTable.id }).from(sellersTable)
+    .where(and(eq(sellersTable.ownerId, oid), eq(sellersTable.userId, logins[0]!.id)));
+  return outro && outro.id !== semSellerId ? null : logins[0]!.id;
+}
 
 function formatSeller(s: typeof sellersTable.$inferSelect, dealsCount = 0) {
   return {
@@ -130,6 +145,7 @@ router.post("/sellers", async (req, res): Promise<void> => {
     name,
     role,
     email: emailNovo.valor ?? null,
+    userId: await loginDoEmail(oid, emailNovo.valor ?? null),
     status: status ?? "offline",
     target: String(target ?? 15000),
     commissionRate: String(commissionRate ?? commission_rate ?? 5),
@@ -174,7 +190,10 @@ router.put("/sellers/:id", async (req, res): Promise<void> => {
   const updateData: Record<string, unknown> = {};
   if (name !== undefined) updateData.name = name;
   if (role !== undefined) updateData.role = role;
-  if (emailNovo.valor !== undefined) updateData.email = emailNovo.valor;
+  if (emailNovo.valor !== undefined) {
+    updateData.email = emailNovo.valor;
+    updateData.userId = await loginDoEmail(oid, emailNovo.valor, id);
+  }
   if (status !== undefined) updateData.status = status;
   if (revenue !== undefined) updateData.revenue = String(revenue);
   if (target !== undefined) updateData.target = String(target);
