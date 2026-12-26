@@ -385,7 +385,7 @@
             <h2 id="precificacao-titulo" class="titulo mt-4">Vender não basta. É preciso vender com lucro.</h2>
             <p class="mt-5 max-w-[62ch] text-[17px] leading-relaxed text-joe-suave"><strong class="font-semibold text-white">Motor de Precificação Dinâmica.</strong> Ele analisa os seus custos ocultos, impostos e taxas e sugere o preço ideal para que cada produto maximize a rentabilidade da operação.</p>
           </div>
-          <p class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-joe-teal/40 bg-joe-teal/[.08] px-3 py-2 font-mono text-[11.5px] text-joe-suave lg:self-auto" data-recurso="Catálogo de Produtos">Incluído a partir do <b data-plano class="text-joe-teal">Standard</b></p>
+          <p class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-joe-teal/40 bg-joe-teal/[.08] px-3 py-2 font-mono text-[11.5px] text-joe-suave lg:self-auto" data-recurso="Catálogo de Produtos">Incluído a partir do <b data-plano class="text-joe-teal">Essential</b></p>
         </div>
 
         <div class="mt-10 grid gap-4 md:grid-cols-3">
@@ -485,8 +485,8 @@
             <button type="button" role="tab" id="ag-recupera" class="aba-v" aria-selected="false" aria-controls="ag-p-recupera" tabindex="-1"><span class="aba-v-t">Recupera o que esfriou</span><span class="aba-v-d">O radar de quem parou e o plano para reativar.</span></button>
           </div>
           <div class="mt-7 flex flex-wrap gap-2">
-            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="Módulo JOE AI">JOE AI no <b data-plano class="text-white">Pro</b></p>
-            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="JOE Copilot">Copilot de reuniões a partir do <b data-plano class="text-white">Standard</b></p>
+            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="Módulo JOE AI">JOE AI no <b data-plano class="text-white">Essential</b></p>
+            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="JOE Copilot">Copilot de reuniões a partir do <b data-plano class="text-white">Scale</b></p>
           </div>
         </div>
         <div class="relative pb-0 sm:pb-12">
@@ -832,7 +832,7 @@
       grade.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-abrir=pers]")) abrirTabela(); });
       // O contato do Enterprise: o e-mail público da empresa (Command Center › Documentos legais).
       fetch("/api/publico/legal").then((r) => (r.ok ? r.json() : null)).then((l) => { if (l && l.email) { contato = l.email; extras(); } }).catch(() => {});
-      // "a partir do Standard", "no Pro": o plano mais barato que tem o módulo, lido da mesma matriz.
+      // "a partir do Essential", "no Scale": o plano mais barato que tem o módulo, lido da mesma matriz.
       const marcarPlanos = (d) => {
         document.querySelectorAll("[data-recurso]").forEach((el) => {
           const p = d.planos.find((x) => (x.recursos || []).includes(el.dataset.recurso));

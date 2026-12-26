@@ -6067,7 +6067,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <div class="cc-filtros">
       <div class="cc-busca"><i class="fa-solid fa-magnifying-glass"></i><input id="emp-busca" type="search" placeholder="Buscar por empresa, fundador ou e-mail" autocomplete="off" oninput="ccEmpresasDesenhar()"></div>
       <select class="cc-sel" id="emp-plano" aria-label="Plano" onchange="ccEmpresasDesenhar()">
-        <option value="">Todos os planos</option><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Pro</option><option value="business">Business</option><option value="ultra">Ultra</option><option value="teste">Em teste</option>
+        <option value="">Todos os planos</option><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Essential</option><option value="business">Pro</option><option value="ultra">Scale</option><option value="teste">Em teste</option>
       </select>
       <div class="cc-chips" role="group" aria-label="Situação" id="emp-situacao"></div>
       <span class="cc-conta" id="emp-conta"></span>
@@ -6412,7 +6412,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <div style="display:none"><label class="lbl">WhatsApp Phone ID</label><input id="cfg-wpp-pid" type="text" placeholder="123456789012345" class="inp"></div>
       <div style="display:none"><label class="lbl">WhatsApp Token</label><input id="cfg-wpp-token" type="password" placeholder="EAAxxxxxxx..." class="inp"></div>
       <div><label class="lbl">Meta Mensal (R$)</label><input id="cfg-meta" type="number" class="inp" placeholder="ex.: 50000"></div>
-      <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" onchange="applyPlan(this.value)"><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Pro</option><option value="business">Business</option><option value="ultra">Ultra</option></select></div>
+      <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" onchange="applyPlan(this.value)"><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Essential</option><option value="business">Pro</option><option value="ultra">Scale</option></select></div>
     </div>
   </div>
   <div class="card" style="margin-bottom:13px">
