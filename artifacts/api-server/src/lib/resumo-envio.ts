@@ -12,6 +12,7 @@
 // pessoa e semana). Só quem gravou manda. Um envio que falhou é retomado uma
 // hora depois, até três vezes — pela mesma trava, numa UPDATE atômica.
 // ─────────────────────────────────────────────────────────────────────────────
+import { carregarMetricas } from "./metricas";
 import { and, eq, gte, inArray, isNotNull, isNull, lt, sql, desc } from "drizzle-orm";
 import {
   db, usersTable, companiesTable, leadsTable, boardListsTable, sellersTable, leadHistoryTable, settingsTable, resumosSemanaisTable,
@@ -47,7 +48,9 @@ export async function nomeDaEmpresa(oid: number): Promise<string> {
 
 /** Os números da semana de uma empresa, prontos para o e-mail. */
 export async function resumoDaEmpresa(oid: number, semana: Semana): Promise<Resumo> {
-  const [negocios, colunas, vendedores, cfg, atividade, visitas, objecoes] = await Promise.all([
+  // O mês do domingo, ao meio-dia de Brasília (o mesmo de resumo-semanal.ts), até o fim da semana.
+  const referencia = new Date(semana.fim.getTime() - 86_400_000 + 12 * 3_600_000);
+  const [negocios, colunas, vendedores, cfg, atividade, visitas, objecoes, metricas] = await Promise.all([
     db.select({
       id: leadsTable.id, nome: leadsTable.nome, empresa: leadsTable.empresa, valor: leadsTable.valor, listId: leadsTable.listId,
       estagio: leadsTable.estagio, sellerId: leadsTable.sellerId, closedAt: leadsTable.closedAt, dataCriacao: leadsTable.dataCriacao,
@@ -61,6 +64,7 @@ export async function resumoDaEmpresa(oid: number, semana: Semana): Promise<Resu
     visitasDaEmpresa(oid, { desde: semana.inicio, ate: semana.fim, limite: 200 }),
     db.select({ leadId: objecoesTable.leadId, categoria: objecoesTable.categoria }).from(objecoesTable)
       .where(and(eq(objecoesTable.ownerId, oid), gte(objecoesTable.criadoEm, semana.inicio), lt(objecoesTable.criadoEm, semana.fim))),
+    carregarMetricas(oid, { agora: referencia, ate: semana.fim }),
   ]);
   return montarResumo({
     semana,
@@ -72,6 +76,7 @@ export async function resumoDaEmpresa(oid: number, semana: Semana): Promise<Resu
     vendedores: new Map(vendedores.map((v) => [v.id, v.name])),
     ultimaAtividade: new Map(atividade.map((h) => [h.leadId, new Date(h.ultima).getTime()])),
     meta: cfg?.metaDefinida ? cfg.metaMensal : null,
+    receitaDoMes: metricas.receita_mes,
     visitasDoSuporte: visitas,
     objecoesDaSemana: objecoes,
   });

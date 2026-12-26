@@ -4,6 +4,7 @@ import { db, sellersTable, salesTable, auditLogsTable } from "@workspace/db";
 import { ownerId, esquecerVinculo } from "../lib/tenant";
 import { NOME_PLANO, matrizDePlanos, planoDaRequisicao, usoDoDono } from "../lib/plano";
 import { cotasComSobMedida, esquecerSobMedida, sobMedidaDoPedido } from "../lib/licenca-sob-medida";
+import { carregarMetricas } from "../lib/metricas";
 
 const router: IRouter = Router();
 
@@ -56,16 +57,24 @@ router.get("/sellers", async (req, res): Promise<void> => {
   // Ranking & Prêmios precisa de quantos negócios cada um fechou de verdade
   // (tabela `sales`, não só a receita acumulada em `sellersTable.revenue`).
   // As duas leituras saem juntas: um vaivém ao banco, não dois.
-  const [sellers, dealCounts] = await Promise.all([
+  const [sellers, dealCounts, metricas] = await Promise.all([
     db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid)).orderBy(sellersTable.createdAt),
     db
       .select({ sellerId: salesTable.sellerId, count: sql<number>`count(*)::int` })
       .from(salesTable)
       .where(eq(salesTable.ownerId, oid))
       .groupBy(salesTable.sellerId),
+    carregarMetricas(oid),
   ]);
   const countsById = new Map(dealCounts.map((d) => [d.sellerId, d.count]));
-  res.json(sellers.map((s) => formatSeller(s, countsById.get(s.id) ?? 0)));
+  // A receita do MÊS de cada um vem da fonte única (issue #3): Equipe, Ranking,
+  // perfil e Analytics leem receita_mes. `revenue` (o contador antigo, que
+  // nunca zera) continua na resposta só por compatibilidade.
+  const doMes = new Map(metricas.por_vendedor.map((v) => [v.id, v]));
+  res.json(sellers.map((s) => {
+    const m = doMes.get(s.id);
+    return { ...formatSeller(s, countsById.get(s.id) ?? 0), receita_mes: m?.receita_mes ?? 0, receita_fechado_crm: m?.fechado_crm ?? 0, receita_vendas_avulsas: m?.vendas_avulsas ?? 0 };
+  }));
 });
 
 router.post("/sellers", async (req, res): Promise<void> => {

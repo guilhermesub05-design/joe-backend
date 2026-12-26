@@ -4769,7 +4769,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   </div>
   <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-bottom:12px">
     <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0">Funil de Vendas<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">O "% avançaram" compara quantos negócios estão nesta etapa com quantos estão na anterior: mostra onde o funil afunila. Não é exato, porque um negócio pode entrar direto em qualquer etapa.</span></span></p><button class="btn-s" onclick="showTab('kanban')" style="background:#0f2327;color:#22d3ee;border:none">Ver Kanban →</button></div><div id="dash-funnel" style="display:flex;flex-direction:column;gap:9px"></div></div>
-    <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 13px">Meta do Mês<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Quanto da meta do mês os negócios ganhos já alcançaram.</span></span></p><div style="text-align:center;margin-bottom:12px"><div style="position:relative;height:170px;margin-bottom:6px"><canvas id="chart-meta-gauge"></canvas></div><p id="dash-meta-pct" style="display:none">0%</p><div class="pbar-wrap" style="display:none"><div id="dash-meta-bar" class="pbar" style="width:0%"></div></div><div style="display:flex;justify-content:space-between;font-size:9px;margin-top:4px"><span id="dash-meta-atual" style="color:#22d3ee">R$0</span><span id="dash-meta-alvo" style="color:#8a8a8a">R$0</span></div></div><div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid #1f1f1f;padding-top:11px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Negócios<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Todos os negócios do Kanban, em todas as etapas.</span></span></span><span id="dash-total" style="color:#ededed;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Clientes ganhos<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Negócios que fecharam: estão na coluna de Ganho.</span></span></span><span id="dash-ganhos" style="color:#2fe08a;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Receita<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">A soma do valor de todos os negócios ganhos.</span></span></span><span id="dash-receita" style="color:#ededed;font-weight:700">R$0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Valor médio por venda (ticket médio)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Ticket médio: quanto vale, em média, cada venda (receita ÷ clientes ganhos).</span></span></span><span id="dash-ticket" style="color:#22d3ee;font-weight:700">R$0</span></div></div><div id="dash-ritmo-wrap" style="margin-top:11px;padding-top:11px;border-top:1px solid #1f1f1f"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="color:#a1a1a1;font-size:10.5px;font-weight:700">RITMO DO MÊS<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Projeção de fechamento do mês com base no ritmo diário de vendas até agora (receita do mês ÷ dias já passados × dias do mês), comparado com a Meta Mensal configurada.</span></span></span><span id="dash-ritmo-badge" class="badge bb">—</span></div><p id="dash-ritmo-texto" style="font-size:11px;color:#a1a1a1;margin:4px 0 0;line-height:1.5">Calculando...</p></div></div>
+    <div class="card"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 13px">Meta do Mês<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Quanto da meta do mês os negócios ganhos já alcançaram.</span></span></p><div style="text-align:center;margin-bottom:12px"><div style="position:relative;height:170px;margin-bottom:6px"><canvas id="chart-meta-gauge"></canvas></div><p id="dash-meta-pct" style="display:none">0%</p><div class="pbar-wrap" style="display:none"><div id="dash-meta-bar" class="pbar" style="width:0%"></div></div><div style="display:flex;justify-content:space-between;font-size:9px;margin-top:4px"><span id="dash-meta-atual" style="color:#22d3ee">R$0</span><span id="dash-meta-alvo" style="color:#8a8a8a">R$0</span></div><p id="dash-meta-cotas" style="display:none;color:#fbbf24;font-size:10.5px;margin:6px 0 0"></p></div><div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid #1f1f1f;padding-top:11px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Negócios<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Todos os negócios do Kanban, em todas as etapas.</span></span></span><span id="dash-total" style="color:#ededed;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Clientes ganhos<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Negócios que fecharam: estão na coluna de Ganho.</span></span></span><span id="dash-ganhos" style="color:#2fe08a;font-weight:700">0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Receita<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">A receita do mês: os negócios ganhos no mês (fechado no CRM) mais as vendas avulsas lançadas no mês. Clique no valor para ver o que entrou na conta.</span></span></span><span id="dash-receita" role="button" tabindex="0" onclick="metricasDetalhe()" onkeydown="if(event.key==='Enter')metricasDetalhe()" style="color:#ededed;font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="Ver o que entrou na receita do mês">R$0</span></div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span style="color:#a1a1a1">Valor médio por venda (ticket médio)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Ticket médio: quanto vale, em média, cada venda (receita ÷ clientes ganhos).</span></span></span><span id="dash-ticket" style="color:#22d3ee;font-weight:700">R$0</span></div></div><div id="dash-ritmo-wrap" style="margin-top:11px;padding-top:11px;border-top:1px solid #1f1f1f"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="color:#a1a1a1;font-size:10.5px;font-weight:700">RITMO DO MÊS<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Projeção de fechamento do mês com base no ritmo diário de vendas até agora (receita do mês ÷ dias já passados × dias do mês), comparado com a Meta Mensal configurada.</span></span></span><span id="dash-ritmo-badge" class="badge bb">—</span></div><p id="dash-ritmo-texto" style="font-size:11px;color:#a1a1a1;margin:4px 0 0;line-height:1.5">Calculando...</p></div></div>
     <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px"><p style="color:#ededed;font-weight:700;font-size:13px;margin:0">Melhores vendedores</p><button class="btn-s" onclick="accessGuard('ranking','ranking')" style="background:#33280b;color:#fbbf24;border:none">Ranking →</button></div><div id="dash-top-sellers" style="display:flex;flex-direction:column;gap:8px"></div></div>
   </div>
   <div class="card" style="margin-bottom:12px">
@@ -4777,7 +4777,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
       <div class="stat-mini" style="text-align:center"><p style="color:#8a8a8a;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">TEMPO MÉDIO PARA FECHAR<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Quantos dias, em média, um negócio leva do cadastro até ser ganho. Conta só os que já fecharam.</span></span></p><p id="m-ciclo" style="font-size:24px;font-weight:900;color:#ededed;margin:0">—</p><p id="m-ciclo-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">dias até fechar</p></div>
       <div class="stat-mini" style="text-align:center"><p style="color:#8a8a8a;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">TEMPO DE RESPOSTA<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Quantas horas, em média, passam do cadastro do negócio até o primeiro contato registrado (ligação, nota, e-mail, mudança de etapa…).</span></span></p><p id="m-resposta" style="font-size:24px;font-weight:900;color:#ededed;margin:0">—</p><p id="m-resposta-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">horas até o 1º contato</p></div>
-      <div class="stat-mini" style="text-align:center"><p style="color:#8a8a8a;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">PREVISÃO DE VENDAS (FORECAST)<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Forecast: estimativa dos negócios em aberto, ponderada pela proximidade do fechamento — negócios em etapas mais avançadas pesam mais na conta. É uma estimativa, não uma promessa de faturamento.</span></span></p><p id="m-forecast" style="font-size:24px;font-weight:900;color:#ededed;margin:0">R$0</p><p style="font-size:9px;color:#8a8a8a;margin:4px 0 0">negócios em aberto, pela chance de fechar</p></div>
+      <div class="stat-mini" style="text-align:center"><p style="color:#8a8a8a;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">PREVISÃO DE VENDAS (FORECAST)<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Forecast: o que já entrou no mês (a receita do mês) mais os negócios em aberto, ponderados pela proximidade do fechamento — etapas mais avançadas pesam mais. É uma estimativa, não uma promessa de faturamento.</span></span></p><p id="m-forecast" style="font-size:24px;font-weight:900;color:#ededed;margin:0">R$0</p><p id="m-forecast-sub" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">realizado no mês + funil aberto, pela chance de fechar</p></div>
       <div class="stat-mini" style="text-align:center;cursor:pointer" onclick="openLeadsParadosModal()" title="Ver a lista"><p style="color:#8a8a8a;font-size:9.5px;margin:0 0 5px;font-weight:700;letter-spacing:.06em">NEGÓCIOS PARADOS<span class="help down" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Negócios abertos (não ganhos, não perdidos) sem nenhuma atividade registrada há mais de 7 dias. Ordenados por prioridade: valor × dias parado — o que representa mais receita em risco aparece primeiro. Clique no card para ver a lista.</span></span></p><p id="m-parados" style="font-size:24px;font-weight:900;color:#ededed;margin:0">0</p><p id="m-parados-risco" style="font-size:9px;color:#22d3ee;margin:4px 0 0">Ver lista →</p></div>
     </div>
   </div>
@@ -6798,6 +6798,13 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 </div>
 
 <!-- Modal: Perfil do vendedor -->
+<div id="modal-metricas" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-metricas')">
+  <div class="modal-box" style="max-width:620px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><p id="metricas-titulo" style="color:#ededed;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-sack-dollar" style="color:#2fe08a;margin-right:8px"></i>Receita do mês</p><button type="button" class="btn-g" onclick="closeModal('modal-metricas')" aria-label="Fechar">✕</button></div>
+    <div id="metricas-corpo" style="max-height:65vh;overflow:auto"></div>
+  </div>
+</div>
+
 <div id="modal-seller-profile" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-seller-profile')">
   <div class="modal-box" style="max-width:560px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#ededed;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-id-badge" style="color:#22d3ee;margin-right:8px"></i>Perfil do vendedor</p><button onclick="closeModal('modal-seller-profile')" style="background:none;border:none;cursor:pointer;color:#8a8a8a;font-size:18px">✕</button></div>
@@ -7254,6 +7261,8 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 // ── STATE ─────────────────────────────────────────────────────────
 let currentUser=null,currentTab='dashboard';
 let authToken=null;
+// Issue #3: a receita do MÊS de um vendedor, da fonte única (GET /api/sellers traz receita_mes); o contador antigo só se o servidor não mandar.
+function receitaMesDe(v){return parseFloat(v&&v.receita_mes!=null?v.receita_mes:v&&v.revenue)||0;}
 // Issue #8: o Construtor de Fluxos (/funil-builder.html, no iframe da aba Funil ou em outra aba) usa a mesma sessão (token e portal) desta página.
 window.joeTokenAtual=()=>authToken;
 // Portal (owner) que o admin está visualizando. null = próprio portal.
@@ -11651,9 +11660,9 @@ const PROP_COLS=[['titulo','Título'],['empresa','Empresa'],['contato','Contato'
 const EXPORT_DEFS={
   dashboard:{label:'Leads',file:'leads',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
   kanban:{label:'Leads CRM',file:'leads_crm',fetch:async()=>await api('GET','/api/leads')||[],cols:LEAD_COLS},
-  team:{label:'Equipe',file:'equipe',fetch:async()=>await fetch('/api/sellers').then(r=>r.json()),cols:[['name','Nome'],['role','Cargo'],['disc_profile','DISC'],['target','Meta (R$)',v=>parseFloat(v)||0],['revenue','Receita (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão base (%)',v=>parseFloat(v)||0],['status','Status']]},
+  team:{label:'Equipe',file:'equipe',fetch:async()=>await fetch('/api/sellers').then(r=>r.json()),cols:[['name','Nome'],['role','Cargo'],['disc_profile','DISC'],['target','Meta (R$)',v=>parseFloat(v)||0],['receita_mes','Receita do mês (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão base (%)',v=>parseFloat(v)||0],['status','Status']]},
   produtos:{label:'Produtos',file:'produtos',fetch:async()=>await fetch('/api/products').then(r=>r.json()),cols:[['name','Produto'],['category','Categoria'],['price','Preço (R$)',v=>parseFloat(v)||0],['commission_rate','Comissão (%)',v=>parseFloat(v)||0]]},
-  ranking:{label:'Ranking',file:'ranking',fetch:async()=>{const s=await fetch('/api/sellers').then(r=>r.json());return [...s].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).map((v,i)=>({...v,pos:i+1,pct:Math.round((parseFloat(v.revenue)||0)/(parseFloat(v.target)||1)*100)}));},cols:[['pos','Posição'],['name','Nome'],['revenue','Receita (R$)',v=>parseFloat(v)||0],['target','Meta (R$)',v=>parseFloat(v)||0],['pct','% da Meta',v=>v+'%'],['deals_count','Negócios']]},
+  ranking:{label:'Ranking',file:'ranking',fetch:async()=>{const s=await fetch('/api/sellers').then(r=>r.json());return [...s].sort((a,b)=>(receitaMesDe(b)||0)-(receitaMesDe(a)||0)).map((v,i)=>({...v,pos:i+1,pct:Math.round((receitaMesDe(v)||0)/(parseFloat(v.target)||1)*100)}));},cols:[['pos','Posição'],['name','Nome'],['receita_mes','Receita do mês (R$)',v=>parseFloat(v)||0],['target','Meta (R$)',v=>parseFloat(v)||0],['pct','% da Meta',v=>v+'%'],['deals_count','Negócios']]},
   agenda:{label:'Agenda',file:'agenda',fetch:async()=>await api('GET','/api/meetings')||[],cols:[['titulo','Título'],['scheduled_at','Data/Hora',v=>v?new Date(v).toLocaleString('pt-BR'):''],['status','Status'],['local','Local'],['descricao','Descrição']]},
   propostas:{label:'Propostas',file:'propostas',fetch:async()=>{const r=await api('GET','/api/proposals');return (Array.isArray(r)?r:[]).filter(p=>p.tipo==='proposta'||!p.tipo);},cols:PROP_COLS},
   contratos:{label:'Contratos',file:'contratos',fetch:async()=>{const r=await api('GET','/api/proposals');return (Array.isArray(r)?r:[]).filter(p=>p.tipo==='contrato');},cols:PROP_COLS},
@@ -12028,6 +12037,21 @@ async function dashMargemCarregar(){
     alerta.style.display='flex';
   }else alerta.style.display='none';
 }
+// Issue #3: o detalhe da receita do mês (GET /api/metricas) — cada parcela com o que entrou nela, para um lançamento em dobro ficar à vista.
+async function metricasDetalhe(){
+  const corpo=document.getElementById('metricas-corpo');if(!corpo)return;
+  corpo.innerHTML='<p style="color:#8a8a8a;font-size:12px">Carregando…</p>';
+  document.getElementById('modal-metricas').style.display='flex';
+  let m=null;try{const r=await fetch('/api/metricas');if(r.ok)m=await r.json();}catch(_){}
+  if(!m){corpo.innerHTML='<p style="color:#ff5470;font-size:12px">Não consegui carregar o detalhe agora. Tente de novo em instantes.</p>';return;}
+  const nomes={};(m.por_vendedor||[]).forEach(v=>{nomes[v.id]=v.nome;});
+  const dia=iso=>new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
+  const parcela=b=>`<div style="margin-bottom:14px"><p style="color:#ededed;font-weight:700;font-size:12.5px;margin:0 0 6px;display:flex;justify-content:space-between"><span>${esc(b.rotulo)} · ${b.n} ${b.n===1?'item':'itens'}</span><span style="font-variant-numeric:tabular-nums">R$${fmt(b.total)}</span></p>`
+    +(b.itens.length?`<table style="width:100%;border-collapse:collapse;font-size:11.5px">${b.itens.map(i=>`<tr style="border-top:1px solid #1f1f1f"><td style="padding:5px 4px;color:#8a8a8a;width:46px">${dia(i.data)}</td><td style="padding:5px 4px;color:#ededed">${esc(i.titulo)}</td><td style="padding:5px 4px;color:#a1a1a1">${esc(i.vendedor_id!=null?(nomes[i.vendedor_id]||'—'):'sem vendedor')}</td><td style="padding:5px 4px;color:#ededed;text-align:right;font-variant-numeric:tabular-nums">R$${fmt(i.valor)}</td></tr>`).join('')}</table>`:'<p style="color:#8a8a8a;font-size:11.5px;margin:0">Nada neste mês.</p>')+'</div>';
+  document.getElementById('metricas-titulo').innerHTML=`<i class="fa-solid fa-sack-dollar" style="color:#2fe08a;margin-right:8px"></i>Receita de ${esc(m.nome_do_mes)}: R$${fmt(m.receita_mes)}`;
+  corpo.innerHTML=parcela(m.bases.fechado_crm)+parcela(m.bases.vendas_avulsas)
+    +`<p style="color:#8a8a8a;font-size:11px;margin:4px 0 0">${esc(m.meta.rotulo)}${m.meta.valor?': R$'+fmt(m.meta.valor):''}. No ritmo, o mês fecha em R$${fmt(m.projecao.no_ritmo)}; com o funil aberto ponderado, R$${fmt(m.projecao.com_funil)}.${m.mrr?' MRR: R$'+fmt(m.mrr.valor)+' ('+esc(m.mrr.rotulo.toLowerCase())+').':''}</p>`;
+}
 async function loadDashboard(){
   // O vendedor tem o painel DELE: os números da empresa são da gestão (a rota
   // responde 403 para ele, e o Dashboard abria cheio de zeros). A gestão vê a
@@ -12137,9 +12161,18 @@ async function loadDashboard(){
   setText('dash-total', ar.total_leads || 0);
   setText('dash-ganhos', ar.leads_ganhos || 0);
   setText('dash-receita', 'R$' + fmt(receita));
+  // Issue #3: a receita do mês e as suas parcelas rotuladas; o aviso quando a soma das cotas não bate com a meta da empresa.
+  const elRec=document.getElementById('dash-receita');
+  if(elRec&&ar.receita_fechado_crm!=null)elRec.title=`Receita do mês: R$${fmt(ar.receita_fechado_crm)} fechado no CRM + R$${fmt(ar.receita_vendas_avulsas||0)} em vendas avulsas. Clique para ver o que entrou.`;
+  const elCotas=document.getElementById('dash-meta-cotas');
+  if(elCotas){
+    if(metaOk&&ar.cotas_diferem_da_meta&&ar.soma_das_cotas!=null){elCotas.textContent=`As cotas dos vendedores somam R$${fmt(ar.soma_das_cotas)}; a meta da empresa (Configurações) é R$${fmt(meta)}.`;elCotas.style.display='';}
+    else elCotas.style.display='none';
+  }
 
   const ganhos = parseInt(ar.leads_ganhos) || 0;
-  setText('dash-ticket', ganhos > 0 ? 'R$' + fmt(receita / ganhos) : 'R$0');
+  // O ticket médio é do histórico de negócios ganhos (o servidor calcula); a receita acima é a do mês.
+  setText('dash-ticket', ganhos > 0 ? 'R$' + fmt(parseFloat(ar.ticket_medio) || 0) : 'R$0');
 
   // Diagnóstico de Funil (ciclo médio, velocidade de resposta, forecast, parados)
   if(insights){
@@ -12198,9 +12231,9 @@ async function loadDashboard(){
   }catch{}
 
   const sr=await pVendedores;sellers=sr;
-  const sorted=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,4);
+  const sorted=[...sr].sort((a,b)=>(receitaMesDe(b)||0)-(receitaMesDe(a)||0)).slice(0,4);
   setHTML('dash-top-sellers', sorted.length?sorted.map((v,i)=>{
-    const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct2=Math.round(rev/tgt*100);
+    const rev=receitaMesDe(v)||0,tgt=parseFloat(v.target)||1,pct2=Math.round(rev/tgt*100);
     return`<div style="display:flex;align-items:center;gap:9px"><span style="font-size:16px;width:20px">${['🥇','🥈','🥉',''][i]||''}</span><div style="width:28px;height:28px;border-radius:99px;background:#12282c;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#22d3ee;flex-shrink:0">${esc((v.name||'?')[0])}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="color:#ededed;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px">${esc(v.name)}</span><span style="color:${pct2>=100?'#2fe08a':'#fbbf24'};font-size:10.5px;font-weight:700">${pct2}%</span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.min(100,pct2)}%;background:${pct2>=100?'#2fe08a':'#fbbf24'}"></div></div></div></div>`;
   }).join(''):'<p style="color:#8a8a8a;font-size:12px">Nenhum vendedor ainda.</p>');
 
@@ -12212,9 +12245,9 @@ async function loadDashboard(){
 
   // Chart
   if(typeof chDashSellers !== 'undefined' && chDashSellers) chDashSellers.destroy();
-  const top6=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0)).slice(0,6);
+  const top6=[...sr].sort((a,b)=>(receitaMesDe(b)||0)-(receitaMesDe(a)||0)).slice(0,6);
   const ctx=document.getElementById('chart-dash-sellers')?.getContext('2d');
-  if(ctx){chDashSellers=new Chart(ctx,{type:'bar',data:{labels:top6.map(v=>v.name.split(' ')[0]),datasets:[{data:top6.map(v=>parseFloat(v.revenue)||0),backgroundColor:chartBarGradient(ctx,240),borderRadius:8,borderSkipped:'bottom',maxBarThickness:46}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:chartScales(v=>'R$'+fmt(v))}});}
+  if(ctx){chDashSellers=new Chart(ctx,{type:'bar',data:{labels:top6.map(v=>v.name.split(' ')[0]),datasets:[{data:top6.map(v=>receitaMesDe(v)||0),backgroundColor:chartBarGradient(ctx,240),borderRadius:8,borderSkipped:'bottom',maxBarThickness:46}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:chartScales(v=>'R$'+fmt(v))}});}
   renderDashPBI();
 }
 
@@ -14642,7 +14675,7 @@ async function loadTeam(){
   const max=cotaVend==null?Infinity:cotaVend;
   document.getElementById('team-summary').innerHTML=`<span style="color:#ededed;font-weight:700">${sellers.length}</span> vendedor${sellers.length===1?'':'es'} · ${max===Infinity?'sem limite no seu plano':'até '+max+' no seu plano'} · <span style="color:#8a8a8a">clique num vendedor para ver o perfil</span>`;
   document.getElementById('team-grid').innerHTML=sellers.map(v=>{
-    const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
+    const rev=receitaMesDe(v)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
     const com=parseFloat(v.commission_rate)||0,comVal=(rev*com/100);
     const pc=pct>=100?'#2fe08a':pct>=75?'#fbbf24':pct>=50?'#22d3ee':'#ff5470';
     return`<div class="card" style="position:relative;cursor:pointer" onclick="openSellerProfile(${v.id})">
@@ -15080,7 +15113,7 @@ async function openSellerProfile(id){
   let v=sellers.find(s=>s.id===id);
   if(!v){try{v=await api('GET',`/api/sellers/${id}`);}catch{}}
   if(!v||!v.id){toast('Vendedor não encontrado','error');return;}
-  const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
+  const rev=receitaMesDe(v)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
   const pc=pct>=100?'#2fe08a':pct>=75?'#fbbf24':pct>=50?'#22d3ee':'#ff5470';
   let sales=[];try{sales=await fetch(`/api/sales?sellerId=${id}`).then(r=>r.json());}catch{}
   sales=Array.isArray(sales)?sales:[];
@@ -15259,7 +15292,7 @@ async function loadAnalytics(){
   // curva e suave por cima: é a composição do "Canais de Venda" (barras) com
   // a curva do "Performance" (linha), ambos das referências.
   if(c2){chSellers=new Chart(c2,{type:'bar',data:{labels:sellers2.map(v=>v.name.split(' ')[0]),datasets:[
-    {label:'Receita',data:sellers2.map(v=>parseFloat(v.revenue)||0),backgroundColor:chartBarGradient(c2,240),borderRadius:8,borderSkipped:'bottom',maxBarThickness:46},
+    {label:'Receita',data:sellers2.map(v=>receitaMesDe(v)||0),backgroundColor:chartBarGradient(c2,240),borderRadius:8,borderSkipped:'bottom',maxBarThickness:46},
     // Meta como linha na cor da marca (roxo claro), não em cinza tracejado
     // solto: assim ela lê como uma série do gráfico, não como um artefato.
     {label:'Meta',data:sellers2.map(v=>parseFloat(v.target)||0),type:'line',backgroundColor:'transparent',borderColor:chartToken('--chart-purple-light','#a78bfa'),borderWidth:2,borderDash:[6,4],fill:false,tension:.42,pointRadius:0,pointHoverRadius:5,pointBackgroundColor:chartToken('--chart-purple-light','#a78bfa')}
@@ -15271,11 +15304,11 @@ async function loadAnalytics(){
   if(chSellersShare)chSellersShare.destroy();
   const c3=document.getElementById('chart-sellers-share')?.getContext('2d');
   if(c3){
-    const comReceita=sellers2.filter(v=>(parseFloat(v.revenue)||0)>0).sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0));
-    const totalReceita=comReceita.reduce((s,v)=>s+(parseFloat(v.revenue)||0),0);
+    const comReceita=sellers2.filter(v=>(receitaMesDe(v)||0)>0).sort((a,b)=>(receitaMesDe(b)||0)-(receitaMesDe(a)||0));
+    const totalReceita=comReceita.reduce((s,v)=>s+(receitaMesDe(v)||0),0);
     const lider=comReceita[0];
-    const liderPct=lider&&totalReceita>0?Math.round((parseFloat(lider.revenue)||0)/totalReceita*100):0;
-    chSellersShare=new Chart(c3,{type:'doughnut',data:{labels:comReceita.map(v=>v.name.split(' ')[0]),datasets:[{data:comReceita.map(v=>parseFloat(v.revenue)||0),backgroundColor:comReceita.map((v,i)=>CHAN_PALETTE[i%CHAN_PALETTE.length]),borderWidth:0,hoverOffset:6,hoverBorderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'78%',plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>{const v=parseFloat(ctx.raw)||0;const pct=totalReceita>0?Math.round(v/totalReceita*100):0;return`${ctx.label}: R$${fmt(v)} (${pct}%)`;}}},centerText:comReceita.length?{value:liderPct+'%',title:(lider.name||'').split(' ')[0].toUpperCase()}:{value:'—',title:'SEM DADOS'}}}});
+    const liderPct=lider&&totalReceita>0?Math.round((receitaMesDe(lider)||0)/totalReceita*100):0;
+    chSellersShare=new Chart(c3,{type:'doughnut',data:{labels:comReceita.map(v=>v.name.split(' ')[0]),datasets:[{data:comReceita.map(v=>receitaMesDe(v)||0),backgroundColor:comReceita.map((v,i)=>CHAN_PALETTE[i%CHAN_PALETTE.length]),borderWidth:0,hoverOffset:6,hoverBorderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'78%',plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>{const v=parseFloat(ctx.raw)||0;const pct=totalReceita>0?Math.round(v/totalReceita*100):0;return`${ctx.label}: R$${fmt(v)} (${pct}%)`;}}},centerText:comReceita.length?{value:liderPct+'%',title:(lider.name||'').split(' ')[0].toUpperCase()}:{value:'—',title:'SEM DADOS'}}}});
   }
 }
 
@@ -15905,10 +15938,10 @@ function previewFechamento(){fcCarregar();}
 // ── RANKING ───────────────────────────────────────────────────────
 async function loadRanking(){
   const sr=await listaDeVendedores();sellers=sr;
-  const sorted=[...sr].sort((a,b)=>(parseFloat(b.revenue)||0)-(parseFloat(a.revenue)||0));
+  const sorted=[...sr].sort((a,b)=>(receitaMesDe(b)||0)-(receitaMesDe(a)||0));
   const medals=['gold','silver','bronze'];
   document.getElementById('rank-list').innerHTML=sorted.map((v,i)=>{
-    const rev=parseFloat(v.revenue)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
+    const rev=receitaMesDe(v)||0,tgt=parseFloat(v.target)||1,pct=Math.round(rev/tgt*100);
     const m=['🥇','🥈','🥉'][i]||'';
     return`<div class="rank-card ${medals[i]||''}">
       <span style="font-size:22px;width:28px">${m||`#${i+1}`}</span>
@@ -15927,7 +15960,7 @@ async function loadRanking(){
   // Raffle chips
   setRaffleCategory(raffleCategory);
 }
-function sellerMetaPct(s){const rev=parseFloat(s.revenue)||0,tgt=parseFloat(s.target)||0;return tgt>0?(rev/tgt*100):0;}
+function sellerMetaPct(s){const rev=receitaMesDe(s)||0,tgt=parseFloat(s.target)||0;return tgt>0?(rev/tgt*100):0;}
 function inRaffleCategory(s){const p=sellerMetaPct(s);if(raffleCategory==='hit')return p>=100;if(raffleCategory==='close')return p>=70&&p<100;if(raffleCategory==='far')return p<70;return true;}
 function eligibleRaffleSellers(){return sellers.filter(inRaffleCategory);}
 function raffleParticipants(){return eligibleRaffleSellers().filter(s=>!raffleExcluded.has(s.id));}
@@ -24216,7 +24249,7 @@ Seja implacável com negócios parados, responda com tom de liderança, sem enro
   const equipe = (equipeRes.status === 'fulfilled' && Array.isArray(equipeRes.value)) ? equipeRes.value : [];
   if (equipe.length > 0) {
     timeDeVendas = equipe.map(s => {
-      const rev = parseFloat(s.revenue) || 0, tgt = parseFloat(s.target) || 0;
+      const rev = receitaMesDe(s) || 0, tgt = parseFloat(s.target) || 0;
       const pct = tgt > 0 ? Math.round(rev / tgt * 100) : 0;
       return `${s.name} [${s.disc_profile || 'DISC não definido'}] | Receita: R$${rev.toFixed(0)} | Meta: R$${tgt.toFixed(0)} | ${pct}% da meta`;
     }).join(' \n ');
@@ -24239,7 +24272,7 @@ Seja implacável com negócios parados, responda com tom de liderança, sem enro
     const cacTxt = analyticsData.cac == null ? 'não calculado (a empresa ainda não informou o investimento em marketing)' : `R$${analyticsData.cac}`;
     const roiTxt = analyticsData.roi == null ? 'não calculado (falta o investimento em marketing)' : `${analyticsData.roi}x`;
     const metaTxt = analyticsData.meta_definida === false ? 'Meta do mês: ainda não definida pela empresa.' : `Meta do mês: ${analyticsData.meta_pct ?? 0}% atingida (R$${Math.round(analyticsData.meta_atual ?? 0)} de R$${Math.round(analyticsData.meta_alvo ?? 0)}).`;
-    indicadoresReaisTexto = `Win Rate: ${analyticsData.win_rate ?? 0}% | CAC: ${cacTxt} | LTV: R$${analyticsData.ltv ?? 0} | ROI: ${roiTxt} | Receita total acumulada (funil + equipe): R$${Math.round(analyticsData.receita_total ?? 0)} | ${metaTxt}`;
+    indicadoresReaisTexto = `Win Rate: ${analyticsData.win_rate ?? 0}% | CAC: ${cacTxt} | LTV: R$${analyticsData.ltv ?? 0} | ROI: ${roiTxt} | Receita do mês (fechado no CRM + vendas avulsas): R$${Math.round(analyticsData.receita_total ?? 0)} | ${metaTxt}`;
   }
 
   const funilArr = (funilRes.status === 'fulfilled' && Array.isArray(funilRes.value)) ? funilRes.value : [];

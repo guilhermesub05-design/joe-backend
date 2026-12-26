@@ -4,6 +4,7 @@ import { db, leadsTable, sellersTable, settingsTable, boardListsTable, leadHisto
 import { soGestao } from "../lib/portas-da-gestao";
 import { lerCentavos } from "../lib/precificacao-regras";
 import { margemDoMes } from "../lib/margem-dashboard-regras";
+import { carregarMetricas, serieDaReceita } from "../lib/metricas";
 import { ownerId } from "../lib/tenant";
 import { ritmoDoMes, ehGanho, noMesDe } from "../lib/painel";
 
@@ -86,15 +87,18 @@ router.get("/analytics", async (req, res): Promise<void> => {
     db.select().from(settingsTable).where(eq(settingsTable.ownerId, oid)).orderBy(desc(settingsTable.id)).limit(1),
     lerRetratos(oid),
   ]);
+  // A receita do mês e a meta vêm da fonte única (lib/metricas.ts, issue #3).
+  const metricas = await carregarMetricas(oid);
   const wonSet = new Set(wonLists.map((l) => l.id));
 
   const totalLeads = leads.length;
   const leadsGanhos = leads.filter((l) => (wonSet.size > 0 ? l.listId != null && wonSet.has(l.listId) : l.estagio === "ganho"));
   const receitaLeads = leadsGanhos.reduce((acc, l) => acc + parseFloat(l.valor), 0);
 
-  const receitaEquipe = sellers.reduce((acc, s) => acc + parseFloat(s.revenue), 0);
-
-  const receitaTotal = receitaLeads + receitaEquipe;
+  // Antes: todos os ganhos desde sempre + o contador sellers.revenue (que nunca
+  // zera e que cada venda avulsa aumenta) — duas bases somadas, e o total
+  // histórico comparado com a meta do mês. Agora é a receita do mês, oficial.
+  const receitaTotal = metricas.receita_mes;
   const ticketMedio = leadsGanhos.length > 0 ? receitaLeads / leadsGanhos.length : 0;
   const winRate = totalLeads > 0 ? (leadsGanhos.length / totalLeads) * 100 : 0;
 
@@ -154,6 +158,12 @@ router.get("/analytics", async (req, res): Promise<void> => {
     total_leads: totalLeads,
     leads_ganhos: leadsGanhos.length,
     receita_total: receitaTotal,
+    // As parcelas rotuladas da receita do mês (issue #3) e o aviso das cotas.
+    receita_base: "mes",
+    receita_fechado_crm: metricas.bases.fechado_crm.total,
+    receita_vendas_avulsas: metricas.bases.vendas_avulsas.total,
+    soma_das_cotas: metricas.meta.soma_das_cotas,
+    cotas_diferem_da_meta: metricas.meta.cotas_diferem_da_meta,
     ticket_medio: ticketMedio,
     win_rate: Math.round(winRate * 10) / 10,
     // Sem o investimento informado, CAC e ROI não existem: null, e a tela
@@ -247,6 +257,7 @@ router.get("/analytics/insights", async (req, res): Promise<void> => {
   const pesoLista = new Map<number, number>();
   for (const l of abertas) pesoLista.set(l.id, maxPos > 0 ? (l.position + 1) / (maxPos + 1) : 0.5);
   let forecastPonderado = 0;
+  const metricasDoInsight = await carregarMetricas(oid);
   for (const l of leads) {
     if (l.listId == null || wonSet.has(l.listId) || lostSet.has(l.listId)) continue;
     forecastPonderado += parseFloat(l.valor) * (pesoLista.get(l.listId) ?? 0.3);
@@ -295,7 +306,11 @@ router.get("/analytics/insights", async (req, res): Promise<void> => {
     ciclo_medio_amostra: ciclosDias.length,
     velocidade_resposta_horas: velocidadeRespostaHoras,
     velocidade_resposta_amostra: respostasHoras.length,
-    forecast_ponderado: Math.round(forecastPonderado),
+    // A previsão considera o já realizado (issue #3): realizado no mês + os
+    // negócios abertos ponderados pela etapa. O funil sozinho segue à parte.
+    forecast_ponderado: Math.round(metricasDoInsight.projecao.com_funil),
+    forecast_funil_aberto: Math.round(forecastPonderado),
+    forecast_realizado_mes: Math.round(metricasDoInsight.receita_mes),
     leads_parados_count: parados.length,
     leads_parados: parados.slice(0, 30),
     valor_parado_total: Math.round(valorParadoTotal),
@@ -499,33 +514,16 @@ router.get("/analytics/cohort", async (req, res): Promise<void> => {
   );
 });
 
-// Evolução da Receita — últimos 6 meses (incluindo o corrente), somando o
-// valor dos negócios GANHOS pelo mês em que closed_at caiu. Mesma definição
-// de receita usada no resto do Dashboard (leads ganhos, não venda avulsa).
+// Evolução da Receita — últimos 6 meses (incluindo o corrente): a receita do
+// mês da fonte única (fechado no CRM + vendas avulsas), a mesma do Dashboard.
 router.get("/analytics/revenue-trend", async (req, res): Promise<void> => {
-  const oid = ownerId(req);
-  const [leads, wonLists] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
-    db.select({ id: boardListsTable.id }).from(boardListsTable).where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isWon, true))),
-  ]);
-  const wonSet = new Set(wonLists.map((l) => l.id));
-  const ganhos = leads.filter((l) => l.closedAt != null && (wonSet.size > 0 ? l.listId != null && wonSet.has(l.listId) : l.estagio === "ganho"));
-
-  const meses: { ym: string; label: string }[] = [];
-  const base = new Date();
-  base.setUTCDate(1);
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(base);
-    d.setUTCMonth(d.getUTCMonth() - i);
-    meses.push({ ym: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "") });
-  }
-  const porMes = new Map<string, number>(meses.map((m) => [m.ym, 0]));
-  for (const l of ganhos) {
-    const d = new Date(l.closedAt as unknown as string);
-    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-    if (porMes.has(ym)) porMes.set(ym, (porMes.get(ym) ?? 0) + parseFloat(l.valor));
-  }
-  res.json(meses.map((m) => ({ mes: m.label, ym: m.ym, receita: Math.round(porMes.get(m.ym) ?? 0) })));
+  // A mesma receita do mês da fonte única (issue #3), mês a mês.
+  const serie = await serieDaReceita(ownerId(req), 6);
+  res.json(serie.map((m) => {
+    const [a, mm] = m.mes.split("-").map(Number);
+    const mes = new Date(Date.UTC(a!, mm! - 1, 1)).toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "");
+    return { mes, ym: m.mes, receita: Math.round(m.receita_mes) };
+  }));
 });
 
 // Ritmo da Meta — projeção de fechamento do mês com base no ritmo diário até
@@ -533,25 +531,10 @@ router.get("/analytics/revenue-trend", async (req, res): Promise<void> => {
 // Pensado pra responder a pergunta de um gestor: "no ritmo atual, vamos bater
 // a meta esse mês?" — não só "quanto já vendemos".
 router.get("/analytics/goal-pace", async (req, res): Promise<void> => {
-  const oid = ownerId(req);
-  const [leads, wonLists, [cfg]] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
-    db.select({ id: boardListsTable.id }).from(boardListsTable).where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isWon, true))),
-    db.select().from(settingsTable).where(eq(settingsTable.ownerId, oid)).orderBy(desc(settingsTable.id)).limit(1),
-  ]);
-  const wonSet = new Set(wonLists.map((l) => l.id));
-  const ganhos = leads.filter((l) => ehGanho(l, wonSet));
-
-  const metaMensal = cfg?.metaMensal ?? META_ALVO_DEFAULT;
-
-  // A conta mora em lib/painel.ts (é a mesma do painel do vendedor). "sem_meta":
-  // a empresa não definiu a meta — o número com que a coluna nasce não conta.
-  // "sem_vendas": nunca fechou um negócio no JOE — está começando, não atrasada.
-  const agora = new Date();
-  const receitaMesAtual = ganhos
-    .filter((l) => l.closedAt != null && noMesDe(new Date(l.closedAt as unknown as string), agora))
-    .reduce((acc, l) => acc + parseFloat(l.valor), 0);
-  res.json(ritmoDoMes(receitaMesAtual, cfg?.metaDefinida ? metaMensal : null, ganhos.length > 0, agora));
+  // A fonte única (issue #3): a receita do mês (fechado no CRM + vendas
+  // avulsas) contra a meta da empresa, com as duas projeções.
+  const m = await carregarMetricas(ownerId(req));
+  res.json({ ...m.ritmo, projecao_com_funil: Math.round(m.projecao.com_funil), receita_fechado_crm: m.bases.fechado_crm.total, receita_vendas_avulsas: m.bases.vendas_avulsas.total });
 });
 
 // Motivos de Perda — contagem e valor por categoria, só de negócios que

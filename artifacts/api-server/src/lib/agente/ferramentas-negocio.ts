@@ -9,6 +9,7 @@
 // As telas que dependem do plano ou do acesso de cada um (a Caixa de Entrada, as Propostas, o Financeiro) ficam
 // fora da lista do modelo para quem não as abre (routes/agente.ts, ferramentasForaDoAlcance).
 // ─────────────────────────────────────────────────────────────────────
+import { carregarMetricas } from "../metricas";
 import { and, asc, desc, eq, gte, inArray, ilike, lt, notInArray, or, sql } from "drizzle-orm";
 import {
   db, auditLogsTable, boardListsTable, leadHistoryTable, leadsTable, meetingsTable, notificationsTable, proposalsTable, sellersTable, settingsTable,
@@ -271,26 +272,24 @@ export const FERRAMENTAS_DO_NEGOCIO: FerramentaCompleta[] = [
       const doMes = ganhos.filter((l) => noMesDe(l.closedAt, agora));
       const perdido = (l: { listId: number | null }) => l.listId !== null && perdidoIds.has(l.listId);
       const abertos = leads.filter((l) => !ehGanho(l, ganhoIds) && !perdido(l));
-      const vendido = doMes.reduce((s, l) => s + valor(l), 0);
-      let meta: number | null = null;
-      if (ctx.alcance.tipo === "meus") {
-        const [s] = await db.select({ meta: sellersTable.target }).from(sellersTable).where(and(eq(sellersTable.id, ctx.alcance.sellerId), eq(sellersTable.ownerId, dono))).limit(1);
-        meta = Number(s?.meta ?? 0) || null;
-      } else if (cfg?.definida) meta = Number(cfg.meta ?? 0) || null;
-      const ritmo = ritmoDoMes(vendido, meta, ganhos.length > 0, agora);
+      // Vendido, meta, ritmo e quem vendeu mais vêm da fonte única (lib/metricas.ts,
+      // issue #3): a mesma receita do mês do Dashboard (fechado no CRM + vendas
+      // avulsas); o vendedor vê a dele, com a cota dele como meta.
+      const m = await carregarMetricas(dono, { agora, sellerId: ctx.alcance.tipo === "meus" ? ctx.alcance.sellerId : null });
+      const vendido = m.receita_mes, meta = m.meta.valor, ritmo = m.ritmo;
       const brl = (n: number) => reais(Math.round(n * 100));
       let porVendedor: { vendedor: string; vendido: string; negocios: number }[] | undefined;
-      if (ctx.alcance.tipo === "todos" && doMes.length) {
-        const nomes = new Map((await db.select({ id: sellersTable.id, nome: sellersTable.name }).from(sellersTable).where(eq(sellersTable.ownerId, dono))).map((s) => [s.id, s.nome]));
-        const soma = new Map<number | null, { v: number; n: number }>();
-        for (const l of doMes) { const x = soma.get(l.sellerId) ?? { v: 0, n: 0 }; x.v += valor(l); x.n++; soma.set(l.sellerId, x); }
-        porVendedor = [...soma.entries()].sort((a, b) => b[1].v - a[1].v).slice(0, 8)
-          .map(([id, x]) => ({ vendedor: id === null ? "sem vendedor" : nomes.get(id) ?? "vendedor removido", vendido: brl(x.v), negocios: x.n }));
+      if (ctx.alcance.tipo === "todos" && m.receita_mes > 0) {
+        const linhas = m.por_vendedor.filter((v) => v.receita_mes > 0)
+          .map((v) => ({ nome: v.nome, valor: v.receita_mes, n: m.bases.fechado_crm.itens.filter((x) => x.vendedor_id === v.id).length }));
+        const semDono = m.bases.fechado_crm.itens.filter((x) => x.vendedor_id === null || !m.por_vendedor.some((v) => v.id === x.vendedor_id));
+        if (semDono.length) linhas.push({ nome: "sem vendedor", valor: semDono.reduce((s, x) => s + x.valor, 0), n: semDono.length });
+        porVendedor = linhas.sort((a, b) => b.valor - a.valor).slice(0, 8).map((x) => ({ vendedor: x.nome, vendido: brl(x.valor), negocios: x.n }));
       }
       return {
         de_quem: ctx.alcance.tipo === "meus" ? "as vendas de quem está falando" : "a empresa toda",
         mes: new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(agora),
-        vendido: brl(vendido), negocios_ganhos: doMes.length,
+        vendido: brl(vendido), vendido_fechado_no_crm: brl(m.bases.fechado_crm.total), vendido_em_vendas_avulsas: brl(m.bases.vendas_avulsas.total), negocios_ganhos: doMes.length,
         perdidos_no_mes: leads.filter((l) => perdido(l) && noMesDe(l.closedAt, agora)).length,
         em_aberto: { negocios: abertos.length, valor: brl(abertos.reduce((s, l) => s + valor(l), 0)) },
         meta: meta ? brl(meta) : null, pct_da_meta: ritmo.pct_atual, projecao_fim_do_mes: brl(ritmo.projecao_fim_mes),
