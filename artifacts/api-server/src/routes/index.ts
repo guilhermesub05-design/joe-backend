@@ -237,6 +237,17 @@ router.use(portaDoModoLeitura());
 // `/integrations` guarda o HubSpot. O WhatsApp mora no mesmo arquivo e já tem
 // a porta dele por rota — não é o mesmo produto e não compartilha a trava.
 router.use("/products", exigeRecurso("produtos", LER));
+// Revisão do #24: a margem da Precificação é do Pro. Fora do plano, os dados seguem em leitura (B7); gravar
+// a precificação (o padrão, as categorias, a ficha por peso e os campos de custo/margem do produto) leva a oferta.
+const CAMPOS_DA_MARGEM = ["custo_aquisicao", "frete_entrada", "dv_frete_saida", "df_percentual", "margem_alvo", "dv_impostos", "dv_taxas", "impostos_detalhe", "taxas_detalhe", "forma_pagamento"];
+const portaMargem = exigeRecurso("margem", LER);
+router.use("/products/precificacao", portaMargem);
+router.use(/^\/products\/[^/]+\/peso/, portaMargem);
+router.use("/products", (req, res, next) => {
+  const corpo = (req.body ?? {}) as Record<string, unknown>;
+  const gravaMargem = (req.method === "POST" || req.method === "PUT") && CAMPOS_DA_MARGEM.some((k) => corpo[k] !== undefined && corpo[k] !== null && corpo[k] !== "");
+  return gravaMargem ? exigeRecurso("margem")(req, res, next) : next();
+});
 // Produtos › Serviços: custos e margens são da gestão.
 router.use("/servicos", exigeRecurso("produtos", LER), soGestao);
 router.use("/chat", exigeRecurso("chat", LER));
@@ -271,7 +282,7 @@ router.use("/sellers", exigeRecurso("team", LER));
 router.use("/commissions", exigeRecurso("comissoes", LER));
 // O portal do cliente (Scale): gerar o link de aceite online da proposta.
 router.post("/proposals/:id/link", exigeRecurso("portais"));
-// O link de agendamento (portal do cliente): ligar ou mudar é do Scale (ou do módulo no Personalizado); ver, livre.
+// O link de agendamento (portal do cliente): ligar ou mudar é do Scale (ou do módulo no Custom); ver, livre.
 router.put("/servicos/barbearia/link", exigeRecurso("portais"));
 
 router.use("/copilot", exigeModulo("copilot"));

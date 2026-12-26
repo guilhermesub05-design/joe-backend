@@ -216,7 +216,7 @@ const httpServer = app.listen(port, async (err) => {
         await new Promise((r) => setTimeout(r, 700 + Math.floor(Math.random() * 1300)));
       }
     }
-    // As cotas, os tokens e o catálogo do Personalizado que o Command Center gravou.
+    // As cotas, os tokens e o catálogo do Custom que o Command Center gravou.
     await configDosPlanos();
     await loadGeminiKeysFromDb();
     // melhorias-82: a identidade da IA das empresas com marca própria publicada (e de novo a cada 10 minutos,

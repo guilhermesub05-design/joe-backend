@@ -16,7 +16,7 @@ test("os preços do Command Center valem para a cobrança: plano, usuário extra
   assert.equal(PRECO_MENSAL.standard, 99, "o que não mudou fica");
   assert.equal(PRECO_VENDEDOR_AVULSO, 35);
   assert.equal(MESES_PAGOS_NO_ANUAL, 11);
-  // Issue #17: o usuário extra é só do Personalizado; os planos fechados não vendem.
+  // Issue #17: o usuário extra é só do Custom; os planos fechados não vendem.
   assert.equal(valorDoPacote({ plano: "pro", ciclo: "mensal", avulsos: 2 }), 249.9);
   assert.equal(valorDoPacote({ plano: "pro", ciclo: "anual", avulsos: 1 }), 2748.9);
   assert.equal(valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: 1, modulos: { dashboard: 1 } }), 59 + 19 + 35);

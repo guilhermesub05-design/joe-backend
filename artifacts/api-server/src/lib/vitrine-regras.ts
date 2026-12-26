@@ -41,7 +41,7 @@ export function precoDoPlano(p: Plano): number {
 }
 
 /**
- * A linha de baixo da tabela do Personalizado sem repetir o nome que está em cima:
+ * A linha de baixo da tabela do Custom sem repetir o nome que está em cima:
  * "Hub Financeiro: fluxo de caixa…" → "Fluxo de caixa…"; igual ao nome → nada.
  */
 export function detalheSemONome(nome: string, detalhe: string): string {
@@ -150,7 +150,7 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
   });
 }
 
-/** O Personalizado na vitrine: a base, os lugares, e cada item avulso com o preço (a tabela de marcação). */
+/** O Custom na vitrine: a base, os lugares, e cada item avulso com o preço (a tabela de marcação). */
 export function vitrineDoPersonalizado(
   matriz: Matriz, catalogo: Readonly<Record<string, { nome: string; preco: number; detalhe: string; recursos: readonly string[]; tokens?: number; maximo: number }>>,
   extra: { base: number; vendedores: number; avulso: number; requisitos: Readonly<Record<string, string>>; inclui: Readonly<Record<string, readonly string[]>> },

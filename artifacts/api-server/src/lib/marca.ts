@@ -2,9 +2,9 @@
 // melhorias-82: a marca própria (White-Label) no banco — ler, salvar, quem tem direito e a identidade da IA.
 //
 // O direito: a empresa Enterprise (companies.enterprise, com o plano base do Enterprise), a que tem o recurso
-// "marca_propria" (o módulo do Personalizado pago, ou marcado à mão na licença pelo Master Admin) e a Matriz (a
+// "marca_propria" (o módulo do Custom pago, ou marcado à mão na licença pelo Master Admin) e a Matriz (a
 // empresa do dono da plataforma, que tem tudo). Sem o direito, a marca fica guardada e o app volta ao tema do JOE
-// — é assim que a inadimplência funciona: o Personalizado em atraso além da carência fecha o módulo, e a marca volta
+// — é assim que a inadimplência funciona: o Custom em atraso além da carência fecha o módulo, e a marca volta
 // sozinha quando a mensalidade é paga.
 // ─────────────────────────────────────────────────────────────────────────────
 import { and, eq, ne } from "drizzle-orm";
@@ -22,7 +22,7 @@ export const IMAGENS = ["logo_clara", "logo_escura", "favicon"] as const;
 export type TipoDaImagem = (typeof IMAGENS)[number];
 const COLUNA = { logo_clara: ["logoClara", "logoClaraTipo"], logo_escura: ["logoEscura", "logoEscuraTipo"], favicon: ["favicon", "faviconTipo"] } as const;
 
-export const SEM_DIREITO = "A marca própria faz parte do plano Enterprise ou do módulo “Marca própria (White-Label)” do Personalizado.";
+export const SEM_DIREITO = "A marca própria faz parte do plano Enterprise ou do módulo “Marca própria (White-Label)” do Custom.";
 
 export async function marcaLiberada(empresa: number): Promise<boolean> {
   if (!Number.isInteger(empresa) || empresa <= 0) return false;

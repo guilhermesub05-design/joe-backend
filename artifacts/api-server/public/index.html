@@ -5456,7 +5456,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 <div id="modal-marca-planos" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-marca-planos')">
   <div class="modal-box" style="max-width:460px">
     <p style="margin:0 0 6px;font-weight:800;font-size:15px;color:var(--text-primary)"><i class="fa-solid fa-palette" style="color:#f472b6;margin-right:8px" aria-hidden="true"></i>Publicar a marca própria</p>
-    <p style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--text-secondary)">A marca própria (White-Label) faz parte do plano <b>Enterprise</b> ou do módulo <b>Marca própria</b> do Personalizado, que você contrata em Planos por Pix, boleto ou cartão. A marca que você montou continua aqui até você sair do app.</p>
+    <p style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--text-secondary)">A marca própria (White-Label) faz parte do plano <b>Enterprise</b> ou do módulo <b>Marca própria</b> do Custom, que você contrata em Planos por Pix, boleto ou cartão. A marca que você montou continua aqui até você sair do app.</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
       <button class="btn-g" type="button" onclick="closeModal('modal-marca-planos')">Agora não</button>
       <button class="btn-p" type="button" onclick="closeModal('modal-marca-planos');showTab('planos')">Ver os planos</button>
@@ -5805,7 +5805,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   <div style="display:grid;grid-template-columns:1fr 2fr;gap:13px;margin-bottom:13px">
     <div class="card" style="display:flex;flex-direction:column;gap:11px">
       <p style="color:#ededed;font-weight:700;font-size:13px;margin:0">Modelo de Mensagem</p>
-      <div><label class="lbl">Template</label><select id="wpp-tpl" class="inp" onchange="loadTemplate()"><option value="followup">Follow-up</option><option value="proposta">Envio de Proposta</option><option value="fechamento">Fechamento</option><option value="reativacao">Reativação</option><option value="custom">✏️ Personalizado</option></select></div>
+      <div><label class="lbl">Template</label><select id="wpp-tpl" class="inp" onchange="loadTemplate()"><option value="followup">Follow-up</option><option value="proposta">Envio de Proposta</option><option value="fechamento">Fechamento</option><option value="reativacao">Reativação</option><option value="custom">✏️ Custom</option></select></div>
       <div style="flex:1"><label class="lbl">Mensagem</label><textarea id="wpp-msg" rows="8" class="inp"></textarea></div>
       <div style="background:#0c2e1e;border-radius:8px;padding:9px;border:1px solid #1d4d35"><p style="color:#4ade80;font-size:10px;font-weight:700;margin:0 0 2px"><i class="fa-brands fa-whatsapp" style="margin-right:4px"></i>Como funciona</p><p style="color:#86efac;font-size:10px;margin:0">Com Business API configurada, o envio é feito pelo servidor. Sem credenciais, abre o wa.me normalmente.</p></div>
     </div>
@@ -5985,7 +5985,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   <!-- A forma de cobrança (anu.js): o anual é 12 meses pelo preço de 10. -->
   <div id="anu-ciclo" class="anu-ciclo" role="group" aria-label="Forma de cobrança"><button type="button" data-ciclo="mensal" aria-pressed="true" onclick="anuCiclo('mensal')">Mensal</button><button type="button" data-ciclo="anual" aria-pressed="false" onclick="anuCiclo('anual')">Anual <span>2 meses grátis</span></button></div>
   <div id="plan-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:920px;margin:0 auto"></div>
-  <!-- O Personalizado (o simulador) e o Enterprise: planos51.js (melhorias-51). -->
+  <!-- O Custom (o simulador) e o Enterprise: planos51.js (melhorias-51). -->
   <div id="plan-extras"></div>
   <p style="text-align:center;color:#8a8a8a;font-size:11px;margin-top:22px">✓ Sem fidelidade · ✓ Cancele quando quiser · ✓ Seus dados sempre exportáveis · ✓ Suporte em português</p>
 </div>
@@ -7923,7 +7923,7 @@ function renderPlanos(){
   // paga, e para onde volta) e o EM VIGOR (o que as travas aplicam agora).
   // O selo "seu plano" fica no contratado; o card do teste ganha o dele e o
   // botão de assinar continua ATIVO — é justamente a hora de converter.
-  // O Personalizado é o Gratuito por baixo (os módulos vêm da assinatura): nenhum card dos planos fica como "seu".
+  // O Custom é o Gratuito por baixo (os módulos vêm da assinatura): nenhum card dos planos fica como "seu".
   const contratado=(u&&u.personalizado)?'personalizado':((u&&u.contratado)||currentPlan);
   const vigente=(u&&u.plano)||currentPlan;
   const emTeste=!!(u&&u.em_teste);
@@ -8032,7 +8032,7 @@ function renderFaixaUso(){
     <p class="plan-uso-veredito">${veredito}</p>
   </div>`;
 }
-const PT={marca:'Marca própria (White-Label)',dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',prospeccao:'Prospecção na rua',team:'Equipe & Comissões',atividade:'Atividade da equipe',produtos:'Produtos & Comissões',financeiro:'Financeiro',governanca:'Histórico do caixa (governança e auditoria)',marketing:'Marketing & Tráfego',cs:'Implantação (Customer Success)',carteira:'Carteira (Farming)',agenda:'Agenda & Reuniões',chat:'Chat da equipe (War Room)',funil:'Funil de Vendas — Automação & Handoff',analytics:'Analytics BI',copilot:'JOE Copilot — Análise de Reuniões',b2bai:'JOE AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',users:'Usuários & Acessos',planos:'Planos',suporte:'Suporte & JOE',settings:'Configurações',treinar:'Treinar JOE — Inteligência Comercial',caixa:'E-mail',funcionalidades:'Planos & Funcionalidades',empresas:'Empresas & Receita',infra:'Infraestrutura & Saúde',plataforma:'Ajustes globais & Chaves',auditoria:'Auditoria'};
+const PT={margem:'Margem na Precificação',comissoes:'Comissões',portais:'Portal do cliente',marca:'Marca própria (White-Label)',dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',prospeccao:'Prospecção na rua',team:'Equipe & Comissões',atividade:'Atividade da equipe',produtos:'Produtos & Comissões',financeiro:'Financeiro',governanca:'Histórico do caixa (governança e auditoria)',marketing:'Marketing & Tráfego',cs:'Implantação (Customer Success)',carteira:'Carteira (Farming)',agenda:'Agenda & Reuniões',chat:'Chat da equipe (War Room)',funil:'Funil de Vendas — Automação & Handoff',analytics:'Analytics BI',copilot:'JOE Copilot — Análise de Reuniões',b2bai:'JOE AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',users:'Usuários & Acessos',planos:'Planos',suporte:'Suporte & JOE',settings:'Configurações',treinar:'Treinar JOE — Inteligência Comercial',caixa:'E-mail',funcionalidades:'Planos & Funcionalidades',empresas:'Empresas & Receita',infra:'Infraestrutura & Saúde',plataforma:'Ajustes globais & Chaves',auditoria:'Auditoria'};
 
 // ── TEMA (claro/escuro) ──────────────────────────────────────────
 // A escolha já foi aplicada o mais cedo possível (ver script inline no
@@ -9176,7 +9176,7 @@ function applyPlan(plan){
   // Na Matriz o rótulo é a Matriz: ela não tem plano, é quem decide o de todo
   // mundo. Dentro do portal de um cliente, o rótulo volta a ser o plano DELE.
   const naMatriz=!!currentUser&&currentUser.role==='admin'&&!visitandoEmpresa();
-  const nomeDoPlano=plan==='free'&&planoUso&&planoUso.personalizado?'Plano Personalizado':(planNames[plan]||'Plano Gratuito');
+  const nomeDoPlano=plan==='free'&&planoUso&&planoUso.personalizado?'Plano Custom':(planNames[plan]||'Plano Gratuito');
   if(lbl)lbl.textContent=naMatriz?'Command Center · Master Admin':nomeDoPlano+(emTeste?' · em teste':'');
   // Um cadeado por elemento lk-*: a lista sai do próprio DOM, não de uma
   // tabela paralela que alguém precisa lembrar de atualizar.
@@ -9199,7 +9199,7 @@ function applyPlan(plan){
 // O segundo argumento é o RECURSO (chave de RECURSOS no servidor), não mais o
 // "plano mínimo". Guardar o mínimo aqui era a segunda cópia da regra.
 // ══ melhorias-82: a marca própria (White-Label), etapa 1 — a marca dentro do app ══════════════════════════════
-// GET /api/marca diz a marca e se ela vale (Enterprise, o módulo do Personalizado pago ou a licença). Valendo, o
+// GET /api/marca diz a marca e se ela vale (Enterprise, o módulo do Custom pago ou a licença). Valendo, o
 // app troca cores, logos, nome, ícone da aba, o nome do agente de IA e dos créditos e, se a empresa pediu, o "JOE"
 // da tela. As imagens só saem com o login (fetch com o token → endereço local do navegador). Fora do Command Center.
 const MARCA={ativa:false,nome:'',empresa:'',agente:'',creditos:'',ocultar:false,rodape:'',cores:{primaria:'#22D3EE',destaque:'#8B5CF6',fundo:'#05070D',cartao:'#0D111C'},urls:{},logoPdf:null,obs:null};
@@ -9326,7 +9326,7 @@ function marcaDesenharEstado(){
   const d=MP.dados||{},est=document.getElementById('mp-estado'),av=document.getElementById('mp-aviso'),tirar=document.getElementById('mp-tirar'),pub=document.getElementById('mp-publicar');
   const noAr=!!d.ativa;
   if(est){est.className='mp-estado '+(noAr?'no-ar':d.liberada?'':'simulador');est.textContent=noAr?'No ar':d.liberada?(d.marca&&d.marca.publicada?'Publicada':'Não publicada'):'Simulador';}
-  if(av){if(!d.liberada&&d.pode_editar){av.style.display='block';av.innerHTML='<b>Simulador.</b> Monte a sua marca e veja na prévia. Para publicar para a empresa, a marca própria faz parte do plano Enterprise ou do módulo “Marca própria” do Personalizado.';}else if(!d.pode_editar){av.style.display='block';av.innerHTML='Só a diretoria muda a marca da empresa.';}else av.style.display='none';}
+  if(av){if(!d.liberada&&d.pode_editar){av.style.display='block';av.innerHTML='<b>Simulador.</b> Monte a sua marca e veja na prévia. Para publicar para a empresa, a marca própria faz parte do plano Enterprise ou do módulo “Marca própria” do Custom.';}else if(!d.pode_editar){av.style.display='block';av.innerHTML='Só a diretoria muda a marca da empresa.';}else av.style.display='none';}
   if(tirar)tirar.style.display=d.marca&&d.marca.publicada&&d.pode_editar?'':'none';
   if(pub)pub.disabled=!d.pode_editar;
 }
@@ -9637,7 +9637,7 @@ async function marcaPublicar(){
     const x=await api('PUT','/api/marca',corpo);
     if(!x||x.error){if(x&&x.upgrade){document.getElementById('modal-marca-planos').style.display='flex';return;}toast((x&&x.error)||'Não deu para publicar. Tente de novo.','error');return;}
     MP.dados=x;MP.r.imagens={};
-    toast(x.ativa?'Marca publicada. O app recarrega com a sua marca.':'Marca salva. Ela entra no ar quando a empresa tiver o direito (Enterprise ou o módulo do Personalizado).','success');
+    toast(x.ativa?'Marca publicada. O app recarrega com a sua marca.':'Marca salva. Ela entra no ar quando a empresa tiver o direito (Enterprise ou o módulo do Custom).','success');
     if(x.ativa)setTimeout(()=>location.reload(),900);else{marcaDesenharEstado();marcaDesenharLink();}
   }catch(_){toast('Não deu para publicar. Tente de novo.','error');}
   finally{if(b)b.disabled=false;}
@@ -9663,7 +9663,7 @@ function accessGuard(tab,recurso){
     ranking:'Ranking & Prêmios',analytics_bi:'O Analytics BI',b2bai:'O módulo JOE AI',
     copilot:'O JOE Copilot',copilot_vivo:'O Copilot ao vivo',
     produtos:'O catálogo de Produtos',financeiro:'O Hub Financeiro',governanca:'O Histórico do caixa (governança)',marketing:'O portal de Marketing & Tráfego',cs:'O quadro de Implantação (Customer Success)',carteira:'A Carteira com o radar de vendas extras e cancelamentos (upsell e churn)',chat:'O Chat da equipe (War Room)',funil:'O Funil de Vendas',
-    propostas:'Propostas',integracoes:'As Integrações',comissoes:'O fechamento de Comissões',portais:'O Portal do cliente (o link da proposta com aceite online e o link de agendamento)'};
+    propostas:'Propostas',integracoes:'As Integrações',comissoes:'O fechamento de Comissões',margem:'A margem e o preço sugerido da Precificação',portais:'O Portal do cliente (o link da proposta com aceite online e o link de agendamento)'};
   const minimo=planoParaLiberarTela(recurso);
   let msg=(nomes[recurso]||'Esse recurso')+(minimo?` faz parte do plano ${paNomePlano(minimo)}.`:' não faz parte do plano da sua empresa.');
   // O número do próprio cliente vale mais que qualquer texto de venda: é a
@@ -9760,7 +9760,7 @@ async function selectPlan(plan){
 function pedirAssinatura(plan){
   if(lojaModo()){lojaSelecionar(plan);return;}
   const nomes=(planoUso&&planoUso.planos_nomes)||{free:'Gratuito',standard:'Starter',pro:'Essential',business:'Pro',ultra:'Scale'};
-  const nome=nomes[plan]||(plan==='personalizado'?'Personalizado':plan);
+  const nome=nomes[plan]||(plan==='personalizado'?'Custom':plan);
   if(typeof canAccess==='function'&&!canAccess('suporte')){
     toast(`Para mudar para o ${nome}, fale com o gestor da sua empresa.`,'info');
     return;
@@ -18282,6 +18282,7 @@ function prcFormaMudou(chave,v){const r=prcRascunho(chave);r.forma=v;r.sujo=true
 // Guarda os impostos digitados para a categoria (junto com os que ela já tinha):
 // os campos iguais aos da categoria ficam vazios e passam a herdar dela.
 async function prcSalvarCategoria(chave){
+  if(!recursoLiberado('margem')){accessGuard('produtos','margem');return;}
   const r=prcRascunho(chave),nome=String(r.categoria||'').trim();if(!nome)return;
   const atual=prcImpostosDaCategoria(nome)||{},imp=prcImpostosDoRascunho(r);
   if(imp.invalidos.length){toast('Corrija o imposto em vermelho antes de salvar para a categoria.','error');return;}
@@ -18430,6 +18431,7 @@ function prcCorpo(chave){
   return corpo;
 }
 async function prcSalvar(chave,btn){
+  if(!recursoLiberado('margem')){accessGuard('produtos','margem');return;}
   if(PRC.ocupado)return;
   const {r,calc,praticado}=prcResultado(chave);
   const corpo=prcCorpo(chave);
@@ -18464,6 +18466,7 @@ async function prcSalvar(chave,btn){
 // Produto novo vendido por peso: o produto é cadastrado e a ficha técnica abre
 // em seguida (a ficha fica guardada no produto, por isso ele precisa existir).
 async function prcNovoPorPeso(btn){
+  if(!recursoLiberado('margem')){accessGuard('produtos','margem');return;}
   const r=prcRascunho('novo');
   if(!String(r.nome||'').trim()){toast('Dê um nome ao produto: a ficha por peso fica guardada nele.','error');const n=document.getElementById('prc-novo-nome');if(n)n.focus();return;}
   const resp=await prcSalvar('novo',btn);
@@ -18485,6 +18488,7 @@ async function prcAplicarPreco(chave,qual,btn){
 }
 function prcCancelarNovo(){delete PRC.rascunhos.novo;PRC.abertos.delete('novo');prcDesenhar();}
 async function prcSalvarPadrao(btn){
+  if(!recursoLiberado('margem')){accessGuard('produtos','margem');return;}
   const ler=k=>{const el=document.getElementById('prc-pd-'+k);const v=el?el.value:'';return v===''?null:prcPontos(v);};
   const vals={freteSaida:ler('freteSaida'),df:ler('df'),margem:ler('margem')};
   const tax={};document.querySelectorAll('[data-pdtax]').forEach(el=>{tax[el.dataset.pdtax]=el.value===''?null:prcPontos(el.value);});
@@ -21226,7 +21230,7 @@ function valBotaoDoTeste(u){
 // (lib/cobranca-regras.ts); aqui se escolhe e se mostra a conta.
 const ANU={ciclo:null,preset:null};
 const AS_ESC={ciclo:'mensal',avulsos:0,min:0,plano:null};
-// Reformulação PME (#17): Starter (standard) 99, Essential (pro) 297, Pro (business) 497, Scale (ultra) 897, Personalizado 249 (piso 347), usuário extra 39.
+// Reformulação PME (#17): Starter (standard) 99, Essential (pro) 297, Pro (business) 497, Scale (ultra) 897, Custom 249 (piso 347), usuário extra 39.
 const ANU_PADRAO={standard:99,pro:297,business:497,ultra:897,personalizado:249,avulso:39,meses:10,piso:347};
 function anuMensal(p){const c=cobranca;return c&&c.precos&&c.precos[p]?c.precos[p].valor:ANU_PADRAO[p];}
 function anuMeses(){const c=cobranca;return (c&&c.meses_pagos_no_anual)||ANU_PADRAO.meses;}
@@ -21234,7 +21238,7 @@ function anuAvulsoMensal(){const c=cobranca;return (c&&c.avulso&&c.avulso.valor)
 function anuVende(p){const c=cobranca;if(c&&c.precos&&c.precos[p])return !!c.precos[p].avulsos;return p==='standard'||p==='personalizado';}
 function anuNoCiclo(v,ciclo){return ciclo==='anual'?v*anuMeses():v;}
 function anuReais(v){const n=Number(v||0);return 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});}
-// Issue #17: o Personalizado (base + módulos + usuários extras) nunca sai por menos que o piso por mês.
+// Issue #17: o Custom (base + módulos + usuários extras) nunca sai por menos que o piso por mês.
 function anuPiso(){const c=cobranca;return (c&&c.piso)||ANU_PADRAO.piso;}
 function anuValor(plano,ciclo,avulsos){
   const extras=(anuVende(plano)?avulsos:0)*anuAvulsoMensal();
@@ -23806,15 +23810,15 @@ function plRenderConceder(){
   plPrecos27();
 }
 
-// ── Issue #17: o preço de fundador e a implantação negociada do Personalizado, da empresa escolhida acima ──
+// ── Issue #17: o preço de fundador e a implantação negociada do Custom, da empresa escolhida acima ──
 async function plPrecos27(){
   const box=document.getElementById('pl-precos27');if(!box)return;
   const id=(document.getElementById('pl-t-empresa')||{}).value;
-  if(!id){box.innerHTML='<p class="pl-resumo">Escolha a empresa acima para travar o preço de fundador ou negociar a implantação do Personalizado.</p>';return;}
+  if(!id){box.innerHTML='<p class="pl-resumo">Escolha a empresa acima para travar o preço de fundador ou negociar a implantação do Custom.</p>';return;}
   const r=await api('GET',`/api/admin/planos/empresas/${id}/precos-2027`);
   if(!r||r.error){box.innerHTML=`<p class="pl-resumo bloqueado">${esc((r&&r.error)||'Não consegui ler agora.')}</p>`;return;}
   const tv=r.preco_travado||{},im=r.implantacao_negociada||{};
-  const planos=[['pro','Essential'],['business','Pro'],['ultra','Scale'],['personalizado','Personalizado']];
+  const planos=[['pro','Essential'],['business','Pro'],['ultra','Scale'],['personalizado','Custom']];
   box.innerHTML=`<div><span class="lbl">Preço de fundador (não mexe na tabela pública)</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
         <select id="pl27-plano" class="inp" style="max-width:160px" aria-label="Plano do preço de fundador">${planos.map(([k,n])=>`<option value="${k}"${tv.plano===k?' selected':''}>${n}</option>`).join('')}</select>
@@ -23824,9 +23828,9 @@ async function plPrecos27(){
         <button type="button" class="btn-p" onclick="plPrecos27Salvar('preco-fundador')">Travar</button>
         ${r.preco_travado?'<button type="button" class="btn-g" onclick="plPrecos27Remover(\'preco-fundador\')">Remover</button>':''}
       </div>
-      <p class="pl-resumo">O valor travado é o total do mês: no Personalizado, base + módulos + usuários extras, e nunca abaixo do piso.</p>
+      <p class="pl-resumo">O valor travado é o total do mês: no Custom, base + módulos + usuários extras, e nunca abaixo do piso.</p>
       ${r.preco_travado?`<p class="pl-resumo">Travado por ${esc(tv.aprovadoPor||'—')} em ${esc(new Date(tv.em).toLocaleDateString('pt-BR'))}.</p>`:''}</div>
-    <div><span class="lbl">Implantação do Personalizado (tabela: ${esc(anuReais(r.implantacao_tabela))}, abatida no anual)</span>
+    <div><span class="lbl">Implantação do Custom (tabela: ${esc(anuReais(r.implantacao_tabela))}, abatida no anual)</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
         <input id="pl27-impl" class="inp" inputmode="decimal" placeholder="Valor negociado" value="${im.valor!=null?esc(String(im.valor).replace('.',',')):''}" style="max-width:150px" aria-label="Valor negociado da implantação">
         <input id="pl27-impl-motivo" class="inp" maxlength="200" placeholder="Motivo do desconto" value="${esc(im.motivo||'')}" style="flex:1;min-width:180px" aria-label="Motivo do desconto na implantação">
@@ -31811,7 +31815,7 @@ function aprCopiar(){
 })();
 
 // ─── Os planos novos (melhorias-51) ───
-// · o Personalizado: a base (o Gratuito com até 5 vendedores) e os módulos, com o total ao vivo;
+// · o Custom: a base (o Gratuito com até 5 vendedores) e os módulos, com o total ao vivo;
 // · o Enterprise: "fale com a gente" (um chamado no Suporte, já escrito);
 // · os tokens de IA de cada plano, na linha do card.
 (function () {
@@ -31970,13 +31974,13 @@ function aprCopiar(){
         const semIa = (P51.escolha.agente || 0) > 0 && !ia
             ? '<p class="p51-txt" style="color:var(--warning-text,#f59e0b)"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> O Agente WhatsApp usa os tokens de IA: some ao menos um Pacote de IA (ou compre créditos avulsos depois).</p>' : '';
         box.innerHTML =
-            '<section class="p51-caixa' + (atual ? ' p51-atual' : '') + '" id="plan-card-personalizado" aria-label="Plano Personalizado">'
+            '<section class="p51-caixa' + (atual ? ' p51-atual' : '') + '" id="plan-card-personalizado" aria-label="Plano Custom">'
             + '<div class="p51-cab"><p class="p51-nome" style="color:#22d3ee">PERSONALIZADO · MONTE O SEU</p>' + (atual ? '<span class="p51-selo">SEU PLANO ATUAL</span>' : '') + '</div>'
             + '<p class="p51-txt"><b style="color:var(--text-primary)">' + escH(reais(noCiclo(c.base))) + '/' + por + ' de base:</b> o Gratuito (Kanban, Contatos, Equipe, Agenda, E-mail e Ranking) com até ' + c.vendedores
             + ' vendedores (+ ' + escH(reais(noCiclo(c.avulso || 29))) + '/' + por + ' por vendedor a mais). Some só os módulos que a sua operação usa:</p>'
             + '<div class="p51-mods">' + mods + '</div>' + semIa
-            + '<div class="p51-total"><span class="p51-txt">Total do Personalizado</span><span><b>' + escH(reais(total)) + '</b><small>/' + por + (ia ? ' · ' + convIA(ia * 1000000) + ' por mês' : ' · sem IA') + '</small></span></div>'
-            + '<button type="button" class="btn-p" id="plan-personalizado-btn" onclick="pl51Assinar()">' + (atual ? 'Mudar os módulos' : 'Assinar o Personalizado') + '</button>'
+            + '<div class="p51-total"><span class="p51-txt">Total do Custom</span><span><b>' + escH(reais(total)) + '</b><small>/' + por + (ia ? ' · ' + convIA(ia * 1000000) + ' por mês' : ' · sem IA') + '</small></span></div>'
+            + '<button type="button" class="btn-p" id="plan-personalizado-btn" onclick="pl51Assinar()">' + (atual ? 'Mudar os módulos' : 'Assinar o Custom') + '</button>'
             + '</section>'
             + '<section class="p51-caixa p51-ent" aria-label="Plano Enterprise">'
             + '<p class="p51-nome">ENTERPRISE</p>'
@@ -32295,6 +32299,7 @@ function aprCopiar(){
     });
 
     window.pesoAbrir = function (chave) {
+      if (!recursoLiberado('margem')){accessGuard('produtos','margem');return;}
         const p = typeof prcProduto === 'function' ? prcProduto(String(chave)) : null;
         if (!p) return;
         PS.id = p.id; PS.rasc = rascunhoDo(p); PS.sujo = false; PS.ultimo = null;
@@ -33285,7 +33290,7 @@ function aprCopiar(){
 // ─── Os planos editados à mão (melhorias-54) ───
 // A tela de Planos desenha os cards que o servidor manda (a matriz e o que o
 // Master Admin escreveu no Command Center): Gratuito, Standard, Pro, Business,
-// Ultra, Personalizado e Enterprise, todos lado a lado. O Personalizado abre a
+// Ultra, Custom e Enterprise, todos lado a lado. O Custom abre a
 // tabela de marcação (cada funcionalidade com o preço avulso). No Command
 // Center, junto da matriz, a edição dos limites, dos textos e dos preços.
 (function () {
@@ -33409,7 +33414,7 @@ function aprCopiar(){
             + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Mínimo de ' + escH(reais(noCiclo(pers.piso || 347))) + '/' + (anual ? 'ano' : 'mês') + ' · implantação de ' + escH(reais(pers.implantacao || 1497)) + ', única (abatida no anual)</span></div>'
             + (meu ? '<div class="plan-feat"><i class="fa-solid fa-star" style="color:#22d3ee"></i><span style="color:#22d3ee;font-weight:700">Hoje você tem ' + n + (n === 1 ? ' item' : ' itens') + '</span></div>' : '')
             + '</div>'
-            + '<button class="btn-p" id="plan-personalizado-btn" style="width:100%;padding:10px;justify-content:center" onclick="pl54AbrirTabela()">' + (meu ? 'Mudar o meu Personalizado' : 'Montar o meu plano') + '</button>'
+            + '<button class="btn-p" id="plan-personalizado-btn" style="width:100%;padding:10px;justify-content:center" onclick="pl54AbrirTabela()">' + (meu ? 'Mudar o meu Custom' : 'Montar o meu plano') + '</button>'
             + '</div>';
     }
     function cardDoEnterprise(v, ctx) {
@@ -33446,7 +33451,7 @@ function aprCopiar(){
             contratado: u.personalizado ? 'personalizado' : u.enterprise ? 'enterprise' : (u.contratado || (typeof currentPlan !== 'undefined' ? currentPlan : 'free')),
             vigente: u.plano || 'free', emTeste: !!u.em_teste, dias: u.teste_dias_restantes, recomendado: u.plano_recomendado,
         };
-        // No app instalado pela loja, os cinco planos (a loja vende do Standard ao Ultra); o Personalizado e o Enterprise, não.
+        // No app instalado pela loja, os cinco planos (a loja vende do Standard ao Ultra); o Custom e o Enterprise, não.
         const planos = v.planos || [];
         grid.style.cssText = '';
         grid.className = 'pl54-trilho';
@@ -33488,7 +33493,7 @@ function aprCopiar(){
         if (typeof toast === 'function') toast('Para o Enterprise, fale com a equipe do JOE pelo site joeapp.com.br.', 'info');
     };
 
-    // ── O Personalizado: a tabela de marcação ──
+    // ── O Custom: a tabela de marcação ──
     function pers() { const u = typeof planoUso !== 'undefined' ? planoUso : null; return (u && u.vitrine && u.vitrine.personalizado) || null; }
     function iniciarEscolha() {
         if (P54.escolha) return;
@@ -33580,13 +33585,13 @@ function aprCopiar(){
         const c = typeof cobranca !== 'undefined' ? cobranca : null, a = c && c.assinatura;
         const meu = !!(a && a.plano === 'personalizado' && a.status !== 'cancelada');
         const algum = Object.keys(window.pl51Corpo('personalizado').modulos).length > 0;
-        box.innerHTML = '<header style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3 id="pl54-titulo">Monte o seu Personalizado</h3>'
+        box.innerHTML = '<header style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3 id="pl54-titulo">Monte o seu Custom</h3>'
             + '<p class="pl54-sub">Base de ' + escH(reais(noCiclo(p.base))) + '/' + por + ': ' + escH((p.base_itens || []).join(', ')) + ', com até ' + p.vendedores + ' vendedores. Marque cada funcionalidade que quer contratar — o total sai na hora.</p></div>'
             + '<button type="button" class="pr-x" aria-label="Fechar" onclick="pl54FecharTabela()" style="background:none;border:0;color:var(--text-muted);font-size:18px;cursor:pointer">✕</button></header>'
             + '<div style="overflow-x:auto"><table class="pl54-tab"><thead><tr><th style="width:34px"><span class="sr-only">Marcar</span></th><th>Funcionalidade</th><th class="dir">Por ' + por + '</th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
-            + '<footer class="pl54-rod"><span class="pl54-total"><b>' + escH(reais(total)) + '</b>/' + por + ' · o Personalizado' + escH(window.pl51TextoModulos()) + '</span>'
+            + '<footer class="pl54-rod"><span class="pl54-total"><b>' + escH(reais(total)) + '</b>/' + por + ' · o Custom' + escH(window.pl51TextoModulos()) + '</span>'
             + '<button type="button" class="btn-g" onclick="pl54FecharTabela()">Fechar</button>'
-            + '<button type="button" class="btn-p" id="pl54-assinar"' + (algum ? '' : ' disabled title="Marque pelo menos uma funcionalidade"') + ' onclick="pl54Assinar()">' + (meu ? 'Atualizar o meu Personalizado' : 'Assinar o Personalizado') + '</button></footer>';
+            + '<button type="button" class="btn-p" id="pl54-assinar"' + (algum ? '' : ' disabled title="Marque pelo menos uma funcionalidade"') + ' onclick="pl54Assinar()">' + (meu ? 'Atualizar o meu Custom' : 'Assinar o Custom') + '</button></footer>';
     }
     window.pl54AbrirTabela = async function () {
         if (typeof cobranca !== 'undefined' && !cobranca && typeof carregarCobranca === 'function') { try { await carregarCobranca(); } catch (_) {} }
@@ -33658,19 +33663,19 @@ function aprCopiar(){
                 + '<td style="width:130px">' + (it ? '<input class="inp" inputmode="decimal" data-preco="' + r.chave + '" value="' + escH(num(cfg.precos[r.chave])) + '" placeholder="não vende" aria-label="' + escH('Preço avulso de ' + r.nome) + '">' : '<small style="color:var(--text-muted)">na base</small>') + '</td></tr>';
         }).join('');
         el.innerHTML = '<h3>Os preços, os cards e os limites</h3>'
-            + '<p>O que você muda aqui vale na hora: a tela de Planos de todas as empresas e o site mostram assim que alguém abrir (ou atualizar). A matriz acima diz que funcionalidade cada plano abre; aqui ficam os números de cada plano, o que cada card diz e quanto custa cada funcionalidade no Personalizado.</p>'
+            + '<p>O que você muda aqui vale na hora: a tela de Planos de todas as empresas e o site mostram assim que alguém abrir (ou atualizar). A matriz acima diz que funcionalidade cada plano abre; aqui ficam os números de cada plano, o que cada card diz e quanto custa cada funcionalidade no Custom.</p>'
             + precosDosPlanosHtml(cfg)
             + '<h4>Os limites de cada plano</h4><div class="pl54-rolar"><table><thead><tr><th></th>' + cab + '</tr></thead><tbody>'
             + linhaCota('Usuários (logins)', 'usuarios', 'vazio = ilimitado') + linhaCota('Vendedores na Equipe', 'vendedores', 'vazio = ilimitado') + linhaCota('Reuniões do Copilot por mês', 'reunioes', 'vazio = ilimitado') + linhaCota('Propostas por mês', 'propostas', 'vazio = ilimitado')
             + '</tbody></table></div>'
             + '<h4>O que cada card diz</h4><div class="pl54-cards">' + cards + '</div>'
-            + '<h4>Cada funcionalidade: a linha no card e o preço avulso no Personalizado (R$/mês)</h4><div class="pl54-rolar"><table><thead><tr><th>Funcionalidade</th><th>A linha no card</th><th>Preço avulso</th></tr></thead><tbody>' + linhasRec + '</tbody></table></div>'
-            + '<div class="pl54-barra"><span id="pl54-cfg-estado" aria-live="polite">Base do Personalizado: ' + escH(reais(d.personalizado.base)) + '/mês com ' + d.personalizado.vendedores + ' usuários.</span>'
+            + '<h4>Cada funcionalidade: a linha no card e o preço avulso no Custom (R$/mês)</h4><div class="pl54-rolar"><table><thead><tr><th>Funcionalidade</th><th>A linha no card</th><th>Preço avulso</th></tr></thead><tbody>' + linhasRec + '</tbody></table></div>'
+            + '<div class="pl54-barra"><span id="pl54-cfg-estado" aria-live="polite">Base do Custom: ' + escH(reais(d.personalizado.base)) + '/mês com ' + d.personalizado.vendedores + ' usuários.</span>'
             + '<button type="button" class="btn-g" onclick="pl54ConfigPadrao()">Voltar ao padrão</button><button type="button" class="btn-p" id="pl54-cfg-salvar" onclick="pl54SalvarConfig()"><i class="fa-solid fa-floppy-disk" style="margin-right:6px"></i>Salvar os cards, os limites e os preços</button></div>';
     }
-    // melhorias-101: o preço de cada plano por mês, a base do Personalizado, o vendedor a mais, o anual e o Enterprise.
+    // melhorias-101: o preço de cada plano por mês, a base do Custom, o vendedor a mais, o anual e o Enterprise.
     // Issue #17: os nomes de venda (a chave pro é o Essential; business, o Pro; ultra, o Scale). O Standard fica para quem já está nele.
-    const PAGOS = [['standard', 'Starter'], ['pro', 'Essential'], ['business', 'Pro'], ['ultra', 'Scale'], ['personalizado', 'Personalizado (a base)']];
+    const PAGOS = [['standard', 'Starter'], ['pro', 'Essential'], ['business', 'Pro'], ['ultra', 'Scale'], ['personalizado', 'Custom (a base)']];
     const brl = function (v) { const n = Number(v); return v === null || v === undefined || v === '' ? '' : Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','); };
     function precosDosPlanosHtml(cfg) {
         const pp = cfg.precosDosPlanos || (CFG.dados && CFG.dados.padrao && CFG.dados.padrao.precosDosPlanos) || { mensal: {}, avulso: 29, mesesAnual: 10 };
@@ -33679,9 +33684,9 @@ function aprCopiar(){
             + '<div class="pl54-rolar"><table><thead><tr>' + PAGOS.map(function (p) { return '<th>' + escH(p[1]) + '</th>'; }).join('') + '</tr></thead><tbody><tr>'
             + PAGOS.map(function (p) { return '<td><input class="inp" inputmode="decimal" data-mensal="' + p[0] + '" value="' + escH(brl(pp.mensal[p[0]])) + '" aria-label="' + escH('Preço por mês: ' + p[1]) + '"></td>'; }).join('')
             + '</tr></tbody></table></div>'
-            + '<div class="pl54-precos"><label>Usuário extra do Personalizado (R$ por mês)<input class="inp" inputmode="decimal" data-avulso value="' + escH(brl(pp.avulso)) + '"></label>'
-            + '<label>Piso do Personalizado (R$ por mês)<input class="inp" inputmode="decimal" data-piso value="' + escH(brl(pp.piso == null ? 347 : pp.piso)) + '"></label>'
-            + '<label>Implantação do Personalizado (R$, única)<input class="inp" inputmode="decimal" data-implantacao value="' + escH(brl(pp.implantacao == null ? 1497 : pp.implantacao)) + '"></label>'
+            + '<div class="pl54-precos"><label>Usuário extra do Custom (R$ por mês)<input class="inp" inputmode="decimal" data-avulso value="' + escH(brl(pp.avulso)) + '"></label>'
+            + '<label>Piso do Custom (R$ por mês)<input class="inp" inputmode="decimal" data-piso value="' + escH(brl(pp.piso == null ? 347 : pp.piso)) + '"></label>'
+            + '<label>Implantação do Custom (R$, única)<input class="inp" inputmode="decimal" data-implantacao value="' + escH(brl(pp.implantacao == null ? 1497 : pp.implantacao)) + '"></label>'
             + '<label>O anual: meses pagos (10 = 12 meses pelo preço de 10)<input class="inp" inputmode="numeric" data-meses value="' + escH(String(pp.mesesAnual)) + '"></label>'
             + '<label>Enterprise: a partir de (R$ por mês)<input class="inp" inputmode="decimal" data-enterprise value="' + escH(brl(pp.enterprise == null ? 997 : pp.enterprise)) + '"></label></div>';
     }
@@ -33708,7 +33713,7 @@ function aprCopiar(){
         if (me) cfg.precosDosPlanos.mesesAnual = me.value.trim();
         const en = el.querySelector('[data-enterprise]');
         if (en) cfg.precosDosPlanos.enterprise = en.value.trim();
-        // Issue #17: o piso e a implantação do Personalizado; a marca da tabela 2027.
+        // Issue #17: o piso e a implantação do Custom; a marca da tabela 2027.
         const ps = el.querySelector('[data-piso]'), im = el.querySelector('[data-implantacao]');
         if (ps) cfg.precosDosPlanos.piso = ps.value.trim();
         if (im) cfg.precosDosPlanos.implantacao = im.value.trim();
@@ -35769,7 +35774,7 @@ function aprCopiar(){
 
 // ─── O painel do período (melhorias-71) ───
 // Financeiro › Relatórios › Painel do período: os filtros rápidos (Hoje, Esta semana, Este mês, Este ano e
-// Personalizado), os quatro números com a variação contra o mesmo trecho do período anterior, as entradas e saídas
+// Custom), os quatro números com a variação contra o mesmo trecho do período anterior, as entradas e saídas
 // por hora, dia ou mês, a divisão da receita real pelos pilares do CFO Virtual, o extrato com busca e páginas, a
 // exportação para o contador (CSV e PDF com o código de verificação), o "Novo lançamento" e o resumo falado do JOE:
 // "Ouvir o resumo" (a voz do JOE, a mesma do JOE AI) e "Perguntar", que só ouve depois do toque e uma frase só.
@@ -35777,7 +35782,7 @@ function aprCopiar(){
 (function () {
     const $ = function (id) { return document.getElementById(id); };
     const R = function (c) { return prcReais(c || 0); };
-    const TIPOS = [['hoje', 'Hoje'], ['semana', 'Esta semana'], ['mes', 'Este mês'], ['ano', 'Este ano'], ['personalizado', 'Personalizado']];
+    const TIPOS = [['hoje', 'Hoje'], ['semana', 'Esta semana'], ['mes', 'Este mês'], ['ano', 'Este ano'], ['personalizado', 'Custom']];
     const TITULO = { hoje: 'Hoje', semana: 'Esta semana', mes: 'Este mês', ano: 'Este ano', personalizado: 'Período personalizado' };
     const COMPARADO = { hoje: 'ontem', semana: 'o mesmo trecho da semana passada', mes: 'o mesmo trecho do mês passado', ano: 'o mesmo trecho do ano passado', personalizado: 'o período anterior, do mesmo tamanho' };
     // Na previsão, a semana, o mês e o ano vão até o fim e se comparam com os anteriores inteiros.
@@ -35794,7 +35799,7 @@ function aprCopiar(){
         regime: 'caixa',
     };
     try { if (localStorage.getItem('joe_pnl_regime') === 'previsao') PNL.regime = 'previsao'; } catch (_) { /* começa no caixa */ }
-    // As datas do Personalizado seguem as regras do servidor: a inicial até a final, no máximo 3 anos.
+    // As datas do Custom seguem as regras do servidor: a inicial até a final, no máximo 3 anos.
     function diasDe(de, ate) { return Math.round((Date.parse(ate + 'T12:00:00Z') - Date.parse(de + 'T12:00:00Z')) / 86400000) + 1; }
     function datasValidas(de, ate) {
         const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -35804,7 +35809,7 @@ function aprCopiar(){
         const s = JSON.parse(localStorage.getItem('joe_pnl_periodo') || 'null');
         if (s && TIPOS.some(function (t) { return t[0] === s.tipo; })) {
             PNL.de = String(s.de || ''); PNL.ate = String(s.ate || '');
-            // Um Personalizado guardado que não vale mais (datas fora da regra) volta para Este mês.
+            // Um Custom guardado que não vale mais (datas fora da regra) volta para Este mês.
             PNL.tipo = s.tipo === 'personalizado' && !datasValidas(PNL.de, PNL.ate) ? 'mes' : s.tipo;
         }
     } catch (_) { /* sem o navegador guardar, começa no mês */ }

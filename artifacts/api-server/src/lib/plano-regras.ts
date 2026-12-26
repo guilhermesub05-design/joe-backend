@@ -30,7 +30,7 @@
 // feitos com os dados do próprio cliente.
 
 // melhorias-51: o Business, no alto da escada (o Pro com 5 mi de tokens de IA).
-// O Personalizado NÃO é degrau: é o Gratuito com os módulos da assinatura
+// O Custom NÃO é degrau: é o Gratuito com os módulos da assinatura
 // (lib/licenca-sob-medida.ts), então não aparece aqui.
 export type Plano = "free" | "standard" | "pro" | "business" | "ultra";
 
@@ -80,9 +80,10 @@ export type Recurso =
   | "suporte"
   // Reformulação PME (#17): as Comissões (módulo do Pro) e o portal do cliente (do Scale).
   | "comissoes"
+  | "margem"
   | "portais"
   // melhorias-82: a marca própria (White-Label). Nenhum plano tem por padrão (MATRIZ_PADRAO abaixo): o Enterprise
-  // tem pela própria escolha (companies.enterprise), e o Personalizado compra como módulo.
+  // tem pela própria escolha (companies.enterprise), e o Custom compra como módulo.
   | "marca_propria";
 
 /**
@@ -177,6 +178,8 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   // Reformulação PME (#17, 26/12/2026): as Comissões saem da Equipe e viram módulo do Pro (fechamento
   // financeiro de equipe maior); a Equipe e as metas ficam no Essential.
   comissoes:    { minimo: "business", nome: "Comissões" },
+  // Revisão do #24: a margem da Precificação de produtos é do Pro; o catálogo de Produtos fica no Essential.
+  margem:       { minimo: "business", nome: "Margem na Precificação" },
   // O portal do cliente (o link de agendamento e o aceite online da proposta): vitrine da empresa, do Scale.
   portais:      { minimo: "ultra",    nome: "Portal do cliente (agendamento e aceite online)" },
 };
@@ -265,7 +268,7 @@ export type Matriz = Readonly<Partial<Record<string, Plano | Acesso>>>;
 
 export const MATRIZ_PADRAO: Matriz = {
   ...Object.fromEntries(Object.entries(RECURSOS).map(([k, d]) => [k, d.minimo])),
-  // Reformulação PME (#17): a Marca própria entra no Scale (antes, só no Enterprise e no Personalizado).
+  // Reformulação PME (#17): a Marca própria entra no Scale (antes, só no Enterprise e no Custom).
 };
 
 /** Os planos que têm o recurso, na ordem da escada (Gratuito, Standard, Pro). */

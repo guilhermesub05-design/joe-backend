@@ -54,7 +54,7 @@ test("toda guarda do menu usa um recurso que existe", () => {
 });
 
 // Reformulação PME (#17): recursos que moram dentro de outra tela (sem item de menu).
-const DENTRO_DE_OUTRA_TELA = ["comissoes", "portais"];
+const DENTRO_DE_OUTRA_TELA = ["comissoes", "portais", "margem"];
 
 test("item pago tem cadeado E guarda — nunca só um dos dois", () => {
   const comCadeado = new Set(cadeados);

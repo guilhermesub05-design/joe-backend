@@ -211,7 +211,7 @@ router.post("/admin/planos/matriz", async (req, res): Promise<void> => {
 // ── Os cards, os limites e os preços avulsos (melhorias-54) ─────────────────
 // O Master Admin edita à mão o que cada card diz, os limites de cada plano
 // (vendedores, reuniões do Copilot, propostas, tokens de IA) e o preço de cada
-// funcionalidade no Personalizado. Vale na hora: a tela de Planos e o site
+// funcionalidade no Custom. Vale na hora: a tela de Planos e o site
 // leem a mesma configuração (lib/planos-config.ts).
 router.get("/admin/planos/config", async (req, res): Promise<void> => {
   if (!soAdmin(req, res)) return;
@@ -267,7 +267,7 @@ function resumoDaConfig(a: ConfigDosPlanos, b: ConfigDosPlanos): string {
   for (const k of new Set([...Object.keys(a.precos), ...Object.keys(b.precos)])) {
     if (a.precos[k] !== b.precos[k]) partes.push(`avulso ${MODULOS_PADRAO[k]?.nome ?? k}: ${a.precos[k] ?? "—"} → ${b.precos[k] ?? "—"}`);
   }
-  for (const p of PLANOS_PAGOS) if (a.precosDosPlanos.mensal[p] !== b.precosDosPlanos.mensal[p]) partes.push(`${p === "personalizado" ? "base do Personalizado" : `preço do ${NOME_DO_PLANO[p]}`}: R$ ${a.precosDosPlanos.mensal[p]} → R$ ${b.precosDosPlanos.mensal[p]}`);
+  for (const p of PLANOS_PAGOS) if (a.precosDosPlanos.mensal[p] !== b.precosDosPlanos.mensal[p]) partes.push(`${p === "personalizado" ? "base do Custom" : `preço do ${NOME_DO_PLANO[p]}`}: R$ ${a.precosDosPlanos.mensal[p]} → R$ ${b.precosDosPlanos.mensal[p]}`);
   if (a.precosDosPlanos.avulso !== b.precosDosPlanos.avulso) partes.push(`vendedor a mais: R$ ${a.precosDosPlanos.avulso} → R$ ${b.precosDosPlanos.avulso}`);
   if (a.precosDosPlanos.mesesAnual !== b.precosDosPlanos.mesesAnual) partes.push(`anual: ${a.precosDosPlanos.mesesAnual} → ${b.precosDosPlanos.mesesAnual} meses pagos`);
   if (a.precosDosPlanos.enterprise !== b.precosDosPlanos.enterprise) partes.push(`Enterprise a partir de: R$ ${a.precosDosPlanos.enterprise} → R$ ${b.precosDosPlanos.enterprise}`);
@@ -675,7 +675,7 @@ router.put("/admin/empresas/:id/ramo", async (req, res): Promise<void> => {
   }
 });
 
-// ── Issue #17: o preço de fundador e a implantação negociada do Personalizado ──
+// ── Issue #17: o preço de fundador e a implantação negociada do Custom ──
 // Só o Master Admin. Quem aprovou e o motivo ficam gravados e na auditoria.
 router.get("/admin/planos/empresas/:id/precos-2027", async (req, res): Promise<void> => {
   if (!soAdmin(req, res)) return;
@@ -691,7 +691,7 @@ router.put("/admin/planos/empresas/:id/preco-fundador", async (req, res): Promis
   if (!soAdmin(req, res)) return;
   const id = idValido(req.params.id);
   if (!id) { res.status(400).json({ error: "Empresa inválida." }); return; }
-  await matrizDePlanos().catch(() => undefined); // o piso do Personalizado em vigor
+  await matrizDePlanos().catch(() => undefined); // o piso do Custom em vigor
   const r = lerPrecoTravado(req.body);
   if (!r.ok) { res.status(400).json({ error: r.erro }); return; }
   const quem = req.user?.name ?? "Master Admin";
@@ -725,7 +725,7 @@ router.put("/admin/planos/empresas/:id/implantacao", async (req, res): Promise<v
   if (!e) { res.status(404).json({ error: "Empresa não encontrada." }); return; }
   const desconto = Math.round((IMPLANTACAO - r.valor) * 100) / 100;
   await db.insert(auditLogsTable).values({ ownerId: id, operador: quem, evento: "IMPLANTACAO_NEGOCIADA", plataforma: true, empresaId: id,
-    detalhes: `Implantação do Personalizado de ${e.nome}: R$ ${r.valor.toLocaleString("pt-BR")} (tabela R$ ${IMPLANTACAO.toLocaleString("pt-BR")}${desconto > 0 ? `, desconto de R$ ${desconto.toLocaleString("pt-BR")} aprovado por ${quem}. Motivo: ${r.motivo}` : ""}).` });
+    detalhes: `Implantação do Custom de ${e.nome}: R$ ${r.valor.toLocaleString("pt-BR")} (tabela R$ ${IMPLANTACAO.toLocaleString("pt-BR")}${desconto > 0 ? `, desconto de R$ ${desconto.toLocaleString("pt-BR")} aprovado por ${quem}. Motivo: ${r.motivo}` : ""}).` });
   res.json({ implantacao_negociada: negociada, implantacao_tabela: IMPLANTACAO, desconto });
 });
 

@@ -1,4 +1,4 @@
-// Issue #9: o que cada plano abre, no servidor — por plano e por módulo, com o Personalizado sem o módulo.
+// Issue #9: o que cada plano abre, no servidor — por plano e por módulo, com o Custom sem o módulo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -29,7 +29,7 @@ test("a matriz por plano (reformulação PME, #17): Standard, Essential, Pro e S
   assert.equal(tokensPorPlano("").pro, 300 * TOKENS_POR_CONVERSA);
 });
 
-test("Personalizado: só o que contratou (sem o módulo, não tem), 5 usuários + extras, 500 conversas", () => {
+test("Custom: só o que contratou (sem o módulo, não tem), 5 usuários + extras, 500 conversas", () => {
   const sem = direitosDoPacote({ plano: "personalizado", modulos: { propostas: 1 }, avulsos: 2 });
   assert.ok(sem.recursos.has("propostas") && sem.recursos.has("kanban"));
   for (const r of ["analytics_bi", "contatos", "dashboard", "financeiro", "whatsapp"]) assert.ok(!sem.recursos.has(r), `sem o módulo, sem ${r}`);
@@ -38,7 +38,7 @@ test("Personalizado: só o que contratou (sem o módulo, não tem), 5 usuários 
   assert.ok(direitosDoPacote({ plano: "personalizado", modulos: { analytics_bi: 1 } }).recursos.has("analytics_bi"));
 });
 
-test("o bloqueio traz o caminho: o plano à venda acima (com preço) ou, no Personalizado, o módulo", () => {
+test("o bloqueio traz o caminho: o plano à venda acima (com preço) ou, no Custom, o módulo", () => {
   const o = ofertaDeUpgrade({ plano: "pro", recurso: "financeiro" });
   assert.deepEqual(o, { tipo: "plano", plano: "business", nome: "Pro", preco: 497 });
   assert.match(fraseDoBloqueio("financeiro", o), /Hub Financeiro faz parte do plano Pro \(R\$ 497\/mês\)/);
@@ -50,7 +50,7 @@ test("o bloqueio traz o caminho: o plano à venda acima (com preço) ou, no Pers
   assert.equal(ofertaDeUpgrade({ plano: "ultra", recurso: "financeiro" }), null);
 });
 
-test("cota estourada: o plano acima com mais (ou sem limite); no Personalizado, o usuário extra", () => {
+test("cota estourada: o plano acima com mais (ou sem limite); no Custom, o usuário extra", () => {
   assert.deepEqual(ofertaDeCota({ plano: "pro", cota: "usuarios" }), { tipo: "plano", plano: "business", nome: "Pro", preco: 497, limite: 8 });
   assert.deepEqual(ofertaDeCota({ plano: "pro", cota: "reunioes" }), { tipo: "plano", plano: "ultra", nome: "Scale", preco: 897, limite: null }, "o Copilot é do Scale");
   assert.equal(ofertaDeCota({ plano: "free", cota: "usuarios", personalizado: true })?.tipo, "extra");
@@ -71,7 +71,7 @@ test("trocar de pacote: subir (ganha algo) espera o pagamento; descer vale na ho
   assert.equal(desce.sobe, false);
   const aviso = avisoDoRebaixamento(desce)!;
   assert.match(aviso, /deixa de usar .*Hub Financeiro/); assert.match(aviso, /1\.000 para 300 conversas/); assert.match(aviso, /quem já está continua/);
-  // Personalizado: módulo ou usuário a mais é subida; tirar módulo é descida
+  // Custom: módulo ou usuário a mais é subida; tirar módulo é descida
   assert.equal(trocaDePacote({ plano: "personalizado", modulos: { propostas: 1 } }, { plano: "personalizado", modulos: { propostas: 1, financeiro: 1 } }).sobe, true);
   assert.equal(trocaDePacote({ plano: "personalizado", modulos: { propostas: 1 }, avulsos: 0 }, { plano: "personalizado", modulos: { propostas: 1 }, avulsos: 1 }).sobe, true);
   assert.equal(trocaDePacote({ plano: "personalizado", modulos: { propostas: 1, financeiro: 1 } }, { plano: "personalizado", modulos: { propostas: 1 } }).sobe, false);

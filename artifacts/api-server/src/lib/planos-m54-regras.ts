@@ -23,7 +23,7 @@ export const MINIMO_ANTES: Readonly<Record<Recurso, PlanoAntes>> = {
   // melhorias-82: não existia antes; a virada nunca a põe em plano nenhum (planosAntes devolve vazio).
   marca_propria: "business",
   // Reformulação PME (#17): não existiam antes; como a marca própria, a virada de 2026 nunca as põe em plano.
-  comissoes: "business", portais: "business",
+  comissoes: "business", portais: "business", margem: "business",
 };
 export const COTAS_ANTES: Readonly<Record<PlanoAntes, Cotas>> = {
   free: { reunioes: 0, vendedores: 3, propostas: 0, usuarios: null },
@@ -44,7 +44,7 @@ const ehAntes = (p: unknown): p is PlanoAntes => typeof p === "string" && (PLANO
 
 /** Os planos que tinham o recurso ANTES: a linha gravada (chave por plano ou mínimo) ou o padrão de antes. */
 export function planosAntes(recurso: Recurso, linha: LinhaDaMatriz | undefined): PlanoAntes[] {
-  if (recurso === "marca_propria" || recurso === "comissoes" || recurso === "portais") return [];
+  if (recurso === "marca_propria" || recurso === "comissoes" || recurso === "portais" || recurso === "margem") return [];
   if (linha && Array.isArray(linha.planos)) return PLANOS_ANTES.filter((p) => linha.planos!.includes(p));
   const min = linha && ehAntes(linha.minimo) ? linha.minimo : MINIMO_ANTES[recurso];
   return PLANOS_ANTES.slice(PLANOS_ANTES.indexOf(min));

@@ -2,7 +2,7 @@
 // A escada nova dos planos (melhorias-54) — a virada no banco, uma vez só
 //
 // Numa transação: (1) cada empresa que paga Standard, Pro ou Business guarda a
-// herança do plano dela (o que ele abria antes), e cada Personalizado vivo
+// herança do plano dela (o que ele abria antes), e cada Custom vivo
 // guarda a base de antes (o Gratuito antigo); (2) a matriz gravada desce um
 // degrau (lib/planos-m54-regras.ts); (3) a marca em plataforma_ajustes impede
 // a segunda vez. Roda no boot, antes da semeadura da matriz.

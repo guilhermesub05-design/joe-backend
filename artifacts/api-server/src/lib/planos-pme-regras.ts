@@ -17,7 +17,7 @@ export const MINIMO_2027: Readonly<Partial<Record<Recurso, Plano | null>>> = {
   whatsapp: "pro", contratos: "pro", analytics_bi: "pro", copilot: "pro", dashboard: "pro", produtos: "pro", chat: "pro", funil: "pro",
   propostas: "pro", integracoes: "pro", prospeccao: "pro",
   b2bai: "business", copilot_vivo: "business", financeiro: "business", governanca: "business", marketing: "business", cs: "business", carteira: "business",
-  marca_propria: null, comissoes: null, portais: null,
+  marca_propria: null, comissoes: null, portais: null, margem: null,
 };
 export const COTAS_2027: Readonly<Record<Plano, Cotas>> = {
   free: { reunioes: 0, vendedores: 1, propostas: 0, usuarios: 1 },
@@ -37,7 +37,7 @@ export function planosAntesDaPme(recurso: Recurso, linha: LinhaDaMatriz | undefi
   return min ? PLANOS.slice(PLANOS.indexOf(min)) : [];
 }
 
-/** Quem herda: quem PAGA um plano fechado (o Personalizado não muda). */
+/** Quem herda: quem PAGA um plano fechado (o Custom não muda). */
 export function planoQueHerdaNaPme(plano: unknown): Exclude<Plano, "free"> | null {
   return plano === "standard" || plano === "pro" || plano === "business" || plano === "ultra" ? plano : null;
 }
@@ -50,6 +50,7 @@ export function planoQueHerdaNaPme(plano: unknown): Exclude<Plano, "free"> | nul
 export function herancaDaPme(plano: Exclude<Plano, "free">, linhas: ReadonlyMap<string, LinhaDaMatriz>, desde: string): Herdado {
   const recursos = new Set((Object.keys(RECURSOS) as Recurso[]).filter((r) => planosAntesDaPme(r, linhas.get(r)).includes(plano)));
   if (recursos.has("team")) recursos.add("comissoes");
+  if (recursos.has("produtos")) recursos.add("margem"); // a margem vinha com a Precificação
   if (recursos.has("propostas") || recursos.has("contratos")) recursos.add("portais");
   const cotas: Cotas = { ...COTAS_2027[plano] };
   for (const item of Object.keys(COTA_DO_RECURSO) as (keyof Cotas)[]) {

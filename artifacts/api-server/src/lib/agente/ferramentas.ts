@@ -203,7 +203,7 @@ const GUIA: Topico[] = [
   {
     area: "Planos",
     onde: "menu Planos",
-    oque: "Starter (R$ 99: Kanban, contatos, agenda e WhatsApp manual), Essential (R$ 297: JOE AI, propostas, e-mail e equipe), Pro (R$ 497: financeiro, comissões, carteira e marketing) e Scale (R$ 897: Copilot, contratos, CS, marca própria e portal do cliente); ou o Personalizado, montado por módulo. A tela recomenda o plano a partir do uso real da conta.",
+    oque: "Starter (R$ 99: Kanban, contatos, agenda e WhatsApp manual), Essential (R$ 297: JOE AI, propostas, e-mail e equipe), Pro (R$ 497: financeiro, comissões, carteira e marketing) e Scale (R$ 897: Copilot, contratos, CS, marca própria e portal do cliente); ou o Custom, montado por módulo. A tela recomenda o plano a partir do uso real da conta.",
   },
 ];
 

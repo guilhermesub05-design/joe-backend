@@ -34,20 +34,20 @@
 /**
  * O preço mensal de cada plano pago, em reais — o mesmo dos cards da tela de Planos.
  * melhorias-51: Standard R$ 99, Pro R$ 197, o Business (o Pro com 5 mi de tokens) e o
- * Personalizado (R$ 49 de base: o Gratuito com até 5 vendedores, mais os módulos).
+ * Custom (R$ 49 de base: o Gratuito com até 5 vendedores, mais os módulos).
  */
 // melhorias-54: o Ultra (R$ 499, o valor antigo do Pro) entra no alto da escada, com o que o Business tinha.
 export const PLANOS_PAGOS = ["standard", "pro", "business", "ultra", "personalizado"] as const;
 export type PlanoPago = (typeof PLANOS_PAGOS)[number];
 /** melhorias-101: os preços de saída; o Master Admin muda à mão no Command Center (lib/planos-config-regras.ts). */
 // Issue #17 (tabela 2027): Essential (chave "pro") R$ 397, Pro ("business") R$ 697, Scale ("ultra") R$ 1.197 e
-// o Personalizado com base de R$ 249 (até 5 usuários) mais os módulos, com piso de R$ 347. O Standard fica só
+// o Custom com base de R$ 249 (até 5 usuários) mais os módulos, com piso de R$ 347. O Standard fica só
 // para quem já estava nele (fora da vitrine).
-// Reformulação PME (#17, 26/12/2026): Standard R$ 99, Essential R$ 297, Pro R$ 497, Scale R$ 897; o Personalizado não muda.
+// Reformulação PME (#17, 26/12/2026): Standard R$ 99, Essential R$ 297, Pro R$ 497, Scale R$ 897; o Custom não muda.
 export const PRECO_MENSAL_PADRAO: Readonly<Record<PlanoPago, number>> = { standard: 99, pro: 297, business: 497, ultra: 897, personalizado: 249 };
 /** Os preços EM VIGOR (o mesmo objeto sempre: quem importou lê o valor de agora). */
 export const PRECO_MENSAL: Record<PlanoPago, number> = { ...PRECO_MENSAL_PADRAO };
-export const NOME_DO_PLANO: Record<PlanoPago, string> = { standard: "Starter", pro: "Essential", business: "Pro", ultra: "Scale", personalizado: "Personalizado" };
+export const NOME_DO_PLANO: Record<PlanoPago, string> = { standard: "Starter", pro: "Essential", business: "Pro", ultra: "Scale", personalizado: "Custom" };
 /** Issue #17: o que se assina hoje (a vitrine, o seletor e a tela de Planos). O Standard e o Gratuito ficam só para quem já está neles. */
 // Reformulação PME (#17): o Standard volta à venda.
 export const PLANOS_NA_VITRINE: readonly PlanoPago[] = ["standard", "pro", "business", "ultra", "personalizado"];
@@ -65,7 +65,7 @@ export const ENTERPRISE_A_PARTIR_DE_PADRAO = 1497;
 export let ENTERPRISE_A_PARTIR_DE = ENTERPRISE_A_PARTIR_DE_PADRAO;
 
 /**
- * O plano da LICENÇA (o que as travas olham). O Personalizado é o Gratuito por
+ * O plano da LICENÇA (o que as travas olham). O Custom é o Gratuito por
  * baixo: os módulos, os 5 lugares e os tokens do pacote vêm da assinatura
  * (lib/licenca-sob-medida.ts), não de um degrau novo na escada dos planos.
  */
@@ -73,10 +73,10 @@ export function planoDaLicenca(p: string): string {
   return p === "personalizado" ? "free" : p;
 }
 
-// ── O Personalizado: a base e os módulos ───────────────────────────────────
+// ── O Custom: a base e os módulos ───────────────────────────────────
 export const VENDEDORES_DO_PERSONALIZADO = 5;
 /**
- * melhorias-54: o Personalizado vende CADA funcionalidade em separado (a tabela
+ * melhorias-54: o Custom vende CADA funcionalidade em separado (a tabela
  * de marcação da tela de Planos). A chave de um item é a do recurso da matriz
  * ("dashboard", "financeiro"...) ou "ia" (o Pacote de IA, que se leva em
  * quantidade). O Master Admin muda os preços no Command Center
@@ -107,7 +107,7 @@ const item = (nome: string, preco: number, detalhe: string, recursos: readonly s
  */
 export const MODULOS_PADRAO: Readonly<Record<Modulo, DefinicaoDoModulo>> = {
   contatos: item("Contatos", 15, "A base de clientes e contatos da empresa", ["contatos"]),
-  // Reformulação PME (#17): no Personalizado nada muda — a Equipe continua com as Comissões, e Propostas e Contratos com o aceite online.
+  // Reformulação PME (#17): no Custom nada muda — a Equipe continua com as Comissões, e Propostas e Contratos com o aceite online.
   team: item("Equipe", 15, "Metas e comissões do time", ["team", "comissoes"]),
   caixa: item("E-mail", 15, "A caixa de e-mail conectada ao JOE", ["caixa"]),
   ranking: item("Ranking & Prêmios", 9, "O placar entre os vendedores, com prêmios", ["ranking"]),
@@ -115,7 +115,7 @@ export const MODULOS_PADRAO: Readonly<Record<Modulo, DefinicaoDoModulo>> = {
   prospeccao: item("Prospecção na rua", 29, "O mapa, o CNPJ automático e o contato anotado por voz", ["prospeccao"]),
   propostas: item("Propostas", 19, "Montar e enviar propostas comerciais", ["propostas", "portais"]),
   contratos: item("Contratos com assinatura", 19, "Gerar contratos para o cliente assinar (inclui as Propostas)", ["contratos", "portais"]),
-  produtos: item("Precificação Dinâmica", 49, "Catálogo de produtos e serviços com o preço e a margem calculados", ["produtos"]),
+  produtos: item("Precificação Dinâmica", 49, "Catálogo de produtos e serviços com o preço e a margem calculados", ["produtos", "margem"]),
   whatsapp: item("Disparo por WhatsApp", 29, "Conversar com os clientes pelo WhatsApp da empresa", ["whatsapp"]),
   funil: item("Agente WhatsApp", 79, "O JOE conversa com o lead no WhatsApp e passa para o vendedor (inclui o Disparo por WhatsApp; a IA sai pela conta de IA da empresa)", ["funil", "whatsapp"]),
   chat: item("Chat da equipe (War Room)", 9, "As conversas da equipe, em tempo real", ["chat"]),
@@ -479,13 +479,13 @@ export function ehCiclo(v: unknown): v is Ciclo {
 export const MESES_PAGOS_NO_ANUAL_PADRAO = 10;
 export let MESES_PAGOS_NO_ANUAL = MESES_PAGOS_NO_ANUAL_PADRAO;
 /** Um vendedor a mais na Equipe, por mês (no anual, os meses pagos do anual, como o plano). */
-// Issue #17: o lugar avulso é o usuário extra do Personalizado, R$ 39.
+// Issue #17: o lugar avulso é o usuário extra do Custom, R$ 39.
 export const PRECO_VENDEDOR_AVULSO_PADRAO = 39;
 export let PRECO_VENDEDOR_AVULSO = PRECO_VENDEDOR_AVULSO_PADRAO;
-/** Issue #17: o Personalizado nunca sai por menos que isto por mês. */
+/** Issue #17: o Custom nunca sai por menos que isto por mês. */
 export const PISO_DO_PERSONALIZADO_PADRAO = 347;
 export let PISO_DO_PERSONALIZADO = PISO_DO_PERSONALIZADO_PADRAO;
-/** Issue #17: a implantação do sistema no Personalizado (valor de tabela; o negociado fica na assinatura). */
+/** Issue #17: a implantação do sistema no Custom (valor de tabela; o negociado fica na assinatura). */
 export const IMPLANTACAO_PADRAO = 1497;
 export let IMPLANTACAO = IMPLANTACAO_PADRAO;
 
@@ -502,7 +502,7 @@ export function definirPrecosVigentes(p: PrecosDosPlanos | null): void {
 
 /**
  * Uma tabela de preços inteira (a de agora ou uma de antes): os planos, o vendedor avulso, os meses
- * pagos do anual e o preço de cada item do Personalizado. É com ela que a troca de preço sabe quem
+ * pagos do anual e o preço de cada item do Custom. É com ela que a troca de preço sabe quem
  * assinava pelo preço de tabela (passa ao novo) e quem tem preço combinado à parte (fica).
  */
 export type TabelaDePrecos = { mensal: Record<PlanoPago, number>; avulso: number; mesesAnual: number; modulos: Record<string, number>; piso?: number };
@@ -520,7 +520,7 @@ export function mesmaTabela(a: TabelaDePrecos, b: TabelaDePrecos): boolean {
 const centavos = (v: number) => Math.round(v * 100) / 100;
 export const AVULSOS_NO_MAXIMO = 200;
 /** Os planos que vendem lugar avulso: os que limitam vendedores (um teste confere com as cotas). */
-// Issue #17: só o Personalizado vende usuário extra; nos planos fechados, mais gente é o plano de cima.
+// Issue #17: só o Custom vende usuário extra; nos planos fechados, mais gente é o plano de cima.
 export const PLANOS_COM_AVULSOS: readonly PlanoPago[] = ["personalizado"];
 export function vendeAvulsos(plano: unknown): boolean {
   return ehPlanoPago(plano) && PLANOS_COM_AVULSOS.includes(plano);
@@ -536,7 +536,7 @@ export function economiaDoAnual(mensal: number): number {
 }
 
 export type Pacote = { plano: PlanoPago; ciclo: Ciclo; avulsos: number; modulos?: Modulos };
-/** Os módulos que o pacote leva de fato (só o Personalizado tem módulos). */
+/** Os módulos que o pacote leva de fato (só o Custom tem módulos). */
 export function modulosDoPacote(p: Pacote): Modulos {
   return p.plano === "personalizado" ? (lerModulos(p.modulos, false) ?? {}) : {};
 }
@@ -554,7 +554,7 @@ export function valorNaTabela(p: Pacote, t: TabelaDePrecos): number {
   const noCiclo = (v: number) => (p.ciclo === "anual" ? v * t.mesesAnual : v);
   const mods = Object.entries(modulosDoPacote(p)).reduce((s, [k, n]) => s + (n ?? 0) * (t.modulos[chave(k)] ?? 0), 0);
   if (p.plano === "personalizado") {
-    // Issue #17: o Personalizado (base + módulos + usuários extras) nunca fica abaixo do piso por mês.
+    // Issue #17: o Custom (base + módulos + usuários extras) nunca fica abaixo do piso por mês.
     const mes = Math.max(t.piso ?? 0, (t.mensal.personalizado ?? 0) + mods + avulsosDoPacote(p) * t.avulso);
     return centavos(noCiclo(mes));
   }
@@ -618,7 +618,7 @@ export function mudancaDaAssinatura(
   if (!atual || !atual.viva) return { tipo: "nova" };
   const plano = atual.plano !== pedido.plano;
   const ciclo = (atual.ciclo === "anual" ? "anual" : "mensal") !== pedido.ciclo;
-  // Os módulos do Personalizado contam como os avulsos: mudar no mensal vale na hora; no anual, pelo Suporte.
+  // Os módulos do Custom contam como os avulsos: mudar no mensal vale na hora; no anual, pelo Suporte.
   const modsAntes = atual.plano === "personalizado" ? (lerModulos(atual.modulos, false) ?? {}) : {};
   const avulsos = avulsosDoPacote(pedido) !== (vendeAvulsos(atual.plano) ? Math.max(0, atual.avulsos | 0) : 0)
     || valorDosModulos(modsAntes) !== valorDosModulos(modulosDoPacote(pedido)) || textoDosModulos(modsAntes) !== textoDosModulos(modulosDoPacote(pedido));

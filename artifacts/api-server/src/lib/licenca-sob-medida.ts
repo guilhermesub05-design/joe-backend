@@ -35,7 +35,7 @@ import { RECURSOS } from "./plano-regras";
 export type SobMedida = {
   limites: Limites; recursos: RecursosSobMedida; avulsos?: number;
   /**
-   * O Personalizado (melhorias-51): a assinatura viva traz os módulos (as
+   * O Custom (melhorias-51): a assinatura viva traz os módulos (as
    * funcionalidades que eles abrem, por cima do Gratuito), os 5 lugares mais os
    * avulsos, e os tokens de IA do Pacote de IA (`tokens`, por mês).
    */
@@ -51,7 +51,7 @@ export type SobMedida = {
 };
 export type Herdado = { plano: string; personalizado?: boolean; recursos: string[]; cotas: Cotas; tokens: number; desde?: string };
 
-/** A herança vale agora? Só no mesmo plano (e, a do Personalizado, enquanto a assinatura dele valer). */
+/** A herança vale agora? Só no mesmo plano (e, a do Custom, enquanto a assinatura dele valer). */
 export function herdadoQueVale(sob: SobMedida, plano: Plano): Herdado | null {
   const h = sob.herdado;
   if (!h || h.plano !== plano) return null;
@@ -103,7 +103,7 @@ export async function sobMedidaDaEmpresa(empresa: number): Promise<SobMedida> {
 }
 
 /**
- * O Personalizado por cima da licença: enquanto a assinatura vale (paga, em
+ * O Custom por cima da licença: enquanto a assinatura vale (paga, em
  * atraso dentro da carência, ou cancelada até o fim do período pago), os
  * módulos abrem as funcionalidades deles — o que o Master Admin marcou à mão
  * continua mandando —, a Equipe ganha os 5 lugares mais os avulsos, e o Pacote
@@ -119,12 +119,12 @@ export function comPersonalizado(
   for (const r of recursosDosModulos(modulos)) {
     if (Object.prototype.hasOwnProperty.call(RECURSOS, r) && recursos[r as Recurso] === undefined) recursos[r as Recurso] = true;
   }
-  // melhorias-54: a base do Personalizado é o Gratuito com o Suporte.
+  // melhorias-54: a base do Custom é o Gratuito com o Suporte.
   if (recursos.suporte === undefined) recursos.suporte = true;
   const extras = Math.max(0, Math.trunc(a.vendedoresExtras || 0));
   const limites: Limites = { ...base.limites };
   if (limites.vendedores === undefined) limites.vendedores = VENDEDORES_DO_PERSONALIZADO + extras;
-  // Issue #17: a base do Personalizado tem 5 usuários, mais os usuários extras da assinatura.
+  // Issue #17: a base do Custom tem 5 usuários, mais os usuários extras da assinatura.
   if (limites.usuarios === undefined) limites.usuarios = VENDEDORES_DO_PERSONALIZADO + extras;
   return { limites, recursos, avulsos: 0, personalizado: { modulos }, tokens: tokensDosModulos(modulos), herdado: base.herdado ?? null };
 }

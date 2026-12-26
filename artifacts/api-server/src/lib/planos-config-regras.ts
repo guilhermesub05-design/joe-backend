@@ -5,7 +5,7 @@
 // A matriz (que funcionalidade cada plano abre) já era dele. Agora também: os
 // limites de cada plano (vendedores, reuniões do Copilot, propostas, tokens de
 // IA), o que cada card diz (a frase, a linha de cada funcionalidade e as
-// linhas livres) e o preço avulso de cada funcionalidade no Personalizado.
+// linhas livres) e o preço avulso de cada funcionalidade no Custom.
 // Mudou lá, vale na hora para todo mundo — sem publicar e sem o Claude.
 //
 // Estes são os padrões. O que está gravado (plataforma_ajustes, "planos_config")
@@ -23,16 +23,16 @@ export type TextoDoCard = { para: string; extras: string[] };
 export type ConfigDosPlanos = {
   cotas: Record<Plano, Cotas>;
   tokens: Record<Plano, number>;
-  /** A linha de cada funcionalidade nos cards (e a explicação dela na tabela do Personalizado). */
+  /** A linha de cada funcionalidade nos cards (e a explicação dela na tabela do Custom). */
   textos: Record<Recurso, string>;
   /** A frase de cada card e as linhas livres (começando por "*", a linha vem em destaque). */
   planos: Record<Plano, TextoDoCard>;
   popular: Plano | null;
   enterprise: TextoDoCard;
-  /** O preço avulso de cada item do Personalizado, por mês (null: não vende avulso). */
+  /** O preço avulso de cada item do Custom, por mês (null: não vende avulso). */
   precos: Record<string, number | null>;
   /**
-   * melhorias-101: o preço de cada plano por mês (o do Personalizado é a base), o vendedor avulso e os meses
+   * melhorias-101: o preço de cada plano por mês (o do Custom é a base), o vendedor avulso e os meses
    * pagos no anual. Mudou, quem assina pelo preço de tabela passa ao novo na próxima cobrança.
    */
   precosDosPlanos: PrecosDosPlanos;
@@ -71,6 +71,7 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
   carteira: "Carteira: MRR, renovações e o Radar de Upsell & Churn da IA",
   // Reformulação PME (#17).
   comissoes: "Comissões: o fechamento do mês por vendedor",
+  margem: "Margem e preço sugerido na Precificação de produtos",
   portais: "Portal do cliente: agendamento e aceite online da proposta",
 };
 
@@ -228,7 +229,7 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
       for (const p of PLANOS_PAGOS) {
         if (!(p in pp.mensal)) continue;
         const n = lerReais((pp.mensal as Record<string, unknown>)[p]);
-        const rotulo = p === "personalizado" ? "A base do Personalizado" : `O preço do ${NOME_DO_PLANO[p]}`;
+        const rotulo = p === "personalizado" ? "A base do Custom" : `O preço do ${NOME_DO_PLANO[p]}`;
         if (n !== null) cfg.precosDosPlanos.mensal[p] = n; else erros.push(`${rotulo}: de R$ 1 a R$ ${MAX_PRECO.toLocaleString("pt-BR")} por mês.`);
       }
     }
@@ -244,11 +245,11 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
     }
     if ("piso" in pp) {
       const n = lerReais(pp.piso);
-      if (n !== null) cfg.precosDosPlanos.piso = n; else erros.push(`O piso do Personalizado: de R$ 1 a R$ ${MAX_PRECO.toLocaleString("pt-BR")} por mês.`);
+      if (n !== null) cfg.precosDosPlanos.piso = n; else erros.push(`O piso do Custom: de R$ 1 a R$ ${MAX_PRECO.toLocaleString("pt-BR")} por mês.`);
     }
     if ("implantacao" in pp) {
       const n = lerReais(pp.implantacao, 100_000);
-      if (n !== null) cfg.precosDosPlanos.implantacao = n; else erros.push("A implantação do Personalizado: de R$ 1 a R$ 100.000.");
+      if (n !== null) cfg.precosDosPlanos.implantacao = n; else erros.push("A implantação do Custom: de R$ 1 a R$ 100.000.");
     }
     if ("enterprise" in pp) {
       const n = lerReais(pp.enterprise, 100_000);
@@ -270,7 +271,7 @@ function lerReais(x: unknown, max = MAX_PRECO): number | null {
   return typeof n === "number" && Number.isFinite(n) && n >= 1 && n <= max ? Math.round(n * 100) / 100 : null;
 }
 
-/** O catálogo do Personalizado que vale com esta configuração: só os itens com preço. */
+/** O catálogo do Custom que vale com esta configuração: só os itens com preço. */
 export function catalogoDaConfig(cfg: ConfigDosPlanos): Record<string, DefinicaoDoModulo> {
   const saida: Record<string, DefinicaoDoModulo> = {};
   for (const [k, def] of Object.entries(MODULOS_PADRAO)) {

@@ -396,7 +396,7 @@ async function propostaDoLink(req: Request): Promise<Proposal | null> {
   const token = tokenValido(req.params.token);
   if (!token) return null;
   const [p] = await db.select().from(proposalsTable).where(eq(proposalsTable.linkToken, token)).limit(1);
-  // Reformulação PME (#17): o aceite online é o portal do cliente (Scale, ou o módulo no Personalizado).
+  // Reformulação PME (#17): o aceite online é o portal do cliente (Scale, ou o módulo no Custom).
   if (p && !(await empresaTemRecurso(p.ownerId ?? 0, "portais").catch(() => false))) return null;
   return p ?? null;
 }

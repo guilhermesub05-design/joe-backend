@@ -17,7 +17,7 @@ import type { Plano } from "./plano-regras";
 // melhorias-54: os tokens desceram um degrau com as funcionalidades (o Standard
 // tem o que o Gratuito tinha: sem IA). O Command Center muda os números.
 // Issue #9: a cota é a franquia da tabela 2027 em conversas × a média de uma conversa (a tela mostra conversas):
-// Essential 500, Pro 1.500, Scale 3.000; o Personalizado tem 500 (CONVERSAS_DO_PERSONALIZADO).
+// Essential 500, Pro 1.500, Scale 3.000; o Custom tem 500 (CONVERSAS_DO_PERSONALIZADO).
 export const TOKENS_POR_CONVERSA = 4000;
 export const CONVERSAS_DO_PERSONALIZADO = 500;
 // Reformulação PME (#17): Standard sem IA, Essential 300, Pro 1.000, Scale 2.500 conversas por mês.

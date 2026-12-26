@@ -204,7 +204,7 @@ test("o regime: Caixa por padrão; Previsão muda as palavras do resumo e do ped
   assert.match(csvDoPainel(pn, [], { empresa: "X", emitidoEm: new Date(), emitidoPor: "R", codigo: "C", seloSeq: 1 }, { busca: "", situacao: "todos" }), /"Regime";"Previsão: /);
 });
 
-test("previsão: a semana, o mês e o ano inteiros (o que ainda vence conta), contra os anteriores inteiros; Hoje e Personalizado iguais", () => {
+test("previsão: a semana, o mês e o ano inteiros (o que ainda vence conta), contra os anteriores inteiros; Hoje e Custom iguais", () => {
   const prev = (q: Record<string, unknown>, hoje: string): Periodo => { const r = resolverPeriodo(q, hoje, "previsao"); assert.ok(r.ok); return r.valor; };
   const m = prev({ periodo: "mes" }, "2026-11-15");
   assert.deepEqual([m.de, m.ate, m.dias, m.agrupar, m.anterior.de, m.anterior.ate, m.inteiro], ["2026-11-01", "2026-11-30", 30, "dia", "2026-10-01", "2026-10-31", true]);

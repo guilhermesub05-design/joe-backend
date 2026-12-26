@@ -2,7 +2,7 @@
 // O que cada plano abre, no servidor (issue #9) — as regras puras.
 //
 //   • a oferta de upgrade que acompanha todo bloqueio: o plano fechado acima
-//     que tem a funcionalidade (com o preço) ou, no Personalizado, o módulo que
+//     que tem a funcionalidade (com o preço) ou, no Custom, o módulo que
 //     falta (com o preço do módulo);
 //   • o modo leitura dos módulos que saíram do plano: o dado continua
 //     visível (GET), só não se usa (decisão de 26/12/2026);
@@ -26,7 +26,7 @@ export type Oferta =
   | null;
 
 /**
- * Personalizado: o módulo do catálogo que libera o recurso. Plano fechado: o
+ * Custom: o módulo do catálogo que libera o recurso. Plano fechado: o
  * primeiro plano à venda acima do atual que o tem (Essential, Pro, Scale).
  */
 export function ofertaDeUpgrade(o: { plano: Plano; recurso: Recurso; matriz?: Matriz; personalizado?: boolean }): Oferta {
@@ -47,7 +47,7 @@ export function fraseDoBloqueio(recurso: Recurso, oferta: Oferta): string {
   if (!oferta) return `${nome} não faz parte do plano da sua empresa.`;
   const preco = (v: number | null) => (v == null ? "" : ` (R$ ${v.toLocaleString("pt-BR")}/mês)`);
   return oferta.tipo === "modulo"
-    ? `${nome} não está no seu Personalizado: acrescente o módulo ${oferta.nome}${preco(oferta.preco)} em Planos.`
+    ? `${nome} não está no seu Custom: acrescente o módulo ${oferta.nome}${preco(oferta.preco)} em Planos.`
     : `${nome} faz parte do plano ${oferta.nome}${preco(oferta.preco)}. Faça o upgrade em Planos.`;
 }
 
@@ -59,7 +59,7 @@ export type OfertaDeCota =
   | null;
 
 /**
- * Personalizado sem lugar para mais gente: o usuário extra (R$ 39). Plano
+ * Custom sem lugar para mais gente: o usuário extra (R$ 39). Plano
  * fechado: o primeiro plano à venda acima com mais (ou sem limite).
  */
 export function ofertaDeCota(o: { plano: Plano; cota: Cota; matriz?: Matriz; personalizado?: boolean }): OfertaDeCota {

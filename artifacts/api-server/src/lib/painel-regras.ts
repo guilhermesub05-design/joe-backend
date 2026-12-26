@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // O painel do período (melhorias-71), em Financeiro › Relatórios: os filtros rápidos (Hoje, Esta semana, Este mês,
-// Este ano e Personalizado), os números do período comparados com o trecho anterior do mesmo tamanho, as entradas e
+// Este ano e Custom), os números do período comparados com o trecho anterior do mesmo tamanho, as entradas e
 // saídas por hora, dia ou mês, a divisão da receita pelos pilares do CFO Virtual, o extrato com busca, o CSV para o
 // contador e o resumo falado do JOE (o pedido para a IA e, sem IA, o resumo tirado das próprias contas).
 // Regime de caixa, como a DRE: conta o que foi pago e recebido (liquidado) dentro do período. As contas da DRE são as
@@ -48,7 +48,7 @@ function mesmoDiaEm(ym: string, dia: string): string { const c = `${ym}-${dia}`,
 export function resolverPeriodo(q: Record<string, unknown>, hoje: string, regime: "caixa" | "previsao" = "caixa"): Lido<Periodo> {
   const bruto = String(q.periodo ?? "").trim().toLowerCase();
   const tipo = (bruto === "" ? "mes" : bruto) as TipoDePeriodo;
-  if (!TIPOS_DE_PERIODO.includes(tipo)) return erro("Período inválido: escolha Hoje, Esta semana, Este mês, Este ano ou Personalizado.");
+  if (!TIPOS_DE_PERIODO.includes(tipo)) return erro("Período inválido: escolha Hoje, Esta semana, Este mês, Este ano ou Custom.");
   const fazer = (de: string, ate: string, agrupar: Agrupamento, antDe: string, antAte: string, nome: string): Periodo =>
     ({ tipo, agrupar, ...intervalo(de, ate, hoje), anterior: { ...intervalo(antDe, antAte, hoje), nome } });
   if (tipo === "hoje") { const ontem = somarDias(hoje, -1); return ok(fazer(hoje, hoje, "hora", ontem, ontem, "ontem")); }

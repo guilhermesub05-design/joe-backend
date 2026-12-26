@@ -85,7 +85,7 @@ describe("a configuração dos planos (o Command Center)", () => {
     assert.deepEqual(lerConfigDosPlanos(undefined).config, CONFIG_PADRAO);
   });
 
-  test("o Personalizado: a base (o Gratuito com o Suporte) e cada funcionalidade avulsa com o preço, em ordem; sem preço, fora da tabela", () => {
+  test("o Custom: a base (o Gratuito com o Suporte) e cada funcionalidade avulsa com o preço, em ordem; sem preço, fora da tabela", () => {
     const { config } = lerConfigDosPlanos({ precos: { marketing: null, dashboard: 25 } });
     const pers = vitrineDoPersonalizado(MATRIZ_PADRAO, catalogoDaConfig(config), { base: 49, vendedores: 5, avulso: 29, requisitos: REQUISITO_DO_MODULO, inclui: INCLUI_O_MODULO }, config);
     assert.deepEqual(pers.base_itens, ["Kanban CRM — 4 estágios", "Agenda de reuniões e compromissos", "Suporte em português"]);

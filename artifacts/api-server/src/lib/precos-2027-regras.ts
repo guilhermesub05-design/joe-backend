@@ -1,11 +1,11 @@
 // ───────────────────────────────────────────────────────────
 // A tabela de preços 2027 (issue #17) — o que não cabe na conta da assinatura:
 //
-//   • a sugestão de plano fechado no montador do Personalizado: se o que a
+//   • a sugestão de plano fechado no montador do Custom: se o que a
 //     pessoa montou custa o mesmo ou mais que um plano fechado que já tem
 //     tudo aquilo (e os usuários), a tela mostra o plano e a economia. O
-//     Personalizado nunca é o caminho mais barato para ter tudo;
-//   • a implantação do Personalizado: valor de tabela, valor negociado (com
+//     Custom nunca é o caminho mais barato para ter tudo;
+//   • a implantação do Custom: valor de tabela, valor negociado (com
 //     quem aprovou e o motivo, quando há desconto), abatida no anual;
 //   • o preço de fundador: um preço travado por empresa, que não mexe na
 //     tabela pública.
@@ -23,7 +23,7 @@ export type Sugestao = { plano: PlanoPago; nome: string; preco: number; economia
 
 /**
  * O plano fechado mais barato que já tem os módulos escolhidos e os usuários
- * pedidos e custa o mesmo ou menos que o Personalizado montado (por mês).
+ * pedidos e custa o mesmo ou menos que o Custom montado (por mês).
  */
 export function sugestaoDePlanoFechado(o: { modulos: Modulos; extras: number; matriz?: Matriz }): Sugestao {
   const total = valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: Math.max(0, Math.trunc(o.extras || 0)), modulos: o.modulos });
@@ -42,10 +42,10 @@ export function sugestaoDePlanoFechado(o: { modulos: Modulos; extras: number; ma
   return null;
 }
 
-// ── A implantação do Personalizado ─────────────────────────────────────────
+// ── A implantação do Custom ─────────────────────────────────────────
 export type ImplantacaoNegociada = { valor: number; motivo: string | null; aprovadoPor: string; em: string };
 export type Implantacao = {
-  /** Só o Personalizado tem implantação (decisão do Leandro, 25/12/2026). */
+  /** Só o Custom tem implantação (decisão do Leandro, 25/12/2026). */
   tem: boolean;
   tabela: number;
   valor: number;
@@ -94,10 +94,10 @@ export type PrecoTravado = { plano: PlanoPago; mensal: number; motivo: string; a
 
 /**
  * O preço travado vale para o plano dele, até a data (quando há), e nunca acima da tabela.
- * A trava é do VALOR TOTAL do mês (no Personalizado: base + módulos + usuários extras,
- * não só a base), e no Personalizado nunca fica abaixo do piso: max(piso, trava).
+ * A trava é do VALOR TOTAL do mês (no Custom: base + módulos + usuários extras,
+ * não só a base), e no Custom nunca fica abaixo do piso: max(piso, trava).
  */
-export const ESCOPO_DA_TRAVA = "total do mês (no Personalizado: base + módulos + usuários extras), nunca abaixo do piso";
+export const ESCOPO_DA_TRAVA = "total do mês (no Custom: base + módulos + usuários extras), nunca abaixo do piso";
 export function precoMensalComTrava(plano: PlanoPago, tabela: number, trava: PrecoTravado | null, agora: Date, piso = PISO_DO_PERSONALIZADO): { mensal: number; travado: boolean } {
   if (!trava || trava.plano !== plano) return { mensal: tabela, travado: false };
   if (trava.ate && new Date(trava.ate).getTime() < agora.getTime()) return { mensal: tabela, travado: false };
@@ -111,7 +111,7 @@ export function lerPrecoTravado(v: unknown, piso = PISO_DO_PERSONALIZADO): { ok:
   if (typeof plano !== "string" || !(PLANOS_FECHADOS as readonly string[]).concat("personalizado").includes(plano)) return { ok: false, erro: "Escolha o plano do preço de fundador." };
   const bruto = typeof o.mensal === "string" ? Number(o.mensal.replace(/\./g, "").replace(",", ".")) : o.mensal;
   if (typeof bruto !== "number" || !Number.isFinite(bruto) || bruto < 1 || bruto > 100_000) return { ok: false, erro: "O preço de fundador por mês vai de R$ 1 a R$ 100.000." };
-  if (plano === "personalizado" && bruto < piso) return { ok: false, erro: `No Personalizado, o preço de fundador é o total do mês e não fica abaixo do piso (R$ ${piso.toLocaleString("pt-BR")}).` };
+  if (plano === "personalizado" && bruto < piso) return { ok: false, erro: `No Custom, o preço de fundador é o total do mês e não fica abaixo do piso (R$ ${piso.toLocaleString("pt-BR")}).` };
   const motivo = typeof o.motivo === "string" ? o.motivo.replace(/\s+/g, " ").trim().slice(0, 200) : "";
   if (!motivo) return { ok: false, erro: "Escreva o motivo do preço de fundador (fica registrado com quem aprovou)." };
   const ate = typeof o.ate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.ate) ? o.ate : null;

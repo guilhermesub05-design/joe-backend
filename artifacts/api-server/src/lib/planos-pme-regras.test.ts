@@ -6,7 +6,7 @@ import { planosDoRecurso, MATRIZ_PADRAO } from "./plano-regras.ts";
 
 const vazio = new Map<string, LinhaDaMatriz>();
 
-test("quem herda: só quem paga um plano fechado (o Personalizado e o Gratuito não mudam)", () => {
+test("quem herda: só quem paga um plano fechado (o Custom e o Gratuito não mudam)", () => {
   assert.deepEqual(["standard", "pro", "business", "ultra"].map(planoQueHerdaNaPme), ["standard", "pro", "business", "ultra"]);
   assert.equal(planoQueHerdaNaPme("free"), null);
   assert.equal(planoQueHerdaNaPme("personalizado"), null);

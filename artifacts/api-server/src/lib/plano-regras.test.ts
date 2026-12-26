@@ -228,6 +228,7 @@ const MENU: { aba: string; recurso: string | null; minimo: "free" | "standard" |
   { aba: "financeiro", recurso: "financeiro",  minimo: "business" },
   { aba: "governanca", recurso: "governanca",  minimo: "business" },
   { aba: "comissoes",  recurso: "comissoes",   minimo: "business" },
+  { aba: "margem",     recurso: "margem",      minimo: "business" },
   { aba: "carteira",   recurso: "carteira",    minimo: "business" },
   { aba: "analytics",  recurso: "analytics_bi", minimo: "business" },
   { aba: "marketing",  recurso: "marketing",   minimo: "business" },
