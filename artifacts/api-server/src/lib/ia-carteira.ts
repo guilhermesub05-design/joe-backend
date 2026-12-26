@@ -127,9 +127,9 @@ export const ehSemSaldo = (e: unknown): e is IaSemSaldo => !!e && typeof e === "
 
 export type Carteira = Situacao & {
   plano: Plano; ciclo: string; renovaEm: string; consumidoCiclo: number; isenta: boolean;
-  /** Paga alguma coisa (um plano pago, ou o Personalizado por cima do Gratuito): pode recarregar. */
+  /** Paga alguma coisa (um plano pago, ou o Custom por cima do Gratuito): pode recarregar. */
   pago: boolean;
-  /** O Personalizado (melhorias-51): a cota do mês vem do Pacote de IA. */
+  /** O Custom (melhorias-51): a cota do mês vem do Pacote de IA. */
   personalizado: boolean;
   /** Issue #7: no teste de 14 dias do Pro (a franquia é de 100 conversas). */
   emTeste: boolean;
@@ -137,7 +137,7 @@ export type Carteira = Situacao & {
   teto: number | null;
   tetoBatido: boolean;
 };
-/** A parte da cota que vem da assinatura (o Pacote de IA do Personalizado). */
+/** A parte da cota que vem da assinatura (o Pacote de IA do Custom). */
 type Extra = { tokens: number; personalizado: boolean; herdado?: { plano: string; tokens: number; personalizado?: boolean } | null; emTeste?: boolean; teto?: number | null };
 async function extraDaEmpresa(ownerId: number): Promise<Extra> {
   const [s, vigor, teto] = await Promise.all([
@@ -153,13 +153,13 @@ async function extraDaEmpresa(ownerId: number): Promise<Extra> {
 /**
  * A cota do mês: a do plano (ou, para quem já assinava antes da melhorias-54, a
  * do plano de antes, se for maior — lib/licenca-sob-medida.ts: herdado) mais o
- * Pacote de IA do Personalizado.
+ * Pacote de IA do Custom.
  */
 function cotaDoMes(plano: Plano, extra: Extra): number {
   const doPlano = tokensPorPlano()[plano] ?? 0;
   const h = extra.herdado;
   const herdou = h && h.plano === plano && (!h.personalizado || extra.personalizado) ? Math.max(0, Math.floor(h.tokens || 0)) : 0;
-  // Issue #9: o Personalizado tem a franquia própria (500 conversas), além do que os módulos dão.
+  // Issue #9: o Custom tem a franquia própria (500 conversas), além do que os módulos dão.
   const doPersonalizado = extra.personalizado ? CONVERSAS_DO_PERSONALIZADO * TOKENS_POR_CONVERSA : 0;
   // Issue #7: no teste de 14 dias, no máximo 100 conversas.
   return cotaComTeste(Math.max(doPlano, herdou, doPersonalizado) + extra.tokens, !!extra.emTeste);
@@ -209,9 +209,9 @@ export async function carteiraDaEmpresa(ownerId: number, agora = new Date()): Pr
 
 export function recadoDaCarteira(c: Pick<Carteira, "plano" | "pago" | "personalizado" | "cota"> & Partial<Pick<Carteira, "tetoBatido" | "teto" | "emTeste">>): string {
   if (c.tetoBatido && c.teto != null) return recadoDoTeto(c.teto);
-  if (c.emTeste) return "As 100 conversas de IA do teste grátis acabaram. Assine um plano para continuar com a IA (o Pro inclui 1.500 por mês); o resto do JOE continua funcionando.";
+  if (c.emTeste) return "As 100 conversas de IA do teste grátis acabaram. Assine um plano para continuar com a IA (o Pro inclui 1.000 por mês); o resto do JOE continua funcionando.";
   if (c.personalizado && c.cota <= 0) {
-    return "O seu Personalizado não tem o Pacote de IA. Inclua o pacote em Planos (+1 mi de tokens por R$ 30 por mês), compre créditos avulsos ou conecte a IA da sua empresa em Configurações.";
+    return "O seu Custom não tem o Pacote de IA. Inclua o pacote em Planos (+1 mi de tokens por R$ 30 por mês), compre créditos avulsos ou conecte a IA da sua empresa em Configurações.";
   }
   if (!c.pago) return "O plano Gratuito não inclui a IA do JOE. Assine um plano com IA (a partir do Pro) ou conecte a IA da sua empresa em Configurações.";
   // melhorias-54: o Standard não traz tokens; os créditos avulsos por Pix valem nele também.
@@ -347,7 +347,7 @@ export async function criarRecarga(o: { ownerId: number; pacotes: number; quem: 
   const pacotes = Math.floor(o.pacotes);
   if (!(pacotes >= 1 && pacotes <= MAX_PACOTES)) throw new ErroRecarga(400, `Escolha de 1 a ${MAX_PACOTES} pacotes.`);
   const [plano, extra] = await Promise.all([planoDoDono(o.ownerId), extraDaEmpresa(o.ownerId)]);
-  if (plano === "free" && !extra.personalizado) throw new ErroRecarga(403, "O pacote extra de conversas é para os planos pagos. Assine um plano para usar a IA do JOE.");
+  if (plano === "free" && !extra.personalizado) throw new ErroRecarga(403, "O pacote extra de conversas é para os planos pagos. Assine o Essential para usar a IA do JOE.");
   await linhaDoCiclo(o.ownerId, agora);
   const p = pacoteDeRecarga();
   // Issue #7: no máximo 10 pacotes por mês (os pagos no mês e os Pix gerados nas últimas 24 h).

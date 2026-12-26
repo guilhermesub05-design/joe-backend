@@ -179,11 +179,11 @@ export async function semearModulos(tx: Tx, empresa: number, pessoas: { visitant
   ].join("\n");
   const PROPOSTAS = [
     { emp: "Klein Equipamentos", tipo: "proposta", titulo: "Plano Performance (25 licenças) + Integração com ERP", status: "enviado", criada: 9, aberturas: 4, abertaHa: 3, ultimaHa: 0.3, validade: 12, followups: [{ etapa: 1, status: "aguardando" }] },
-    { emp: "Tecelagem Aurora", tipo: "proposta", titulo: "Plano Essencial anual — 12 licenças", status: "enviado", criada: 12, aberturas: 2, abertaHa: 6.5, ultimaHa: 2, validade: 5, followups: [{ etapa: 1, status: "enviado", ha: 4.4 }, { etapa: 2, status: "aguardando" }] },
-    { emp: "Pires Hospitalar", tipo: "proposta", titulo: "Plano Essencial + Implantação assistida", status: "enviado", criada: 2, aberturas: 0, validade: 20 },
+    { emp: "Tecelagem Aurora", tipo: "proposta", titulo: "Plano Essential anual — 12 licenças", status: "enviado", criada: 12, aberturas: 2, abertaHa: 6.5, ultimaHa: 2, validade: 5, followups: [{ etapa: 1, status: "enviado", ha: 4.4 }, { etapa: 2, status: "aguardando" }] },
+    { emp: "Pires Hospitalar", tipo: "proposta", titulo: "Plano Essential + Implantação assistida", status: "enviado", criada: 2, aberturas: 0, validade: 20 },
     { emp: "Lacerda Log", tipo: "proposta", titulo: "Plano Performance — 18 licenças", status: "rascunho", criada: 1 },
     { emp: "Ribeiro & Filhos", tipo: "proposta", titulo: "Plano Performance anual — 40 licenças", status: "aprovado", criada: 45, aberturas: 6, abertaHa: 43, ultimaHa: 36, validade: -15 },
-    { emp: "Bastos Móveis", tipo: "proposta", titulo: "Plano Essencial — 8 licenças", status: "rejeitado", criada: 52, aberturas: 3, abertaHa: 50, ultimaHa: 46, validade: -22 },
+    { emp: "Bastos Móveis", tipo: "proposta", titulo: "Plano Essential — 8 licenças", status: "rejeitado", criada: 52, aberturas: 3, abertaHa: 50, ultimaHa: 46, validade: -22 },
     { emp: "Ribeiro & Filhos", tipo: "contrato", titulo: "Contrato de licença de uso — 12 meses", status: "aprovado", criada: 35, aberturas: 2, abertaHa: 34, ultimaHa: 33, validade: -20 },
     { emp: "Dantas Materiais", tipo: "contrato", titulo: "Contrato de licença + implantação", status: "aprovado", criada: 50, aberturas: 3, abertaHa: 49, ultimaHa: 48, validade: -30 },
     { emp: "PH Tecnologia", tipo: "contrato", titulo: "Contrato de licença de uso — 12 meses", status: "enviado", criada: 4, aberturas: 1, abertaHa: 2.6, ultimaHa: 2.6, validade: 10, followups: [{ etapa: 1, status: "aguardando" }] },
@@ -502,9 +502,9 @@ export async function semearModulos(tx: Tx, empresa: number, pessoas: { visitant
   // Somam a receita de cada vendedor (sellers.revenue), como o registro de venda faz.
   const produto = (nome: string) => produtos.find((p) => p.name.startsWith(nome)) ?? null;
   const VENDAS: [number, string, number, number | "mes"][] = [
-    [0, "Plano Performance", 24900, 74], [0, "Integração com ERP", 12800, 61], [0, "Plano Essencial", 9900, 47], [0, "Implantação assistida", 6500, 40],
-    [0, "Plano Performance", 24900, 33], [0, "Treinamento da equipe", 3200, 19], [0, "Plano Essencial", 7300, "mes"], [0, "Implantação assistida", 6500, "mes"],
-    [1, "Plano Essencial", 9900, 66], [1, "Implantação assistida", 5000, 38], [1, "Treinamento da equipe", 3200, 22], [1, "Plano Essencial", 9900, 12], [1, "Implantação assistida", 6500, "mes"],
+    [0, "Plano Performance", 24900, 74], [0, "Integração com ERP", 12800, 61], [0, "Plano Essential", 9900, 47], [0, "Implantação assistida", 6500, 40],
+    [0, "Plano Performance", 24900, 33], [0, "Treinamento da equipe", 3200, 19], [0, "Plano Essential", 7300, "mes"], [0, "Implantação assistida", 6500, "mes"],
+    [1, "Plano Essential", 9900, 66], [1, "Implantação assistida", 5000, 38], [1, "Treinamento da equipe", 3200, 22], [1, "Plano Essential", 9900, 12], [1, "Implantação assistida", 6500, "mes"],
   ];
   const vendas = VENDAS.flatMap(([v, nome, valor, quando], i) => {
     const vend = vendedores[v];

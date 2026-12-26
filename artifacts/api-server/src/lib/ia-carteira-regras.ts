@@ -17,10 +17,11 @@ import type { Plano } from "./plano-regras";
 // melhorias-54: os tokens desceram um degrau com as funcionalidades (o Standard
 // tem o que o Gratuito tinha: sem IA). O Command Center muda os números.
 // Issue #9: a cota é a franquia da tabela 2027 em conversas × a média de uma conversa (a tela mostra conversas):
-// Essencial 500, Pro 1.500, Scale 3.000; o Personalizado tem 500 (CONVERSAS_DO_PERSONALIZADO).
+// Essential 500, Pro 1.500, Scale 3.000; o Custom tem 500 (CONVERSAS_DO_PERSONALIZADO).
 export const TOKENS_POR_CONVERSA = 4000;
 export const CONVERSAS_DO_PERSONALIZADO = 500;
-export const TOKENS_POR_PLANO: Readonly<Record<Plano, number>> = { free: 0, standard: 0, pro: 500 * TOKENS_POR_CONVERSA, business: 1500 * TOKENS_POR_CONVERSA, ultra: 3000 * TOKENS_POR_CONVERSA };
+// Reformulação PME (#17): Standard sem IA, Essential 300, Pro 1.000, Scale 2.500 conversas por mês.
+export const TOKENS_POR_PLANO: Readonly<Record<Plano, number>> = { free: 0, standard: 0, pro: 300 * TOKENS_POR_CONVERSA, business: 1000 * TOKENS_POR_CONVERSA, ultra: 2500 * TOKENS_POR_CONVERSA };
 
 /** Os tokens EM VIGOR: os do Command Center (lib/planos-config.ts), ou o padrão. */
 let tokensVigentes: Readonly<Record<Plano, number>> | null = null;

@@ -79,7 +79,7 @@ export function assinaturaJSON(a: Assinatura | null, agora = new Date()) {
     // O anual cobra o ano: a tela escreve "/ano" e o equivalente por mês.
     ciclo, valor_mensal: mensalEquivalente(Number(a.valor), ciclo),
     vendedores_avulsos: vendeAvulsos(a.plano) ? a.vendedoresExtras : 0,
-    // Os módulos do Personalizado (melhorias-51); null nos outros planos.
+    // Os módulos do Custom (melhorias-51); null nos outros planos.
     modulos: a.plano === "personalizado" ? (lerModulos(a.modulos, false) ?? {}) : null,
     proximo_vencimento: a.proximoVencimento, link_pagamento: a.linkPagamento,
     vencida_desde: iso(a.vencidaDesde), suspende_em: iso(s.aviso?.suspendeEm), dias_para_suspender: s.aviso?.diasParaSuspender ?? null,
@@ -95,7 +95,7 @@ export async function auditar(banco: Banco, empresaId: number, operador: string,
 
 /** O plano contratado da empresa (settings.plan) — o que as travas consultam. */
 export async function definirPlano(banco: Banco, empresaId: number, plano: string): Promise<void> {
-  // O Personalizado é o Gratuito na licença; os módulos vêm da assinatura (planoDaLicenca).
+  // O Custom é o Gratuito na licença; os módulos vêm da assinatura (planoDaLicenca).
   const lic = planoDaLicenca(plano);
   const r = await banco.update(settingsTable).set({ plan: lic }).where(eq(settingsTable.ownerId, empresaId)).returning({ id: settingsTable.id });
   if (!r.length) await banco.insert(settingsTable).values({ ownerId: empresaId, plan: lic });
@@ -127,7 +127,7 @@ export async function assinar(o: {
   nome: string; documento: string; email: string; telefone: string | null; agora?: Date;
   /** Mudar quem paga: cria outro cliente no Asaas em vez de reaproveitar o da assinatura anterior. */
   novoCliente?: boolean;
-  /** Os módulos do Personalizado (nos outros planos, ignorados). */
+  /** Os módulos do Custom (nos outros planos, ignorados). */
   modulos?: Modulos;
 }): Promise<{ assinatura: Assinatura; novo: boolean; aPartirDe: string | null }> {
   const agora = o.agora ?? new Date();
@@ -139,7 +139,7 @@ export async function assinar(o: {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${TRAVA_ASSINATURA}, ${o.empresaId})`);
     // Issue #17: o preço de fundador travado no Command Center (não mexe na tabela pública) e a implantação
-    // negociada do Personalizado.
+    // negociada do Custom.
     const [emp] = await tx.select({ trava: companiesTable.precoTravado, negociada: companiesTable.implantacaoNegociada })
       .from(companiesTable).where(eq(companiesTable.id, o.empresaId)).limit(1);
     const daTabela = valorDoPacote(pedido);
@@ -225,10 +225,10 @@ export async function assinar(o: {
     });
     const hoje = hojeEmBrasilia(agora);
     const sub = await asaas.criarAssinatura({ cliente, valor, vencimento: hoje, descricao, referencia: `empresa-${o.empresaId}`, ciclo: pedido.ciclo });
-    // Issue #17: a implantação do Personalizado vai junto da primeira mensalidade (no anual, sai abatida).
+    // Issue #17: a implantação do Custom vai junto da primeira mensalidade (no anual, sai abatida).
     let cobrancaDaImplantacao: string | null = null;
     if (impl.tem && impl.cobrar > 0) {
-      const c = await asaas.criarCobrancaUnica({ cliente, valor: impl.cobrar, vencimento: hoje, descricao: `JOE — implantação do Personalizado (${o.empresaNome})`, referencia: `implantacao-${o.empresaId}` })
+      const c = await asaas.criarCobrancaUnica({ cliente, valor: impl.cobrar, vencimento: hoje, descricao: `JOE — implantação do Custom (${o.empresaNome})`, referencia: `implantacao-${o.empresaId}` })
         .catch(async (e) => { await asaas.cancelarAssinatura(sub.id).catch(() => undefined); throw e; });
       cobrancaDaImplantacao = c.id;
     }
@@ -642,11 +642,11 @@ const reaisBR = (v: number) => v.toLocaleString("pt-BR", { style: "currency", cu
 
 // ── A troca de preço no Command Center (melhorias-101) ──────────────────────
 // O Master Admin muda o preço de um plano, do vendedor a mais, do anual ou de um
-// item do Personalizado: quem assina pelo preço de uma tabela de antes (lib/
+// item do Custom: quem assina pelo preço de uma tabela de antes (lib/
 // planos-config.ts, tabelasAnteriores) passa ao preço de agora na próxima
 // cobrança — para cima ou para baixo, com o aviso para a diretoria. O valor que
 // não bate com nenhuma tabela (desconto combinado, ajuste à mão, Enterprise)
-// fica como está. O Pacote de IA saiu da venda: no Personalizado, quem pagava
+// fica como está. O Pacote de IA saiu da venda: no Custom, quem pagava
 // por ele deixa de pagar. Só o Asaas (as lojas têm o preço delas); só o que
 // ainda vai cobrar; uma instância por vez, e cada empresa com a trava dela.
 export type TrocaDePreco = { empresa: number; plano: string; ciclo: Ciclo; antes: number; depois: number };

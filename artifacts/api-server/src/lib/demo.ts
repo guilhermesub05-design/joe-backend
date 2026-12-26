@@ -105,7 +105,7 @@ const NEGOCIOS = [
 // mais impostos e estrutura) e um produto ainda sem custo para precificar.
 const PRECO_DEMO = { dvImpostos: "6.00", impostos: { das: 600 }, dvTaxas: "2.00", dfPercentual: "25.00", margemAlvo: "20.00" };
 const PRODUTOS = [
-  { name: "Plano Essencial — anual", category: "Assinatura", price: "9900.00", commissionRate: "8.00", custoAquisicao: "3200.00", ...PRECO_DEMO },
+  { name: "Plano Essential — anual", category: "Assinatura", price: "9900.00", commissionRate: "8.00", custoAquisicao: "3200.00", ...PRECO_DEMO },
   { name: "Plano Performance — anual", category: "Assinatura", price: "24900.00", commissionRate: "8.00", custoAquisicao: "9800.00", ...PRECO_DEMO },
   { name: "Implantação assistida", category: "Serviço", price: "6500.00", commissionRate: "5.00", custoAquisicao: "3900.00", ...PRECO_DEMO, dvTaxas: "0.00" },
   { name: "Treinamento da equipe (8h)", category: "Serviço", price: "3200.00", commissionRate: "5.00", custoAquisicao: "2400.00", freteEntrada: "250.00", ...PRECO_DEMO, dvTaxas: "0.00" },

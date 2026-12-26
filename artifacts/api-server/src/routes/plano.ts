@@ -109,7 +109,7 @@ router.get("/plano/uso", async (req, res): Promise<void> => {
       nomes[r] = RECURSOS[r].nome;
     }
 
-    // O Personalizado (melhorias-51) é o Gratuito com os módulos da assinatura: a tela diz o nome dele.
+    // O Custom (melhorias-51) é o Gratuito com os módulos da assinatura: a tela diz o nome dele.
     const pers = sob.personalizado && plano === "free" ? sob.personalizado : null;
     // melhorias-104: a categoria em vigor e os segmentos da aba Serviços que esta pessoa vê (o Master Admin, na
     // plataforma, vê todos — os em construção também — e é quem cria os novos).
@@ -122,7 +122,7 @@ router.get("/plano/uso", async (req, res): Promise<void> => {
       ramo: ramoParaTela(ramoDaEmpresa),
       servicos_segmentos: servicosSegmentos,
       servicos_admin: plataforma,
-      plano_nome: pers ? "Personalizado" : escolhaDaEmpresa(plano, marca) === ENTERPRISE ? "Enterprise" : NOME_PLANO[plano],
+      plano_nome: pers ? "Custom" : escolhaDaEmpresa(plano, marca) === ENTERPRISE ? "Enterprise" : NOME_PLANO[plano],
       enterprise: escolha === ENTERPRISE,
       personalizado: pers ? { modulos: pers.modulos, tokens: sob.tokens ?? 0 } : null,
       // A cota de tokens de IA de cada plano (os cards da tela de Planos).
@@ -148,7 +148,7 @@ router.get("/plano/uso", async (req, res): Promise<void> => {
       // em teste — depois volta ao Gratuito" em vez de fingir que a empresa
       // assinou o Pro. `aviso_teste` só vem preenchido nos últimos dias.
       contratado: vigor.contratado,
-      contratado_nome: pers && vigor.contratado === "free" ? "Personalizado" : nomeDaEscolha(escolha),
+      contratado_nome: pers && vigor.contratado === "free" ? "Custom" : nomeDaEscolha(escolha),
       em_teste: vigor.emTeste,
       teste_dias_restantes: vigor.diasRestantes,
       aviso_teste: vigor.aviso,

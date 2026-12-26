@@ -101,7 +101,7 @@ function ehRecursoConhecido(chave: string): boolean {
 export async function matrizDePlanos(): Promise<Matriz> {
   if (cache && Date.now() - cache.em < VALIDADE_MS) return cache.matriz;
   // melhorias-54: junto com a matriz, a configuração dos planos do Command Center
-  // (as cotas, os tokens e o catálogo do Personalizado em vigor).
+  // (as cotas, os tokens e o catálogo do Custom em vigor).
   await configDosPlanos().catch(() => undefined);
   if (!isDatabaseConfigured) return PADRAO;
   try {

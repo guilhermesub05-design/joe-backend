@@ -2,7 +2,7 @@
 // Os planos editados à mão no Command Center (melhorias-54) — o banco
 //
 // Mora em plataforma_ajustes ("planos_config"). Cada leitura põe a
-// configuração em vigor (as cotas, os tokens e o catálogo do Personalizado que
+// configuração em vigor (as cotas, os tokens e o catálogo do Custom que
 // as travas e a cobrança usam): a matriz de planos chama esta leitura a cada
 // renovação dela (lib/plano-banco.ts), então uma gravação vale na hora para
 // quem gravou e em segundos para o resto.
@@ -50,10 +50,10 @@ export async function gravarConfigDosPlanos(config: ConfigDosPlanos, porQuem: st
 
 // ── A vitrine pronta (a tela de Planos do app e o site) ─────────────────────
 
-/** Os cards dos planos, o Personalizado (a tabela de marcação) e o Enterprise, com a configuração em vigor. */
+/** Os cards dos planos, o Custom (a tabela de marcação) e o Enterprise, com a configuração em vigor. */
 export async function vitrineCompleta(matriz: Matriz) {
   const cfg = await configDosPlanos();
-  // Issue #17: a vitrine mostra só o que está à venda (Essencial, Pro e Scale); o Gratuito e o Standard ficam fora.
+  // Issue #17: a vitrine mostra só o que está à venda (Essential, Pro e Scale); o Gratuito e o Standard ficam fora.
   const todos = vitrineDosPlanos(matriz, cotasEfetivasPorPlano(matriz), cfg);
   return {
     planos: todos.filter((c) => c.na_vitrine),
@@ -104,7 +104,7 @@ export async function tabelasAnteriores(): Promise<TabelaDePrecos[]> {
 /**
  * A primeira vez da melhorias-101: a tabela da melhorias-100 (os preços fixos de então, o vendedor a R$ 29,
  * 10 meses no anual e o Pacote de IA, que deixou de ser vendido) entra na lista — assim quem pagava o Pacote
- * de IA no Personalizado deixa de pagar por ele na próxima cobrança.
+ * de IA no Custom deixa de pagar por ele na próxima cobrança.
  */
 export async function semearHistoricoDePrecos(): Promise<void> {
   if (!isDatabaseConfigured) return;

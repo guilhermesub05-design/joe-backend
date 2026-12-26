@@ -5,6 +5,7 @@ import {
   situacao, conversasDeTokens, conversasRestantes, conversasParaTexto, cotaComTeste, bateuTetoDaGestao, recadoDoTeto,
   recadoSemSaldo, recadoDoAlerta, pacoteDeRecarga, tokensPorPlano, REGRA_DA_CONVERSA, CONVERSAS_NO_TESTE, MAX_PACOTES_NO_MES, TOKENS_POR_CONVERSA,
 } from "./ia-carteira-regras.ts";
+import { CONVERSAS_DO_PERSONALIZADO } from "./ia-carteira-regras.ts";
 import { precoDoModelo, custoUsd, lerTabelaDeCustos, margemDoMes, CUSTOS_PADRAO } from "./ia-custo-regras.ts";
 
 test("medição: tokens viram conversas (usado arredondado para cima, o que resta para baixo) e a regra fica escrita", () => {
@@ -16,9 +17,10 @@ test("medição: tokens viram conversas (usado arredondado para cima, o que rest
   assert.match(REGRA_DA_CONVERSA, /1 conversa = 4\.000 tokens/); assert.match(REGRA_DA_CONVERSA, /arredondado para cima/);
 });
 
-test("franquia por plano: Essencial 500, Pro 1.500, Scale 3.000 (em tokens na carteira); teste de 14 dias: 100", () => {
+test("franquia por plano (régua PME): Starter 0, Essential 300, Pro 1.000, Scale 2.500, Custom 500; teste de 14 dias: 100", () => {
   const t = tokensPorPlano("");
-  assert.deepEqual([t.pro, t.business, t.ultra].map(conversasRestantes), [500, 1500, 3000]);
+  assert.deepEqual([t.standard, t.pro, t.business, t.ultra].map(conversasRestantes), [0, 300, 1000, 2500]);
+  assert.equal(CONVERSAS_DO_PERSONALIZADO, 500);
   assert.equal(conversasRestantes(cotaComTeste(t.business, true)), CONVERSAS_NO_TESTE);
   assert.equal(cotaComTeste(t.business, false), t.business);
 });

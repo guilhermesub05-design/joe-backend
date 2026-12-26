@@ -84,7 +84,7 @@
     .estado[data-estado="vazio"] { border-color: rgba(231, 237, 245, .12); color: #a3b0bf; }
 
     /* Planos e preços (a vitrine): desenhada a partir de /api/publico/planos */
-    /* melhorias-54: os cinco planos, o Personalizado e o Enterprise lado a lado (rolam para o lado quando não cabem). */
+    /* melhorias-54: os cinco planos, o Custom e o Enterprise lado a lado (rolam para o lado quando não cabem). */
     .pc-grade { display: flex; gap: 12px; margin-top: 40px; text-align: left; align-items: stretch; overflow-x: auto; scroll-snap-type: x proximity; padding: 14px 2px 18px; width: min(1640px, calc(100vw - 32px)); margin-left: 50%; translate: -50% 0; scrollbar-width: thin; }
     .pc-grade > .pc-card { flex: 1 1 0; min-width: 214px; max-width: 340px; scroll-snap-align: start; padding: 26px 16px 20px; gap: 8px; }
     .pc-grade > .pc-aviso { flex: 1 0 100%; }
@@ -104,7 +104,7 @@
     .pc-nav button { width: 36px; height: 36px; border-radius: 99px; border: 1px solid rgba(231, 237, 245, .2); background: transparent; color: #e7edf5; font-size: 16px; cursor: pointer; }
     .pc-nav button:disabled { opacity: .35; cursor: default; }
     @media (max-width: 720px) { .pc-grade > .pc-card { flex: 0 0 82%; max-width: none; } }
-    /* A tabela de marcação do Personalizado */
+    /* A tabela de marcação do Custom */
     .pc-dlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid rgba(231, 237, 245, .14); border-radius: 16px; background: #0c121a; color: #e7edf5; text-align: left; }
     .pc-dlg::backdrop { background: rgba(3, 8, 14, .72); }
     .pc-dlg header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 20px 10px; }
@@ -385,7 +385,7 @@
             <h2 id="precificacao-titulo" class="titulo mt-4">Vender não basta. É preciso vender com lucro.</h2>
             <p class="mt-5 max-w-[62ch] text-[17px] leading-relaxed text-joe-suave"><strong class="font-semibold text-white">Motor de Precificação Dinâmica.</strong> Ele analisa os seus custos ocultos, impostos e taxas e sugere o preço ideal para que cada produto maximize a rentabilidade da operação.</p>
           </div>
-          <p class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-joe-teal/40 bg-joe-teal/[.08] px-3 py-2 font-mono text-[11.5px] text-joe-suave lg:self-auto" data-recurso="Catálogo de Produtos">Incluído a partir do <b data-plano class="text-joe-teal">Standard</b></p>
+          <p class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-joe-teal/40 bg-joe-teal/[.08] px-3 py-2 font-mono text-[11.5px] text-joe-suave lg:self-auto" data-recurso="Catálogo de Produtos">Incluído a partir do <b data-plano class="text-joe-teal">Essential</b></p>
         </div>
 
         <div class="mt-10 grid gap-4 md:grid-cols-3">
@@ -485,8 +485,8 @@
             <button type="button" role="tab" id="ag-recupera" class="aba-v" aria-selected="false" aria-controls="ag-p-recupera" tabindex="-1"><span class="aba-v-t">Recupera o que esfriou</span><span class="aba-v-d">O radar de quem parou e o plano para reativar.</span></button>
           </div>
           <div class="mt-7 flex flex-wrap gap-2">
-            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="Módulo JOE AI">JOE AI no <b data-plano class="text-white">Pro</b></p>
-            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="JOE Copilot">Copilot de reuniões a partir do <b data-plano class="text-white">Standard</b></p>
+            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="Módulo JOE AI">JOE AI no <b data-plano class="text-white">Essential</b></p>
+            <p class="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-[11.5px] text-joe-suave" data-recurso="JOE Copilot">Copilot de reuniões a partir do <b data-plano class="text-white">Scale</b></p>
           </div>
         </div>
         <div class="relative pb-0 sm:pb-12">
@@ -699,7 +699,7 @@
       const meses = () => (dados && dados.anual && dados.anual.meses_pagos) || 10;
       const noCiclo = (v) => (ciclo === "anual" ? v * meses() : v);
       const por = () => (ciclo === "anual" ? "ano" : "mês");
-      // melhorias-54: os cinco planos, o Personalizado e o Enterprise lado a lado. As linhas de cada card vêm
+      // melhorias-54: os cinco planos, o Custom e o Enterprise lado a lado. As linhas de cada card vêm
       // prontas do servidor (a matriz e o que o Master Admin escreveu no Command Center), as mesmas do app.
       const cardDoPlano = (p, d) => {
         const anual = ciclo === "anual", pago = !!p.preco, preco = anual && pago ? p.preco_anual : p.preco;
@@ -721,8 +721,8 @@
         const pers = d.personalizado;
         if (!pers) return "";
         const n = (pers.itens || []).filter((i) => i.chave !== "ia").length;
-        return `<article class="pc-card pc-pers" aria-label="Plano Personalizado">
-            <h3 class="pc-nome">Personalizado</h3>
+        return `<article class="pc-card pc-pers" aria-label="Plano Custom">
+            <h3 class="pc-nome">Custom</h3>
             <p class="pc-para">Monte o seu: marque só as funcionalidades que a sua operação usa.</p>
             <p class="pc-preco"><b>${esc(reais(noCiclo(pers.piso || pers.base)))}</b><span>/${por()}</span></p>
             <p class="pc-nota">a partir de · base de ${esc(reais(noCiclo(pers.base)))} + os módulos</p>
@@ -765,7 +765,7 @@
         if (dlg && dlg.open) tabela();
       };
       const extras = desenhar;
-      // O Personalizado: a tabela de marcação (cada funcionalidade com o preço avulso; o total sai na hora).
+      // O Custom: a tabela de marcação (cada funcionalidade com o preço avulso; o total sai na hora).
       const escolha = {};
       const itensP = () => (dados && dados.personalizado && dados.personalizado.itens) || [];
       const incluidos = () => { const s = {}; itensP().forEach((i) => { if (escolha[i.chave] > 0) (i.inclui || []).forEach((x) => { s[x] = i.chave; }); }); return s; };
@@ -783,12 +783,12 @@
             + `<td><b>${esc(i.nome)}</b><small>${esc(i.detalhe)}</small>${nota}</td><td class="dir">${dentro ? "—" : esc(reais(noCiclo(i.preco)))}</td></tr>`;
         }).join("");
         const soma = pers.base + itensP().reduce((s, i) => s + (inc[i.chave] ? 0 : (escolha[i.chave] || 0) * i.preco), 0);
-        // Issue #17: o Personalizado nunca sai por menos que o piso.
+        // Issue #17: o Custom nunca sai por menos que o piso.
         const mensal = Math.max(pers.piso || 0, soma);
-        dlg.innerHTML = `<header><div><h3 id="pc-dlg-titulo">Monte o seu Personalizado</h3><p>Base de ${esc(reais(noCiclo(pers.base)))}/${por()}: ${esc((pers.base_itens || []).join(", "))}, com até ${pers.vendedores} usuários. Marque cada funcionalidade que quer contratar — o total sai na hora (mínimo de ${esc(reais(noCiclo(pers.piso || 0)))}/${por()}).</p></div>`
+        dlg.innerHTML = `<header><div><h3 id="pc-dlg-titulo">Monte o seu Custom</h3><p>Base de ${esc(reais(noCiclo(pers.base)))}/${por()}: ${esc((pers.base_itens || []).join(", "))}, com até ${pers.vendedores} usuários. Marque cada funcionalidade que quer contratar — o total sai na hora (mínimo de ${esc(reais(noCiclo(pers.piso || 0)))}/${por()}).</p></div>`
           + `<button type="button" class="pc-x" data-fechar aria-label="Fechar">✕</button></header>`
           + `<div class="pc-tab-rolar"><table class="pc-tab"><thead><tr><th style="width:34px"><span class="sr-only">Marcar</span></th><th>Funcionalidade</th><th class="dir">Por ${por()}</th></tr></thead><tbody>${linhas}</tbody></table></div>`
-          + `<footer><p class="pc-total"><span>Total do Personalizado${soma < mensal ? " (o mínimo)" : ""}</span><span><b>${esc(reais(noCiclo(mensal)))}</b>/${por()}</span></p>`
+          + `<footer><p class="pc-total"><span>Total do Custom${soma < mensal ? " (o mínimo)" : ""}</span><span><b>${esc(reais(noCiclo(mensal)))}</b>/${por()}</span></p>`
           + `<p class="pc-nota">Implantação de ${esc(reais(pers.implantacao || 0))}, única${ciclo === "anual" ? ": no anual, sai abatida no plano" : ", junto da primeira mensalidade"}.</p>`
           + `<p class="pc-nota" id="pc-sugestao" aria-live="polite"></p>`
           + `<a class="pc-cta" href="/login#cadastro">Criar conta grátis e montar dentro do app</a></footer>`;
@@ -832,7 +832,7 @@
       grade.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-abrir=pers]")) abrirTabela(); });
       // O contato do Enterprise: o e-mail público da empresa (Command Center › Documentos legais).
       fetch("/api/publico/legal").then((r) => (r.ok ? r.json() : null)).then((l) => { if (l && l.email) { contato = l.email; extras(); } }).catch(() => {});
-      // "a partir do Standard", "no Pro": o plano mais barato que tem o módulo, lido da mesma matriz.
+      // "a partir do Essential", "no Scale": o plano mais barato que tem o módulo, lido da mesma matriz.
       const marcarPlanos = (d) => {
         document.querySelectorAll("[data-recurso]").forEach((el) => {
           const p = d.planos.find((x) => (x.recursos || []).includes(el.dataset.recurso));

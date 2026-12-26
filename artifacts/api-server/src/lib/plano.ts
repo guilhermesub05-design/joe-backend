@@ -116,7 +116,7 @@ export function exigeRecurso(recurso: Recurso, opcoes: { leitura?: boolean } = {
     }
     // Com chave por plano, "o plano mínimo" deixou de existir: o que importa
     // é o primeiro plano ACIMA do atual que tem a funcionalidade (ou nenhum).
-    // Issue #9: junto vem o caminho — o plano à venda com o preço, ou, no Personalizado, o módulo que falta.
+    // Issue #9: junto vem o caminho — o plano à venda com o preço, ou, no Custom, o módulo que falta.
     const sobe = planoParaLiberar(plano, recurso, matriz);
     const upgrade = ofertaDeUpgrade({ plano, recurso, matriz, personalizado: !!sob.personalizado });
     res.status(403).json({

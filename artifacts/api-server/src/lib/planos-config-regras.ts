@@ -5,7 +5,7 @@
 // A matriz (que funcionalidade cada plano abre) já era dele. Agora também: os
 // limites de cada plano (vendedores, reuniões do Copilot, propostas, tokens de
 // IA), o que cada card diz (a frase, a linha de cada funcionalidade e as
-// linhas livres) e o preço avulso de cada funcionalidade no Personalizado.
+// linhas livres) e o preço avulso de cada funcionalidade no Custom.
 // Mudou lá, vale na hora para todo mundo — sem publicar e sem o Claude.
 //
 // Estes são os padrões. O que está gravado (plataforma_ajustes, "planos_config")
@@ -23,16 +23,16 @@ export type TextoDoCard = { para: string; extras: string[] };
 export type ConfigDosPlanos = {
   cotas: Record<Plano, Cotas>;
   tokens: Record<Plano, number>;
-  /** A linha de cada funcionalidade nos cards (e a explicação dela na tabela do Personalizado). */
+  /** A linha de cada funcionalidade nos cards (e a explicação dela na tabela do Custom). */
   textos: Record<Recurso, string>;
   /** A frase de cada card e as linhas livres (começando por "*", a linha vem em destaque). */
   planos: Record<Plano, TextoDoCard>;
   popular: Plano | null;
   enterprise: TextoDoCard;
-  /** O preço avulso de cada item do Personalizado, por mês (null: não vende avulso). */
+  /** O preço avulso de cada item do Custom, por mês (null: não vende avulso). */
   precos: Record<string, number | null>;
   /**
-   * melhorias-101: o preço de cada plano por mês (o do Personalizado é a base), o vendedor avulso e os meses
+   * melhorias-101: o preço de cada plano por mês (o do Custom é a base), o vendedor avulso e os meses
    * pagos no anual. Mudou, quem assina pelo preço de tabela passa ao novo na próxima cobrança.
    */
   precosDosPlanos: PrecosDosPlanos;
@@ -47,7 +47,7 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
   kanban: "Kanban CRM — 4 estágios",
   agenda: "Agenda de reuniões e compromissos",
   contatos: "Contatos e clientes",
-  team: "Equipe: metas e comissões",
+  team: "Equipe: metas e ranking do time",
   caixa: "Caixa de e-mail conectada",
   suporte: "Suporte em português",
   ranking: "Ranking & Prêmios gamificados",
@@ -69,21 +69,26 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
   marketing: "Marketing & Tráfego: campanhas, CPL, CAC e os leads de cada anúncio",
   cs: "Implantação: o onboarding dos clientes novos, com health score",
   carteira: "Carteira: MRR, renovações e o Radar de Upsell & Churn da IA",
+  // Reformulação PME (#17).
+  comissoes: "Comissões: o fechamento do mês por vendedor",
+  margem: "Margem e preço sugerido na Precificação de produtos",
+  portais: "Portal do cliente: agendamento e aceite online da proposta",
 };
 
 /** As frases e as linhas livres desceram um degrau junto com as funcionalidades (melhorias-54). */
-// Issue #17 (tabela 2027): os cards de venda são Essencial (chave "pro"), Pro ("business") e Scale ("ultra").
+// Issue #17 (tabela 2027): os cards de venda são Essential (chave "pro"), Pro ("business") e Scale ("ultra").
 export const PLANOS_PADRAO: Record<Plano, TextoDoCard> = {
+  // Reformulação PME (#17, 26/12/2026).
   free: { para: "Para conhecer o JOE: o funil e a agenda.", extras: [] },
-  standard: { para: "Para quem está organizando o próprio funil.", extras: [] },
-  pro: { para: "Para o time começar a vender com processo: até 5 usuários.", extras: ["Score de qualificação de leads", "Perfil DISC da equipe"] },
+  standard: { para: "O básico para organizar as vendas: até 2 usuários.", extras: ["Follow-ups com lembrete na Agenda", "Sem o agente de IA"] },
+  pro: { para: "Para o time vender com processo e a IA junto: até 3 usuários.", extras: ["Score de qualificação de leads", "Perfil DISC da equipe"] },
   business: {
-    para: "Para o gestor que quer a IA trabalhando junto: até 10 usuários.",
-    extras: ["*14 dias grátis para testar", "Transcrição salva no CRM e timeline com memória de IA", "Power BI Dashboard", "Auditoria LGPD completa"],
+    para: "Para a empresa em crescimento que quer o caixa e a margem à vista: até 8 usuários.",
+    extras: ["*14 dias grátis para testar", "*Agente WhatsApp: o JOE conversa com o lead e passa para o vendedor", "Power BI Dashboard", "Auditoria LGPD completa"],
   },
   ultra: {
-    para: "Para operações maiores, com a IA no WhatsApp: até 20 usuários.",
-    extras: ["*Agente WhatsApp: o JOE conversa com o lead e passa para o vendedor", "O áudio das ligações gravado, transcrito e analisado pelo Copilot"],
+    para: "Para a operação estruturada, com a sua marca: até 15 usuários.",
+    extras: ["*O Copilot nas reuniões e nas ligações gravadas", "Portal do cliente: agendamento e aceite online com a sua marca"],
   },
 };
 export const ENTERPRISE_PADRAO: TextoDoCard = {
@@ -103,7 +108,8 @@ export const PRECOS_DOS_PLANOS_PADRAO: PrecosDosPlanos = {
  * frases dos cards de antes: valem os novos. O resto (os textos das
  * funcionalidades e os preços dos módulos) continua o que foi gravado.
  */
-export const TABELA_DOS_PRECOS = "2027";
+// Reformulação PME (#17, 26/12/2026): "2027b" — a configuração gravada antes (preços, cotas, tokens, cards) não vale mais.
+export const TABELA_DOS_PRECOS = "2027b";
 /** A configuração GRAVADA antes da tabela 2027: sem os preços, as cotas, o destaque e as frases dos cards de antes. */
 export const IA_EM_CONVERSAS = "conversas";
 export function semATabelaAntiga(v: unknown): unknown {
@@ -223,7 +229,7 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
       for (const p of PLANOS_PAGOS) {
         if (!(p in pp.mensal)) continue;
         const n = lerReais((pp.mensal as Record<string, unknown>)[p]);
-        const rotulo = p === "personalizado" ? "A base do Personalizado" : `O preço do ${NOME_DO_PLANO[p]}`;
+        const rotulo = p === "personalizado" ? "A base do Custom" : `O preço do ${NOME_DO_PLANO[p]}`;
         if (n !== null) cfg.precosDosPlanos.mensal[p] = n; else erros.push(`${rotulo}: de R$ 1 a R$ ${MAX_PRECO.toLocaleString("pt-BR")} por mês.`);
       }
     }
@@ -239,11 +245,11 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
     }
     if ("piso" in pp) {
       const n = lerReais(pp.piso);
-      if (n !== null) cfg.precosDosPlanos.piso = n; else erros.push(`O piso do Personalizado: de R$ 1 a R$ ${MAX_PRECO.toLocaleString("pt-BR")} por mês.`);
+      if (n !== null) cfg.precosDosPlanos.piso = n; else erros.push(`O piso do Custom: de R$ 1 a R$ ${MAX_PRECO.toLocaleString("pt-BR")} por mês.`);
     }
     if ("implantacao" in pp) {
       const n = lerReais(pp.implantacao, 100_000);
-      if (n !== null) cfg.precosDosPlanos.implantacao = n; else erros.push("A implantação do Personalizado: de R$ 1 a R$ 100.000.");
+      if (n !== null) cfg.precosDosPlanos.implantacao = n; else erros.push("A implantação do Custom: de R$ 1 a R$ 100.000.");
     }
     if ("enterprise" in pp) {
       const n = lerReais(pp.enterprise, 100_000);
@@ -265,7 +271,7 @@ function lerReais(x: unknown, max = MAX_PRECO): number | null {
   return typeof n === "number" && Number.isFinite(n) && n >= 1 && n <= max ? Math.round(n * 100) / 100 : null;
 }
 
-/** O catálogo do Personalizado que vale com esta configuração: só os itens com preço. */
+/** O catálogo do Custom que vale com esta configuração: só os itens com preço. */
 export function catalogoDaConfig(cfg: ConfigDosPlanos): Record<string, DefinicaoDoModulo> {
   const saida: Record<string, DefinicaoDoModulo> = {};
   for (const [k, def] of Object.entries(MODULOS_PADRAO)) {

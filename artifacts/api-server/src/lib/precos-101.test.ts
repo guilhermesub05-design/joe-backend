@@ -16,13 +16,13 @@ test("os preços do Command Center valem para a cobrança: plano, usuário extra
   assert.equal(PRECO_MENSAL.standard, 99, "o que não mudou fica");
   assert.equal(PRECO_VENDEDOR_AVULSO, 35);
   assert.equal(MESES_PAGOS_NO_ANUAL, 11);
-  // Issue #17: o usuário extra é só do Personalizado; os planos fechados não vendem.
+  // Issue #17: o usuário extra é só do Custom; os planos fechados não vendem.
   assert.equal(valorDoPacote({ plano: "pro", ciclo: "mensal", avulsos: 2 }), 249.9);
   assert.equal(valorDoPacote({ plano: "pro", ciclo: "anual", avulsos: 1 }), 2748.9);
   assert.equal(valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: 1, modulos: { dashboard: 1 } }), 59 + 19 + 35);
   assert.equal(valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: 0, modulos: {} }), 100, "o piso do Command Center");
   aplicarConfig(null);
-  assert.equal(PRECO_MENSAL.pro, 397);
+  assert.equal(PRECO_MENSAL.pro, 297);
   assert.equal(PRECO_VENDEDOR_AVULSO, 39);
   assert.equal(MESES_PAGOS_NO_ANUAL, 10);
 });
@@ -35,14 +35,14 @@ test("o Enterprise (o a partir de) também se muda, até R$ 100 mil", () => {
   aplicarConfig(null);
   assert.equal(ENTERPRISE_A_PARTIR_DE, 1497);
   // sob medida acima do Scale: igual ou abaixo do Scale é recusado
-  assert.match(lerConfigDosPlanos({ precosDosPlanos: { enterprise: "997" } }).erros[0]!, /acima do Scale/);
+  assert.match(lerConfigDosPlanos({ precosDosPlanos: { enterprise: "897" } }).erros[0]!, /acima do Scale/);
   assert.match(lerConfigDosPlanos({ precosDosPlanos: { enterprise: 0 } }).erros[0]!, /Enterprise/);
 });
 
 test("o que vem estragado é recusado com a frase (e fica no que estava)", () => {
   const r = lerConfigDosPlanos({ precosDosPlanos: { mensal: { pro: 0, ultra: "muito" }, avulso: -1, mesesAnual: 13 } });
   assert.equal(r.erros.length, 4);
-  assert.match(r.erros[0]!, /O preço do Essencial: de R\$ 1/);
+  assert.match(r.erros[0]!, /O preço do Essential: de R\$ 1/);
   assert.match(r.erros[3]!, /de 1 a 12 meses/);
   assert.deepEqual(r.config.precosDosPlanos, CONFIG_PADRAO.precosDosPlanos);
 });
@@ -69,7 +69,7 @@ test("a tabela de antes diz quem assinava pelo preço de tabela; o valor combina
   const agora = tabelaEmVigor();
   assert.ok(!mesmaTabela(antes, agora) && mesmaTabela(antes, { ...antes, modulos: { ...antes.modulos } }));
   const ult = { plano: "ultra" as const, ciclo: "anual" as const, avulsos: 0 };
-  assert.equal(valorNaTabela(ult, antes), 11970);
+  assert.equal(valorNaTabela(ult, antes), 8970);
   assert.equal(valorDoPacote(ult), 12970);
   aplicarConfig(null);
 });

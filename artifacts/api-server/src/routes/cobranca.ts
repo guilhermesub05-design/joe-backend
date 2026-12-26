@@ -68,7 +68,7 @@ const precosDeAgora = () => Object.fromEntries(Object.entries(PRECO_MENSAL).map(
 }]));
 const avulsoDeAgora = () => ({ valor: PRECO_VENDEDOR_AVULSO, anual: precoNoCiclo(PRECO_VENDEDOR_AVULSO, "anual"), maximo: AVULSOS_NO_MAXIMO });
 router.use(["/plano/assinatura", "/plano/assinar"], async (_req, _res, next) => { await configDosPlanos().catch(() => undefined); next(); });
-// O Personalizado (melhorias-51): a base, os lugares e o cardápio de módulos — o simulador da tela de Planos.
+// O Custom (melhorias-51): a base, os lugares e o cardápio de módulos — o simulador da tela de Planos.
 /**
  * A Equipe da empresa: os vendedores cadastrados e os lugares que cada plano
  * pago daria a ela (o limite do plano, ou o sob medida do Command Center; sem
@@ -77,13 +77,13 @@ router.use(["/plano/assinatura", "/plano/assinar"], async (_req, _res, next) => 
 async function equipeDaEmpresa(oid: number): Promise<{ emUso: number; lugares: Record<PlanoPago, number | null> }> {
   const [matriz, sob, uso] = await Promise.all([matrizDePlanos(), sobMedidaDaEmpresa(oid), usoDoDono(oid)]);
   const porPlano = cotasEfetivasPorPlano(matriz);
-  // O Personalizado é o Gratuito com até 5 vendedores (os avulsos somam por cima).
+  // O Custom é o Gratuito com até 5 vendedores (os avulsos somam por cima).
   const lugares = Object.fromEntries((Object.keys(PRECO_MENSAL) as PlanoPago[])
     .map((p) => [p, aplicarLimites(p === "personalizado" ? { ...porPlano.free, vendedores: VENDEDORES_DO_PERSONALIZADO } : porPlano[p], sob.limites).vendedores])) as Record<PlanoPago, number | null>;
   return { emUso: uso.vendedores, lugares };
 }
 
-// melhorias-54: o Personalizado (a tabela de marcação, com os preços do Command Center) e o Enterprise.
+// melhorias-54: o Custom (a tabela de marcação, com os preços do Command Center) e o Enterprise.
 async function personalizadoEEnterprise() {
   const v = await vitrineCompleta(await matrizDePlanos());
   return { personalizado: v.personalizado, enterprise: v.enterprise };
@@ -99,7 +99,7 @@ router.get("/plano/assinatura", async (req, res): Promise<void> => {
   const podeApple = apple && papel === "diretor" && !req.visitandoPortal;
   const comum = {
     precos: precosDeAgora(), avulso: avulsoDeAgora(), meses_pagos_no_anual: MESES_PAGOS_NO_ANUAL, ...(await personalizadoEEnterprise()),
-    // Issue #17: o piso do Personalizado e a implantação (valor de tabela; abatida no anual).
+    // Issue #17: o piso do Custom e a implantação (valor de tabela; abatida no anual).
     piso: PISO_DO_PERSONALIZADO, implantacao: IMPLANTACAO,
     loja_google: { disponivel: google, pode_comprar: google && papel === "diretor" && !req.visitandoPortal, produtos: PRODUTOS_GOOGLE, pacote: cfgLoja.pacote },
     // O app do iPhone compra pela Apple: o UUID da empresa vai na compra (liga a compra a ela).
@@ -126,7 +126,7 @@ function soDiretor(req: Request): string | null {
 // subida espera o pagamento. Só lê: nada muda aqui.
 router.post("/plano/previa-troca", async (req, res): Promise<void> => {
   const b = (req.body ?? {}) as Record<string, unknown>;
-  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essencial, Pro, Scale ou Personalizado." }); return; }
+  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essential, Pro, Scale ou Custom." }); return; }
   const matriz = await matrizDePlanos();
   const modulos = lerModulos(b.modulos) ?? {};
   const avulsos = lerAvulsos(b.vendedores_avulsos) ?? 0;
@@ -143,14 +143,14 @@ router.post("/plano/assinar", async (req, res): Promise<void> => {
   const recusa = soDiretor(req);
   if (recusa) { res.status(asaasConfigurado() ? 403 : 503).json({ error: recusa }); return; }
   const b = (req.body ?? {}) as Record<string, unknown>;
-  // Issue #17: só se assina o que está à venda (Essencial, Pro, Scale e Personalizado).
-  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essencial, Pro, Scale ou Personalizado." }); return; }
-  // As funcionalidades do Personalizado: só as da tabela (o catálogo em vigor, com os preços do Command
+  // Issue #17: só se assina o que está à venda (Essential, Pro, Scale e Custom).
+  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essential, Pro, Scale ou Custom." }); return; }
+  // As funcionalidades do Custom: só as da tabela (o catálogo em vigor, com os preços do Command
   // Center — a leitura da matriz põe a configuração em vigor), dentro do máximo (lib/cobranca-regras.ts).
   await matrizDePlanos().catch(() => undefined);
   const modulos = lerModulos(b.modulos);
-  if (modulos === null) { res.status(400).json({ error: "Funcionalidades inválidas: marque só as da tabela do Personalizado (o Pacote de IA vai até 10)." }); return; }
-  if (b.plano === "personalizado" && Object.keys(modulos).length === 0) { res.status(400).json({ error: "Marque pelo menos uma funcionalidade na tabela do Personalizado." }); return; }
+  if (modulos === null) { res.status(400).json({ error: "Funcionalidades inválidas: marque só as da tabela do Custom (o Pacote de IA vai até 10)." }); return; }
+  if (b.plano === "personalizado" && Object.keys(modulos).length === 0) { res.status(400).json({ error: "Marque pelo menos uma funcionalidade na tabela do Custom." }); return; }
   const ciclo = b.ciclo === undefined || b.ciclo === null || b.ciclo === "" ? "mensal" : b.ciclo;
   if (!ehCiclo(ciclo)) { res.status(400).json({ error: "Escolha a cobrança: mensal ou anual." }); return; }
   const avulsos = lerAvulsos(b.vendedores_avulsos);

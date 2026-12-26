@@ -9,15 +9,15 @@ import { limitesDeIa } from "./ia-limite-regras.ts";
 import { emModoLeitura, liberadoNaLeitura } from "./modo-leitura-regras.ts";
 import { TESTE_DO_CADASTRO } from "./vitrine-regras.ts";
 
-test("a tabela 2027: Essencial R$ 397, Pro R$ 697, Scale R$ 1.197; só eles e o Personalizado à venda", () => {
-  assert.deepEqual([NOME_PLANO.pro, NOME_PLANO.business, NOME_PLANO.ultra], ["Essencial", "Pro", "Scale"]);
-  assert.deepEqual([PRECO_MENSAL.pro, PRECO_MENSAL.business, PRECO_MENSAL.ultra, PRECO_MENSAL.personalizado], [397, 697, 1197, 249]);
-  assert.deepEqual([...PLANOS_NA_VITRINE], ["pro", "business", "ultra", "personalizado"]);
-  assert.ok(!estaNaVitrine("standard") && !estaNaVitrine("free"), "planos antigos fora da vitrine");
+test("a tabela PME (#17): Standard R$ 99, Essential R$ 297, Pro R$ 497, Scale R$ 897 e o Custom à venda", () => {
+  assert.deepEqual([NOME_PLANO.pro, NOME_PLANO.business, NOME_PLANO.ultra], ["Essential", "Pro", "Scale"]);
+  assert.deepEqual([PRECO_MENSAL.pro, PRECO_MENSAL.business, PRECO_MENSAL.ultra, PRECO_MENSAL.personalizado], [297, 497, 897, 249]);
+  assert.deepEqual([...PLANOS_NA_VITRINE], ["standard", "pro", "business", "ultra", "personalizado"]);
+  assert.ok(estaNaVitrine("standard") && !estaNaVitrine("free"), "o Standard volta à venda; o Gratuito fica fora");
   assert.deepEqual(TESTE_DO_CADASTRO, { plano: "business", dias: 14 }, "o cadastro ganha 14 dias do Pro");
 });
 
-test("piso do Personalizado: nunca menos de R$ 347 por mês", () => {
+test("piso do Custom: nunca menos de R$ 347 por mês", () => {
   const p = (modulos: Record<string, number>, avulsos = 0) => valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos, modulos });
   assert.equal(p({}), 347);
   assert.equal(p({ dashboard: 1 }), 347, "249 + 19 = 268 fica no piso");
@@ -26,39 +26,47 @@ test("piso do Personalizado: nunca menos de R$ 347 por mês", () => {
 });
 
 test("sugestão de plano fechado: quando o montado custa o mesmo ou mais que um plano que já tem tudo aquilo", () => {
-  // Pouca coisa: o Personalizado é o caminho (no piso), sem sugestão.
+  // Pouca coisa: o Custom é o caminho (no piso), sem sugestão.
   assert.equal(sugestaoDePlanoFechado({ modulos: { dashboard: 1 }, extras: 0 }), null);
-  // Muita coisa do Essencial: a soma passa de R$ 397 e o Essencial tem tudo isso.
-  const s = sugestaoDePlanoFechado({ modulos: { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1 }, extras: 0 });
+  // O Custom já traz 5 usuários e o Essential cobre 3: o Essential nunca é a sugestão (não cabe a equipe).
+  const montado = { dashboard: 1, propostas: 1, produtos: 1, whatsapp: 1, chat: 1 };
+  assert.equal(sugestaoDePlanoFechado({ modulos: montado, extras: 0 }), null, "R$ 374 com 5 usuários: o Pro (R$ 497) custa mais");
+  // Muita coisa: a soma passa de R$ 497 e o Pro tem tudo isso (e 8 usuários). Sem Propostas: no Custom
+  // elas trazem o aceite online (o portal do cliente, que nos planos fechados é do Scale).
+  const muito = { dashboard: 1, produtos: 1, whatsapp: 1, chat: 1, prospeccao: 1, caixa: 1, team: 1, ranking: 1, b2bai: 1, contatos: 1, analytics_bi: 1 };
+  const s = sugestaoDePlanoFechado({ modulos: muito, extras: 0 });
   assert.ok(s, "sugere um plano fechado");
-  assert.equal(s!.plano, "pro");
-  assert.equal(s!.nome, "Essencial");
-  const montado = { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1 };
-  assert.equal(s!.economia, valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: 0, modulos: montado }) - 397, "a economia é o montado menos o Essencial");
-  // Usuários a mais que o Essencial cobre: a sugestão sobe para o plano que cabe.
-  const s2 = sugestaoDePlanoFechado({ modulos: { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1 }, extras: 4 });
-  assert.equal(s2, null, "9 usuários não cabem no Essencial (5), e o montado (R$ 590) sai mais barato que o Pro (R$ 697): sem sugestão");
-  const s3 = sugestaoDePlanoFechado({ modulos: { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1, financeiro: 1, marketing: 1, carteira: 1 }, extras: 4 });
-  assert.equal(s3?.plano, "business", "com mais módulos, o Pro (10 usuários) passa a ser o caminho");
-  // O Personalizado nunca é o caminho mais barato para ter TUDO o que um plano fechado tem.
-  const tudoDoScale = { contatos: 1, team: 1, caixa: 1, ranking: 1, dashboard: 1, prospeccao: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1, chat: 1, integracoes: 1, analytics_bi: 1, copilot: 1, copilot_vivo: 1, b2bai: 1, financeiro: 1, governanca: 1, marketing: 1, cs: 1, carteira: 1 };
+  assert.equal(s!.plano, "business");
+  assert.equal(s!.nome, "Pro");
+  assert.equal(s!.economia, valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: 0, modulos: muito }) - 497, "a economia é o montado menos o Pro");
+  // 9 usuários só cabem no Scale, que custa mais que o montado — sem sugestão.
+  assert.equal(sugestaoDePlanoFechado({ modulos: montado, extras: 4 }), null);
+  // Com o caixa, a carteira e o Agente WhatsApp (do Pro) e 7 usuários, o Pro (8 usuários, R$ 497) passa a ser o caminho.
+  const s3 = sugestaoDePlanoFechado({ modulos: { dashboard: 1, produtos: 1, whatsapp: 1, funil: 1, financeiro: 1, marketing: 1, carteira: 1, chat: 1 }, extras: 2 });
+  assert.equal(s3?.plano, "business");
+  // Contratos é do Scale: quem marca Contratos e pouca coisa fica no Custom (R$ 463 < R$ 897).
+  assert.equal(sugestaoDePlanoFechado({ modulos: { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1 }, extras: 0 }), null);
+  // O Custom nunca é o caminho mais barato para ter TUDO o que um plano fechado tem.
+  const tudoDoScale = { contatos: 1, team: 1, caixa: 1, ranking: 1, dashboard: 1, prospeccao: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1, chat: 1, integracoes: 1, analytics_bi: 1, copilot: 1, copilot_vivo: 1, b2bai: 1, financeiro: 1, governanca: 1, marketing: 1, cs: 1, carteira: 1, marca_propria: 1 };
+  // (reformulação PME, #17: o Scale traz a Marca própria; sem ela, tudo junto no Custom dá R$ 865, abaixo dos R$ 897)
   assert.ok(sugestaoDePlanoFechado({ modulos: tudoDoScale, extras: 0 }), "com tudo marcado, sempre aparece um plano fechado");
 });
 
-test("limite de usuários por plano: 5, 10 e 20 (no servidor)", () => {
-  assert.deepEqual([COTAS.pro.usuarios, COTAS.business.usuarios, COTAS.ultra.usuarios], [5, 10, 20]);
-  assert.equal(dentroDaCota("pro", "usuarios", 4), true);
-  assert.equal(dentroDaCota("pro", "usuarios", 5), false);
-  assert.equal(dentroDaCota("business", "usuarios", 9), true);
-  assert.equal(dentroDaCota("ultra", "usuarios", 20), false);
+test("limite de usuários por plano (reformulação PME, #17): 2, 3, 8 e 15 (no servidor)", () => {
+  assert.deepEqual([COTAS.standard.usuarios, COTAS.pro.usuarios, COTAS.business.usuarios, COTAS.ultra.usuarios], [2, 3, 8, 15]);
+  assert.equal(dentroDaCota("standard", "usuarios", 2), false);
+  assert.equal(dentroDaCota("pro", "usuarios", 2), true);
+  assert.equal(dentroDaCota("pro", "usuarios", 3), false);
+  assert.equal(dentroDaCota("business", "usuarios", 7), true);
+  assert.equal(dentroDaCota("ultra", "usuarios", 15), false);
 });
 
-test("franquia de IA em conversas: 500, 1.500 e 3.000 por mês", () => {
+test("franquia de IA em conversas (reformulação PME, #17): Standard sem IA, 300, 1.000 e 2.500 por mês", () => {
   const l = limitesDeIa(undefined);
-  assert.deepEqual([l.pro, l.business, l.ultra], [500, 1500, 3000]);
+  assert.deepEqual([l.standard, l.pro, l.business, l.ultra], [0, 300, 1000, 2500]);
 });
 
-test("implantação: só no Personalizado; negociada com motivo; abatida no anual; junto da 1ª mensalidade no mensal", () => {
+test("implantação: só no Custom; negociada com motivo; abatida no anual; junto da 1ª mensalidade no mensal", () => {
   assert.deepEqual(implantacaoDoPacote({ plano: "business", ciclo: "mensal" }), { tem: false, tabela: 0, valor: 0, desconto: 0, abatida: false, cobrar: 0 }, "planos fechados: sem implantação");
   assert.deepEqual(implantacaoDoPacote({ plano: "personalizado", ciclo: "mensal" }), { tem: true, tabela: 1497, valor: 1497, desconto: 0, abatida: false, cobrar: 1497 });
   assert.deepEqual(implantacaoDoPacote({ plano: "personalizado", ciclo: "mensal", negociada: { valor: 997 } }), { tem: true, tabela: 1497, valor: 997, desconto: 500, abatida: false, cobrar: 997 });
@@ -93,7 +101,7 @@ test("modo leitura: acabado o teste do cadastro sem assinatura; quem nunca teve 
   assert.ok(!liberadoNaLeitura("POST", "/api/leads") && !liberadoNaLeitura("DELETE", "/api/leads/3"));
 });
 
-test("preço de fundador no Personalizado: é o total do mês e respeita o piso, max(piso, trava)", () => {
+test("preço de fundador no Custom: é o total do mês e respeita o piso, max(piso, trava)", () => {
   const agora = new Date("2027-01-10");
   const trava = { plano: "personalizado" as const, mensal: 300, motivo: "fundador", aprovadoPor: "Leandro", em: "2026-12-26", ate: null };
   // trava abaixo do piso (gravada antes de o piso subir): vale o piso
@@ -123,6 +131,6 @@ test("implantação de R$ 1.497 uma vez só: não volta ao trocar módulos/ciclo
     const de_novo = implantacaoDoPacote({ plano: "personalizado", ciclo: "mensal", jaFeita: implantacaoJaFeita({ assinaturaViva: false, registroAnterior: anterior }) });
     assert.equal(de_novo.cobrar, 0, "reassinar");
   }
-  // quem nunca teve Personalizado (registro sem implantação) paga na primeira vez
+  // quem nunca teve Custom (registro sem implantação) paga na primeira vez
   assert.equal(implantacaoJaFeita({ assinaturaViva: false, registroAnterior: { tem: false } }), false);
 });

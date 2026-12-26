@@ -59,7 +59,7 @@ export async function margensDoMes(mes: string): Promise<LinhaDeMargem[]> {
     const cota = plano === "personalizado" ? 500 * 4000 : cotaComTeste(tokens[plano as keyof typeof tokens] ?? 0, false);
     const m = margemDoMes({ custoUsd: Number(r.custo), dolar: t.dolar, mensalidade: Number(r.mensal), receitaPacotes: Number(r.centavos) / 100 });
     return {
-      empresa: Number(r.id), nome: String(r.nome ?? ""), plano: plano === "personalizado" ? "Personalizado" : NOME_PLANO[plano as keyof typeof NOME_PLANO] ?? plano,
+      empresa: Number(r.id), nome: String(r.nome ?? ""), plano: plano === "personalizado" ? "Custom" : NOME_PLANO[plano as keyof typeof NOME_PLANO] ?? plano,
       conversas: conversasDeTokens(Number(r.tokens)), franquia: conversasRestantes(cota), pacotes: Number(r.pacotes),
       custo: m.custo, mensalidade: Math.round(Number(r.mensal) * 100) / 100, receitaPacotes: Number(r.centavos) / 100, margem: m.margem, noPrejuizo: m.noPrejuizo,
     };
