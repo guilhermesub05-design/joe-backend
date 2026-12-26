@@ -38,6 +38,8 @@ export type ConfigDosPlanos = {
   precosDosPlanos: PrecosDosPlanos;
   /** Issue #17: a tabela de preços desta configuração (TABELA_DOS_PRECOS). */
   tabela?: string;
+  /** Issue #9: os tokens já são a franquia em conversas (IA_EM_CONVERSAS). */
+  ia?: string;
 };
 
 export const TEXTOS_PADRAO: Record<Recurso, string> = {
@@ -103,13 +105,16 @@ export const PRECOS_DOS_PLANOS_PADRAO: PrecosDosPlanos = {
  */
 export const TABELA_DOS_PRECOS = "2027";
 /** A configuração GRAVADA antes da tabela 2027: sem os preços, as cotas, o destaque e as frases dos cards de antes. */
+export const IA_EM_CONVERSAS = "conversas";
 export function semATabelaAntiga(v: unknown): unknown {
-  if (!ehObj(v) || v.tabela === TABELA_DOS_PRECOS) return v;
-  return Object.fromEntries(Object.entries(v).filter(([k]) => !["precosDosPlanos", "cotas", "popular", "planos"].includes(k)));
+  if (!ehObj(v)) return v;
+  // Issue #9: os tokens gravados antes da franquia em conversas (ia: "conversas") também ficam de fora.
+  const sai = v.tabela === TABELA_DOS_PRECOS ? (v.ia === IA_EM_CONVERSAS ? [] : ["tokens"]) : ["precosDosPlanos", "cotas", "popular", "planos", "tokens"];
+  return sai.length ? Object.fromEntries(Object.entries(v).filter(([k]) => !sai.includes(k))) : v;
 }
 
 export const CONFIG_PADRAO: ConfigDosPlanos = {
-  cotas: COTAS, tokens: { ...TOKENS_POR_PLANO }, textos: TEXTOS_PADRAO, planos: PLANOS_PADRAO, popular: "business", tabela: TABELA_DOS_PRECOS,
+  cotas: COTAS, tokens: { ...TOKENS_POR_PLANO }, textos: TEXTOS_PADRAO, planos: PLANOS_PADRAO, popular: "business", tabela: TABELA_DOS_PRECOS, ia: IA_EM_CONVERSAS,
   enterprise: ENTERPRISE_PADRAO, precos: PRECOS_PADRAO, precosDosPlanos: PRECOS_DOS_PLANOS_PADRAO,
 };
 
@@ -153,6 +158,7 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
     precos: { ...PRECOS_PADRAO },
     precosDosPlanos: { mensal: { ...PRECO_MENSAL_PADRAO }, avulso: PRECO_VENDEDOR_AVULSO_PADRAO, mesesAnual: MESES_PAGOS_NO_ANUAL_PADRAO, enterprise: ENTERPRISE_A_PARTIR_DE_PADRAO, piso: PISO_DO_PERSONALIZADO_PADRAO, implantacao: IMPLANTACAO_PADRAO },
     tabela: TABELA_DOS_PRECOS,
+    ia: IA_EM_CONVERSAS,
   };
   if (ehObj(o.cotas)) {
     for (const p of PLANOS) {

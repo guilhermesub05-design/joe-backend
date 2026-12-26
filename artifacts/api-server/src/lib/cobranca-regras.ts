@@ -320,7 +320,7 @@ export type CobrancaDaFonte = {
   paymentDate?: string | null; clientPaymentDate?: string | null; deleted?: boolean;
 };
 // Os status de cobrança do Asaas (docs.asaas.com, "Listar cobranças").
-const PAGA = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED"]);
+export const PAGA: ReadonlySet<string> = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED"]);
 const VENCIDA = new Set(["OVERDUE", "DUNNING_REQUESTED"]);
 /** Quem pagou pediu o dinheiro de volta ao banco (chargeback): conta como não pago. */
 const CONTESTADA = new Set(["CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE", "AWAITING_CHARGEBACK_REVERSAL"]);

@@ -6,6 +6,7 @@ import { planoEfetivo, matrizDePlanos } from "./plano-banco";
 import { PLANO_DO_MASTER_ADMIN } from "./enterprise-regras";
 import { recursoComLicenca, sobMedidaDoPedido, sobMedidaDaEmpresa } from "./licenca-sob-medida";
 import { recursoComSobMedida } from "./provisionamento-regras";
+import { ofertaDeUpgrade, fraseDoBloqueio, soLeitura } from "./gating-regras";
 import {
   NOME_PLANO, RECURSOS,
   inicioDoMes, planoParaLiberar, temNoPlano,
@@ -85,9 +86,11 @@ export async function planoDaRequisicao(req: Request): Promise<Plano> {
 // middleware é montado. É o que faz a mudança no painel valer sem reiniciar o
 // servidor: capturar `RECURSOS[recurso].minimo` aqui em cima congelaria a
 // matriz no boot, e o painel viraria enfeite até o próximo deploy.
-export function exigeRecurso(recurso: Recurso) {
+export function exigeRecurso(recurso: Recurso, opcoes: { leitura?: boolean } = {}) {
   const def = RECURSOS[recurso];
   return async function (req: Request, res: Response, next: NextFunction): Promise<void> {
+    // Issue #9: nos módulos de dados, o que saiu do plano continua visível para ler (GET); só não se usa.
+    if (opcoes.leitura && soLeitura(req.method)) { next(); return; }
     if (!isDatabaseConfigured) {
       res.status(503).json({ error: "Banco de dados indisponível." });
       return;
@@ -113,12 +116,16 @@ export function exigeRecurso(recurso: Recurso) {
     }
     // Com chave por plano, "o plano mínimo" deixou de existir: o que importa
     // é o primeiro plano ACIMA do atual que tem a funcionalidade (ou nenhum).
+    // Issue #9: junto vem o caminho — o plano à venda com o preço, ou, no Personalizado, o módulo que falta.
     const sobe = planoParaLiberar(plano, recurso, matriz);
+    const upgrade = ofertaDeUpgrade({ plano, recurso, matriz, personalizado: !!sob.personalizado });
     res.status(403).json({
-      error: sobe ? `${def.nome} faz parte do plano ${NOME_PLANO[sobe]}.` : `${def.nome} não faz parte do plano da sua empresa.`,
+      error: fraseDoBloqueio(recurso, upgrade),
       recurso,
       plano_atual: plano,
       plano_minimo: sobe,
+      upgrade,
+      ...(opcoes.leitura ? { so_leitura: true } : {}),
     });
   };
 }

@@ -97,6 +97,8 @@ import { abrirContextoDaIa } from "../lib/ia-carteira";
 import { carregarChaveIA } from "../lib/ia-assinatura";
 import { exigeModulo } from "../lib/modulos";
 import { exigeRecurso } from "../lib/plano";
+// Issue #9: o módulo de dados que saiu do plano continua visível para ler (GET).
+const LER = { leitura: true } as const;
 import { exigirLicencaAtiva } from "../lib/licenca";
 import { soGestao, oProprioOu } from "../lib/portas-da-gestao";
 
@@ -234,26 +236,35 @@ router.use(portaDoModoLeitura());
 //
 // `/integrations` guarda o HubSpot. O WhatsApp mora no mesmo arquivo e já tem
 // a porta dele por rota — não é o mesmo produto e não compartilha a trava.
-router.use("/products", exigeRecurso("produtos"));
+router.use("/products", exigeRecurso("produtos", LER));
 // Produtos › Serviços: custos e margens são da gestão.
-router.use("/servicos", exigeRecurso("produtos"), soGestao);
-router.use("/chat", exigeRecurso("chat"));
-router.use("/proposals", exigeRecurso("propostas"));
+router.use("/servicos", exigeRecurso("produtos", LER), soGestao);
+router.use("/chat", exigeRecurso("chat", LER));
+router.use("/proposals", exigeRecurso("propostas", LER));
 router.use("/integrations", exigeRecurso("integracoes"));
-router.use("/funil/flows", exigeRecurso("funil"));
-router.use("/financeiro", exigeRecurso("financeiro"));
+router.use("/funil/flows", exigeRecurso("funil", LER));
+router.use("/financeiro", exigeRecurso("financeiro", LER));
 // A Governança (ver a trilha de auditoria do financeiro) é item de plano próprio.
-router.use("/governanca", exigeRecurso("governanca"));
+router.use("/governanca", exigeRecurso("governanca", LER));
 // O portal de Marketing & Tráfego (RevOps).
-router.use("/marketing", exigeRecurso("marketing"));
-router.use("/cs", exigeRecurso("cs"));
-router.use("/carteira", exigeRecurso("carteira"));
+router.use("/marketing", exigeRecurso("marketing", LER));
+router.use("/cs", exigeRecurso("cs", LER));
+router.use("/carteira", exigeRecurso("carteira", LER));
 // A prospecção na rua (melhorias-53): o mapa, a chave do Google Maps e o ouvido do JOE.
 router.use("/prospeccao", exigeRecurso("prospeccao"));
 // O E-mail (a caixa da empresa): a tela já escondia sem o plano ou sem a chave; a rota também confere (melhorias-56).
 router.use("/inbox", exigeRecurso("caixa"));
 // A atividade da equipe (melhorias-67): é parte da Equipe — o plano e a chave "Equipe" dos Perfis de acesso.
 router.use("/atividade", exigeRecurso("team"));
+// Issue #9: as funcionalidades que só a tela escondia passam a ter a porta do plano no servidor.
+// Analytics BI e o resumo semanal são o próprio uso (sem leitura livre); Contatos e Equipe são dados da
+// empresa: o que saiu do plano continua visível para ler. O ranking é a conta da tela sobre /sellers.
+router.use("/analytics", exigeRecurso("analytics_bi"));
+router.use("/resumo-semanal", exigeRecurso("dashboard"));
+router.use("/contacts", exigeRecurso("contatos", LER));
+router.use("/importar/contatos", exigeRecurso("contatos"));
+router.use("/sellers", exigeRecurso("team", LER));
+router.use("/commissions", exigeRecurso("team", LER));
 
 router.use("/copilot", exigeModulo("copilot"));
 router.use("/chat", exigeModulo("chat"));

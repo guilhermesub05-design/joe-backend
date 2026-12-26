@@ -7706,12 +7706,18 @@ async function asTrocar(){
   if(anuPeloSuporte()){anuPedirAoSuporte('ajuste');return;}
   const btn=document.getElementById('as-enviar');
   const antes=cobranca&&cobranca.assinatura;
+  const corpo={plano:asPlano,...anuCorpo(),...(typeof pl51Corpo==='function'?pl51Corpo(asPlano):{})};
+  // Issue #9: antes de confirmar, o que some na hora (o rebaixamento vale já) — sem surpresa.
   btn.disabled=true;
-  const r=await api('POST','/api/plano/assinar',{plano:asPlano,...anuCorpo(),...(typeof pl51Corpo==='function'?pl51Corpo(asPlano):{})});
+  const pv=await api('POST','/api/plano/previa-troca',corpo);
+  if(pv&&pv.aviso&&!confirm(pv.aviso+'\n\nConfirmar a mudança?')){btn.disabled=false;return;}
+  const r=await api('POST','/api/plano/assinar',corpo);
   btn.disabled=false;
   if(!r||r.error){asMostrarErro((r&&r.error)||'Não foi possível mudar a assinatura agora. Tente de novo em instantes.');return;}
   closeModal('modal-assinar');
-  toast(anuToastDaTroca(r,antes),'success');
+  // A subida numa assinatura em dia vale quando a fatura com o valor novo for paga.
+  if(r.assinatura&&r.assinatura.pendente)toast(`Pedido registrado: o novo pacote vale assim que a fatura de ${anuReais(r.assinatura.pendente.valor)} for paga. Até lá, segue o de hoje.`,'success');
+  else toast(anuToastDaTroca(r,antes),'success');
   await carregarPlano();
 }
 function abrirCancelarAssinatura(){
@@ -33694,6 +33700,7 @@ function aprCopiar(){
         if (ps) cfg.precosDosPlanos.piso = ps.value.trim();
         if (im) cfg.precosDosPlanos.implantacao = im.value.trim();
         cfg.tabela = '2027';
+        cfg.ia = 'conversas';
         return cfg;
     }
     function estadoCfg(t, tipo) { const e = $('pl54-cfg-estado'); if (e) { e.textContent = t; e.setAttribute('data-t', tipo || ''); } }

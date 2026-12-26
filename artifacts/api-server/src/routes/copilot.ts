@@ -24,6 +24,7 @@ import {
   NOME_PLANO, RECURSOS, cotasEfetivas, diasAteRenovar, exigeRecurso, matrizDePlanos,
   planoParaLiberar, planoDaRequisicao, usoDoDono,
 } from "../lib/plano";
+import { ofertaDeCota, caminhoDaCota, ofertaDeUpgrade, fraseDoBloqueio } from "../lib/gating-regras";
 
 // Cota de reuniões: checada ANTES de gastar com o modelo, não depois. É a
 // única trava do app que protege custo real (cada análise é áudio enviado pro
@@ -45,7 +46,7 @@ async function verificaCotaReunioes(req: any, res: any): Promise<boolean> {
   if (!recursoComLicenca("copilot", plano, matriz, sob)) {
     res.status(403).json(sob.recursos.copilot === false
       ? { error: `${RECURSOS.copilot.nome} não está liberado na licença da sua empresa. Fale com o suporte do JOE.`, recurso: "copilot", plano_atual: plano, bloqueado_na_licenca: true }
-      : { error: minimo ? `${RECURSOS.copilot.nome} faz parte do plano ${NOME_PLANO[minimo]}.` : `${RECURSOS.copilot.nome} não faz parte do plano da sua empresa.`, recurso: "copilot", plano_atual: plano, plano_minimo: minimo });
+      : (() => { const upgrade = ofertaDeUpgrade({ plano, recurso: "copilot", matriz, personalizado: !!sob.personalizado }); return { error: fraseDoBloqueio("copilot", upgrade), recurso: "copilot", plano_atual: plano, plano_minimo: minimo, upgrade }; })());
     return false;
   }
 
@@ -53,11 +54,12 @@ async function verificaCotaReunioes(req: any, res: any): Promise<boolean> {
   if (limite === null) return true;
   const { reunioes } = await usoDoDono(ownerId(req));
   if (reunioes < limite) return true;
+  const upgrade = ofertaDeCota({ plano, cota: "reunioes", matriz, personalizado: !!sob.personalizado });
   res.status(402).json({
-    error: `Você já analisou ${reunioes} ${reunioes === 1 ? "reunião" : "reuniões"} este mês — o limite do plano ${NOME_PLANO[plano]} é ${limite}. Renova em ${diasAteRenovar()} dia(s).`,
+    error: `Você já analisou ${reunioes} ${reunioes === 1 ? "reunião" : "reuniões"} este mês — o limite do plano ${NOME_PLANO[plano]} é ${limite}. Renova em ${diasAteRenovar()} dia(s).` + caminhoDaCota(upgrade),
     recurso: "copilot",
     plano_atual: plano,
-    cota: { usado: reunioes, limite, renova_em_dias: diasAteRenovar() },
+    cota: { usado: reunioes, limite, renova_em_dias: diasAteRenovar() }, upgrade,
   });
   return false;
 }

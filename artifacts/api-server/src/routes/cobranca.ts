@@ -34,6 +34,7 @@ import { esquecerLicenca } from "../lib/licenca";
 import { configGoogle, googleConfigurado } from "../lib/loja-google";
 import { appleConfigurada, tokenDaCompra } from "../lib/loja-apple";
 import { PRODUTOS_GOOGLE } from "../lib/loja-regras";
+import { trocaDePacote, avisoDoRebaixamento } from "../lib/gating-regras";
 
 // ── O aviso do Asaas: público, autenticado pelo token do cabeçalho ──────────
 export const webhookAsaasRouter: IRouter = Router();
@@ -120,6 +121,23 @@ function soDiretor(req: Request): string | null {
   if (req.user?.role !== "diretor" || req.visitandoPortal) return "Só o diretor da empresa contrata ou cancela a assinatura.";
   return null;
 }
+
+// Issue #9: antes de confirmar a troca, o que se ganha e o que some na hora (o aviso do rebaixamento) e se a
+// subida espera o pagamento. Só lê: nada muda aqui.
+router.post("/plano/previa-troca", async (req, res): Promise<void> => {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essencial, Pro, Scale ou Personalizado." }); return; }
+  const matriz = await matrizDePlanos();
+  const modulos = lerModulos(b.modulos) ?? {};
+  const avulsos = lerAvulsos(b.vendedores_avulsos) ?? 0;
+  const atual = await assinaturaDaEmpresa(ownerId(req));
+  const viva = atual && atual.status !== "cancelada" && atual.assinaturaGateway ? atual : null;
+  if (!viva) { res.json({ troca: null, aviso: null, espera_pagamento: false }); return; }
+  const troca = trocaDePacote(
+    { plano: viva.plano, modulos: lerModulos(viva.modulos, false) ?? {}, avulsos: viva.vendedoresExtras },
+    { plano: String(b.plano), modulos, avulsos }, matriz);
+  res.json({ troca, aviso: avisoDoRebaixamento(troca), espera_pagamento: troca.sobe && (viva.status === "ativa" || viva.status === "atrasada") });
+});
 
 router.post("/plano/assinar", async (req, res): Promise<void> => {
   const recusa = soDiretor(req);

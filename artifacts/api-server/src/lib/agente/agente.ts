@@ -69,6 +69,8 @@ import {
   type Tentativa,
 } from "./revezamento";
 import { avisosDeFora, mensagemDePrazo, problemasDasTentativas, problemasGuardados, type Problema } from "./avisos";
+import { empresaTemRecurso } from "../plano";
+import { RECURSOS, type Recurso } from "../plano-regras";
 import {
   decidir,
   ferramentasVisiveis,
@@ -767,6 +769,12 @@ export async function conversar(opts: {
   };
 }
 
+/** Issue #9: as ferramentas do JOE que usam um módulo do plano. */
+const RECURSO_DA_FERRAMENTA: Readonly<Record<string, Recurso>> = {
+  criar_proposta: "propostas", enviar_whatsapp: "whatsapp",
+  ler_emails: "caixa", ler_email: "caixa", enviar_email: "caixa", resumo_financeiro: "financeiro",
+};
+
 async function executar(
   ownerId: number,
   quem: { operador: string; alcance: Alcance; usuarioId?: number | null },
@@ -778,6 +786,12 @@ async function executar(
   if (!f) {
     return { type: "tool_result", tool_use_id: pedido.id, is_error: true,
       content: JSON.stringify({ erro: `Ferramenta "${pedido.name}" não existe.` }) };
+  }
+  // Issue #9: a ferramenta que usa um módulo só roda se a empresa tiver o módulo (o servidor, não a tela, decide).
+  const recurso = RECURSO_DA_FERRAMENTA[f.nome];
+  if (recurso && !(await empresaTemRecurso(ownerId, recurso).catch(() => false))) {
+    return { type: "tool_result", tool_use_id: pedido.id, is_error: true,
+      content: JSON.stringify({ erro: `O plano desta empresa não inclui ${RECURSOS[recurso].nome}. Para usar, faça o upgrade (ou acrescente o módulo) em Planos.` }) };
   }
   try {
     const saida = await f.executar(ownerId, pedido.input ?? {}, quem);

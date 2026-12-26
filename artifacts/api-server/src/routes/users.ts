@@ -24,6 +24,7 @@ import {
 } from "../lib/convite";
 import { enderecoDoLink } from "../lib/esqueci-senha";
 import { enviarPelaPlataforma } from "../lib/email-plataforma";
+import { ofertaDeCota, caminhoDaCota } from "../lib/gating-regras";
 
 const router: IRouter = Router();
 
@@ -186,9 +187,10 @@ async function retratoDaEquipe(exec: Executor, empresa: number, semUsuario?: num
  * Issue #17: quantos USUÁRIOS (logins) o plano desta empresa cobre — 5, 10 e 20 nos planos de venda; no
  * Personalizado, 5 mais os usuários extras. null = sem limite.
  */
-async function usuariosDoPlano(req: Request): Promise<{ limite: number | null; plano: string }> {
+async function usuariosDoPlano(req: Request): Promise<{ limite: number | null; plano: string; upgrade: ReturnType<typeof ofertaDeCota> }> {
   const [plano, matriz, sob] = await Promise.all([planoDaRequisicao(req), matrizDePlanos(), sobMedidaDoPedido(req)]);
-  return { limite: cotasComSobMedida(plano, matriz, sob).usuarios, plano: NOME_PLANO[plano] };
+  // Issue #9: o caminho para continuar vai junto do 402 (o plano acima, ou o usuário extra no Personalizado).
+  return { limite: cotasComSobMedida(plano, matriz, sob).usuarios, plano: NOME_PLANO[plano], upgrade: ofertaDeCota({ plano, cota: "usuarios", matriz, personalizado: !!sob.personalizado }) };
 }
 
 /** Quantos lugares na Equipe o plano desta empresa cobre (null = sem limite), e o nome do plano. */
@@ -361,11 +363,11 @@ router.post("/users", async (req, res): Promise<void> => {
 
   // Issue #17: o limite de usuários do plano vale no servidor (o Master Admin atravessa).
   if (eu.papel !== "admin" && companyId) {
-    const { limite, plano } = await usuariosDoPlano(req);
+    const { limite, plano, upgrade } = await usuariosDoPlano(req);
     if (limite !== null) {
       const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(usersTable).where(eq(usersTable.companyId, companyId));
       if (n >= limite) {
-        res.status(402).json({ error: `O plano ${plano} vai até ${limite} ${limite === 1 ? "usuário" : "usuários"} e a empresa já tem ${n}. Para convidar mais alguém, mude de plano em Planos (no Personalizado, contrate um usuário extra).`, limite_usuarios: limite });
+        res.status(402).json({ error: `O plano ${plano} vai até ${limite} ${limite === 1 ? "usuário" : "usuários"} e a empresa já tem ${n}.` + caminhoDaCota(upgrade) + " Quem já está continua.", recurso: "usuarios", limite, uso: n, upgrade });
         return;
       }
     }

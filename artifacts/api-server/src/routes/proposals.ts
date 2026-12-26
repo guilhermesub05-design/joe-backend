@@ -23,6 +23,7 @@ import {
 import { comprovanteDoAceite } from "../lib/aceite-comprovante";
 import { cobrarNoAceite, cobrancaPublica, cobrancasDasPropostas, contaAtiva, type CobrancaParaTela } from "../lib/asaas-empresa";
 import { documentoDoPagador } from "../lib/asaas-empresa-regras";
+import { ofertaDeCota, caminhoDaCota, ofertaDeUpgrade, fraseDoBloqueio } from "../lib/gating-regras";
 
 // Propostas seguem o negócio: o vendedor alcança as dos negócios dele e as
 // que ele mesmo criou; a gestão, todas. ("operador" agora é sempre a sessão,
@@ -160,7 +161,7 @@ router.post("/proposals", async (req, res): Promise<void> => {
   if (ehContrato && !recursoComLicenca("contratos", plano, matriz, sob)) {
     res.status(403).json(sob.recursos.contratos === false
       ? { error: `${RECURSOS.contratos.nome} não está liberado na licença da sua empresa. Fale com o suporte do JOE.`, recurso: "contratos", plano_atual: plano, bloqueado_na_licenca: true }
-      : { error: minContrato ? `${RECURSOS.contratos.nome} faz parte do plano ${NOME_PLANO[minContrato]}.` : `${RECURSOS.contratos.nome} não faz parte do plano da sua empresa.`, recurso: "contratos", plano_atual: plano, plano_minimo: minContrato });
+      : (() => { const upgrade = ofertaDeUpgrade({ plano, recurso: "contratos", matriz, personalizado: !!sob.personalizado }); return { error: fraseDoBloqueio("contratos", upgrade), recurso: "contratos", plano_atual: plano, plano_minimo: minContrato, upgrade }; })());
     return;
   }
   // A cota acompanha o acesso (cotasEfetivas): zera onde Propostas está
@@ -169,10 +170,11 @@ router.post("/proposals", async (req, res): Promise<void> => {
   if (!ehContrato && limitePropostas !== null) {
     const { propostas } = await usoDoDono(oid);
     if (propostas >= limitePropostas) {
+      const upgrade = ofertaDeCota({ plano, cota: "propostas", matriz, personalizado: !!sob.personalizado });
       res.status(402).json({
-        error: `Você já criou ${propostas} propostas este mês — o limite do plano ${NOME_PLANO[plano]} é ${limitePropostas}. Renova em ${diasAteRenovar()} dia(s).`,
+        error: `Você já criou ${propostas} propostas este mês — o limite do plano ${NOME_PLANO[plano]} é ${limitePropostas}. Renova em ${diasAteRenovar()} dia(s).` + caminhoDaCota(upgrade),
         recurso: "propostas", plano_atual: plano,
-        cota: { usado: propostas, limite: limitePropostas, renova_em_dias: diasAteRenovar() },
+        cota: { usado: propostas, limite: limitePropostas, renova_em_dias: diasAteRenovar() }, upgrade,
       });
       return;
     }

@@ -2111,6 +2111,7 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ia_cerebro" text;--> statement-
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "preco_travado" jsonb;--> statement-breakpoint
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "implantacao_negociada" jsonb;--> statement-breakpoint
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "implantacao" jsonb;--> statement-breakpoint
+ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "pendente" jsonb;--> statement-breakpoint
 -- Issue #5: o vínculo pelo e-mail é preenchido UMA vez, quando a coluna nasce. Depois disso só a
 -- Equipe e os convites mexem nele (um "desligar" não pode voltar no próximo boot).
 DO $$ BEGIN
