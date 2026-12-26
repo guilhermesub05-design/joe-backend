@@ -10,6 +10,9 @@ export const sellersTable = pgTable("sellers", {
   name: text("name").notNull(),
   role: text("role").notNull(),
   email: text("email"),
+  // O login (users.id) deste cadastro da Equipe (issue #5). Vazio = sem login ligado; o
+  // e-mail fica só de reserva para quem ainda não tem o id (lib/vinculo-equipe.ts).
+  userId: integer("user_id"),
   status: sellerStatusEnum("status").notNull().default("offline"),
   revenue: numeric("revenue", { precision: 15, scale: 2 }).notNull().default("0"),
   target: numeric("target", { precision: 15, scale: 2 }).notNull().default("15000"),
