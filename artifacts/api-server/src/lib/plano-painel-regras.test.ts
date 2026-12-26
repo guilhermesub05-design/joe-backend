@@ -287,7 +287,7 @@ describe("uma funcionalidade que depende de outra não fica abaixo dela", () => 
 
   test("subir o requisito acima do dependente também é recusado", () => {
     // O outro caminho para a mesma incoerência (reformulação PME, #17: Contratos já está no topo, o Scale):
-    // Propostas sobe para o Pro no mesmo pedido em que Contratos desce para o Essencial.
+    // Propostas sobe para o Pro no mesmo pedido em que Contratos desce para o Essential.
     const { recusadas } = validarMudancas({ propostas: "business", contratos: "pro" }, MATRIZ_PADRAO);
     assert.equal(recusadas.length, 1);
     assert.match(recusadas[0]!, /Contratos/);
@@ -396,7 +396,7 @@ describe("chave por plano", () => {
 
   test("os módulos do dia a dia também são da matriz: o Kanban e a Agenda em todo plano; o resto a partir do Standard (melhorias-54)", () => {
     for (const r of ["kanban", "agenda"] as const) assert.deepEqual(planosDoRecurso(r), ["free", "standard", "pro", "business", "ultra"], r);
-    // Reformulação PME (#17): Contatos, Suporte e o WhatsApp manual no Standard; Equipe e E-mail no Essencial.
+    // Reformulação PME (#17): Contatos, Suporte e o WhatsApp manual no Standard; Equipe e E-mail no Essential.
     for (const r of ["contatos", "suporte", "whatsapp"] as const) assert.deepEqual(planosDoRecurso(r), ["standard", "pro", "business", "ultra"], r);
     for (const r of ["team", "caixa"] as const) assert.deepEqual(planosDoRecurso(r), ["pro", "business", "ultra"], r);
   });

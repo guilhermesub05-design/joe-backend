@@ -74,11 +74,11 @@ test("datas: o próximo mês (fim de mês incluído), hoje em Brasília, a data 
 });
 
 test("preços e descrição da fatura", () => {
-  // Reformulação PME (#17): Standard 99, Essencial ("pro") 297, Pro ("business") 497, Scale ("ultra") 897, Personalizado com base 249.
+  // Reformulação PME (#17): Standard 99, Essential ("pro") 297, Pro ("business") 497, Scale ("ultra") 897, Personalizado com base 249.
   assert.deepEqual(PRECO_MENSAL, { standard: 99, pro: 297, business: 497, ultra: 897, personalizado: 249 });
   assert.ok(ehPlanoPago("pro") && ehPlanoPago("standard") && ehPlanoPago("business") && ehPlanoPago("ultra") && ehPlanoPago("personalizado"));
   assert.ok(!ehPlanoPago("free") && !ehPlanoPago("PRO") && !ehPlanoPago("enterprise") && !ehPlanoPago("toString"));
-  assert.equal(descricaoDaAssinatura("pro", "Acme"), "JOE — plano Essencial (Acme)");
+  assert.equal(descricaoDaAssinatura("pro", "Acme"), "JOE — plano Essential (Acme)");
   assert.equal(descricaoDaAssinatura("business", "Acme"), "JOE — plano Pro (Acme)");
 });
 

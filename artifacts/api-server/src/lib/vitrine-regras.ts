@@ -76,7 +76,7 @@ export type CardDoPlano = {
    */
   /** `cota`: a linha mede uma cota (a tela põe a barra de uso no plano em vigor). */
   itens: { t: string; destaque?: boolean; cota?: "vendedores" | "reunioes" | "usuarios" | "conversas" }[];
-  /** Issue #17: o plano está à venda (Essencial, Pro e Scale); o Gratuito e o Standard ficam só para quem já está neles. */
+  /** Issue #17: o plano está à venda (Essential, Pro e Scale); o Gratuito e o Standard ficam só para quem já está neles. */
   na_vitrine: boolean;
   /** Issue #17: a franquia de IA do plano, em conversas por mês (nunca tokens na tela). */
   conversas: number;

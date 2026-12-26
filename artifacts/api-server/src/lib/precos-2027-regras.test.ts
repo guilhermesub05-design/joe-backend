@@ -9,8 +9,8 @@ import { limitesDeIa } from "./ia-limite-regras.ts";
 import { emModoLeitura, liberadoNaLeitura } from "./modo-leitura-regras.ts";
 import { TESTE_DO_CADASTRO } from "./vitrine-regras.ts";
 
-test("a tabela PME (#17): Standard R$ 99, Essencial R$ 297, Pro R$ 497, Scale R$ 897 e o Personalizado à venda", () => {
-  assert.deepEqual([NOME_PLANO.pro, NOME_PLANO.business, NOME_PLANO.ultra], ["Essencial", "Pro", "Scale"]);
+test("a tabela PME (#17): Standard R$ 99, Essential R$ 297, Pro R$ 497, Scale R$ 897 e o Personalizado à venda", () => {
+  assert.deepEqual([NOME_PLANO.pro, NOME_PLANO.business, NOME_PLANO.ultra], ["Essential", "Pro", "Scale"]);
   assert.deepEqual([PRECO_MENSAL.pro, PRECO_MENSAL.business, PRECO_MENSAL.ultra, PRECO_MENSAL.personalizado], [297, 497, 897, 249]);
   assert.deepEqual([...PLANOS_NA_VITRINE], ["standard", "pro", "business", "ultra", "personalizado"]);
   assert.ok(estaNaVitrine("standard") && !estaNaVitrine("free"), "o Standard volta à venda; o Gratuito fica fora");
@@ -28,7 +28,7 @@ test("piso do Personalizado: nunca menos de R$ 347 por mês", () => {
 test("sugestão de plano fechado: quando o montado custa o mesmo ou mais que um plano que já tem tudo aquilo", () => {
   // Pouca coisa: o Personalizado é o caminho (no piso), sem sugestão.
   assert.equal(sugestaoDePlanoFechado({ modulos: { dashboard: 1 }, extras: 0 }), null);
-  // O Personalizado já traz 5 usuários e o Essencial cobre 3: o Essencial nunca é a sugestão (não cabe a equipe).
+  // O Personalizado já traz 5 usuários e o Essential cobre 3: o Essential nunca é a sugestão (não cabe a equipe).
   const montado = { dashboard: 1, propostas: 1, produtos: 1, whatsapp: 1, chat: 1 };
   assert.equal(sugestaoDePlanoFechado({ modulos: montado, extras: 0 }), null, "R$ 374 com 5 usuários: o Pro (R$ 497) custa mais");
   // Muita coisa: a soma passa de R$ 497 e o Pro tem tudo isso (e 8 usuários). Sem Propostas: no Personalizado

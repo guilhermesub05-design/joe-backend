@@ -11,11 +11,11 @@ const cards = (m: Matriz, cfg = CONFIG_PADRAO) => vitrineDosPlanos(m, cotasEfeti
 const linhas = (c: { itens: { t: string }[] }) => c.itens.map((i) => i.t);
 
 describe("a vitrine dos planos (a tela de Planos e o site)", () => {
-  test("a escada (reformulação PME, #17): Standard, Essencial, Pro e Scale à venda, cada um com o que o de baixo tem", () => {
+  test("a escada (reformulação PME, #17): Starter, Essential, Pro e Scale à venda, cada um com o que o de baixo tem", () => {
     const [free, std, pro, bus, ultra] = cards(MATRIZ_PADRAO);
     assert.deepEqual([free!.preco, std!.preco, pro!.preco, bus!.preco, ultra!.preco], [0, 99, 297, 497, 897]);
     assert.deepEqual([free!.na_vitrine, std!.na_vitrine, pro!.na_vitrine, bus!.na_vitrine, ultra!.na_vitrine], [false, true, true, true, true]);
-    assert.deepEqual([std!.nome, pro!.nome, bus!.nome, ultra!.nome], ["Standard", "Essencial", "Pro", "Scale"]);
+    assert.deepEqual([std!.nome, pro!.nome, bus!.nome, ultra!.nome], ["Starter", "Essential", "Pro", "Scale"]);
     assert.deepEqual(free!.novos, ["Kanban CRM", "Agenda"], "o Gratuito: só o Kanban e a Agenda");
     assert.equal(std!.base, null, "o Standard é o primeiro à venda: lista tudo o que tem");
     assert.ok(std!.novos.includes("Kanban CRM") && std!.novos.includes("Contatos") && std!.novos.includes("Disparo por WhatsApp"));
@@ -35,10 +35,10 @@ describe("a vitrine dos planos (a tela de Planos e o site)", () => {
     const [free, std, pro, bus, ultra] = cards(MATRIZ_PADRAO);
     assert.deepEqual(linhas(free!), ["Até 1 vendedor", "Kanban CRM — 4 estágios", "Agenda de reuniões e compromissos"], "plano antigo: como era");
     assert.deepEqual(linhas(std!).slice(0, 2), ["Até 2 usuários", "Sem o agente de IA"]);
-    assert.deepEqual(linhas(pro!).slice(0, 3), ["Tudo do Standard", "Até 3 usuários", "IA do JOE: 300 conversas por mês"]);
+    assert.deepEqual(linhas(pro!).slice(0, 3), ["Tudo do Starter", "Até 3 usuários", "IA do JOE: 300 conversas por mês"]);
     for (const c of [free, std, pro, bus, ultra]) assert.ok(!linhas(c!).some((l) => /tokens/.test(l)), `${c!.chave}: o card não fala de tokens`);
     assert.ok(linhas(pro!).includes("Score de qualificação de leads"));
-    assert.deepEqual(linhas(bus!).slice(0, 3), ["Tudo do Essencial", "Até 8 usuários", "IA do JOE: 1.000 conversas por mês"]);
+    assert.deepEqual(linhas(bus!).slice(0, 3), ["Tudo do Essential", "Até 8 usuários", "IA do JOE: 1.000 conversas por mês"]);
     assert.deepEqual(bus!.itens.find((i) => /14 dias/.test(i.t)), { t: "14 dias grátis para testar", destaque: true }, "o '*' da linha livre vira destaque");
     assert.deepEqual(linhas(ultra!).slice(0, 3), ["Tudo do Pro", "Até 15 usuários", "IA do JOE: 2.500 conversas por mês"]);
     assert.equal(ultra!.itens.find((i) => /Copilot —/.test(i.t))?.t, "JOE Copilot — reuniões ilimitadas");
@@ -77,7 +77,7 @@ describe("a configuração dos planos (o Command Center)", () => {
   test("o que vem estragado é recusado com o motivo; o que falta fica no padrão", () => {
     const { config, erros } = lerConfigDosPlanos({ cotas: { pro: { vendedores: -1, reunioes: "" } }, tokens: { ultra: 1.5 }, precos: { dashboard: "abc", carteira: "39,90", marketing: null }, popular: "premium" });
     assert.equal(erros.length, 4, erros.join(" | "));
-    assert.equal(config.cotas.pro.vendedores, null, "o estragado fica no padrão (o Essencial não limita a Equipe)");
+    assert.equal(config.cotas.pro.vendedores, null, "o estragado fica no padrão (o Essential não limita a Equipe)");
     assert.equal(config.cotas.pro.reunioes, null, "vazio é ilimitado");
     assert.equal(config.precos.carteira, 39.9);
     assert.equal(config.precos.marketing, null, "sem preço: não vende avulso");

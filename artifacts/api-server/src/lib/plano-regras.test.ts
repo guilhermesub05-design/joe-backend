@@ -70,7 +70,7 @@ test("dentroDaCota compara com < e não com <=", () => {
   // O Pro cobre 10 reuniões (melhorias-54: o que era do Standard): com 9 usadas
   // pode analisar, com 10 não pode. Trocar < por <= aqui daria uma reunião de
   // brinde em todo plano — o tipo de erro que só aparece na fatura do Gemini.
-  // Reformulação PME (#17): no Essencial ("pro") o limite é de 3 usuários; a Equipe não tem teto próprio.
+  // Reformulação PME (#17): no Essential ("pro") o limite é de 3 usuários; a Equipe não tem teto próprio.
   assert.equal(dentroDaCota("pro", "usuarios", 2), true);
   assert.equal(dentroDaCota("pro", "usuarios", 3), false);
   assert.equal(dentroDaCota("standard", "usuarios", 1), true);
@@ -114,7 +114,7 @@ test("uso que cabe no plano atual nunca recomenda subir", () => {
     ["free", { reunioes: 0, vendedores: 1, propostas: 0 }],
     ["standard", { reunioes: 0, vendedores: 2, propostas: 0 }],
     ["pro", { reunioes: 0, vendedores: 15, propostas: 400 }],
-    // (o Pro não tem cota própria que o Essencial não tenha: o mesmo uso cabe no Essencial, e a tela diz isso)
+    // (o Pro não tem cota própria que o Essential não tenha: o mesmo uso cabe no Essential, e a tela diz isso)
     ["ultra", { reunioes: 900, vendedores: 900, propostas: 900 }],
   ] as const;
   for (const [plano, uso] of casos) {
@@ -214,7 +214,7 @@ const MENU: { aba: string; recurso: string | null; minimo: "free" | "standard" |
   { aba: "contatos",  recurso: "contatos",     minimo: "standard" },
   { aba: "suporte",   recurso: "suporte",      minimo: "standard" },
   { aba: "whatsapp",  recurso: "whatsapp",     minimo: "standard" },
-  // Essencial R$ 297: o JOE AI, Propostas, E-mail, Equipe e metas.
+  // Essential R$ 297: o JOE AI, Propostas, E-mail, Equipe e metas.
   { aba: "b2bai",     recurso: "b2bai",        minimo: "pro" },
   { aba: "team",      recurso: "team",         minimo: "pro" },
   { aba: "ranking",   recurso: "ranking",      minimo: "pro" },

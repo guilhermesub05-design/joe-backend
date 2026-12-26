@@ -75,7 +75,7 @@ test("Comissões e Portal do cliente (dentro de outras telas) têm guarda com a 
   }
 });
 
-test("o Gratuito só abre o Kanban e a Agenda; o Ranking é do Essencial (reformulação PME, #17)", () => {
+test("o Gratuito só abre o Kanban e a Agenda; o Ranking é do Essential (reformulação PME, #17)", () => {
   // Decisão do Leandro (07/11/2026): a escada desceu um degrau e o Gratuito
   // ficou só com o Kanban e a Agenda. O cadeado no HTML continua certo: quem
   // acende é o applyPlan, a partir do que o servidor liberou. O que este teste

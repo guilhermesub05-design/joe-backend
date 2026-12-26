@@ -4586,7 +4586,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
         <p style="color:#2fe08a;font-size:11px;font-weight:700;margin:0">Gratuito</p><p style="color:#8a8a8a;font-size:9.5px;margin:2px 0 0">CRM + JOE grátis</p>
       </div>
       <div style="flex:1;text-align:center;padding:10px;border:1px solid #1e4a52;border-radius:10px;background:#0f2327">
-        <p style="color:#22d3ee;font-size:11px;font-weight:700;margin:0">Standard</p><p style="color:#8a8a8a;font-size:9.5px;margin:2px 0 0">WhatsApp + BI</p>
+        <p style="color:#22d3ee;font-size:11px;font-weight:700;margin:0">Starter</p><p style="color:#8a8a8a;font-size:9.5px;margin:2px 0 0">CRM + WhatsApp</p>
       </div>
       <div style="flex:1;text-align:center;padding:10px;border:1px solid #262626;border-radius:10px;background:#141414">
         <p style="color:#8b5cf6;font-size:11px;font-weight:700;margin:0">Pro</p><p style="color:#8a8a8a;font-size:9.5px;margin:2px 0 0">IA B2B completa</p>
@@ -6019,7 +6019,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   </div>
   <div id="ua-sec-planos" role="tabpanel" aria-labelledby="ua-aba-planos" style="display:none">
     <p class="pl-titulo"><i class="fa-solid fa-layer-group" style="color:var(--brand-cyan-text);margin-right:8px"></i>Funcionalidades de cada plano</p>
-    <p class="pl-intro">Ligue e desligue cada funcionalidade em cada plano: Gratuito, Standard, Pro, Business e Ultra, cada um com a sua chave. Vale para todas as empresas daquele plano no clique seguinte delas — por isso nada é gravado antes de você ver quantas empresas ganham ou perdem acesso. Só você, como dono da plataforma, vê esta aba.</p>
+    <p class="pl-intro">Ligue e desligue cada funcionalidade em cada plano: Gratuito, Starter, Essential, Pro e Scale, cada um com a sua chave. Vale para todas as empresas daquele plano no clique seguinte delas — por isso nada é gravado antes de você ver quantas empresas ganham ou perdem acesso. Só você, como dono da plataforma, vê esta aba.</p>
     <div id="uapl-matriz" style="margin-top:14px"><p class="func-vazio">Carregando...</p></div>
     <div id="uapl-previa"></div>
   </div>
@@ -6067,7 +6067,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <div class="cc-filtros">
       <div class="cc-busca"><i class="fa-solid fa-magnifying-glass"></i><input id="emp-busca" type="search" placeholder="Buscar por empresa, fundador ou e-mail" autocomplete="off" oninput="ccEmpresasDesenhar()"></div>
       <select class="cc-sel" id="emp-plano" aria-label="Plano" onchange="ccEmpresasDesenhar()">
-        <option value="">Todos os planos</option><option value="free">Gratuito</option><option value="standard">Standard</option><option value="pro">Pro</option><option value="business">Business</option><option value="ultra">Ultra</option><option value="teste">Em teste</option>
+        <option value="">Todos os planos</option><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Pro</option><option value="business">Business</option><option value="ultra">Ultra</option><option value="teste">Em teste</option>
       </select>
       <div class="cc-chips" role="group" aria-label="Situação" id="emp-situacao"></div>
       <span class="cc-conta" id="emp-conta"></span>
@@ -6412,7 +6412,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <div style="display:none"><label class="lbl">WhatsApp Phone ID</label><input id="cfg-wpp-pid" type="text" placeholder="123456789012345" class="inp"></div>
       <div style="display:none"><label class="lbl">WhatsApp Token</label><input id="cfg-wpp-token" type="password" placeholder="EAAxxxxxxx..." class="inp"></div>
       <div><label class="lbl">Meta Mensal (R$)</label><input id="cfg-meta" type="number" class="inp" placeholder="ex.: 50000"></div>
-      <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" onchange="applyPlan(this.value)"><option value="free">Gratuito</option><option value="standard">Standard</option><option value="pro">Pro</option><option value="business">Business</option><option value="ultra">Ultra</option></select></div>
+      <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" onchange="applyPlan(this.value)"><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Pro</option><option value="business">Business</option><option value="ultra">Ultra</option></select></div>
     </div>
   </div>
   <div class="card" style="margin-bottom:13px">
@@ -6458,7 +6458,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <p id="cfg-ia-uso" class="cfg-ia-uso" style="display:none"></p>
     <div id="mia-box" class="mia-box">
       <span id="mia-status" class="mia-status">Carregando a conta de IA...</span>
-      <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essencial 500, Pro 1.500, Scale 3.000); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
+      <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essential 300, Pro 1.000, Scale 2.500); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
       <div class="mia-acoes"><button type="button" class="btn-p" id="mia-conectar" onclick="miaConectar()"><i class="fa-solid fa-plug" style="margin-right:6px"></i>Conectar com a OpenRouter (1 clique)</button><button type="button" class="btn-g" id="mia-desconectar" onclick="miaDesconectar()" style="display:none">Desconectar</button><a class="btn-g" href="https://openrouter.ai" target="_blank" rel="noopener">Abrir a OpenRouter</a></div>
       <p id="mia-so-diretor" class="mia-dica" style="display:none">Quem conecta e desconecta a conta é o diretor da empresa.</p>
       <div id="mia-cerebro-box" style="display:none;margin-top:12px;max-width:460px"><label class="lbl" for="mia-cerebro">O cérebro do JOE</label><select id="mia-cerebro" class="inp" onchange="miaCerebro(this.value)"></select><p id="mia-cerebro-txt" class="mia-dica" style="margin-top:6px"></p></div>
@@ -7822,9 +7822,9 @@ const PLANOS_UI={
     ],
   },
   standard:{
-    nome:'STANDARD',cor:'#22d3ee',fundo:'#0c2a33',ico:'fa-rocket',popular:true,
+    nome:'STARTER',cor:'#22d3ee',fundo:'#0c2a33',ico:'fa-rocket',popular:true,
     para:'Para o time operando — execução do dia a dia.',
-    preco:'R$99',sufixo:'/mês',nota:'por mês, sem fidelidade',btn:'Assinar Standard',
+    preco:'R$99',sufixo:'/mês',nota:'por mês, sem fidelidade',btn:'Assinar Starter',
     itens:[
       {t:'Tudo do Gratuito'},
       {t:'Dashboard de vendas em tempo real',rec:'dashboard'},
@@ -7854,7 +7854,7 @@ const PLANOS_UI={
     para:'Para o gestor — inteligência sobre o que aconteceu e por quê.',
     preco:'R$197',sufixo:'/mês',nota:'por mês, sem fidelidade',btn:'Assinar Pro',
     itens:[
-      {t:'Tudo do Standard'},
+      {t:'Tudo do Starter'},
       {ia:true,destaque:true},
       {cota:'vendedores',modo:'ate',sing:'vendedor',plu:'vendedores'},
       {t:'JOE Copilot',cota:'reunioes',modo:'mes',pre:'JOE Copilot — ',sing:'reunião',plu:'reuniões',destaque:true,rec:'copilot'},
@@ -9168,7 +9168,7 @@ function closeModal(id){document.getElementById(id).style.display='none';}
 // ── PLAN & LOCKS ──────────────────────────────────────────────────
 function applyPlan(plan){
   currentPlan=plan;
-  const planNames={free:'Plano Gratuito',standard:'Plano Standard',pro:'Plano Pro',business:'Plano Business',ultra:'Plano Ultra'};
+  const planNames={free:'Plano Gratuito',standard:'Plano Starter',pro:'Plano Essential',business:'Plano Pro',ultra:'Plano Scale'};
   const lbl=document.getElementById('plan-label');
   // "em teste" no rótulo: sem isso, quem ganhou 30 dias de Pro leria "Plano
   // Pro" o mês inteiro e acharia que assinou.
@@ -9759,7 +9759,7 @@ async function selectPlan(plan){
 // caminho que existe — e é melhor que um botão que finge.
 function pedirAssinatura(plan){
   if(lojaModo()){lojaSelecionar(plan);return;}
-  const nomes=(planoUso&&planoUso.planos_nomes)||{free:'Gratuito',standard:'Standard',pro:'Pro'};
+  const nomes=(planoUso&&planoUso.planos_nomes)||{free:'Gratuito',standard:'Starter',pro:'Essential',business:'Pro',ultra:'Scale'};
   const nome=nomes[plan]||(plan==='personalizado'?'Personalizado':plan);
   if(typeof canAccess==='function'&&!canAccess('suporte')){
     toast(`Para mudar para o ${nome}, fale com o gestor da sua empresa.`,'info');
@@ -20917,7 +20917,7 @@ function atvDicas(t){
 function atvContato(t){
   const c=t.contato;if(!c)return '<span class="atv-mudo">—</span>';
   const pn=(c.nome||'').trim().split(/\s+/)[0]||'';
-  const txt=`Olá${pn?', '+pn:''}! Tudo bem? Aqui é do JOE: vi que a ${t.empresa} está testando o ${t.plano==='pro'?'Pro':'Standard'}. Posso te ajudar a deixar tudo funcionando?`;
+  const txt=`Olá${pn?', '+pn:''}! Tudo bem? Aqui é do JOE: vi que a ${t.empresa} está testando o ${t.plano==='business'?'Pro':t.plano==='pro'?'Essential':'Starter'}. Posso te ajudar a deixar tudo funcionando?`;
   const bts=[];
   if(c.whatsapp)bts.push(`<a class="atv-bt" href="https://wa.me/${encodeURIComponent(c.whatsapp)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" aria-label="WhatsApp para ${esc(c.nome||t.empresa)}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>`);
   if(c.email)bts.push(`<a class="atv-bt" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('O seu teste do JOE')}&body=${encodeURIComponent(txt)}" aria-label="E-mail para ${esc(c.nome||t.empresa)}"><i class="fa-regular fa-envelope" aria-hidden="true"></i></a>`);
@@ -20934,7 +20934,7 @@ function atvDesenhar(){
   const linhas=lista.map(t=>{
     const nv=ATV_NIVEL[t.ativacao.nivel]||ATV_NIVEL.comecando;
     const proximo=t.ativacao.passos.find(p=>!p.feito);
-    const dia=t.ativo?`<b>${t.dia}º</b> de ${t.dias}<small>termina ${atvData(t.fim)}</small>`:`<b>acabou</b><small>${atvData(t.fim)}${t.contratado!=='free'?' · assinou o '+esc(t.contratado==='pro'?'Pro':'Standard'):''}</small>`;
+    const dia=t.ativo?`<b>${t.dia}º</b> de ${t.dias}<small>termina ${atvData(t.fim)}</small>`:`<b>acabou</b><small>${atvData(t.fim)}${t.contratado!=='free'?' · assinou o '+esc(t.contratado==='ultra'?'Scale':t.contratado==='business'?'Pro':t.contratado==='pro'?'Essential':'Starter'):''}</small>`;
     return `<tr class="${t.ativo?'':'atv-fim'}">
       <td><div class="atv-emp"><b>${esc(t.empresa)}</b><span class="atv-tag">${t.origem==='cadastro'?'cadastro pelo site':'concedido por você'}</span></div></td>
       <td class="atv-dia">${dia}</td>
@@ -21157,7 +21157,7 @@ function valDesenhar(){
   const destaques=r.destaques&&r.destaques.length?`<ul class="val-destaques">${r.destaques.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:'';
   const u=planoUso,diretor=ehDiretoria()&&currentUser?.role!=='admin';
   const proximo=u&&u.em_teste?u.plano:(u&&u.contratado==='free'?'pro':u&&u.contratado==='standard'?'pro':null);
-  const nomeProx=proximo==='pro'?'Pro':proximo==='standard'?'Standard':'';
+  const nomeProx=proximo==='pro'?'Essential':proximo==='standard'?'Starter':'';
   const cta=diretor&&proximo&&(u.em_teste||u.contratado!==proximo)
     ?`<div class="val-cta"><p>${u&&u.em_teste?`Seu teste do ${esc(nomeProx)} acaba em ${u.teste_dias_restantes} ${u.teste_dias_restantes===1?'dia':'dias'}. Para seguir com tudo isso, assine agora — leva um minuto.`:`Quer o que o ${esc(nomeProx)} tem a mais? Assine agora — leva um minuto.`}</p>
       <button type="button" class="btn-p" onclick="valAssinar('${proximo}')"><i class="fa-solid fa-rocket" aria-hidden="true" style="margin-right:7px"></i>${u&&u.em_teste?'Continuar no ':'Assinar o '}${esc(nomeProx)}</button></div>`:'';
@@ -21215,7 +21215,7 @@ function valLimite(d){
 }
 function valBotaoDoTeste(u){
   if(!u||!u.em_teste||!ehDiretoria()||currentUser?.role==='admin')return '';
-  const nome=u.plano==='ultra'?'Ultra':u.plano==='business'?'Business':u.plano==='pro'?'Pro':u.plano==='standard'?'Standard':'';
+  const nome=u.plano==='ultra'?'Scale':u.plano==='business'?'Pro':u.plano==='pro'?'Essential':u.plano==='standard'?'Starter':'';
   return nome?`<button type="button" class="btn-s btn-p" onclick="valAssinar('${u.plano}')">Continuar no ${nome}</button>`:'';
 }
 
@@ -21226,7 +21226,7 @@ function valBotaoDoTeste(u){
 // (lib/cobranca-regras.ts); aqui se escolhe e se mostra a conta.
 const ANU={ciclo:null,preset:null};
 const AS_ESC={ciclo:'mensal',avulsos:0,min:0,plano:null};
-// Reformulação PME (#17): Standard 99, Essencial (pro) 297, Pro (business) 497, Scale (ultra) 897, Personalizado 249 (piso 347), usuário extra 39.
+// Reformulação PME (#17): Starter (standard) 99, Essential (pro) 297, Pro (business) 497, Scale (ultra) 897, Personalizado 249 (piso 347), usuário extra 39.
 const ANU_PADRAO={standard:99,pro:297,business:497,ultra:897,personalizado:249,avulso:39,meses:10,piso:347};
 function anuMensal(p){const c=cobranca;return c&&c.precos&&c.precos[p]?c.precos[p].valor:ANU_PADRAO[p];}
 function anuMeses(){const c=cobranca;return (c&&c.meses_pagos_no_anual)||ANU_PADRAO.meses;}
@@ -22077,7 +22077,7 @@ function ccLojaAppleHTML(ap){
     ${teste&&!teste.ok?`<div class="cc-aviso perigo" style="margin-top:10px"><i class="fa-solid fa-circle-xmark"></i><span>${esc(teste.erro||'A Apple recusou.')}</span></div>`:''}
     <p class="cc-loja-sub">As assinaturas na App Store Connect (um grupo só) — o preço da loja é o do site mais a taxa</p>
     ${ccLojaTabela(ap.tabela,null)}
-    <p class="cc-nota">Os mesmos 4 IDs, num grupo de assinaturas só, com o Pro acima do Standard (a Apple troca de plano dentro do grupo). A Apple tem uma tabela de preços fixa: para o Brasil, escolha o preço igual ao "Na loja" ou o primeiro acima. A taxa é de 15% no Small Business Program (e nas assinaturas com mais de um ano) e de 30% fora dele; ela entra no MRR como custo.</p>`;
+    <p class="cc-nota">Os mesmos 4 IDs, num grupo de assinaturas só, com os planos em ordem, do Starter ao Scale (a Apple troca de plano dentro do grupo). A Apple tem uma tabela de preços fixa: para o Brasil, escolha o preço igual ao "Na loja" ou o primeiro acima. A taxa é de 15% no Small Business Program (e nas assinaturas com mais de um ano) e de 30% fora dele; ela entra no MRR como custo.</p>`;
 }
 async function ccLojasSalvar(btn){
   const v=id=>(document.getElementById(id)?.value||'').trim();
@@ -22927,7 +22927,7 @@ function paAbasVisiveis(){
 function paModulo(chave){return paDados.catalogo.find(m=>m.chave===chave);}
 function paAjustaveis(papel){return paDados.catalogo.filter(m=>m[papel]==='ligado'||m[papel]==='desligado');}
 function paPlanoAtual(){return (planoUso&&planoUso.plano)||currentPlan||'free';}
-function paNomePlano(p){return ((planoUso&&planoUso.planos_nomes)||{free:'Gratuito',standard:'Standard',pro:'Pro',business:'Business',ultra:'Ultra'})[p]||p;}
+function paNomePlano(p){return ((planoUso&&planoUso.planos_nomes)||{free:'Gratuito',standard:'Starter',pro:'Essential',business:'Pro',ultra:'Scale'})[p]||p;}
 function paPlanoMinimo(chave){const r=RECURSO_DA_ABA[chave];return (r&&planoUso&&planoUso.matriz&&planoUso.matriz[r])||'free';}
 function paNoPlano(chave){const r=RECURSO_DA_ABA[chave];return !r||noPlanoDaEmpresa(r);}
 function paSelo(p){return `<span class="pa-selo ${esc(p)}">${p==='pro'?'<i class="fa-solid fa-bolt"></i>':''}${esc(paNomePlano(p))}</span>`;}
@@ -23814,7 +23814,7 @@ async function plPrecos27(){
   const r=await api('GET',`/api/admin/planos/empresas/${id}/precos-2027`);
   if(!r||r.error){box.innerHTML=`<p class="pl-resumo bloqueado">${esc((r&&r.error)||'Não consegui ler agora.')}</p>`;return;}
   const tv=r.preco_travado||{},im=r.implantacao_negociada||{};
-  const planos=[['pro','Essencial'],['business','Pro'],['ultra','Scale'],['personalizado','Personalizado']];
+  const planos=[['pro','Essential'],['business','Pro'],['ultra','Scale'],['personalizado','Personalizado']];
   box.innerHTML=`<div><span class="lbl">Preço de fundador (não mexe na tabela pública)</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
         <select id="pl27-plano" class="inp" style="max-width:160px" aria-label="Plano do preço de fundador">${planos.map(([k,n])=>`<option value="${k}"${tv.plano===k?' selected':''}>${n}</option>`).join('')}</select>
@@ -33669,8 +33669,8 @@ function aprCopiar(){
             + '<button type="button" class="btn-g" onclick="pl54ConfigPadrao()">Voltar ao padrão</button><button type="button" class="btn-p" id="pl54-cfg-salvar" onclick="pl54SalvarConfig()"><i class="fa-solid fa-floppy-disk" style="margin-right:6px"></i>Salvar os cards, os limites e os preços</button></div>';
     }
     // melhorias-101: o preço de cada plano por mês, a base do Personalizado, o vendedor a mais, o anual e o Enterprise.
-    // Issue #17: os nomes de venda (a chave pro é o Essencial; business, o Pro; ultra, o Scale). O Standard fica para quem já está nele.
-    const PAGOS = [['standard', 'Standard (fora da venda)'], ['pro', 'Essencial'], ['business', 'Pro'], ['ultra', 'Scale'], ['personalizado', 'Personalizado (a base)']];
+    // Issue #17: os nomes de venda (a chave pro é o Essential; business, o Pro; ultra, o Scale). O Standard fica para quem já está nele.
+    const PAGOS = [['standard', 'Starter'], ['pro', 'Essential'], ['business', 'Pro'], ['ultra', 'Scale'], ['personalizado', 'Personalizado (a base)']];
     const brl = function (v) { const n = Number(v); return v === null || v === undefined || v === '' ? '' : Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','); };
     function precosDosPlanosHtml(cfg) {
         const pp = cfg.precosDosPlanos || (CFG.dados && CFG.dados.padrao && CFG.dados.padrao.precosDosPlanos) || { mensal: {}, avulso: 29, mesesAnual: 10 };

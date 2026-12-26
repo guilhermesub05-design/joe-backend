@@ -38,13 +38,13 @@ export const PLANOS: Plano[] = ["free", "standard", "pro", "business", "ultra"];
 
 // Issue #17 (tabela 2027): as chaves internas continuam as mesmas (a matriz, as
 // cotas e o banco usam "pro", "business" e "ultra"), e os NOMES de venda são os
-// novos: pro = Essencial, business = Pro, ultra = Scale. Reformulação PME (#17,
+// novos: pro = Essential, business = Pro, ultra = Scale. Reformulação PME (#17,
 // 26/12/2026): o Standard volta à venda (R$ 99, o básico); o Gratuito fica só
 // para quem já está nele.
 export const NOME_PLANO: Record<Plano, string> = {
   free: "Gratuito",
-  standard: "Standard",
-  pro: "Essencial",
+  standard: "Starter",
+  pro: "Essential",
   business: "Pro",
   ultra: "Scale",
 };
@@ -98,7 +98,7 @@ export type Recurso =
  * por padrão), para o dono da plataforma poder tirar de um plano pela matriz.
  */
 // Reformulação PME (#17, 26/12/2026): Standard R$ 99 (o básico, com WhatsApp manual e sem agente de IA),
-// Essencial R$ 297 (o JOE AI, Propostas, E-mail, Equipe e metas), Pro R$ 497 (Financeiro, margem,
+// Essential R$ 297 (o JOE AI, Propostas, E-mail, Equipe e metas), Pro R$ 497 (Financeiro, margem,
 // Comissões, Carteira, Analytics BI, Marketing, HubSpot e o Agente WhatsApp) e Scale R$ 897 (Copilot,
 // CS, Contratos, Marca própria e o portal do cliente). Os comentários abaixo contam a história de cada item.
 export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: boolean }> = {
@@ -175,7 +175,7 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   prospeccao:   { minimo: "pro",      nome: "Prospecção na rua (mapa, CNPJ e voz)" },
   marca_propria: { minimo: "ultra",   nome: "Marca própria (White-Label)" },
   // Reformulação PME (#17, 26/12/2026): as Comissões saem da Equipe e viram módulo do Pro (fechamento
-  // financeiro de equipe maior); a Equipe e as metas ficam no Essencial.
+  // financeiro de equipe maior); a Equipe e as metas ficam no Essential.
   comissoes:    { minimo: "business", nome: "Comissões" },
   // O portal do cliente (o link de agendamento e o aceite online da proposta): vitrine da empresa, do Scale.
   portais:      { minimo: "ultra",    nome: "Portal do cliente (agendamento e aceite online)" },
@@ -201,9 +201,9 @@ export const COTAS: Record<Plano, Cotas> = {
   // e número inalcançável na tabela é exatamente a regra escrita em dois
   // lugares que discordam, que é o defeito que este arquivo existe para
   // evitar. Quem garante que continuam de acordo é o teste de coerência.
-  // Issue #17: nos planos de venda (Essencial, Pro e Scale) o limite é de
+  // Issue #17: nos planos de venda (Essential, Pro e Scale) o limite é de
   // usuários (5, 10 e 20); os cadastros da Equipe deixam de ter teto próprio.
-  // Reformulação PME (#17): 2, 3, 8 e 15 usuários; o Copilot (reuniões) só no Scale; Propostas do Essencial em diante.
+  // Reformulação PME (#17): 2, 3, 8 e 15 usuários; o Copilot (reuniões) só no Scale; Propostas do Essential em diante.
   free:     { reunioes: 0,    vendedores: 1,    propostas: 0,    usuarios: 1 },
   standard: { reunioes: 0,    vendedores: 2,    propostas: 0,    usuarios: 2 },
   pro:      { reunioes: 0,    vendedores: null, propostas: null, usuarios: 3 },

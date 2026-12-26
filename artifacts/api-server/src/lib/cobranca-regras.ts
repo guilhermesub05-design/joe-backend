@@ -40,14 +40,14 @@
 export const PLANOS_PAGOS = ["standard", "pro", "business", "ultra", "personalizado"] as const;
 export type PlanoPago = (typeof PLANOS_PAGOS)[number];
 /** melhorias-101: os preços de saída; o Master Admin muda à mão no Command Center (lib/planos-config-regras.ts). */
-// Issue #17 (tabela 2027): Essencial (chave "pro") R$ 397, Pro ("business") R$ 697, Scale ("ultra") R$ 1.197 e
+// Issue #17 (tabela 2027): Essential (chave "pro") R$ 397, Pro ("business") R$ 697, Scale ("ultra") R$ 1.197 e
 // o Personalizado com base de R$ 249 (até 5 usuários) mais os módulos, com piso de R$ 347. O Standard fica só
 // para quem já estava nele (fora da vitrine).
-// Reformulação PME (#17, 26/12/2026): Standard R$ 99, Essencial R$ 297, Pro R$ 497, Scale R$ 897; o Personalizado não muda.
+// Reformulação PME (#17, 26/12/2026): Standard R$ 99, Essential R$ 297, Pro R$ 497, Scale R$ 897; o Personalizado não muda.
 export const PRECO_MENSAL_PADRAO: Readonly<Record<PlanoPago, number>> = { standard: 99, pro: 297, business: 497, ultra: 897, personalizado: 249 };
 /** Os preços EM VIGOR (o mesmo objeto sempre: quem importou lê o valor de agora). */
 export const PRECO_MENSAL: Record<PlanoPago, number> = { ...PRECO_MENSAL_PADRAO };
-export const NOME_DO_PLANO: Record<PlanoPago, string> = { standard: "Standard", pro: "Essencial", business: "Pro", ultra: "Scale", personalizado: "Personalizado" };
+export const NOME_DO_PLANO: Record<PlanoPago, string> = { standard: "Starter", pro: "Essential", business: "Pro", ultra: "Scale", personalizado: "Personalizado" };
 /** Issue #17: o que se assina hoje (a vitrine, o seletor e a tela de Planos). O Standard e o Gratuito ficam só para quem já está neles. */
 // Reformulação PME (#17): o Standard volta à venda.
 export const PLANOS_NA_VITRINE: readonly PlanoPago[] = ["standard", "pro", "business", "ultra", "personalizado"];

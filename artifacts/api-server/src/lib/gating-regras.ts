@@ -27,7 +27,7 @@ export type Oferta =
 
 /**
  * Personalizado: o módulo do catálogo que libera o recurso. Plano fechado: o
- * primeiro plano à venda acima do atual que o tem (Essencial, Pro, Scale).
+ * primeiro plano à venda acima do atual que o tem (Essential, Pro, Scale).
  */
 export function ofertaDeUpgrade(o: { plano: Plano; recurso: Recurso; matriz?: Matriz; personalizado?: boolean }): Oferta {
   if (o.personalizado) {

@@ -126,7 +126,7 @@ function soDiretor(req: Request): string | null {
 // subida espera o pagamento. Só lê: nada muda aqui.
 router.post("/plano/previa-troca", async (req, res): Promise<void> => {
   const b = (req.body ?? {}) as Record<string, unknown>;
-  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essencial, Pro, Scale ou Personalizado." }); return; }
+  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essential, Pro, Scale ou Personalizado." }); return; }
   const matriz = await matrizDePlanos();
   const modulos = lerModulos(b.modulos) ?? {};
   const avulsos = lerAvulsos(b.vendedores_avulsos) ?? 0;
@@ -143,8 +143,8 @@ router.post("/plano/assinar", async (req, res): Promise<void> => {
   const recusa = soDiretor(req);
   if (recusa) { res.status(asaasConfigurado() ? 403 : 503).json({ error: recusa }); return; }
   const b = (req.body ?? {}) as Record<string, unknown>;
-  // Issue #17: só se assina o que está à venda (Essencial, Pro, Scale e Personalizado).
-  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essencial, Pro, Scale ou Personalizado." }); return; }
+  // Issue #17: só se assina o que está à venda (Essential, Pro, Scale e Personalizado).
+  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essential, Pro, Scale ou Personalizado." }); return; }
   // As funcionalidades do Personalizado: só as da tabela (o catálogo em vigor, com os preços do Command
   // Center — a leitura da matriz põe a configuração em vigor), dentro do máximo (lib/cobranca-regras.ts).
   await matrizDePlanos().catch(() => undefined);

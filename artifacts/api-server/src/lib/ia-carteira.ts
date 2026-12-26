@@ -298,7 +298,7 @@ export async function criarRecarga(o: { ownerId: number; pacotes: number; quem: 
   const pacotes = Math.floor(o.pacotes);
   if (!(pacotes >= 1 && pacotes <= MAX_PACOTES)) throw new ErroRecarga(400, `Escolha de 1 a ${MAX_PACOTES} pacotes.`);
   const [plano, extra] = await Promise.all([planoDoDono(o.ownerId), extraDaEmpresa(o.ownerId)]);
-  if (plano === "free" && !extra.personalizado) throw new ErroRecarga(403, "A recarga de tokens é para os planos pagos. Assine o Standard para usar a IA do JOE.");
+  if (plano === "free" && !extra.personalizado) throw new ErroRecarga(403, "A recarga de tokens é para os planos pagos. Assine o Essential para usar a IA do JOE.");
   await linhaDoCiclo(o.ownerId, agora);
   const p = pacoteDeRecarga();
   const tokens = p.tokens * pacotes, centavos = p.centavos * pacotes;

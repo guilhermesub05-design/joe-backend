@@ -53,7 +53,7 @@ export async function gravarConfigDosPlanos(config: ConfigDosPlanos, porQuem: st
 /** Os cards dos planos, o Personalizado (a tabela de marcação) e o Enterprise, com a configuração em vigor. */
 export async function vitrineCompleta(matriz: Matriz) {
   const cfg = await configDosPlanos();
-  // Issue #17: a vitrine mostra só o que está à venda (Essencial, Pro e Scale); o Gratuito e o Standard ficam fora.
+  // Issue #17: a vitrine mostra só o que está à venda (Essential, Pro e Scale); o Gratuito e o Standard ficam fora.
   const todos = vitrineDosPlanos(matriz, cotasEfetivasPorPlano(matriz), cfg);
   return {
     planos: todos.filter((c) => c.na_vitrine),

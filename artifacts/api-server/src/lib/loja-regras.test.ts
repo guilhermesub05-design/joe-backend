@@ -15,7 +15,7 @@ test("o preço na loja: o do site mais a taxa, para cima no próximo ,90; o que 
   assert.equal(precoNaLoja(100, 15), 117.9, "117,65 → 117,90");
   for (const l of tabelaDaLoja(15)) assert.ok(l.liquido >= l.preco_site, `${l.produto}: ${l.liquido} ≥ ${l.preco_site}`);
   const t = tabelaDaLoja(15).find((l) => l.produto === "joe_pro_anual")!;
-  assert.deepEqual([t.preco_site, t.preco_loja, t.taxa], [2970, 3494.9, 524.24]); // reformulação PME (#17): Essencial anual
+  assert.deepEqual([t.preco_site, t.preco_loja, t.taxa], [2970, 3494.9, 524.24]); // reformulação PME (#17): Essential anual
   assert.equal(taxaSobre(234.9, 15), 35.24);
   assert.equal(lerTaxa("15,5"), 15.5);
   assert.equal(lerTaxa(60), null);

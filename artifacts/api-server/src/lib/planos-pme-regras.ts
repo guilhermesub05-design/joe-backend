@@ -1,8 +1,8 @@
 // ───────────────────────────────────────────────────────────
 // A reformulação PME dos planos (#17, 26/12/2026) — a virada, sem banco.
 //
-// Standard R$ 99, Essencial R$ 297, Pro R$ 497, Scale R$ 897. Módulos desceram
-// de plano (Contratos e Copilot saem do Essencial; Financeiro, Marketing e CS
+// Standard R$ 99, Essential R$ 297, Pro R$ 497, Scale R$ 897. Módulos desceram
+// de plano (Contratos e Copilot saem do Essential; Financeiro, Marketing e CS
 // mudam de lugar) e os limites de usuários baixaram (5/10/20 → 3/8/15). A rede
 // de segurança, para quando houver assinante: quem já paga um plano mantém o
 // que ele abria (a herança, o mesmo mecanismo da melhorias-54) enquanto

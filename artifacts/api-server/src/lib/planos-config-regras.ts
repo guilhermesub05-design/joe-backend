@@ -75,7 +75,7 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
 };
 
 /** As frases e as linhas livres desceram um degrau junto com as funcionalidades (melhorias-54). */
-// Issue #17 (tabela 2027): os cards de venda são Essencial (chave "pro"), Pro ("business") e Scale ("ultra").
+// Issue #17 (tabela 2027): os cards de venda são Essential (chave "pro"), Pro ("business") e Scale ("ultra").
 export const PLANOS_PADRAO: Record<Plano, TextoDoCard> = {
   // Reformulação PME (#17, 26/12/2026).
   free: { para: "Para conhecer o JOE: o funil e a agenda.", extras: [] },

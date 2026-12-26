@@ -42,7 +42,7 @@ test("o Enterprise (o a partir de) também se muda, até R$ 100 mil", () => {
 test("o que vem estragado é recusado com a frase (e fica no que estava)", () => {
   const r = lerConfigDosPlanos({ precosDosPlanos: { mensal: { pro: 0, ultra: "muito" }, avulso: -1, mesesAnual: 13 } });
   assert.equal(r.erros.length, 4);
-  assert.match(r.erros[0]!, /O preço do Essencial: de R\$ 1/);
+  assert.match(r.erros[0]!, /O preço do Essential: de R\$ 1/);
   assert.match(r.erros[3]!, /de 1 a 12 meses/);
   assert.deepEqual(r.config.precosDosPlanos, CONFIG_PADRAO.precosDosPlanos);
 });

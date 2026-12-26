@@ -267,7 +267,7 @@ router.use("/resumo-semanal", exigeRecurso("dashboard"));
 router.use("/contacts", exigeRecurso("contatos", LER));
 router.use("/importar/contatos", exigeRecurso("contatos"));
 router.use("/sellers", exigeRecurso("team", LER));
-// Reformulação PME (#17): as Comissões são módulo próprio do Pro (a Equipe e as metas ficam no Essencial).
+// Reformulação PME (#17): as Comissões são módulo próprio do Pro (a Equipe e as metas ficam no Essential).
 router.use("/commissions", exigeRecurso("comissoes", LER));
 // O portal do cliente (Scale): gerar o link de aceite online da proposta.
 router.post("/proposals/:id/link", exigeRecurso("portais"));

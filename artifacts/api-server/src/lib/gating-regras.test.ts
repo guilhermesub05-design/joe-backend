@@ -9,7 +9,7 @@ import {
 import { RECURSOS, type Recurso } from "./plano-regras.ts";
 import { tokensPorPlano, TOKENS_POR_CONVERSA } from "./ia-carteira-regras.ts";
 
-test("a matriz por plano (reformulação PME, #17): Standard, Essencial, Pro e Scale — módulos, usuários e conversas de IA", () => {
+test("a matriz por plano (reformulação PME, #17): Standard, Essential, Pro e Scale — módulos, usuários e conversas de IA", () => {
   const std = direitosDoPacote({ plano: "standard" }), ess = direitosDoPacote({ plano: "pro" }), pro = direitosDoPacote({ plano: "business" }), sca = direitosDoPacote({ plano: "ultra" });
   assert.deepEqual([std.usuarios, ess.usuarios, pro.usuarios, sca.usuarios], [2, 3, 8, 15]);
   assert.deepEqual([std.conversas, ess.conversas, pro.conversas, sca.conversas], [0, 300, 1000, 2500]);
@@ -42,7 +42,7 @@ test("o bloqueio traz o caminho: o plano à venda acima (com preço) ou, no Pers
   const o = ofertaDeUpgrade({ plano: "pro", recurso: "financeiro" });
   assert.deepEqual(o, { tipo: "plano", plano: "business", nome: "Pro", preco: 497 });
   assert.match(fraseDoBloqueio("financeiro", o), /Hub Financeiro faz parte do plano Pro \(R\$ 497\/mês\)/);
-  // do Gratuito (ou teste acabado), o primeiro à venda: o Essencial, nunca o Standard antigo
+  // do Gratuito (ou teste acabado), o primeiro à venda: o Essential, nunca o Standard antigo
   assert.equal((ofertaDeUpgrade({ plano: "free", recurso: "contatos" }) as { plano: string }).plano, "pro");
   const m = ofertaDeUpgrade({ plano: "free", recurso: "analytics_bi", personalizado: true });
   assert.equal(m?.tipo, "modulo"); assert.equal((m as { modulo: string }).modulo, "analytics_bi");

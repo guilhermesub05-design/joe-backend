@@ -164,7 +164,7 @@ const GUIA: Topico[] = [
     area: "Propostas e Contratos",
     onde: "menu Propostas",
     oque: "Criação de proposta e contrato ligados ao negócio, com anexos, status e envio por e-mail.",
-    dicas: ["O plano gratuito tem cota mensal de propostas; Standard e Pro são ilimitados."],
+    dicas: ["Propostas vêm a partir do Essential, sem limite de quantidade."],
   },
   {
     area: "Caixa de Entrada",
@@ -203,7 +203,7 @@ const GUIA: Topico[] = [
   {
     area: "Planos",
     onde: "menu Planos",
-    oque: "Gratuito (CRM e Copilot com cotas), Standard (WhatsApp, contratos, BI) e Pro (módulo JOE AI e Copilot ao vivo). A tela recomenda o plano a partir do uso real da conta.",
+    oque: "Starter (R$ 99: Kanban, contatos, agenda e WhatsApp manual), Essential (R$ 297: JOE AI, propostas, e-mail e equipe), Pro (R$ 497: financeiro, comissões, carteira e marketing) e Scale (R$ 897: Copilot, contratos, CS, marca própria e portal do cliente); ou o Personalizado, montado por módulo. A tela recomenda o plano a partir do uso real da conta.",
   },
 ];
 

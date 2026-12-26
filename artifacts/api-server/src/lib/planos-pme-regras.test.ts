@@ -13,14 +13,14 @@ test("quem herda: só quem paga um plano fechado (o Personalizado e o Gratuito n
   assert.equal(planoQueHerdaNaPme(undefined), null);
 });
 
-test("o Essencial de antes (R$ 397) guarda Contratos, Copilot, WhatsApp e o Portal; ganha as Comissões com a Equipe", () => {
+test("o Essential de antes (R$ 397) guarda Contratos, Copilot, WhatsApp e o Portal; ganha as Comissões com a Equipe", () => {
   const h = herancaDaPme("pro", vazio, "2026-12-26");
   for (const r of ["contratos", "copilot", "analytics_bi", "funil", "integracoes", "team", "comissoes", "portais", "propostas"]) assert.ok(h.recursos.includes(r), `herda ${r}`);
   for (const r of ["financeiro", "b2bai", "marketing", "cs", "marca_propria"]) assert.ok(!h.recursos.includes(r), `não herda ${r}`);
   assert.equal(h.cotas.usuarios, 5, "os 5 usuários de antes");
   assert.equal(h.cotas.reunioes, 10, "o Copilot de antes (10 reuniões)");
   assert.equal(h.tokens, 2_000_000, "as 500 conversas de antes");
-  // Na matriz nova, o Essencial não tem Contratos nem Copilot: é a herança que mantém.
+  // Na matriz nova, o Essential não tem Contratos nem Copilot: é a herança que mantém.
   assert.ok(!planosDoRecurso("contratos", MATRIZ_PADRAO).includes("pro") && !planosDoRecurso("copilot", MATRIZ_PADRAO).includes("pro"));
 });
 
