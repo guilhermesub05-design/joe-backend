@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "br.com.joeapp.twa",
+        "sha256_cert_fingerprints": ["8B:01:7C:75:B6:C5:97:FD:67:E3:38:24:A5:15:FE:6D:47:EC:65:D6:56:4A:8E:F2:F3:65:85:80:CF:9A:82:6F"]
+      }
+    }]
