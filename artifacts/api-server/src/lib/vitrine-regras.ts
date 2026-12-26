@@ -41,7 +41,7 @@ export function precoDoPlano(p: Plano): number {
 }
 
 /**
- * A linha de baixo da tabela do Personalizado sem repetir o nome que está em cima:
+ * A linha de baixo da tabela do Custom sem repetir o nome que está em cima:
  * "Hub Financeiro: fluxo de caixa…" → "Fluxo de caixa…"; igual ao nome → nada.
  */
 export function detalheSemONome(nome: string, detalhe: string): string {
@@ -76,7 +76,7 @@ export type CardDoPlano = {
    */
   /** `cota`: a linha mede uma cota (a tela põe a barra de uso no plano em vigor). */
   itens: { t: string; destaque?: boolean; cota?: "vendedores" | "reunioes" | "usuarios" | "conversas" }[];
-  /** Issue #17: o plano está à venda (Essencial, Pro e Scale); o Gratuito e o Standard ficam só para quem já está neles. */
+  /** Issue #17: o plano está à venda (Essential, Pro e Scale); o Gratuito e o Standard ficam só para quem já está neles. */
   na_vitrine: boolean;
   /** Issue #17: a franquia de IA do plano, em conversas por mês (nunca tokens na tela). */
   conversas: number;
@@ -118,7 +118,10 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
     // Issue #17: os planos de venda limitam usuários; o lugar da Equipe só nos planos antigos.
     if (cotas.usuarios !== null && naVitrine(p)) itens.push({ t: `Até ${cotas.usuarios} ${cotas.usuarios === 1 ? "usuário" : "usuários"}`, cota: "usuarios" });
     else itens.push({ t: cotas.vendedores === null ? "Vendedores ilimitados" : `Até ${cotas.vendedores} ${cotas.vendedores === 1 ? "vendedor" : "vendedores"}`, cota: "vendedores" });
-    if (naVitrine(p)) itens.push({ t: `IA do JOE: ${(ia[p] ?? 0).toLocaleString("pt-BR")} conversas por mês`, cota: "conversas", destaque: true });
+    // Reformulação PME (#17): o Standard não tem o agente de IA (a linha diz isso, em vez de "0 conversas").
+    if (naVitrine(p)) itens.push((ia[p] ?? 0) > 0
+      ? { t: `IA do JOE: ${(ia[p] ?? 0).toLocaleString("pt-BR")} conversas por mês`, cota: "conversas", destaque: true }
+      : { t: "Sem o agente de IA", cota: "conversas" });
     // O Copilot vai com a cota: quando entra no plano, ou quando a cota muda.
     if (meus.includes("copilot")) {
       const antes = anterior && doAnterior.includes("copilot") ? cotasPorPlano[anterior].reunioes : undefined;
@@ -147,7 +150,7 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
   });
 }
 
-/** O Personalizado na vitrine: a base, os lugares, e cada item avulso com o preço (a tabela de marcação). */
+/** O Custom na vitrine: a base, os lugares, e cada item avulso com o preço (a tabela de marcação). */
 export function vitrineDoPersonalizado(
   matriz: Matriz, catalogo: Readonly<Record<string, { nome: string; preco: number; detalhe: string; recursos: readonly string[]; tokens?: number; maximo: number }>>,
   extra: { base: number; vendedores: number; avulso: number; requisitos: Readonly<Record<string, string>>; inclui: Readonly<Record<string, readonly string[]>> },

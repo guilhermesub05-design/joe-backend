@@ -22,6 +22,7 @@ import { normalizarSubdominio, problemaDoSubdominio } from "./provisionamento-re
 import { marcaPublicaDaEmpresa } from "./marca";
 import { notificar } from "./push";
 import { logger } from "./logger";
+import { empresaTemRecurso } from "./plano";
 
 const L = barbeariaLinkTable, A = barbeariaAgendamentosTable, S = barbeariaSinaisTable;
 const FECHADA = "Esta agenda online não está aberta. Fale com a barbearia.";
@@ -84,6 +85,8 @@ export async function barbeariaDo(endereco: unknown, mesmoDesligada = false): Pr
   if (!c) throw new ErroDaAgenda(404, FECHADA);
   const cfg = await linhaDo(c.id);
   if (!cfg.ligado && !mesmoDesligada) throw new ErroDaAgenda(404, FECHADA);
+  // Reformulação PME (#17): o link de agendamento é o portal do cliente (Scale, ou o módulo no Custom).
+  if (!mesmoDesligada && !(await empresaTemRecurso(c.id, "portais").catch(() => false))) throw new ErroDaAgenda(404, FECHADA);
   return { dono: c.id, nome: c.nome, endereco: e, cfg };
 }
 

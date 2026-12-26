@@ -1305,7 +1305,7 @@ ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "termos_aceitos_em" timestamp with 
 -- O plano anual e os vendedores avulsos (venda de licenças, item 6).
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "ciclo" text DEFAULT 'mensal' NOT NULL;--> statement-breakpoint
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "vendedores_extras" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
--- Os módulos do Personalizado (melhorias-51, lib/cobranca-regras.ts).
+-- Os módulos do Custom (melhorias-51, lib/cobranca-regras.ts).
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "modulos" jsonb;--> statement-breakpoint
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "teste" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 -- O WhatsApp pela API oficial da Meta, com as credenciais do cliente (venda de licenças, item 7).

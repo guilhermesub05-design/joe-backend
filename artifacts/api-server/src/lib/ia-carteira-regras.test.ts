@@ -9,8 +9,9 @@ describe("os créditos de IA", () => {
   it("a cota de cada plano, e a variável que muda sem publicar", () => {
     // melhorias-54: os tokens desceram um degrau com as funcionalidades (o Standard sem IA; o Ultra com 5 mi).
     // Issue #9: a franquia da tabela 2027 em conversas (500, 1.500, 3.000) × 4.000 tokens.
-    assert.deepEqual(TOKENS_POR_PLANO, { free: 0, standard: 0, pro: 2_000_000, business: 6_000_000, ultra: 12_000_000 });
-    assert.deepEqual(tokensPorPlano("standard=2000000, pro=abc,xyz=5"), { free: 0, standard: 2_000_000, pro: 2_000_000, business: 6_000_000, ultra: 12_000_000 });
+    // Reformulação PME (#17): 300, 1.000 e 2.500 conversas.
+    assert.deepEqual(TOKENS_POR_PLANO, { free: 0, standard: 0, pro: 1_200_000, business: 4_000_000, ultra: 10_000_000 });
+    assert.deepEqual(tokensPorPlano("standard=2000000, pro=abc,xyz=5"), { free: 0, standard: 2_000_000, pro: 1_200_000, business: 4_000_000, ultra: 10_000_000 });
     assert.deepEqual(tokensPorPlano(undefined), TOKENS_POR_PLANO);
   });
   it("o pacote: +1 milhão por R$ 30, ou o da variável", () => {

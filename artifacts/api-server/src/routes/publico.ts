@@ -185,7 +185,7 @@ router.get("/publico/dominio/eco", (_req, res): void => {
   res.json({ eco: ecoDoServidor() });
 });
 
-// Issue #17: o montador do Personalizado com o preço em tempo real, o piso, a sugestão de plano fechado e a
+// Issue #17: o montador do Custom com o preço em tempo real, o piso, a sugestão de plano fechado e a
 // implantação. Sem login: o site e a tela de Planos usam o mesmo cálculo da cobrança.
 router.post("/publico/personalizado/preco", async (req, res): Promise<void> => {
   const matriz = await matrizDePlanos().catch(() => undefined);

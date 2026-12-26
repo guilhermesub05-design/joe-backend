@@ -185,11 +185,11 @@ async function retratoDaEquipe(exec: Executor, empresa: number, semUsuario?: num
 
 /**
  * Issue #17: quantos USUÁRIOS (logins) o plano desta empresa cobre — 5, 10 e 20 nos planos de venda; no
- * Personalizado, 5 mais os usuários extras. null = sem limite.
+ * Custom, 5 mais os usuários extras. null = sem limite.
  */
 async function usuariosDoPlano(req: Request): Promise<{ limite: number | null; plano: string; upgrade: ReturnType<typeof ofertaDeCota> }> {
   const [plano, matriz, sob] = await Promise.all([planoDaRequisicao(req), matrizDePlanos(), sobMedidaDoPedido(req)]);
-  // Issue #9: o caminho para continuar vai junto do 402 (o plano acima, ou o usuário extra no Personalizado).
+  // Issue #9: o caminho para continuar vai junto do 402 (o plano acima, ou o usuário extra no Custom).
   return { limite: cotasComSobMedida(plano, matriz, sob).usuarios, plano: NOME_PLANO[plano], upgrade: ofertaDeCota({ plano, cota: "usuarios", matriz, personalizado: !!sob.personalizado }) };
 }
 

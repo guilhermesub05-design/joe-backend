@@ -70,11 +70,11 @@ test("dentroDaCota compara com < e não com <=", () => {
   // O Pro cobre 10 reuniões (melhorias-54: o que era do Standard): com 9 usadas
   // pode analisar, com 10 não pode. Trocar < por <= aqui daria uma reunião de
   // brinde em todo plano — o tipo de erro que só aparece na fatura do Gemini.
-  assert.equal(dentroDaCota("pro", "reunioes", 9), true);
-  assert.equal(dentroDaCota("pro", "reunioes", 10), false);
-  // Issue #17: no Essencial ("pro") o limite é de 5 usuários; a Equipe não tem teto próprio.
-  assert.equal(dentroDaCota("pro", "usuarios", 4), true);
-  assert.equal(dentroDaCota("pro", "usuarios", 5), false);
+  // Reformulação PME (#17): no Essential ("pro") o limite é de 3 usuários; a Equipe não tem teto próprio.
+  assert.equal(dentroDaCota("pro", "usuarios", 2), true);
+  assert.equal(dentroDaCota("pro", "usuarios", 3), false);
+  assert.equal(dentroDaCota("standard", "usuarios", 1), true);
+  assert.equal(dentroDaCota("standard", "usuarios", 2), false);
   assert.equal(dentroDaCota("pro", "vendedores", 500), true);
 });
 
@@ -88,9 +88,10 @@ test("cota zero não deixa passar nem a primeira", () => {
 });
 
 test("cota nula é ilimitada, não zero", () => {
-  assert.equal(COTAS.business.reunioes, null);
-  assert.equal(dentroDaCota("business", "reunioes", 0), true);
-  assert.equal(dentroDaCota("business", "reunioes", 99999), true);
+  // Reformulação PME (#17): o Copilot (reuniões) é do Scale.
+  assert.equal(COTAS.ultra.reunioes, null);
+  assert.equal(dentroDaCota("ultra", "reunioes", 0), true);
+  assert.equal(dentroDaCota("ultra", "reunioes", 99999), true);
 });
 
 // ── Veredito ───────────────────────────────────────────────────────────────
@@ -111,9 +112,10 @@ test("REGRA DE OURO: a recomendação sabe dizer 'fica onde está'", () => {
 test("uso que cabe no plano atual nunca recomenda subir", () => {
   const casos = [
     ["free", { reunioes: 0, vendedores: 1, propostas: 0 }],
-    ["standard", { reunioes: 0, vendedores: 3, propostas: 0 }],
-    ["pro", { reunioes: 10, vendedores: 15, propostas: 400 }],
-    ["business", { reunioes: 900, vendedores: 900, propostas: 900 }],
+    ["standard", { reunioes: 0, vendedores: 2, propostas: 0 }],
+    ["pro", { reunioes: 0, vendedores: 15, propostas: 400 }],
+    // (o Pro não tem cota própria que o Essential não tenha: o mesmo uso cabe no Essential, e a tela diz isso)
+    ["ultra", { reunioes: 900, vendedores: 900, propostas: 900 }],
   ] as const;
   for (const [plano, uso] of casos) {
     const v = vereditoDeUso(plano, uso);
@@ -136,7 +138,7 @@ test("quando estoura, cada motivo cita o número real do cliente", () => {
   // O número do próprio cliente é o que faz a recomendação virar constatação
   // em vez de opinião. Cada motivo tem que carregar o dele.
   const v = vereditoDeUso("free", { reunioes: 12, vendedores: 5, propostas: 9 });
-  assert.equal(v.plano_recomendado, "business"); // 12 reuniões passam até do Pro
+  assert.equal(v.plano_recomendado, "ultra"); // reformulação PME (#17): o Copilot (reuniões) só no Scale
   assert.equal(v.motivos.length, 3);
   assert.ok(v.motivos.some((m) => m.includes("5 vendedores") && m.includes("cobre 1")),
     "vendedores o Gratuito ainda tem, então a frase é de limite estourado");
@@ -144,19 +146,19 @@ test("quando estoura, cada motivo cita o número real do cliente", () => {
   assert.ok(v.motivos.some((m) => m.includes("9 propostas") && m.includes("não inclui")));
 });
 
-test("no Pro, estouro de cota volta a falar de limite", () => {
-  // O Pro ABRE propostas e Copilot, então lá a conversa é outra: não é
+test("no Standard, estouro de cota volta a falar de limite", () => {
+  // O Standard TEM vendedores (2), então lá a conversa é outra: não é
   // "não vem no seu plano", é "você passou do que ele cobre".
-  const v = vereditoDeUso("pro", { reunioes: 30, vendedores: 2, propostas: 0 });
+  const v = vereditoDeUso("standard", { reunioes: 0, vendedores: 5, propostas: 0 });
   const texto = v.motivos.join(" ");
-  assert.match(texto, /30 reuniões/);
-  assert.match(texto, /cobre 10/);
+  assert.match(texto, /5 vendedores/);
+  assert.match(texto, /cobre 2/);
   assert.equal(/não inclui/.test(texto), false);
 });
 
-test("o Business e o Ultra nunca produzem motivo, porque não têm teto", () => {
+test("o Scale nunca produz motivo, e o Pro só pelo Copilot (que é do Scale)", () => {
   assert.deepEqual(vereditoDeUso("ultra", { reunioes: 5000, vendedores: 5000, propostas: 5000 }).motivos, []);
-  const v = vereditoDeUso("business", { reunioes: 5000, vendedores: 5000, propostas: 5000 });
+  const v = vereditoDeUso("business", { reunioes: 0, vendedores: 5000, propostas: 5000 });
   assert.deepEqual(v.motivos, []);
   assert.equal(v.cabe_no_atual, true);
 });
@@ -207,41 +209,37 @@ const MENU: { aba: string; recurso: string | null; minimo: "free" | "standard" |
   // com alguém.
   { aba: "planos",    recurso: null,           minimo: "free" },
 
-  // ── Standard (o que o Gratuito tinha) ──
+  // ── Reformulação PME (#17, 26/12/2026) ──
+  // Standard R$ 99: o básico, com o WhatsApp manual e sem o agente de IA.
   { aba: "contatos",  recurso: "contatos",     minimo: "standard" },
-  { aba: "team",      recurso: "team",         minimo: "standard" },
-  { aba: "ranking",   recurso: "ranking",      minimo: "standard" },
-  { aba: "caixa",     recurso: "caixa",        minimo: "standard" },
   { aba: "suporte",   recurso: "suporte",      minimo: "standard" },
-
-  // ── Pro (o que o Standard tinha) ──
+  { aba: "whatsapp",  recurso: "whatsapp",     minimo: "standard" },
+  // Essential R$ 297: o JOE AI, Propostas, E-mail, Equipe e metas.
+  { aba: "b2bai",     recurso: "b2bai",        minimo: "pro" },
+  { aba: "team",      recurso: "team",         minimo: "pro" },
+  { aba: "ranking",   recurso: "ranking",      minimo: "pro" },
+  { aba: "caixa",     recurso: "caixa",        minimo: "pro" },
   { aba: "dashboard", recurso: "dashboard",    minimo: "pro" },
   { aba: "produtos",  recurso: "produtos",     minimo: "pro" },
   { aba: "chat",      recurso: "chat",         minimo: "pro" },
-  { aba: "funil",     recurso: "funil",        minimo: "pro" },
   { aba: "propostas", recurso: "propostas",    minimo: "pro" },
-  { aba: "hubspot",   recurso: "integracoes",  minimo: "pro" },
-  { aba: "analytics", recurso: "analytics_bi", minimo: "pro" },
-  { aba: "whatsapp",  recurso: "whatsapp",     minimo: "pro" },
-  { aba: "contratos", recurso: "contratos",    minimo: "pro" },
-  { aba: "copilot",   recurso: "copilot",      minimo: "pro" },
   { aba: "prospeccao", recurso: "prospeccao",  minimo: "pro" },
-
-  // ── Business (o que o Pro tinha) ──
-  // O JOE AI é o item mais caro do produto: é ele que consome o modelo em
-  // volume. Descer isto é uma decisão de margem, nunca um ajuste de arrumação
-  // — por isso o plano de cada item está escrito aqui.
-  { aba: "b2bai",     recurso: "b2bai",        minimo: "business" },
+  // Pro R$ 497: o caixa, a margem, as comissões e a carteira.
   { aba: "financeiro", recurso: "financeiro",  minimo: "business" },
   { aba: "governanca", recurso: "governanca",  minimo: "business" },
-  { aba: "marketing",  recurso: "marketing",   minimo: "business" },
-  { aba: "cs",         recurso: "cs",          minimo: "business" },
+  { aba: "comissoes",  recurso: "comissoes",   minimo: "business" },
+  { aba: "margem",     recurso: "margem",      minimo: "business" },
   { aba: "carteira",   recurso: "carteira",    minimo: "business" },
-
-  // ── Fora da escada (melhorias-82) ──
-  // A marca própria (White-Label): a matriz padrão não a põe em plano nenhum (MATRIZ_PADRAO); vem no Enterprise e
-  // como módulo do Personalizado. O "ultra" aqui é só o mínimo de reserva de RECURSOS.
+  { aba: "analytics",  recurso: "analytics_bi", minimo: "business" },
+  { aba: "marketing",  recurso: "marketing",   minimo: "business" },
+  { aba: "hubspot",    recurso: "integracoes", minimo: "business" },
+  { aba: "funil",      recurso: "funil",       minimo: "business" },
+  // Scale R$ 897: Copilot, CS, Contratos, a marca própria e o portal do cliente.
+  { aba: "copilot",    recurso: "copilot",     minimo: "ultra" },
+  { aba: "cs",         recurso: "cs",          minimo: "ultra" },
+  { aba: "contratos",  recurso: "contratos",   minimo: "ultra" },
   { aba: "marca",      recurso: "marca_propria", minimo: "ultra" },
+  { aba: "portais",    recurso: "portais",     minimo: "ultra" },
 ];
 
 test("cada item do menu exige exatamente o plano decidido", () => {
@@ -274,11 +272,11 @@ test("todo recurso da matriz aparece no menu, e vice-versa", () => {
   }
 });
 
-test("o Ultra (e o Business) abre tudo", () => {
+test("o Scale abre tudo", () => {
   // Um plano de topo que fecha alguma coisa é sempre erro de digitação.
-  // A exceção de propósito (melhorias-82): a marca própria só vem no Enterprise e como módulo do Personalizado.
-  for (const [k, def] of Object.entries(RECURSOS)) if (k !== "marca_propria") assert.equal(planoAtende("ultra", def.minimo) && planoAtende("business", def.minimo), true);
-  assert.deepEqual(planosDoRecurso("marca_propria"), []);
+  // Reformulação PME (#17): a marca própria entra no Scale.
+  for (const def of Object.values(RECURSOS)) assert.equal(planoAtende("ultra", def.minimo), true);
+  assert.deepEqual(planosDoRecurso("marca_propria"), ["ultra"]);
 });
 
 // ── Coerência entre acesso e cota ──────────────────────────────────────────

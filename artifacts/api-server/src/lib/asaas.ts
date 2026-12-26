@@ -96,7 +96,7 @@ export async function criarAssinatura(o: { cliente: string; valor: number; venci
   return { id: r.id, status: String(r.status ?? "ACTIVE") };
 }
 
-/** Issue #17: uma cobrança única (a implantação do Personalizado), em que quem paga escolhe boleto, PIX ou cartão. */
+/** Issue #17: uma cobrança única (a implantação do Custom), em que quem paga escolhe boleto, PIX ou cartão. */
 export async function criarCobrancaUnica(o: { cliente: string; valor: number; vencimento: string; descricao: string; referencia: string }): Promise<{ id: string; status: string }> {
   const r = await chamar<{ id?: string; status?: string }>("POST", "/payments", {
     customer: o.cliente, billingType: "UNDEFINED", value: o.valor, dueDate: o.vencimento, description: o.descricao, externalReference: o.referencia,
