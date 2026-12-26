@@ -82,7 +82,8 @@ export function situacao(cota: number, usadoPlano: number, saldoAvulso: number):
   const disponivel = restantePlano + avulso;
   const percentualPlano = cota > 0 ? Math.min(100, Math.round((Math.min(usadoPlano, cota) / cota) * 1000) / 10) : 100;
   const base = cota + avulso;
-  const nivel: Nivel = disponivel <= 0 ? "esgotado" : base > 0 && disponivel <= base * 0.1 ? "alerta" : "ok";
+  // Issue #7: o aviso sai aos 80% (restam 20% ou menos); aos 100%, esgotado.
+  const nivel: Nivel = disponivel <= 0 ? "esgotado" : base > 0 && disponivel <= base * 0.2 ? "alerta" : "ok";
   return { cota, usadoPlano: Math.max(0, usadoPlano), restantePlano, saldoAvulso: avulso, disponivel, percentualPlano, nivel };
 }
 
@@ -113,12 +114,48 @@ export const reaisDe = (centavos: number): string =>
 
 /** O recado quando a IA para (a mesma frase na tela e no 402). */
 export function recadoSemSaldo(p: Pacote = pacoteDeRecarga()): string {
-  return `Os créditos de IA da sua empresa acabaram. Para continuar agora, compre +${tokensParaTexto(p.tokens)} de tokens por ${reaisDe(p.centavos)} ` +
-    "(não expira) ou faça upgrade do plano. O resto do JOE continua funcionando normalmente.";
+  return `As conversas de IA da sua empresa neste mês acabaram. Para continuar agora, compre +${conversasParaTexto(p.tokens)} por ${reaisDe(p.centavos)} ` +
+    "(não expira), faça upgrade do plano ou conecte a IA da sua empresa. O resto do JOE continua funcionando normalmente; renova no dia 1º.";
+}
+
+// ── Issue #7: a IA inclusa, medida em conversas ────────────────────────────
+/** As conversas que um tanto de tokens dá: arredondado para CIMA (o consumo nunca aparece quebrado). */
+export function conversasDeTokens(tokens: number): number {
+  return Math.ceil(Math.max(0, tokens || 0) / TOKENS_POR_CONVERSA);
+}
+/** As conversas que ainda cabem: arredondado para BAIXO (nunca promete o que não tem). */
+export function conversasRestantes(tokens: number): number {
+  return Math.floor(Math.max(0, tokens || 0) / TOKENS_POR_CONVERSA);
+}
+export function conversasParaTexto(tokens: number): string {
+  const n = conversasRestantes(tokens);
+  return `${n.toLocaleString("pt-BR")} ${n === 1 ? "conversa" : "conversas"}`;
+}
+/** A regra escrita na tela de consumo. */
+export const REGRA_DA_CONVERSA = `1 conversa = ${TOKENS_POR_CONVERSA.toLocaleString("pt-BR")} tokens de IA (a média de uma pergunta com a resposta). ` +
+  "Pergunta curta gasta menos que uma conversa; resposta longa, mais. O consumo aparece arredondado para cima.";
+/** O teste de 14 dias do Pro: a franquia é de 100 conversas (o teste prova o valor; quem precisa de mais, assina). */
+export const CONVERSAS_NO_TESTE = 100;
+/** Os pacotes extras que uma empresa compra no mês, no máximo. */
+export const MAX_PACOTES_NO_MES = 10;
+
+/**
+ * A cota do mês, já com as regras da #7: o teste tem no máximo 100 conversas; o teto que a gestão definiu
+ * (em conversas) segura o total do mês, avulso incluso.
+ */
+export function cotaComTeste(cota: number, emTeste: boolean): number {
+  return emTeste ? Math.min(cota, CONVERSAS_NO_TESTE * TOKENS_POR_CONVERSA) : cota;
+}
+export function bateuTetoDaGestao(consumidoNoMes: number, tetoConversas: number | null | undefined): boolean {
+  return tetoConversas != null && tetoConversas >= 0 && consumidoNoMes >= tetoConversas * TOKENS_POR_CONVERSA;
+}
+export function recadoDoTeto(teto: number): string {
+  return `A gestão da sua empresa definiu um teto de ${teto.toLocaleString("pt-BR")} conversas de IA por mês, e ele foi atingido. ` +
+    "Quem muda o teto é o diretor ou o gestor, em Configurações › Minha IA. O resto do JOE continua funcionando.";
 }
 
 /** O recado do aviso de 90%. */
 export function recadoDoAlerta(s: Situacao, p: Pacote = pacoteDeRecarga()): string {
-  return `Restam ${tokensParaTexto(s.disponivel)} de tokens de IA neste mês. Para não parar, compre +${tokensParaTexto(p.tokens)} por ${reaisDe(p.centavos)} ` +
+  return `Vocês já usaram 80% das conversas de IA do mês: restam ${conversasParaTexto(s.disponivel)}. Para não parar, compre +${conversasParaTexto(p.tokens)} por ${reaisDe(p.centavos)} ` +
     "(não expira) ou faça upgrade do plano.";
 }

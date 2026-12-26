@@ -55,7 +55,9 @@ export function origemDaChave(chave: string | null | undefined): OrigemDaIa {
 // depender do banco das empresas: quem chama a IA não muda nada. Cada chamada
 // da plataforma que deu certo desconta os tokens da empresa da requisição, e a
 // conferência de saldo roda antes de cada chamada da plataforma.
-type AoConsumir = (tokens: number) => void;
+/** Issue #7: junto do total, a entrada, a saída e o modelo (o custo por empresa sai deles). */
+export type DetalheDoConsumo = { entrada: number; saida: number; modelo: string; provedor: string };
+type AoConsumir = (tokens: number, detalhe?: DetalheDoConsumo) => void;
 /** `chaveFalhou`: a conta de IA da própria empresa acabou de falhar (e a chamada ia cair na da plataforma). */
 export type AntesDaIa = (o?: { chaveFalhou?: unknown }) => Promise<void>;
 let aoConsumir: AoConsumir | null = null;
@@ -99,7 +101,7 @@ export function anotarIa(o: { provedor: ProvedorDeIa; modelo?: string | null; or
     // crédito de um cliente não é um problema da plataforma.
     if (origem === "plataforma" && o.ok && aoConsumir) {
       const total = (o.tokens?.entrada ?? 0) + (o.tokens?.saida ?? 0);
-      if (total > 0) aoConsumir(total);
+      if (total > 0) aoConsumir(total, { entrada: o.tokens?.entrada ?? 0, saida: o.tokens?.saida ?? 0, modelo, provedor: o.provedor });
     }
     if (origem === "plataforma") {
       if (o.ok) bater("ia");

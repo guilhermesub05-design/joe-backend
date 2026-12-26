@@ -39,6 +39,7 @@ import { auditarPlataforma } from "../lib/auditoria-plataforma";
 import { pausasAtivas, pausar, retomar, pausasParaTela } from "../lib/pausas";
 import { gravarAjuste, lerAjuste, ajustesComPrefixo, apagarAjuste } from "../lib/ajustes-plataforma";
 import { retratoDaIa, cotasDeIa, PREFIXO_COTA, registrarChavesDaPlataforma } from "../lib/consumo-ia";
+import { margensDoMes, tabelaDeCustos, gravarTabelaDeCustos, pacoteEmConversas } from "../lib/ia-custo";
 import { retratoDosServicos, type Servico } from "../lib/batimentos";
 import { retratoDaMaquina, retratoDoBanco } from "../lib/maquina";
 import { previaDoApagar, apagarEmpresa, temAssinaturaViva } from "../lib/apagar-empresa";
@@ -109,6 +110,26 @@ router.delete("/admin/identidade", async (req, res): Promise<void> => {
 // INFRAESTRUTURA & SAÚDE
 // ═════════════════════════════════════════════════════════════════════════════
 export const LIMITE_BANCO_PADRAO_MB = 500; // o plano gratuito do Supabase
+
+// ── Issue #7: o custo da IA inclusa por empresa e a margem do mês ──────────────────
+router.get("/admin/ia/custos", async (req, res): Promise<void> => {
+  if (!exigePlataforma(req, res)) return;
+  res.setHeader("Cache-Control", "no-store");
+  const q = String(req.query.mes ?? "");
+  const mes = /^\d{4}-\d{2}$/.test(q) ? q : new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 7);
+  const [linhas, tabela] = await Promise.all([margensDoMes(mes), tabelaDeCustos()]);
+  const soma = (k: "custo" | "mensalidade" | "receitaPacotes" | "margem") => Math.round(linhas.reduce((s, l) => s + l[k], 0) * 100) / 100;
+  res.json({ mes, linhas, tabela, pacote: pacoteEmConversas(),
+    total: { custo: soma("custo"), mensalidade: soma("mensalidade"), pacotes: soma("receitaPacotes"), margem: soma("margem"), no_prejuizo: linhas.filter((l) => l.noPrejuizo).length } });
+});
+
+router.put("/admin/ia/precos", async (req, res): Promise<void> => {
+  if (!exigePlataforma(req, res)) return;
+  const r = await gravarTabelaDeCustos(req.body, req.user?.name ?? "Master Admin");
+  if (r.erros.length) { res.status(400).json({ error: r.erros.join(" ") }); return; }
+  await auditarPlataforma({ evento: "IA_PRECOS", operador: req.user?.name ?? "Master Admin", detalhes: `Preços da IA atualizados: dólar R$ ${r.tabela.dolar}; ${Object.keys(r.tabela.modelos).length} modelos.` }).catch(() => undefined);
+  res.json({ tabela: r.tabela });
+});
 
 router.get("/admin/infra", async (req, res): Promise<void> => {
   if (!exigePlataforma(req, res)) return;

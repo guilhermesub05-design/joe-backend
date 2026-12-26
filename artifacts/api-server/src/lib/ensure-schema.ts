@@ -2108,6 +2108,11 @@ ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "motivo_perda" "motivo_perda";--> s
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "motivo_perda_detalhe" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "churn_rate" numeric(5, 2);--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ia_cerebro" text;--> statement-breakpoint
+ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ia_teto_conversas" integer;--> statement-breakpoint
+ALTER TABLE "ia_carteiras" ADD COLUMN IF NOT EXISTS "alerta100_em" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "ia_consumo_empresa" ADD COLUMN IF NOT EXISTS "entrada" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "ia_consumo_empresa" ADD COLUMN IF NOT EXISTS "saida" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "ia_consumo_empresa" ADD COLUMN IF NOT EXISTS "custo_usd" numeric(14, 6) DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "preco_travado" jsonb;--> statement-breakpoint
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "implantacao_negociada" jsonb;--> statement-breakpoint
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "implantacao" jsonb;--> statement-breakpoint

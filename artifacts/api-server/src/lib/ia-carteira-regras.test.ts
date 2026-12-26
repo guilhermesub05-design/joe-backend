@@ -56,7 +56,7 @@ describe("os créditos de IA", () => {
   });
   it("o recado do bloqueio diz o que fazer e que o resto continua", () => {
     const r = recadoSemSaldo();
-    assert.match(r, /\+1 mi de tokens por R\$\s?30,00/);
+    assert.match(r, /\+250 conversas por R\$\s?30,00/);
     assert.match(r, /continua funcionando/);
   });
 });
