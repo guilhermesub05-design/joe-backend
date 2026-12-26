@@ -6638,10 +6638,11 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 // ── STATE ─────────────────────────────────────────────────────────
 let currentUser=null,currentTab='dashboard';
 let authToken=null;
-// Issue #8: o Construtor de Fluxos (/funil-builder.html, no iframe da aba Funil ou em outra aba) usa a mesma sessão desta página.
+// Issue #8: o Construtor de Fluxos (/funil-builder.html, no iframe da aba Funil ou em outra aba) usa a mesma sessão (token e portal) desta página.
 window.joeTokenAtual=()=>authToken;
 // Portal (owner) que o admin está visualizando. null = próprio portal.
 let currentPortalId=localStorage.getItem('b2b_portal')||null;
+window.joePortalAtual=()=>currentPortalId;
 // Attach the session token to every same-origin /api request.
 // (Antes havia aqui uma linha que reescrevia todo /api/... pra
 // /api/..., fixo — funcionava só em desenvolvimento local
