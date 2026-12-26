@@ -6458,7 +6458,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <p id="cfg-ia-uso" class="cfg-ia-uso" style="display:none"></p>
     <div id="mia-box" class="mia-box">
       <span id="mia-status" class="mia-status">Carregando a conta de IA...</span>
-      <p class="mia-txt">O JOE não vende tokens: a IA do JOE (as respostas, o Agente no WhatsApp, o Copilot e a voz) sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
+      <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essencial 500, Pro 1.500, Scale 3.000); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
       <div class="mia-acoes"><button type="button" class="btn-p" id="mia-conectar" onclick="miaConectar()"><i class="fa-solid fa-plug" style="margin-right:6px"></i>Conectar com a OpenRouter (1 clique)</button><button type="button" class="btn-g" id="mia-desconectar" onclick="miaDesconectar()" style="display:none">Desconectar</button><a class="btn-g" href="https://openrouter.ai" target="_blank" rel="noopener">Abrir a OpenRouter</a></div>
       <p id="mia-so-diretor" class="mia-dica" style="display:none">Quem conecta e desconecta a conta é o diretor da empresa.</p>
       <div id="mia-cerebro-box" style="display:none;margin-top:12px;max-width:460px"><label class="lbl" for="mia-cerebro">O cérebro do JOE</label><select id="mia-cerebro" class="inp" onchange="miaCerebro(this.value)"></select><p id="mia-cerebro-txt" class="mia-dica" style="margin-top:6px"></p></div>
@@ -7276,6 +7276,9 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 // ── STATE ─────────────────────────────────────────────────────────
 let currentUser=null,currentTab='dashboard';
 let authToken=null;
+// Issue #17: a IA aparece em CONVERSAS, nunca em tokens. A carteira continua medida por dentro; na tela, a conta é pela média de uma conversa.
+const TOKENS_POR_CONVERSA=4000;
+function convIA(n){const c=Math.floor((Number(n)||0)/TOKENS_POR_CONVERSA);return c.toLocaleString('pt-BR')+(c===1?' conversa':' conversas');}
 // Issue #3: a receita do MÊS de um vendedor, da fonte única (GET /api/sellers traz receita_mes); o contador antigo só se o servidor não mandar.
 function receitaMesDe(v){return parseFloat(v&&v.receita_mes!=null?v.receita_mes:v&&v.revenue)||0;}
 // Issue #8: o Construtor de Fluxos (/funil-builder.html, no iframe da aba Funil ou em outra aba) usa a mesma sessão (token e portal) desta página.
@@ -21206,14 +21209,21 @@ function valBotaoDoTeste(u){
 // (lib/cobranca-regras.ts); aqui se escolhe e se mostra a conta.
 const ANU={ciclo:null,preset:null};
 const AS_ESC={ciclo:'mensal',avulsos:0,min:0,plano:null};
-const ANU_PADRAO={standard:99,pro:197,business:297,ultra:499,personalizado:49,avulso:29,meses:10};
+// Issue #17 (tabela 2027): Essencial (pro) 397, Pro (business) 697, Scale (ultra) 1.197, Personalizado 249 (piso 347), usuário extra 39.
+const ANU_PADRAO={standard:99,pro:397,business:697,ultra:1197,personalizado:249,avulso:39,meses:10,piso:347};
 function anuMensal(p){const c=cobranca;return c&&c.precos&&c.precos[p]?c.precos[p].valor:ANU_PADRAO[p];}
 function anuMeses(){const c=cobranca;return (c&&c.meses_pagos_no_anual)||ANU_PADRAO.meses;}
 function anuAvulsoMensal(){const c=cobranca;return (c&&c.avulso&&c.avulso.valor)||ANU_PADRAO.avulso;}
 function anuVende(p){const c=cobranca;if(c&&c.precos&&c.precos[p])return !!c.precos[p].avulsos;return p==='standard'||p==='personalizado';}
 function anuNoCiclo(v,ciclo){return ciclo==='anual'?v*anuMeses():v;}
 function anuReais(v){const n=Number(v||0);return 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});}
-function anuValor(plano,ciclo,avulsos){return anuNoCiclo(anuMensal(plano)+(plano==='personalizado'&&typeof pl51ModulosMensal==='function'?pl51ModulosMensal():0),ciclo)+(anuVende(plano)?avulsos:0)*anuNoCiclo(anuAvulsoMensal(),ciclo);}
+// Issue #17: o Personalizado (base + módulos + usuários extras) nunca sai por menos que o piso por mês.
+function anuPiso(){const c=cobranca;return (c&&c.piso)||ANU_PADRAO.piso;}
+function anuValor(plano,ciclo,avulsos){
+  const extras=(anuVende(plano)?avulsos:0)*anuAvulsoMensal();
+  if(plano==='personalizado'){const mes=anuMensal(plano)+(typeof pl51ModulosMensal==='function'?pl51ModulosMensal():0)+extras;return anuNoCiclo(Math.max(anuPiso(),mes),ciclo);}
+  return anuNoCiclo(anuMensal(plano),ciclo)+anuNoCiclo(extras,ciclo);
+}
 function anuValorTexto(a){return `${cobReais(a.valor)}/${a.ciclo==='anual'?'ano':'mês'}`;}
 function anuPlural(n,um,varios){return `${n} ${n===1?um:varios}`;}
 
@@ -21245,13 +21255,13 @@ function anuNota(p,d){
 function anuAvulsoNoCard(p){
   if(lojaModo())return '';
   if(!anuVende(p))return '';
-  const lug=cotaDoPlano(p,'vendedores'),anual=anuCicloAtual()==='anual';
-  return `<p class="anu-card-avulso">Mais de ${lug==null?15:lug} vendedores? <b>+ ${anuReais(anuNoCiclo(anuAvulsoMensal(),anual?'anual':'mensal'))}/${anual?'ano':'mês'}</b> por vendedor avulso.</p>`;
+  const lug=cotaDoPlano(p,'usuarios'),anual=anuCicloAtual()==='anual';
+  return `<p class="anu-card-avulso">Mais de ${lug==null?5:lug} usuários? <b>+ ${anuReais(anuNoCiclo(anuAvulsoMensal(),anual?'anual':'mensal'))}/${anual?'ano':'mês'}</b> por usuário extra.</p>`;
 }
 // O card do plano em vigor: os avulsos somados no texto e na barra de uso.
 function anuAvulsosNoTexto(p,it,vigente){
   const n=planoUso&&planoUso.avulsos;
-  return it.cota==='vendedores'&&p===vigente&&n>0?` + ${anuPlural(n,'avulso','avulsos')}`:'';
+  return it.cota==='vendedores'&&p===vigente&&n>0?` + ${anuPlural(n,'extra','extras')}`:'';
 }
 function anuCotaDaBarra(p,item,vigente){
   const u=planoUso;
@@ -21283,7 +21293,7 @@ function anuTitulo(c,plano,viva){
 function anuCorpo(){return {ciclo:AS_ESC.ciclo,vendedores_avulsos:anuVende(AS_ESC.plano)?AS_ESC.avulsos:0};}
 function anuResumoHtml(c,plano){
   const p=c.precos[plano],ciclo=AS_ESC.ciclo,n=anuVende(plano)?AS_ESC.avulsos:0,v=anuValor(plano,ciclo,n);
-  const det=ciclo+(plano==='personalizado'&&typeof pl51TextoModulos==='function'?pl51TextoModulos():'')+(n?` + ${anuPlural(n,'vendedor avulso','vendedores avulsos')}`:'');
+  const det=ciclo+(plano==='personalizado'&&typeof pl51TextoModulos==='function'?pl51TextoModulos():'')+(n?` + ${anuPlural(n,'usuário extra','usuários extras')}`:'');
   const eq=ciclo==='anual'?`<small class="anu-equivale">equivale a ${esc(anuReais(Math.round(v/12*100)/100))}/mês</small>`:'';
   return `<b>Plano ${esc(p.nome)} <small>· ${esc(det)}</small></b><span>${esc(anuReais(v))}<small>/${ciclo==='anual'?'ano':'mês'}</small>${eq}</span>`;
 }
@@ -21296,8 +21306,8 @@ function anuEscolhaHtml(c,plano){
     const e=c.equipe||{},lug=e.lugares?e.lugares[plano]:null;
     const alem=lug!=null?`, além dos ${lug} do ${esc(c.precos[plano].nome)}`:'';
     const equipe=e.em_uso!=null&&lug!=null?` A Equipe tem ${anuPlural(e.em_uso|0,'vendedor','vendedores')}${AS_ESC.min?`: são pelo menos ${AS_ESC.min}`:''}.`:'';
-    avul=`<div class="anu-avulsos"><div><b>Vendedores avulsos</b><small><span id="anu-avulso-preco">${esc(anuAvulsoTexto())}</span>${alem}.${equipe}</small></div>
-      <div class="anu-passo"><button type="button" id="anu-menos" aria-label="Um vendedor avulso a menos" onclick="anuPasso(-1)">−</button><output id="anu-avulsos" aria-live="polite">${AS_ESC.avulsos}</output><button type="button" id="anu-mais" aria-label="Um vendedor avulso a mais" onclick="anuPasso(1)">+</button></div></div>`;
+    avul=`<div class="anu-avulsos"><div><b>Usuários extras</b><small><span id="anu-avulso-preco">${esc(anuAvulsoTexto())}</span>${alem}.${equipe}</small></div>
+      <div class="anu-passo"><button type="button" id="anu-menos" aria-label="Um usuário extra a menos" onclick="anuPasso(-1)">−</button><output id="anu-avulsos" aria-live="polite">${AS_ESC.avulsos}</output><button type="button" id="anu-mais" aria-label="Um usuário extra a mais" onclick="anuPasso(1)">+</button></div></div>`;
   }
   return `<div class="anu-escolha"><div class="anu-opcoes" role="radiogroup" aria-label="Forma de cobrança">
     ${opc('mensal','Mensal',`${r(m)}/mês, sem fidelidade`)}
@@ -21321,7 +21331,7 @@ function anuQuando(c,plano){
     :'Uma fatura por mês. O plano vale assim que a primeira for paga.';
   const trocaPlano=a.plano!==plano,trocaCiclo=(a.ciclo==='anual'?'anual':'mensal')!==ciclo,trocaAvulsos=(a.vendedores_avulsos|0)!==n;
   if(!trocaPlano&&!trocaCiclo&&!trocaAvulsos)return 'Nada muda: a assinatura já é assim.';
-  if(anuPeloSuporte())return '<b>No plano anual, a troca de plano e os vendedores avulsos no meio do ano são feitos pelo Suporte</b>: a gente calcula a diferença do período que falta.';
+  if(anuPeloSuporte())return '<b>No plano anual, a troca de plano e os usuários extras no meio do ano são feitos pelo Suporte</b>: a gente calcula a diferença do período que falta.';
   const partes=[],quando=esc(a.proximo_vencimento?cobData(a.proximo_vencimento):'o próximo vencimento');
   if(trocaCiclo)partes.push(ciclo==='anual'
     ?`A cobrança anual começa no próximo vencimento (<b>${quando}</b>): a fatura dele já vem com o valor do ano, e a seguinte só daqui a um ano. Até lá, nada muda.`
@@ -21364,7 +21374,7 @@ function anuToastDaTroca(r,antes){
   const partes=[];
   if(r.a_partir_de)partes.push(`a cobrança ${a.ciclo==='anual'?'anual':'mensal'} começa em ${cobData(r.a_partir_de)}`);
   if(a.plano&&b.plano&&a.plano!==b.plano)partes.push(a.status==='ativa'?`o plano ${a.plano_nome} já vale`:`a assinatura agora é do plano ${a.plano_nome}`);
-  else if((a.vendedores_avulsos|0)!==(b.vendedores_avulsos|0))partes.push(`a Equipe tem ${anuPlural(a.vendedores_avulsos|0,'vendedor avulso','vendedores avulsos')} (${anuValorTexto(a)})`);
+  else if((a.vendedores_avulsos|0)!==(b.vendedores_avulsos|0))partes.push(`a Equipe tem ${anuPlural(a.vendedores_avulsos|0,'usuário extra','usuários extras')} (${anuValorTexto(a)})`);
   return partes.length?`Pronto: ${partes.join('; ')}.`:'Assinatura atualizada.';
 }
 
@@ -21372,13 +21382,13 @@ function anuToastDaTroca(r,antes){
 function anuDetalheDaAssinatura(a){
   const n=a.vendedores_avulsos|0;
   const partes=[a.ciclo==='anual'?'cobrança anual':'cobrança mensal'];
-  if(n)partes.push(`+ ${anuPlural(n,'vendedor avulso','vendedores avulsos')}`);
+  if(n)partes.push(`+ ${anuPlural(n,'usuário extra','usuários extras')}`);
   return `<span class="anu-det">${esc(partes.join(' · '))}</span>`;
 }
 function anuBotoes(a,botoes){
   const anual=a.ciclo==='anual';
   if(!anual&&a.status!=='atrasada')botoes.push(`<button type="button" class="btn-g btn-s" onclick="anuAjustar({ciclo:'anual'})"><i class="fa-solid fa-calendar-check" style="margin-right:6px"></i>Mudar para o anual · ${12-anuMeses()} meses grátis</button>`);
-  if(!anual&&anuVende(a.plano))botoes.push(`<button type="button" class="btn-g btn-s" onclick="anuAjustar({})"><i class="fa-solid fa-user-plus" style="margin-right:6px"></i>Vendedores avulsos</button>`);
+  if(!anual&&anuVende(a.plano))botoes.push(`<button type="button" class="btn-g btn-s" onclick="anuAjustar({})"><i class="fa-solid fa-user-plus" style="margin-right:6px"></i>Usuários extras</button>`);
   if(anual)botoes.push(`<button type="button" class="btn-g btn-s" onclick="anuAjustar({})"><i class="fa-solid fa-sliders" style="margin-right:6px"></i>Ajustar a assinatura</button>`);
 }
 function anuAjustar(preset){
@@ -21387,7 +21397,7 @@ function anuAjustar(preset){
   abrirAssinar(a.plano);
 }
 
-// ── O limite de vendedores batido: um vendedor avulso, sem trocar de plano ──
+// ── O limite de vendedores batido: um usuário extra, sem trocar de plano ──
 async function anuCadeado(d){
   const b=document.getElementById('lock-avulso');if(!b)return;
   b.style.display='none';
@@ -21399,12 +21409,12 @@ async function anuCadeado(d){
   const a=c&&c.assinatura,viva=!!(a&&a.status!=='cancelada'&&a.plano===plano&&!lojaDaOrigem(a.origem));
   const compra=!!(c&&c.disponivel&&c.pode_assinar&&viva&&a.ciclo!=='anual');
   b.dataset.modo=compra?'comprar':'suporte';
-  b.querySelector('span').textContent=compra?`Adicionar 1 vendedor avulso · ${anuReais(anuAvulsoMensal())}/mês`:'Pedir vendedores avulsos ao Suporte';
+  b.querySelector('span').textContent=compra?`Adicionar 1 usuário extra · ${anuReais(anuAvulsoMensal())}/mês`:'Pedir usuários extras ao Suporte';
   b.style.display='';
   const pro=document.getElementById('lock-assinar');if(pro)pro.style.display='none';
   const ver=document.getElementById('lock-ver-planos');if(ver)ver.className='btn-g';
   const m=document.getElementById('lock-msg');
-  if(m&&!/Um vendedor avulso custa/.test(m.textContent))m.textContent+=` Um vendedor avulso custa ${anuReais(anuAvulsoMensal())}/mês, sem trocar de plano — ou o Pro, sem limite.`;
+  if(m&&!/Um usuário extra custa/.test(m.textContent))m.textContent+=` Um usuário extra custa ${anuReais(anuAvulsoMensal())}/mês, sem trocar de plano — ou um plano maior.`;
 }
 async function anuAvulsoDoCadeado(btn){
   if(btn.dataset.modo!=='comprar'){anuPedirAoSuporte('avulsos');return;}
@@ -21412,7 +21422,7 @@ async function anuAvulsoDoCadeado(btn){
   btn.disabled=true;
   const r=await api('POST','/api/plano/assinar',{plano:a.plano,ciclo:'mensal',vendedores_avulsos:(a.vendedores_avulsos|0)+1});
   btn.disabled=false;
-  if(!r||r.error){toast((r&&r.error)||'Não consegui adicionar o vendedor avulso agora. Tente de novo em instantes.','error');return;}
+  if(!r||r.error){toast((r&&r.error)||'Não consegui adicionar o usuário extra agora. Tente de novo em instantes.','error');return;}
   closeModal('modal-lock');
   toast(`Pronto: mais 1 lugar na Equipe (${anuValorTexto(r.assinatura||a)} na próxima fatura). Agora é só salvar de novo.`,'success');
   await carregarPlano();
@@ -21426,13 +21436,13 @@ function anuPedirAoSuporte(tipo){
   let assunto,msg;
   if(tipo==='avulsos'){
     const uso=planoUso&&planoUso.uso?planoUso.uso.vendedores:null;
-    assunto='Quero adicionar vendedores avulsos';
-    msg=`Olá! Quero adicionar vendedores avulsos ao plano${empresa}.${uso!=null?` A Equipe tem ${anuPlural(uso,'vendedor','vendedores')}.`:''}`;
+    assunto='Quero adicionar usuários extras';
+    msg=`Olá! Quero adicionar usuários extras ao plano${empresa}.${uso!=null?` A Equipe tem ${anuPlural(uso,'vendedor','vendedores')}.`:''}`;
   }else{
     const n=anuVende(AS_ESC.plano)?AS_ESC.avulsos:0,nome=(cobranca&&cobranca.precos&&cobranca.precos[AS_ESC.plano]||{}).nome||AS_ESC.plano;
     assunto='Quero ajustar o meu plano anual';
-    msg=`Olá! Quero ajustar o plano anual${empresa} para o ${nome}${n?` com ${anuPlural(n,'vendedor avulso','vendedores avulsos')}`:''}.`
-      +(a?` Hoje: plano ${a.plano_nome}${a.vendedores_avulsos?` com ${anuPlural(a.vendedores_avulsos,'vendedor avulso','vendedores avulsos')}`:''}.`:'');
+    msg=`Olá! Quero ajustar o plano anual${empresa} para o ${nome}${n?` com ${anuPlural(n,'usuário extra','usuários extras')}`:''}.`
+      +(a?` Hoje: plano ${a.plano_nome}${a.vendedores_avulsos?` com ${anuPlural(a.vendedores_avulsos,'usuário extra','usuários extras')}`:''}.`:'');
   }
   document.getElementById('tk-assunto').value=assunto;
   document.getElementById('tk-cat').value='cobranca';
@@ -21476,6 +21486,17 @@ async function ofiCopiar(id){
   const el=document.getElementById(id);if(!el)return;
   try{await navigator.clipboard.writeText(el.value);toast('Copiado.','success');}catch(_){el.select();toast('Selecione e copie com Ctrl+C.','info');}
 }
+// Issue #17: a estimativa do custo da Meta (POST /api/publico/custo-meta), recalculada enquanto a pessoa digita.
+let OFI_CUSTO_N=0;
+function ofiCusto(){
+  const v=id=>(document.getElementById(id)||{}).value||'0';
+  const n=++OFI_CUSTO_N;
+  fetch('/api/publico/custo-meta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({marketing:v('ofi-c-marketing'),utilidade:v('ofi-c-utilidade'),autenticacao:v('ofi-c-autenticacao'),servico:v('ofi-c-servico')})})
+    .then(r=>r.ok?r.json():null).then(j=>{
+      const el=document.getElementById('ofi-c-total');if(!el||!j||n!==OFI_CUSTO_N)return;
+      el.innerHTML=`Estimativa: <b>${anuReais(j.total_mes)}/mês</b> pagos à Meta. ${ofiEsc(j.repasse)} As tarifas são as de referência do Brasil; a Meta pode mudá-las.`;
+    }).catch(()=>{});
+}
 function ofiDesenhar(){
   const box=document.getElementById('ofi-corpo'),d=OFI.dados;if(!box||!d)return;
   const qual={GREEN:'alta',YELLOW:'média',RED:'baixa'}[d.qualidade]||'';
@@ -21516,7 +21537,16 @@ function ofiDesenhar(){
     <li>Cole tudo no passo 1 e clique em "Conferir na Meta e ligar". Depois, configure o aviso (passo 2).</li>
     <li>No <b>WhatsApp Manager › Modelos de mensagem</b>, crie o modelo de abertura (por exemplo: "Olá {{1}}! Aqui é da sua empresa. Podemos conversar por aqui?") e, quando a Meta aprovar, escolha-o no passo 3.</li>
   </ol><p>Um número na API oficial sai do aplicativo do WhatsApp do celular. A Meta cobra pelos modelos (as mensagens que abrem conversa); responder dentro das 24 h não é cobrado — os valores estão na página de preços da Meta.</p></details>`;
-  box.innerHTML=topo+cred+aviso+modelo+guia;
+  // Issue #17: o custo da Meta, repassado e transparente: a estimativa antes de ativar.
+  const custo=`<div class="ofi-sec"><h4><span>R$</span>Quanto a Meta cobra (estimativa)</h4><p>A Meta cobra por mensagem, direto na conta Meta da sua empresa, sem margem do JOE. Informe quantas mensagens por mês você espera:</p>
+    <div class="ofi-grade" oninput="ofiCusto()">
+      <label>Marketing (campanhas)<input class="inp" id="ofi-c-marketing" inputmode="numeric" placeholder="0"></label>
+      <label>Utilidade (lembretes, confirmações)<input class="inp" id="ofi-c-utilidade" inputmode="numeric" placeholder="0"></label>
+      <label>Autenticação (códigos)<input class="inp" id="ofi-c-autenticacao" inputmode="numeric" placeholder="0"></label>
+      <label>Atendimento (respostas)<input class="inp" id="ofi-c-servico" inputmode="numeric" placeholder="0"></label>
+    </div><p id="ofi-c-total" aria-live="polite" style="margin-top:8px"></p></div>`;
+  box.innerHTML=topo+custo+cred+aviso+modelo+guia;
+  ofiCusto();
 }
 function ofiErro(msg){const e=document.getElementById('ofi-erro');if(!e)return;e.textContent=msg||'';e.style.display=msg?'block':'none';}
 async function ofiLigar(){
@@ -23741,7 +23771,7 @@ function plRenderConceder(){
   const opcoes=plDados.empresas.map(e=>`<option value="${e.id}"${String(e.id)===escolhida?' selected':''}>${esc(e.nome)} — ${esc(plNome(e.contratado))}${e.status!=='ativa'?' (suspensa)':''}</option>`).join('');
   box.innerHTML=`<div class="pl-form">
       <div><label class="lbl" for="pl-t-empresa">Empresa</label>
-        <select id="pl-t-empresa" class="inp" onchange="plTesteAtualizar()"><option value="">Escolha a empresa</option>${opcoes}</select></div>
+        <select id="pl-t-empresa" class="inp" onchange="plTesteAtualizar();plPrecos27()"><option value="">Escolha a empresa</option>${opcoes}</select></div>
       <div><span class="lbl" id="pl-t-plano-lbl">Plano do teste</span>
         <div class="pl-escolha" role="radiogroup" aria-labelledby="pl-t-plano-lbl">${pagos.map(p=>`<label><input type="radio" name="pl-t-plano" value="${esc(p.chave)}"${p.chave===planoMarcado?' checked':''} onchange="plTesteAtualizar()"><span>${esc(p.nome)}</span></label>`).join('')}</div></div>
       <div><label class="lbl" for="pl-t-dias">Dias</label>
@@ -23751,8 +23781,54 @@ function plRenderConceder(){
         <input id="pl-t-obs" class="inp" maxlength="500" placeholder="Ex.: negociação com o diretor comercial" value="${esc(obs)}"></div>
     </div>
     <p id="pl-t-resumo" class="pl-resumo" aria-live="polite"></p>
-    <div class="pl-acoes" style="justify-content:flex-start"><button type="button" class="btn-p" id="pl-t-conceder" onclick="plConceder()"><i class="fa-solid fa-gift" style="margin-right:6px"></i>Conceder teste</button></div>`;
+    <div class="pl-acoes" style="justify-content:flex-start"><button type="button" class="btn-p" id="pl-t-conceder" onclick="plConceder()"><i class="fa-solid fa-gift" style="margin-right:6px"></i>Conceder teste</button></div>
+    <div id="pl-precos27" class="pl-form" style="margin-top:18px;border-top:1px solid var(--border-color,#262626);padding-top:14px"></div>`;
   plTesteAtualizar();
+  plPrecos27();
+}
+
+// ── Issue #17: o preço de fundador e a implantação negociada do Personalizado, da empresa escolhida acima ──
+async function plPrecos27(){
+  const box=document.getElementById('pl-precos27');if(!box)return;
+  const id=(document.getElementById('pl-t-empresa')||{}).value;
+  if(!id){box.innerHTML='<p class="pl-resumo">Escolha a empresa acima para travar o preço de fundador ou negociar a implantação do Personalizado.</p>';return;}
+  const r=await api('GET',`/api/admin/planos/empresas/${id}/precos-2027`);
+  if(!r||r.error){box.innerHTML=`<p class="pl-resumo bloqueado">${esc((r&&r.error)||'Não consegui ler agora.')}</p>`;return;}
+  const tv=r.preco_travado||{},im=r.implantacao_negociada||{};
+  const planos=[['pro','Essencial'],['business','Pro'],['ultra','Scale'],['personalizado','Personalizado']];
+  box.innerHTML=`<div><span class="lbl">Preço de fundador (não mexe na tabela pública)</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+        <select id="pl27-plano" class="inp" style="max-width:160px" aria-label="Plano do preço de fundador">${planos.map(([k,n])=>`<option value="${k}"${tv.plano===k?' selected':''}>${n}</option>`).join('')}</select>
+        <input id="pl27-mensal" class="inp" inputmode="decimal" placeholder="R$ por mês" value="${tv.mensal!=null?esc(String(tv.mensal).replace('.',',')):''}" style="max-width:130px" aria-label="Preço de fundador por mês">
+        <input id="pl27-ate" class="inp" type="date" value="${esc(tv.ate||'')}" style="max-width:160px" aria-label="Vale até (vazio: sem prazo)">
+        <input id="pl27-motivo" class="inp" maxlength="200" placeholder="Motivo (obrigatório)" value="${esc(tv.motivo||'')}" style="flex:1;min-width:180px" aria-label="Motivo do preço de fundador">
+        <button type="button" class="btn-p" onclick="plPrecos27Salvar('preco-fundador')">Travar</button>
+        ${r.preco_travado?'<button type="button" class="btn-g" onclick="plPrecos27Remover(\'preco-fundador\')">Remover</button>':''}
+      </div>
+      <p class="pl-resumo">O valor travado é o total do mês: no Personalizado, base + módulos + usuários extras, e nunca abaixo do piso.</p>
+      ${r.preco_travado?`<p class="pl-resumo">Travado por ${esc(tv.aprovadoPor||'—')} em ${esc(new Date(tv.em).toLocaleDateString('pt-BR'))}.</p>`:''}</div>
+    <div><span class="lbl">Implantação do Personalizado (tabela: ${esc(anuReais(r.implantacao_tabela))}, abatida no anual)</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+        <input id="pl27-impl" class="inp" inputmode="decimal" placeholder="Valor negociado" value="${im.valor!=null?esc(String(im.valor).replace('.',',')):''}" style="max-width:150px" aria-label="Valor negociado da implantação">
+        <input id="pl27-impl-motivo" class="inp" maxlength="200" placeholder="Motivo do desconto" value="${esc(im.motivo||'')}" style="flex:1;min-width:180px" aria-label="Motivo do desconto na implantação">
+        <button type="button" class="btn-p" onclick="plPrecos27Salvar('implantacao')">Registrar</button>
+        ${r.implantacao_negociada?'<button type="button" class="btn-g" onclick="plPrecos27Remover(\'implantacao\')">Voltar à tabela</button>':''}
+      </div>
+      ${r.implantacao_negociada?`<p class="pl-resumo">Negociada por ${esc(im.aprovadoPor||'—')} em ${esc(new Date(im.em).toLocaleDateString('pt-BR'))}.</p>`:''}</div>`;
+}
+async function plPrecos27Salvar(qual){
+  const id=(document.getElementById('pl-t-empresa')||{}).value;if(!id)return;
+  const v=(i)=>((document.getElementById(i)||{}).value||'').trim();
+  const corpo=qual==='implantacao'?{valor:v('pl27-impl'),motivo:v('pl27-impl-motivo')}:{plano:v('pl27-plano'),mensal:v('pl27-mensal'),motivo:v('pl27-motivo'),ate:v('pl27-ate')||null};
+  const r=await api('PUT',`/api/admin/planos/empresas/${id}/${qual}`,corpo);
+  if(!r||r.error){toast((r&&r.error)||'Não consegui gravar agora.','error');return;}
+  toast(qual==='implantacao'?'Implantação negociada registrada.':'Preço de fundador travado.','success');plPrecos27();
+}
+async function plPrecos27Remover(qual){
+  const id=(document.getElementById('pl-t-empresa')||{}).value;if(!id)return;
+  const r=await api('DELETE',`/api/admin/planos/empresas/${id}/${qual}`);
+  if(!r||r.error){toast((r&&r.error)||'Não consegui remover agora.','error');return;}
+  toast(qual==='implantacao'?'A implantação volta ao valor de tabela.':'Preço de fundador removido.','success');plPrecos27();
 }
 
 // O que o botão vai fazer, dito antes do clique — e por que não vai, quando
@@ -26050,7 +26126,7 @@ window.joeAtualizarUsoIa = async function () {
     if (linha) {
         if (r.propria) linha.textContent = 'IA: a da sua empresa (não desconta dos créditos do JOE)';
         else if (c && c.plano === 'free') linha.textContent = 'O plano Gratuito não inclui a IA do JOE';
-        else if (c) linha.textContent = 'Créditos de IA: ' + fmt(c.disponivel) + ' de tokens' + (c.cota ? ' (' + fmt(c.restante_plano) + ' de ' + fmt(c.cota) + ' do plano' + (c.saldo_avulso ? ' + ' + fmt(c.saldo_avulso) + ' avulsos' : '') + ')' : '');
+        else if (c) linha.textContent = 'Créditos de IA: ' + convIA(c.disponivel) + '' + (c.cota ? ' (' + fmt(c.restante_plano) + ' de ' + fmt(c.cota) + ' do plano' + (c.saldo_avulso ? ' + ' + fmt(c.saldo_avulso) + ' avulsos' : '') + ')' : '');
         linha.classList.toggle('alerta', !r.propria && !!c && c.nivel !== 'ok');
         if (!r.propria) {
             if (c && c.plano === 'free') linha.append(' · ', link('Ver planos', function () { if (typeof showTab === 'function') showTab('planos'); }));
@@ -26064,7 +26140,7 @@ window.joeAtualizarUsoIa = async function () {
             ? 'Vocês estão usando a IA da própria empresa: nada desconta dos créditos do JOE (o custo é direto com o provedor).'
             : c && c.plano === 'free'
                 ? 'O plano Gratuito não inclui a IA do JOE. Assine um plano, ou cadastre abaixo a chave da IA da sua empresa.'
-                : 'Hoje vocês usam a IA do JOE: ' + (c ? fmt(c.disponivel) + ' de tokens disponíveis (a cota do plano renova em ' + new Date(c.renova_em + 'T12:00:00').toLocaleDateString('pt-BR') + ')' : '') + '. Cadastre abaixo a chave da IA da sua empresa para usar sem descontar dos créditos.';
+                : 'Hoje vocês usam a IA do JOE: ' + (c ? convIA(c.disponivel) + ' disponíveis (a cota do plano renova em ' + new Date(c.renova_em + 'T12:00:00').toLocaleDateString('pt-BR') + ')' : '') + '. Cadastre abaixo a chave da IA da sua empresa para usar sem descontar dos créditos.';
     }
 };
 window.joeConectarMinhaIa = function () {
@@ -31510,7 +31586,7 @@ function aprCopiar(){
             ? h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'O plano Gratuito não inclui a IA do JOE. ' }), document.createTextNode('Assine um plano para usar o Agente, o Copilot e as análises.')])
             : c.nivel === 'esgotado'
                 ? h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'Os créditos de IA acabaram. ' }), document.createTextNode('A IA está pausada; o resto do JOE continua funcionando.')])
-                : h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'Os créditos de IA estão acabando: ' }), document.createTextNode('restam ' + fmt(c.disponivel) + ' de tokens neste mês.')]);
+                : h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'Os créditos de IA estão acabando: ' }), document.createTextNode('restam ' + convIA(c.disponivel) + ' neste mês.')]);
         const botao = c.pode_recarregar && d.pode_comprar
             ? h('button', { type: 'button', classe: 'btn-s btn-p', texto: 'Comprar +' + fmt(c.pacote.tokens) + ' por\u00a0' + reais(c.pacote.centavos), onclick: function () { abrirRecarga(); } })
             : h('button', { type: 'button', classe: 'btn-s btn-g', texto: c.plano === 'free' ? 'Ver planos' : 'Ver créditos', onclick: function () { if (c.plano === 'free' && typeof showTab === 'function') showTab('planos'); else abrirRecarga(); } });
@@ -31565,7 +31641,7 @@ function aprCopiar(){
         const c = d && d.carteira;
         if (!c) { if (typeof toast === 'function') toast('Não consegui ler os créditos de IA agora.', 'error'); return; }
         if (!c.pode_recarregar) { abrirBloqueio(null, d); return; }
-        const linhaSaldo = h('p', { texto: 'Disponível agora: ' + fmt(c.disponivel) + ' de tokens (' + fmt(c.restante_plano) + ' do plano até ' + dataBr(c.renova_em) + (c.saldo_avulso ? ' + ' + fmt(c.saldo_avulso) + ' avulsos' : '') + ').' });
+        const linhaSaldo = h('p', { texto: 'Disponível agora: ' + convIA(c.disponivel) + ' (' + fmt(c.restante_plano) + ' do plano até ' + dataBr(c.renova_em) + (c.saldo_avulso ? ' + ' + fmt(c.saldo_avulso) + ' avulsos' : '') + ').' });
         if (!d.pode_comprar) {
             janela([h('h3', { texto: 'Créditos de IA' }), linhaSaldo, h('p', { texto: 'Quem compra os créditos é o diretor da empresa.' }), h('div', { classe: 'ci-acoes' }, [h('button', { type: 'button', classe: 'btn-g', texto: 'Fechar', onclick: fechar })])]);
             return;
@@ -31583,7 +31659,7 @@ function aprCopiar(){
         const box = janela([
             h('h3', { texto: 'Comprar créditos de IA' }),
             linhaSaldo,
-            h('p', { texto: 'Cada pacote: +' + fmt(c.pacote.tokens) + ' de tokens por ' + reais(c.pacote.centavos) + '. O avulso não expira: é usado quando a cota do plano do mês acaba.' }),
+            h('p', { texto: 'Cada pacote: +' + convIA(c.pacote.tokens) + ' por ' + reais(c.pacote.centavos) + '. O avulso não expira: é usado quando a cota do plano do mês acaba.' }),
             h('div', { classe: 'ci-linha' }, [sel, h('span', {}, [document.createTextNode('Total: '), total])]),
             dados,
             h('div', { classe: 'ci-acoes' }, [gerar, h('button', { type: 'button', classe: 'btn-g', texto: 'Cancelar', onclick: fechar })]),
@@ -31612,7 +31688,7 @@ function aprCopiar(){
         const fecharBt = h('button', { type: 'button', classe: 'btn-g', texto: 'Fechar', onclick: fechar });
         janela([
             h('h3', { texto: 'Pague com Pix: ' + reais(r.valor_centavos) }),
-            h('p', { texto: '+' + fmt(r.tokens) + ' de tokens entram na carteira assim que o banco confirmar (em geral, segundos).' }),
+            h('p', { texto: '+' + convIA(r.tokens) + ' entram na carteira assim que o banco confirmar (em geral, segundos).' }),
             r.qr_code ? h('img', { classe: 'ci-qr', alt: 'QR Code do Pix', src: 'data:image/png;base64,' + r.qr_code }) : null,
             copia,
             status,
@@ -31623,7 +31699,7 @@ function aprCopiar(){
             if (!document.getElementById('ci-ov')) return;
             const s = await api('GET', '/api/ia/recargas/' + r.id);
             if (s && s.status === 'paga') {
-                status.replaceChildren(h('i', { classe: 'fa-solid fa-circle-check ci-ok', 'aria-hidden': 'true' }), h('span', { classe: 'ci-ok', texto: 'Recarga confirmada! +' + fmt(s.tokens) + ' de tokens na carteira.' }));
+                status.replaceChildren(h('i', { classe: 'fa-solid fa-circle-check ci-ok', 'aria-hidden': 'true' }), h('span', { classe: 'ci-ok', texto: 'Recarga confirmada! +' + convIA(s.tokens) + ' na carteira.' }));
                 copiar.remove(); fecharBt.textContent = 'Pronto';
                 CI.faixaFechada = false;
                 await carregar();
@@ -31802,7 +31878,7 @@ function aprCopiar(){
     };
     window.pl51TextoIa = function (p) {
         const n = window.pl51TokensDoPlano(p);
-        return n > 0 ? fmtTok(n) + ' de tokens de IA por mês' : 'Sem a IA do JOE';
+        return n > 0 ? convIA(n) + ' por mês' : 'Sem a IA do JOE';
     };
     window.pl51ModulosMensal = function () {
         iniciar();
@@ -31880,7 +31956,7 @@ function aprCopiar(){
             + '<p class="p51-txt"><b style="color:var(--text-primary)">' + escH(reais(noCiclo(c.base))) + '/' + por + ' de base:</b> o Gratuito (Kanban, Contatos, Equipe, Agenda, E-mail e Ranking) com até ' + c.vendedores
             + ' vendedores (+ ' + escH(reais(noCiclo(c.avulso || 29))) + '/' + por + ' por vendedor a mais). Some só os módulos que a sua operação usa:</p>'
             + '<div class="p51-mods">' + mods + '</div>' + semIa
-            + '<div class="p51-total"><span class="p51-txt">Total do Personalizado</span><span><b>' + escH(reais(total)) + '</b><small>/' + por + (ia ? ' · ' + fmtTok(ia * 1000000) + ' de tokens de IA por mês' : ' · sem IA') + '</small></span></div>'
+            + '<div class="p51-total"><span class="p51-txt">Total do Personalizado</span><span><b>' + escH(reais(total)) + '</b><small>/' + por + (ia ? ' · ' + convIA(ia * 1000000) + ' por mês' : ' · sem IA') + '</small></span></div>'
             + '<button type="button" class="btn-p" id="plan-personalizado-btn" onclick="pl51Assinar()">' + (atual ? 'Mudar os módulos' : 'Assinar o Personalizado') + '</button>'
             + '</section>'
             + '<section class="p51-caixa p51-ent" aria-label="Plano Enterprise">'
@@ -33309,9 +33385,9 @@ function aprCopiar(){
             + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px">a partir de · a base, sem fidelidade</p>'
             + '<div class="pl54-feats">'
             + '<div class="plan-feat"><i class="fa-solid fa-star" style="color:#22d3ee"></i><span style="color:#22d3ee;font-weight:700">' + (pers.itens || []).filter(function (i) { return i.chave !== 'ia'; }).length + ' funcionalidades avulsas: marque só as que usa</span></div>'
-            + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Até ' + pers.vendedores + ' vendedores (+ ' + escH(reais(noCiclo(pers.avulso))) + '/' + (anual ? 'ano' : 'mês') + ' por vendedor a mais)</span></div>'
+            + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Até ' + pers.vendedores + ' usuários (+ ' + escH(reais(noCiclo(pers.avulso))) + '/' + (anual ? 'ano' : 'mês') + ' por usuário extra)</span></div>'
             + (pers.base_itens || []).map(function (t) { return '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>' + escH(t) + '</span></div>'; }).join('')
-            + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Pacotes de IA de 1 mi de tokens por mês</span></div>'
+            + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Mínimo de ' + escH(reais(noCiclo(pers.piso || 347))) + '/' + (anual ? 'ano' : 'mês') + ' · implantação de ' + escH(reais(pers.implantacao || 1497)) + ', única (abatida no anual)</span></div>'
             + (meu ? '<div class="plan-feat"><i class="fa-solid fa-star" style="color:#22d3ee"></i><span style="color:#22d3ee;font-weight:700">Hoje você tem ' + n + (n === 1 ? ' item' : ' itens') + '</span></div>' : '')
             + '</div>'
             + '<button class="btn-p" id="plan-personalizado-btn" style="width:100%;padding:10px;justify-content:center" onclick="pl54AbrirTabela()">' + (meu ? 'Mudar o meu Personalizado' : 'Montar o meu plano') + '</button>'
@@ -33330,8 +33406,8 @@ function aprCopiar(){
             + '<div style="width:44px;height:44px;background:#1f2937;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-building" style="color:#e5e7eb;font-size:18px"></i></div>'
             + '<p style="color:#e5e7eb;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">ENTERPRISE</p>'
             + '<p style="color:var(--text-secondary);font-size:11.5px;margin:6px auto 10px;line-height:1.45" class="pl54-para">' + escH(e.para) + '</p>'
-            + '<p class="pl54-preco">' + precoCurto(e.a_partir_de) + '<span style="font-size:14px;font-weight:700">/mês</span></p>'
-            + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px">a partir de · combinado com a equipe do JOE</p>'
+            + '<p class="pl54-preco">Sob medida</p>'
+            + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px">acima do Scale' + (e.acima_de ? ' (' + precoCurto(e.acima_de) + '/mês)' : '') + ' · combinado com a equipe do JOE</p>'
             + '<div class="pl54-feats">' + (e.linhas || []).map(function (l) { return '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>' + escH(l) + '</span></div>'; }).join('') + '</div>'
             + botao
             + '</div>';
@@ -33566,15 +33642,16 @@ function aprCopiar(){
             + '<p>O que você muda aqui vale na hora: a tela de Planos de todas as empresas e o site mostram assim que alguém abrir (ou atualizar). A matriz acima diz que funcionalidade cada plano abre; aqui ficam os números de cada plano, o que cada card diz e quanto custa cada funcionalidade no Personalizado.</p>'
             + precosDosPlanosHtml(cfg)
             + '<h4>Os limites de cada plano</h4><div class="pl54-rolar"><table><thead><tr><th></th>' + cab + '</tr></thead><tbody>'
-            + linhaCota('Vendedores', 'vendedores', 'vazio = ilimitado') + linhaCota('Reuniões do Copilot por mês', 'reunioes', 'vazio = ilimitado') + linhaCota('Propostas por mês', 'propostas', 'vazio = ilimitado')
+            + linhaCota('Usuários (logins)', 'usuarios', 'vazio = ilimitado') + linhaCota('Vendedores na Equipe', 'vendedores', 'vazio = ilimitado') + linhaCota('Reuniões do Copilot por mês', 'reunioes', 'vazio = ilimitado') + linhaCota('Propostas por mês', 'propostas', 'vazio = ilimitado')
             + '</tbody></table></div>'
             + '<h4>O que cada card diz</h4><div class="pl54-cards">' + cards + '</div>'
             + '<h4>Cada funcionalidade: a linha no card e o preço avulso no Personalizado (R$/mês)</h4><div class="pl54-rolar"><table><thead><tr><th>Funcionalidade</th><th>A linha no card</th><th>Preço avulso</th></tr></thead><tbody>' + linhasRec + '</tbody></table></div>'
-            + '<div class="pl54-barra"><span id="pl54-cfg-estado" aria-live="polite">Base do Personalizado: ' + escH(reais(d.personalizado.base)) + '/mês com ' + d.personalizado.vendedores + ' vendedores.</span>'
+            + '<div class="pl54-barra"><span id="pl54-cfg-estado" aria-live="polite">Base do Personalizado: ' + escH(reais(d.personalizado.base)) + '/mês com ' + d.personalizado.vendedores + ' usuários.</span>'
             + '<button type="button" class="btn-g" onclick="pl54ConfigPadrao()">Voltar ao padrão</button><button type="button" class="btn-p" id="pl54-cfg-salvar" onclick="pl54SalvarConfig()"><i class="fa-solid fa-floppy-disk" style="margin-right:6px"></i>Salvar os cards, os limites e os preços</button></div>';
     }
     // melhorias-101: o preço de cada plano por mês, a base do Personalizado, o vendedor a mais, o anual e o Enterprise.
-    const PAGOS = [['standard', 'Standard'], ['pro', 'Pro'], ['business', 'Business'], ['ultra', 'Ultra'], ['personalizado', 'Personalizado (a base)']];
+    // Issue #17: os nomes de venda (a chave pro é o Essencial; business, o Pro; ultra, o Scale). O Standard fica para quem já está nele.
+    const PAGOS = [['standard', 'Standard (fora da venda)'], ['pro', 'Essencial'], ['business', 'Pro'], ['ultra', 'Scale'], ['personalizado', 'Personalizado (a base)']];
     const brl = function (v) { const n = Number(v); return v === null || v === undefined || v === '' ? '' : Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','); };
     function precosDosPlanosHtml(cfg) {
         const pp = cfg.precosDosPlanos || (CFG.dados && CFG.dados.padrao && CFG.dados.padrao.precosDosPlanos) || { mensal: {}, avulso: 29, mesesAnual: 10 };
@@ -33583,7 +33660,9 @@ function aprCopiar(){
             + '<div class="pl54-rolar"><table><thead><tr>' + PAGOS.map(function (p) { return '<th>' + escH(p[1]) + '</th>'; }).join('') + '</tr></thead><tbody><tr>'
             + PAGOS.map(function (p) { return '<td><input class="inp" inputmode="decimal" data-mensal="' + p[0] + '" value="' + escH(brl(pp.mensal[p[0]])) + '" aria-label="' + escH('Preço por mês: ' + p[1]) + '"></td>'; }).join('')
             + '</tr></tbody></table></div>'
-            + '<div class="pl54-precos"><label>Vendedor a mais (R$ por mês)<input class="inp" inputmode="decimal" data-avulso value="' + escH(brl(pp.avulso)) + '"></label>'
+            + '<div class="pl54-precos"><label>Usuário extra do Personalizado (R$ por mês)<input class="inp" inputmode="decimal" data-avulso value="' + escH(brl(pp.avulso)) + '"></label>'
+            + '<label>Piso do Personalizado (R$ por mês)<input class="inp" inputmode="decimal" data-piso value="' + escH(brl(pp.piso == null ? 347 : pp.piso)) + '"></label>'
+            + '<label>Implantação do Personalizado (R$, única)<input class="inp" inputmode="decimal" data-implantacao value="' + escH(brl(pp.implantacao == null ? 1497 : pp.implantacao)) + '"></label>'
             + '<label>O anual: meses pagos (10 = 12 meses pelo preço de 10)<input class="inp" inputmode="numeric" data-meses value="' + escH(String(pp.mesesAnual)) + '"></label>'
             + '<label>Enterprise: a partir de (R$ por mês)<input class="inp" inputmode="decimal" data-enterprise value="' + escH(brl(pp.enterprise == null ? 997 : pp.enterprise)) + '"></label></div>';
     }
@@ -33610,6 +33689,11 @@ function aprCopiar(){
         if (me) cfg.precosDosPlanos.mesesAnual = me.value.trim();
         const en = el.querySelector('[data-enterprise]');
         if (en) cfg.precosDosPlanos.enterprise = en.value.trim();
+        // Issue #17: o piso e a implantação do Personalizado; a marca da tabela 2027.
+        const ps = el.querySelector('[data-piso]'), im = el.querySelector('[data-implantacao]');
+        if (ps) cfg.precosDosPlanos.piso = ps.value.trim();
+        if (im) cfg.precosDosPlanos.implantacao = im.value.trim();
+        cfg.tabela = '2027';
         return cfg;
     }
     function estadoCfg(t, tipo) { const e = $('pl54-cfg-estado'); if (e) { e.textContent = t; e.setAttribute('data-t', tipo || ''); } }

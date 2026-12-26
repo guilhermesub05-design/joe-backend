@@ -384,7 +384,7 @@ describe("chave por plano", () => {
   test("dependência por plano: Copilot ao vivo ligado onde o Copilot está desligado é recusado", () => {
     const { recusadas } = validarMudancas({ copilot: ["pro"] }, MATRIZ_PADRAO);
     assert.equal(recusadas.length, 1);
-    assert.match(recusadas[0]!, /Copilot ao vivo não pode ficar ligado no Business e Ultra sem JOE Copilot/);
+    assert.match(recusadas[0]!, /Copilot ao vivo não pode ficar ligado no Pro e Scale sem JOE Copilot/);
   });
 
   test("a cota segue a chave do plano", () => {

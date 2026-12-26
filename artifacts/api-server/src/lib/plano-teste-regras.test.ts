@@ -189,7 +189,7 @@ describe("o plano em vigor", () => {
   test("o aviso sai junto quando está perto do fim", () => {
     const v = vigor("free", teste("pro", 2));
     assert.match(v.aviso!, /termina em 2 dias/);
-    assert.match(v.aviso!, /Pro/);
+    assert.match(v.aviso!, /Essencial/); // issue #17: a chave "pro" é vendida como Essencial
   });
 
   test("aceita um teste solto ou uma lista", () => {

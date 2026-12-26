@@ -79,11 +79,12 @@ export function problemaDoSubdominio(s: string): string | null {
 // ── A licença sob medida ────────────────────────────────────────────────────
 // null = ilimitado; a chave ausente = segue o plano.
 export type Limites = Partial<Record<keyof Cotas, number | null>>;
-export const LIMITES_CHAVES: readonly (keyof Cotas)[] = ["vendedores", "reunioes", "propostas"];
+export const LIMITES_CHAVES: readonly (keyof Cotas)[] = ["vendedores", "reunioes", "propostas", "usuarios"];
 export const NOME_DO_LIMITE: Readonly<Record<keyof Cotas, string>> = {
   vendedores: "Vendedores na Equipe",
   reunioes: "Reuniões analisadas pelo Copilot por mês",
   propostas: "Propostas por mês",
+  usuarios: "Usuários (logins) da empresa",
 };
 export const LIMITE_MAXIMO = 100_000;
 

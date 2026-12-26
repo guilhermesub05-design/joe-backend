@@ -20,8 +20,8 @@ import { ehGestao } from "../lib/permissoes";
 import { asaasConfigurado, ambienteAsaas, ErroAsaas } from "../lib/asaas";
 import {
   AVULSOS_NO_MAXIMO, CARENCIA_DIAS_PADRAO, MESES_PAGOS_NO_ANUAL, NOME_DO_PLANO, PRECO_MENSAL, PRECO_VENDEDOR_AVULSO,
-  documentoValido, ehCiclo, ehPlanoPago, lerAvulsos, precoNoCiclo, vendeAvulsos, type PlanoPago,
-  VENDEDORES_DO_PERSONALIZADO, lerModulos,
+  documentoValido, ehCiclo, ehPlanoPago, estaNaVitrine, lerAvulsos, precoNoCiclo, vendeAvulsos, type PlanoPago,
+  VENDEDORES_DO_PERSONALIZADO, lerModulos, PISO_DO_PERSONALIZADO, IMPLANTACAO,
 } from "../lib/cobranca-regras";
 import {
   ErroCobranca, assinar, assinaturaDaEmpresa, assinaturaJSON, cancelar, carenciaDias, receberAviso, varrerCobranca,
@@ -98,6 +98,8 @@ router.get("/plano/assinatura", async (req, res): Promise<void> => {
   const podeApple = apple && papel === "diretor" && !req.visitandoPortal;
   const comum = {
     precos: precosDeAgora(), avulso: avulsoDeAgora(), meses_pagos_no_anual: MESES_PAGOS_NO_ANUAL, ...(await personalizadoEEnterprise()),
+    // Issue #17: o piso do Personalizado e a implantação (valor de tabela; abatida no anual).
+    piso: PISO_DO_PERSONALIZADO, implantacao: IMPLANTACAO,
     loja_google: { disponivel: google, pode_comprar: google && papel === "diretor" && !req.visitandoPortal, produtos: PRODUTOS_GOOGLE, pacote: cfgLoja.pacote },
     // O app do iPhone compra pela Apple: o UUID da empresa vai na compra (liga a compra a ela).
     loja_apple: { disponivel: apple, pode_comprar: podeApple, produtos: PRODUTOS_GOOGLE, ...(podeApple ? { app_account_token: await tokenDaCompra(ownerId(req)) } : {}) },
@@ -123,7 +125,8 @@ router.post("/plano/assinar", async (req, res): Promise<void> => {
   const recusa = soDiretor(req);
   if (recusa) { res.status(asaasConfigurado() ? 403 : 503).json({ error: recusa }); return; }
   const b = (req.body ?? {}) as Record<string, unknown>;
-  if (!ehPlanoPago(b.plano)) { res.status(400).json({ error: "Escolha o plano: Standard, Pro, Business, Ultra ou Personalizado." }); return; }
+  // Issue #17: só se assina o que está à venda (Essencial, Pro, Scale e Personalizado).
+  if (!estaNaVitrine(b.plano)) { res.status(400).json({ error: "Escolha o plano: Essencial, Pro, Scale ou Personalizado." }); return; }
   // As funcionalidades do Personalizado: só as da tabela (o catálogo em vigor, com os preços do Command
   // Center — a leitura da matriz põe a configuração em vigor), dentro do máximo (lib/cobranca-regras.ts).
   await matrizDePlanos().catch(() => undefined);

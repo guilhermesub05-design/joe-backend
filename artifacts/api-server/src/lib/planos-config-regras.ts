@@ -15,6 +15,7 @@ import { COTAS, NOME_PLANO, PLANOS, RECURSOS, definirCotasVigentes, type Cotas, 
 import { TOKENS_POR_PLANO, definirTokensVigentes } from "./ia-carteira-regras.ts";
 import {
   ENTERPRISE_A_PARTIR_DE_PADRAO, MESES_PAGOS_NO_ANUAL_PADRAO, MODULOS_PADRAO, NOME_DO_PLANO, PLANOS_PAGOS, PRECO_MENSAL_PADRAO, PRECO_VENDEDOR_AVULSO_PADRAO,
+  PISO_DO_PERSONALIZADO_PADRAO, IMPLANTACAO_PADRAO,
   definirModulosVigentes, definirPrecosVigentes, type DefinicaoDoModulo, type PrecosDosPlanos,
 } from "./cobranca-regras.ts";
 
@@ -35,6 +36,8 @@ export type ConfigDosPlanos = {
    * pagos no anual. Mudou, quem assina pelo preço de tabela passa ao novo na próxima cobrança.
    */
   precosDosPlanos: PrecosDosPlanos;
+  /** Issue #17: a tabela de preços desta configuração (TABELA_DOS_PRECOS). */
+  tabela?: string;
 };
 
 export const TEXTOS_PADRAO: Record<Recurso, string> = {
@@ -67,32 +70,46 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
 };
 
 /** As frases e as linhas livres desceram um degrau junto com as funcionalidades (melhorias-54). */
+// Issue #17 (tabela 2027): os cards de venda são Essencial (chave "pro"), Pro ("business") e Scale ("ultra").
 export const PLANOS_PADRAO: Record<Plano, TextoDoCard> = {
   free: { para: "Para conhecer o JOE: o funil e a agenda.", extras: [] },
   standard: { para: "Para quem está organizando o próprio funil.", extras: [] },
-  pro: { para: "Para o time operando — execução do dia a dia.", extras: ["Score de qualificação de leads", "Perfil DISC da equipe"] },
+  pro: { para: "Para o time começar a vender com processo: até 5 usuários.", extras: ["Score de qualificação de leads", "Perfil DISC da equipe"] },
   business: {
-    para: "Para o gestor — inteligência sobre o que aconteceu e por quê.",
-    extras: ["*Transcrição salva no CRM e timeline com memória de IA", "Segmentação de leads com IA", "Power BI Dashboard", "Auditoria LGPD completa"],
+    para: "Para o gestor que quer a IA trabalhando junto: até 10 usuários.",
+    extras: ["*14 dias grátis para testar", "Transcrição salva no CRM e timeline com memória de IA", "Power BI Dashboard", "Auditoria LGPD completa"],
   },
   ultra: {
-    para: "Para quem vive de IA — o Agente no WhatsApp e as ligações.",
-    extras: ["*Agente WhatsApp: o JOE conversa com o lead e passa para o vendedor", "*O áudio das ligações gravado, transcrito e analisado pelo Copilot", "A IA pela conta de IA da empresa: conecte a OpenRouter em 1 clique"],
+    para: "Para operações maiores, com a IA no WhatsApp: até 20 usuários.",
+    extras: ["*Agente WhatsApp: o JOE conversa com o lead e passa para o vendedor", "O áudio das ligações gravado, transcrito e analisado pelo Copilot"],
   },
 };
 export const ENTERPRISE_PADRAO: TextoDoCard = {
   para: "Para operações grandes, com a conversa antes do contrato.",
-  extras: ["Tudo do Ultra", "Marca própria (White-Label): a sua logo, as suas cores e o nome do seu agente de IA", "Vendedores e funcionalidades sob medida", "Implantação acompanhada pela equipe do JOE"],
+  extras: ["Tudo do Scale", "Marca própria (White-Label): a sua logo, as suas cores e o nome do seu agente de IA", "Vendedores e funcionalidades sob medida", "Implantação acompanhada pela equipe do JOE"],
 };
 
 // melhorias-101: o Pacote de IA não se vende mais (o JOE não vende tokens).
 const PRECOS_PADRAO: Record<string, number | null> = Object.fromEntries(Object.entries(MODULOS_PADRAO).filter(([k]) => k !== "ia").map(([k, d]) => [k, d.preco]));
 export const PRECOS_DOS_PLANOS_PADRAO: PrecosDosPlanos = {
   mensal: { ...PRECO_MENSAL_PADRAO }, avulso: PRECO_VENDEDOR_AVULSO_PADRAO, mesesAnual: MESES_PAGOS_NO_ANUAL_PADRAO, enterprise: ENTERPRISE_A_PARTIR_DE_PADRAO,
+  piso: PISO_DO_PERSONALIZADO_PADRAO, implantacao: IMPLANTACAO_PADRAO,
 };
+/**
+ * Issue #17: a tabela de preços da configuração. Uma configuração gravada antes
+ * da tabela 2027 (sem esta marca) não traz os preços, as cotas, o destaque e as
+ * frases dos cards de antes: valem os novos. O resto (os textos das
+ * funcionalidades e os preços dos módulos) continua o que foi gravado.
+ */
+export const TABELA_DOS_PRECOS = "2027";
+/** A configuração GRAVADA antes da tabela 2027: sem os preços, as cotas, o destaque e as frases dos cards de antes. */
+export function semATabelaAntiga(v: unknown): unknown {
+  if (!ehObj(v) || v.tabela === TABELA_DOS_PRECOS) return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !["precosDosPlanos", "cotas", "popular", "planos"].includes(k)));
+}
 
 export const CONFIG_PADRAO: ConfigDosPlanos = {
-  cotas: COTAS, tokens: { ...TOKENS_POR_PLANO }, textos: TEXTOS_PADRAO, planos: PLANOS_PADRAO, popular: "pro",
+  cotas: COTAS, tokens: { ...TOKENS_POR_PLANO }, textos: TEXTOS_PADRAO, planos: PLANOS_PADRAO, popular: "business", tabela: TABELA_DOS_PRECOS,
   enterprise: ENTERPRISE_PADRAO, precos: PRECOS_PADRAO, precosDosPlanos: PRECOS_DOS_PLANOS_PADRAO,
 };
 
@@ -134,15 +151,16 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
     popular: CONFIG_PADRAO.popular,
     enterprise: { para: ENTERPRISE_PADRAO.para, extras: [...ENTERPRISE_PADRAO.extras] },
     precos: { ...PRECOS_PADRAO },
-    precosDosPlanos: { mensal: { ...PRECO_MENSAL_PADRAO }, avulso: PRECO_VENDEDOR_AVULSO_PADRAO, mesesAnual: MESES_PAGOS_NO_ANUAL_PADRAO, enterprise: ENTERPRISE_A_PARTIR_DE_PADRAO },
+    precosDosPlanos: { mensal: { ...PRECO_MENSAL_PADRAO }, avulso: PRECO_VENDEDOR_AVULSO_PADRAO, mesesAnual: MESES_PAGOS_NO_ANUAL_PADRAO, enterprise: ENTERPRISE_A_PARTIR_DE_PADRAO, piso: PISO_DO_PERSONALIZADO_PADRAO, implantacao: IMPLANTACAO_PADRAO },
+    tabela: TABELA_DOS_PRECOS,
   };
   if (ehObj(o.cotas)) {
     for (const p of PLANOS) {
       const c = (o.cotas as Record<string, unknown>)[p];
       if (!ehObj(c)) continue;
-      for (const item of ["vendedores", "reunioes", "propostas"] as const) {
+      for (const item of ["vendedores", "reunioes", "propostas", "usuarios"] as const) {
         if (!(item in c)) continue;
-        const r = lerCota(c[item], `${NOME_PLANO[p]} · ${item === "reunioes" ? "reuniões do Copilot" : item}`);
+        const r = lerCota(c[item], `${NOME_PLANO[p]} · ${item === "reunioes" ? "reuniões do Copilot" : item === "usuarios" ? "usuários" : item}`);
         if (r?.erro) erros.push(r.erro); else if (r) cfg.cotas[p][item] = r.valor;
       }
     }
@@ -213,9 +231,23 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
       if (typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 12) cfg.precosDosPlanos.mesesAnual = n;
       else erros.push("O anual: de 1 a 12 meses pagos (12 = sem desconto).");
     }
+    if ("piso" in pp) {
+      const n = lerReais(pp.piso);
+      if (n !== null) cfg.precosDosPlanos.piso = n; else erros.push(`O piso do Personalizado: de R$ 1 a R$ ${MAX_PRECO.toLocaleString("pt-BR")} por mês.`);
+    }
+    if ("implantacao" in pp) {
+      const n = lerReais(pp.implantacao, 100_000);
+      if (n !== null) cfg.precosDosPlanos.implantacao = n; else erros.push("A implantação do Personalizado: de R$ 1 a R$ 100.000.");
+    }
     if ("enterprise" in pp) {
       const n = lerReais(pp.enterprise, 100_000);
       if (n !== null) cfg.precosDosPlanos.enterprise = n; else erros.push("O Enterprise \"a partir de\": de R$ 1 a R$ 100.000 por mês.");
+    }
+    // O Enterprise é sob medida acima do Scale: o "a partir de" fica acima do preço do Scale.
+    const scale = cfg.precosDosPlanos.mensal.ultra, ent = cfg.precosDosPlanos.enterprise;
+    if (typeof ent === "number" && typeof scale === "number" && ent <= scale) {
+      erros.push(`O Enterprise é sob medida acima do Scale: o "a partir de" precisa passar de R$ ${scale.toLocaleString("pt-BR")} por mês.`);
+      cfg.precosDosPlanos.enterprise = ENTERPRISE_A_PARTIR_DE_PADRAO > scale ? ENTERPRISE_A_PARTIR_DE_PADRAO : Math.round(scale * 1.25);
     }
   }
   return { config: cfg, erros };

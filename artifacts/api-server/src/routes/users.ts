@@ -182,6 +182,15 @@ async function retratoDaEquipe(exec: Executor, empresa: number, semUsuario?: num
   return { equipe, emailsComLogin };
 }
 
+/**
+ * Issue #17: quantos USUÁRIOS (logins) o plano desta empresa cobre — 5, 10 e 20 nos planos de venda; no
+ * Personalizado, 5 mais os usuários extras. null = sem limite.
+ */
+async function usuariosDoPlano(req: Request): Promise<{ limite: number | null; plano: string }> {
+  const [plano, matriz, sob] = await Promise.all([planoDaRequisicao(req), matrizDePlanos(), sobMedidaDoPedido(req)]);
+  return { limite: cotasComSobMedida(plano, matriz, sob).usuarios, plano: NOME_PLANO[plano] };
+}
+
 /** Quantos lugares na Equipe o plano desta empresa cobre (null = sem limite), e o nome do plano. */
 async function lugaresDaEquipe(req: Request): Promise<{ limite: number | null; plano: string }> {
   const [plano, matriz, sob] = await Promise.all([planoDaRequisicao(req), matrizDePlanos(), sobMedidaDoPedido(req)]);
@@ -349,6 +358,18 @@ router.post("/users", async (req, res): Promise<void> => {
   // A empresa NÃO vem do corpo da requisição para quem não é admin: aceitá-la
   // seria oferecer ao diretor um jeito de plantar um login dentro de outra.
   const companyId = empresaDoNovoUsuario(eu, req.body?.company_id);
+
+  // Issue #17: o limite de usuários do plano vale no servidor (o Master Admin atravessa).
+  if (eu.papel !== "admin" && companyId) {
+    const { limite, plano } = await usuariosDoPlano(req);
+    if (limite !== null) {
+      const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(usersTable).where(eq(usersTable.companyId, companyId));
+      if (n >= limite) {
+        res.status(402).json({ error: `O plano ${plano} vai até ${limite} ${limite === 1 ? "usuário" : "usuários"} e a empresa já tem ${n}. Para convidar mais alguém, mude de plano em Planos (no Personalizado, contrate um usuário extra).`, limite_usuarios: limite });
+        return;
+      }
+    }
+  }
 
   // Por convite, a senha guardada é aleatória e ninguém a conhece — nem quem
   // convidou. Ela só deixa de ser assim quando a pessoa aceita o convite.

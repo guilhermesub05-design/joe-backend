@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
 import { matrizDePlanos, NOME_PLANO } from "../lib/plano";
 import { TESTE_DO_CADASTRO } from "../lib/vitrine-regras";
-import { MESES_PAGOS_NO_ANUAL } from "../lib/cobranca-regras";
+import { MESES_PAGOS_NO_ANUAL, PRECO_MENSAL, PRECO_VENDEDOR_AVULSO, PISO_DO_PERSONALIZADO, VENDEDORES_DO_PERSONALIZADO, lerModulos, lerAvulsos, valorDoPacote, valorDosModulos } from "../lib/cobranca-regras";
+import { sugestaoDePlanoFechado, implantacaoDoPacote } from "../lib/precos-2027-regras";
+import { estimativaMeta, lerVolume } from "../lib/custo-meta-regras";
 import { vitrineCompleta } from "../lib/planos-config";
 import { tokensPorPlano } from "../lib/ia-carteira-regras";
 import { desligarDicas } from "../lib/teste-ativacao-banco";
@@ -181,6 +183,30 @@ router.get("/publico/dominio/prova", async (req, res): Promise<void> => {
 router.get("/publico/dominio/eco", (_req, res): void => {
   res.setHeader("Cache-Control", "no-store");
   res.json({ eco: ecoDoServidor() });
+});
+
+// Issue #17: o montador do Personalizado com o preço em tempo real, o piso, a sugestão de plano fechado e a
+// implantação. Sem login: o site e a tela de Planos usam o mesmo cálculo da cobrança.
+router.post("/publico/personalizado/preco", async (req, res): Promise<void> => {
+  const matriz = await matrizDePlanos().catch(() => undefined);
+  const modulos = lerModulos(req.body?.modulos, false) ?? {};
+  const extras = lerAvulsos(req.body?.extras) ?? 0;
+  const ciclo = req.body?.ciclo === "anual" ? "anual" : "mensal";
+  const semPiso = PRECO_MENSAL.personalizado + valorDosModulos(modulos) + extras * PRECO_VENDEDOR_AVULSO;
+  const mensal = valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: extras, modulos });
+  const impl = implantacaoDoPacote({ plano: "personalizado", ciclo });
+  res.json({
+    base: PRECO_MENSAL.personalizado, piso: PISO_DO_PERSONALIZADO, usuario_extra: PRECO_VENDEDOR_AVULSO,
+    usuarios: VENDEDORES_DO_PERSONALIZADO + extras, soma: Math.round(semPiso * 100) / 100, no_piso: semPiso < PISO_DO_PERSONALIZADO,
+    mensal, valor_no_ciclo: valorDoPacote({ plano: "personalizado", ciclo, avulsos: extras, modulos }), ciclo,
+    sugestao: sugestaoDePlanoFechado({ modulos, extras, matriz }),
+    implantacao: { tabela: impl.tabela, cobrar: impl.cobrar, abatida: impl.abatida },
+  });
+});
+
+// Issue #17: a estimativa do custo da Meta (WhatsApp oficial), antes de ativar. Repasse transparente, sem margem.
+router.post("/publico/custo-meta", (req, res): void => {
+  res.json(estimativaMeta(lerVolume((req.body ?? {}) as Record<string, unknown>)));
 });
 
 export default router;

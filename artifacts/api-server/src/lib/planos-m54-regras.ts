@@ -24,10 +24,10 @@ export const MINIMO_ANTES: Readonly<Record<Recurso, PlanoAntes>> = {
   marca_propria: "business",
 };
 export const COTAS_ANTES: Readonly<Record<PlanoAntes, Cotas>> = {
-  free: { reunioes: 0, vendedores: 3, propostas: 0 },
-  standard: { reunioes: 10, vendedores: 15, propostas: null },
-  pro: { reunioes: null, vendedores: null, propostas: null },
-  business: { reunioes: null, vendedores: null, propostas: null },
+  free: { reunioes: 0, vendedores: 3, propostas: 0, usuarios: null },
+  standard: { reunioes: 10, vendedores: 15, propostas: null, usuarios: null },
+  pro: { reunioes: null, vendedores: null, propostas: null, usuarios: null },
+  business: { reunioes: null, vendedores: null, propostas: null, usuarios: null },
 };
 export const TOKENS_ANTES: Readonly<Record<PlanoAntes, number>> = { free: 0, standard: 1_000_000, pro: 2_500_000, business: 5_000_000 };
 

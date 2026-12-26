@@ -2108,6 +2108,9 @@ ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "motivo_perda" "motivo_perda";--> s
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "motivo_perda_detalhe" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "churn_rate" numeric(5, 2);--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ia_cerebro" text;--> statement-breakpoint
+ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "preco_travado" jsonb;--> statement-breakpoint
+ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "implantacao_negociada" jsonb;--> statement-breakpoint
+ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "implantacao" jsonb;--> statement-breakpoint
 -- Issue #5: o vínculo pelo e-mail é preenchido UMA vez, quando a coluna nasce. Depois disso só a
 -- Equipe e os convites mexem nele (um "desligar" não pode voltar no próximo boot).
 DO $$ BEGIN

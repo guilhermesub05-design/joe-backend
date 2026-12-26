@@ -15,7 +15,7 @@ test("o preço na loja: o do site mais a taxa, para cima no próximo ,90; o que 
   assert.equal(precoNaLoja(100, 15), 117.9, "117,65 → 117,90");
   for (const l of tabelaDaLoja(15)) assert.ok(l.liquido >= l.preco_site, `${l.produto}: ${l.liquido} ≥ ${l.preco_site}`);
   const t = tabelaDaLoja(15).find((l) => l.produto === "joe_pro_anual")!;
-  assert.deepEqual([t.preco_site, t.preco_loja, t.taxa], [1970, 2317.9, 347.69]);
+  assert.deepEqual([t.preco_site, t.preco_loja, t.taxa], [3970, 4670.9, 700.64]); // issue #17: Essencial anual
   assert.equal(taxaSobre(234.9, 15), 35.24);
   assert.equal(lerTaxa("15,5"), 15.5);
   assert.equal(lerTaxa(60), null);
@@ -29,7 +29,7 @@ test("os produtos: plano e ciclo de cada um; o token da compra", () => {
   assert.deepEqual(produtoGoogle("joe_ultra_anual"), { id: "joe_ultra_anual", plano: "ultra", ciclo: "anual" });
   const tab = tabelaDaLoja(15);
   assert.deepEqual(tab.filter((l) => l.plano === "business" || l.plano === "ultra").map((l) => [l.produto, l.preco_site, l.preco_loja]),
-    [["joe_business_mensal", 297, 349.9], ["joe_business_anual", 2970, 3494.9], ["joe_ultra_mensal", 499, 587.9], ["joe_ultra_anual", 4990, 5870.9]]);
+    [["joe_business_mensal", 697, 820.9], ["joe_business_anual", 6970, 8200.9], ["joe_ultra_mensal", 1197, 1408.9], ["joe_ultra_anual", 11970, 14082.9]]);
   assert.deepEqual(produtoGoogle("joe_standard_anual"), { id: "joe_standard_anual", plano: "standard", ciclo: "anual" });
   assert.equal(produtoGoogle("outro"), null);
   assert.equal(tokenValido("abc"), null);

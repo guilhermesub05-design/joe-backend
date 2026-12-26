@@ -82,6 +82,10 @@ export const companiesTable = pgTable("companies", {
   // funcionalidades, as cotas e os tokens), para quem já assinava manter
   // enquanto continuar no mesmo plano (lib/licenca-sob-medida.ts). Null: nada.
   herdado: jsonb("herdado"),
+  // Issue #17: o preço de fundador travado pelo Master Admin ({ plano, mensal, motivo, aprovadoPor, em, ate }) —
+  // não mexe na tabela pública — e a implantação negociada do Personalizado ({ valor, motivo, aprovadoPor, em }).
+  precoTravado: jsonb("preco_travado"),
+  implantacaoNegociada: jsonb("implantacao_negociada"),
   /** Os dados de demonstração que o provisionamento criou (os ids, para sair inteiros depois). */
   demo: jsonb("demo").$type<Record<string, unknown> | null>(),
   /**
