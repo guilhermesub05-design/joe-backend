@@ -33,7 +33,9 @@ test("o Enterprise (o a partir de) também se muda, até R$ 100 mil", () => {
   aplicarConfig(config);
   assert.equal(ENTERPRISE_A_PARTIR_DE, 1497);
   aplicarConfig(null);
-  assert.equal(ENTERPRISE_A_PARTIR_DE, 997);
+  assert.equal(ENTERPRISE_A_PARTIR_DE, 1497);
+  // sob medida acima do Scale: igual ou abaixo do Scale é recusado
+  assert.match(lerConfigDosPlanos({ precosDosPlanos: { enterprise: "997" } }).erros[0]!, /acima do Scale/);
   assert.match(lerConfigDosPlanos({ precosDosPlanos: { enterprise: 0 } }).erros[0]!, /Enterprise/);
 });
 

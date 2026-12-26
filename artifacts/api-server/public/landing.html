@@ -736,8 +736,8 @@
         return `<article class="pc-card pc-ent" aria-label="Plano Enterprise">
             <h3 class="pc-nome">Enterprise</h3>
             <p class="pc-para">${esc(e.para || "Para operações grandes, com a conversa antes do contrato.")}</p>
-            <p class="pc-preco"><b>${esc(reais(e.a_partir_de || 997))}</b><span>/mês</span></p>
-            <p class="pc-nota">a partir de · combinado com a equipe do JOE</p>
+            <p class="pc-preco"><b>Sob medida</b></p>
+            <p class="pc-nota">acima do Scale${e.acima_de ? ` (${esc(reais(e.acima_de))}/mês)` : ""} · combinado com a equipe do JOE</p>
             <a class="pc-cta" href="${esc(falar)}">Falar com a gente</a>
             <ul class="pc-lista">${(e.linhas || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
           </article>`;

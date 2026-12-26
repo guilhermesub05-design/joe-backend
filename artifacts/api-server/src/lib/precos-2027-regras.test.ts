@@ -2,7 +2,7 @@
 // preço de fundador; e o modo leitura depois do teste de 14 dias do Pro.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sugestaoDePlanoFechado, implantacaoDoPacote, lerImplantacaoNegociada, precoMensalComTrava, lerPrecoTravado } from "./precos-2027-regras.ts";
+import { sugestaoDePlanoFechado, implantacaoDoPacote, implantacaoJaFeita, lerImplantacaoNegociada, precoMensalComTrava, lerPrecoTravado } from "./precos-2027-regras.ts";
 import { valorDoPacote, PLANOS_NA_VITRINE, estaNaVitrine, PRECO_MENSAL } from "./cobranca-regras.ts";
 import { COTAS, dentroDaCota, NOME_PLANO } from "./plano-regras.ts";
 import { limitesDeIa } from "./ia-limite-regras.ts";
@@ -91,4 +91,38 @@ test("modo leitura: acabado o teste do cadastro sem assinatura; quem nunca teve 
   assert.equal(emModoLeitura({ contratado: "business", assinaturaValendo: false, testes: [teste("2027-01-15")], agora }), false, "plano pago à mão");
   assert.ok(liberadoNaLeitura("GET", "/api/leads") && liberadoNaLeitura("POST", "/api/plano/assinar") && liberadoNaLeitura("POST", "/api/cobranca/pix"));
   assert.ok(!liberadoNaLeitura("POST", "/api/leads") && !liberadoNaLeitura("DELETE", "/api/leads/3"));
+});
+
+test("preço de fundador no Personalizado: é o total do mês e respeita o piso, max(piso, trava)", () => {
+  const agora = new Date("2027-01-10");
+  const trava = { plano: "personalizado" as const, mensal: 300, motivo: "fundador", aprovadoPor: "Leandro", em: "2026-12-26", ate: null };
+  // trava abaixo do piso (gravada antes de o piso subir): vale o piso
+  assert.deepEqual(precoMensalComTrava("personalizado", 590, trava, agora, 347), { mensal: 347, travado: true });
+  // trava entre o piso e o total montado: vale a trava (total do mês, não só a base)
+  assert.deepEqual(precoMensalComTrava("personalizado", 590, { ...trava, mensal: 450 }, agora, 347), { mensal: 450, travado: true });
+  // nunca acima do total da tabela
+  assert.deepEqual(precoMensalComTrava("personalizado", 400, { ...trava, mensal: 450 }, agora, 347), { mensal: 400, travado: true });
+  // ao travar: abaixo do piso é recusado com a explicação
+  const r = lerPrecoTravado({ plano: "personalizado", mensal: "300", motivo: "x" }, 347);
+  assert.equal(r.ok, false); assert.match((r as { erro: string }).erro, /total do mês.*piso/);
+  assert.equal(lerPrecoTravado({ plano: "personalizado", mensal: "347", motivo: "x" }, 347).ok, true);
+  // os planos fechados não têm piso: a trava vale como está
+  assert.deepEqual(precoMensalComTrava("pro", 397, { ...trava, plano: "pro", mensal: 297 }, agora, 347), { mensal: 297, travado: true });
+});
+
+test("implantação de R$ 1.497 uma vez só: não volta ao trocar módulos/ciclo nem ao reassinar", () => {
+  const primeira = implantacaoDoPacote({ plano: "personalizado", ciclo: "mensal", jaFeita: implantacaoJaFeita({ assinaturaViva: false, registroAnterior: null }) });
+  assert.equal(primeira.cobrar, 1497, "a primeira assinatura cobra");
+  // trocar módulos ou ciclo numa assinatura viva
+  for (const ciclo of ["mensal", "anual"] as const) {
+    const troca = implantacaoDoPacote({ plano: "personalizado", ciclo, jaFeita: implantacaoJaFeita({ assinaturaViva: true, registroAnterior: primeira }) });
+    assert.equal(troca.cobrar, 0, `troca para ${ciclo}`);
+  }
+  // reassinar depois de cancelar: a assinatura de antes registrou a implantação (cobrada ou abatida no anual)
+  for (const anterior of [primeira, { ...primeira, abatida: true, cobrar: 0 }]) {
+    const de_novo = implantacaoDoPacote({ plano: "personalizado", ciclo: "mensal", jaFeita: implantacaoJaFeita({ assinaturaViva: false, registroAnterior: anterior }) });
+    assert.equal(de_novo.cobrar, 0, "reassinar");
+  }
+  // quem nunca teve Personalizado (registro sem implantação) paga na primeira vez
+  assert.equal(implantacaoJaFeita({ assinaturaViva: false, registroAnterior: { tem: false } }), false);
 });

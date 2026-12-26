@@ -32,7 +32,7 @@ import {
 } from "./cobranca-regras";
 import { configDosPlanos, semearHistoricoDePrecos, tabelasAnteriores } from "./planos-config";
 import { notificar } from "./push";
-import { implantacaoDoPacote, precoMensalComTrava, type ImplantacaoNegociada, type PrecoTravado } from "./precos-2027-regras";
+import { implantacaoDoPacote, implantacaoJaFeita, precoMensalComTrava, type ImplantacaoNegociada, type PrecoTravado } from "./precos-2027-regras";
 import * as asaas from "./asaas";
 import { bater, falhou } from "./batimentos";
 import { soNoDono } from "./processos";
@@ -143,10 +143,12 @@ export async function assinar(o: {
     const trava = precoMensalComTrava(o.plano, mensalTabela, (emp?.trava ?? null) as PrecoTravado | null, agora);
     const valor = trava.travado ? Math.round((pedido.ciclo === "anual" ? trava.mensal * MESES_PAGOS_NO_ANUAL : trava.mensal) * 100) / 100 : daTabela;
     const negociada = (emp?.negociada ?? null) as ImplantacaoNegociada | null;
-    const impl = implantacaoDoPacote({ plano: o.plano, ciclo: pedido.ciclo, negociada });
     const atual = await assinaturaParaAlterar(tx, o.empresaId);
     if (atual && atual.gateway !== "asaas" && atual.status !== "cancelada") throw new ErroCobranca(409, atual.gateway === "app_store" ? MUDA_NA_APPLE : MUDA_NA_LOJA);
     const viva = atual && atual.assinaturaGateway && atual.status !== "cancelada" ? atual : null;
+    // A implantação é uma vez por empresa: não volta ao trocar módulos/ciclo nem ao reassinar.
+    const jaFeita = implantacaoJaFeita({ assinaturaViva: !!viva, registroAnterior: atual?.implantacao ?? null });
+    const impl = implantacaoDoPacote({ plano: o.plano, ciclo: pedido.ciclo, negociada, jaFeita });
     const mudanca = mudancaDaAssinatura(viva ? { plano: viva.plano, ciclo: viva.ciclo, avulsos: viva.vendedoresExtras, status: viva.status, viva: true, modulos: viva.modulos } : null, pedido);
     if (mudanca.tipo === "igual") return { assinatura: viva!, novo: false, aPartirDe: null };
     if (mudanca.tipo === "suporte" || mudanca.tipo === "recusa") throw new ErroCobranca(409, mudanca.motivo);
@@ -209,7 +211,8 @@ export async function assinar(o: {
         ciclo: pedido.ciclo, vendedoresExtras: pedido.avulsos, modulos: modulosGravados,
         valor: String(valor), status: "pendente", proximoVencimento: inicio.proximoVencimento ?? hoje, linkPagamento: inicio.linkPagamento,
         vencidaDesde: null, planoAte: null, suspendeuEmpresa: false, teste: false, contratadoPor: o.userId, atualizadoEm: agora,
-        implantacao: impl.tem ? { ...impl, motivo: negociada?.motivo ?? null, aprovadoPor: negociada?.aprovadoPor ?? null, cobranca: cobrancaDaImplantacao } : null,
+        implantacao: jaFeita ? (atual?.implantacao ?? null)
+          : impl.tem ? { ...impl, motivo: negociada?.motivo ?? null, aprovadoPor: negociada?.aprovadoPor ?? null, cobranca: cobrancaDaImplantacao } : null,
       };
       const [linha] = atual
         ? await tx.update(assinaturasTable).set(valores).where(eq(assinaturasTable.id, atual.id)).returning()

@@ -1,4 +1,4 @@
-import { lerPrecoTravado, lerImplantacaoNegociada } from "../lib/precos-2027-regras";
+import { lerPrecoTravado, lerImplantacaoNegociada, ESCOPO_DA_TRAVA } from "../lib/precos-2027-regras";
 import { IMPLANTACAO, NOME_DO_PLANO as NOME_DO_PLANO_PAGO } from "../lib/cobranca-regras";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { CONFIG_PADRAO, lerConfigDosPlanos, type ConfigDosPlanos } from "../lib/planos-config-regras";
@@ -684,13 +684,14 @@ router.get("/admin/planos/empresas/:id/precos-2027", async (req, res): Promise<v
   const [e] = await db.select({ trava: companiesTable.precoTravado, negociada: companiesTable.implantacaoNegociada }).from(companiesTable).where(eq(companiesTable.id, id)).limit(1);
   if (!e) { res.status(404).json({ error: "Empresa não encontrada." }); return; }
   await matrizDePlanos().catch(() => undefined);
-  res.json({ preco_travado: e.trava ?? null, implantacao_negociada: e.negociada ?? null, implantacao_tabela: IMPLANTACAO });
+  res.json({ preco_travado: e.trava ?? null, implantacao_negociada: e.negociada ?? null, implantacao_tabela: IMPLANTACAO, escopo_da_trava: ESCOPO_DA_TRAVA });
 });
 
 router.put("/admin/planos/empresas/:id/preco-fundador", async (req, res): Promise<void> => {
   if (!soAdmin(req, res)) return;
   const id = idValido(req.params.id);
   if (!id) { res.status(400).json({ error: "Empresa inválida." }); return; }
+  await matrizDePlanos().catch(() => undefined); // o piso do Personalizado em vigor
   const r = lerPrecoTravado(req.body);
   if (!r.ok) { res.status(400).json({ error: r.erro }); return; }
   const quem = req.user?.name ?? "Master Admin";
@@ -698,8 +699,8 @@ router.put("/admin/planos/empresas/:id/preco-fundador", async (req, res): Promis
   const [e] = await db.update(companiesTable).set({ precoTravado: trava }).where(eq(companiesTable.id, id)).returning({ nome: companiesTable.nome });
   if (!e) { res.status(404).json({ error: "Empresa não encontrada." }); return; }
   await db.insert(auditLogsTable).values({ ownerId: id, operador: quem, evento: "PRECO_FUNDADOR_TRAVADO", plataforma: true, empresaId: id,
-    detalhes: `Preço de fundador de ${e.nome}: ${NOME_DO_PLANO_PAGO[r.plano]} a R$ ${r.mensal.toLocaleString("pt-BR")}/mês${r.ate ? ` até ${r.ate}` : ""}. Motivo: ${r.motivo}.` });
-  res.json({ preco_travado: trava });
+    detalhes: `Preço de fundador de ${e.nome}: ${NOME_DO_PLANO_PAGO[r.plano]} a R$ ${r.mensal.toLocaleString("pt-BR")}/mês${r.ate ? ` até ${r.ate}` : ""} (valor ${ESCOPO_DA_TRAVA}). Motivo: ${r.motivo}.` });
+  res.json({ preco_travado: trava, escopo: ESCOPO_DA_TRAVA });
 });
 
 router.delete("/admin/planos/empresas/:id/preco-fundador", async (req, res): Promise<void> => {

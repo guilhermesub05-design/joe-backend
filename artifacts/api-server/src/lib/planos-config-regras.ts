@@ -243,6 +243,12 @@ export function lerConfigDosPlanos(v: unknown): { config: ConfigDosPlanos; erros
       const n = lerReais(pp.enterprise, 100_000);
       if (n !== null) cfg.precosDosPlanos.enterprise = n; else erros.push("O Enterprise \"a partir de\": de R$ 1 a R$ 100.000 por mês.");
     }
+    // O Enterprise é sob medida acima do Scale: o "a partir de" fica acima do preço do Scale.
+    const scale = cfg.precosDosPlanos.mensal.ultra, ent = cfg.precosDosPlanos.enterprise;
+    if (typeof ent === "number" && typeof scale === "number" && ent <= scale) {
+      erros.push(`O Enterprise é sob medida acima do Scale: o "a partir de" precisa passar de R$ ${scale.toLocaleString("pt-BR")} por mês.`);
+      cfg.precosDosPlanos.enterprise = ENTERPRISE_A_PARTIR_DE_PADRAO > scale ? ENTERPRISE_A_PARTIR_DE_PADRAO : Math.round(scale * 1.25);
+    }
   }
   return { config: cfg, erros };
 }

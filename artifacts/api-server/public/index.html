@@ -23746,6 +23746,7 @@ async function plPrecos27(){
         <button type="button" class="btn-p" onclick="plPrecos27Salvar('preco-fundador')">Travar</button>
         ${r.preco_travado?'<button type="button" class="btn-g" onclick="plPrecos27Remover(\'preco-fundador\')">Remover</button>':''}
       </div>
+      <p class="pl-resumo">O valor travado é o total do mês: no Personalizado, base + módulos + usuários extras, e nunca abaixo do piso.</p>
       ${r.preco_travado?`<p class="pl-resumo">Travado por ${esc(tv.aprovadoPor||'—')} em ${esc(new Date(tv.em).toLocaleDateString('pt-BR'))}.</p>`:''}</div>
     <div><span class="lbl">Implantação do Personalizado (tabela: ${esc(anuReais(r.implantacao_tabela))}, abatida no anual)</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
@@ -33346,8 +33347,8 @@ function aprCopiar(){
             + '<div style="width:44px;height:44px;background:#1f2937;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-building" style="color:#e5e7eb;font-size:18px"></i></div>'
             + '<p style="color:#e5e7eb;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">ENTERPRISE</p>'
             + '<p style="color:var(--text-secondary);font-size:11.5px;margin:6px auto 10px;line-height:1.45" class="pl54-para">' + escH(e.para) + '</p>'
-            + '<p class="pl54-preco">' + precoCurto(e.a_partir_de) + '<span style="font-size:14px;font-weight:700">/mês</span></p>'
-            + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px">a partir de · combinado com a equipe do JOE</p>'
+            + '<p class="pl54-preco">Sob medida</p>'
+            + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px">acima do Scale' + (e.acima_de ? ' (' + precoCurto(e.acima_de) + '/mês)' : '') + ' · combinado com a equipe do JOE</p>'
             + '<div class="pl54-feats">' + (e.linhas || []).map(function (l) { return '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>' + escH(l) + '</span></div>'; }).join('') + '</div>'
             + botao
             + '</div>';

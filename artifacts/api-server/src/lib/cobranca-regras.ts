@@ -58,7 +58,8 @@ export function ehPlanoPago(v: unknown): v is PlanoPago {
 /** Os preços de antes da melhorias-51: quem assinava a esse preço passa ao novo na próxima cobrança. */
 export const PRECO_ANTIGO: Readonly<Partial<Record<PlanoPago, number>>> = { standard: 199, pro: 499 };
 /** O Enterprise não se assina pela tela: é a partir deste valor, combinado com a equipe do JOE. */
-export const ENTERPRISE_A_PARTIR_DE_PADRAO = 997;
+// Revisão do PR #19: o Enterprise é sob medida ACIMA do Scale (nunca mais barato que ele).
+export const ENTERPRISE_A_PARTIR_DE_PADRAO = 1497;
 export let ENTERPRISE_A_PARTIR_DE = ENTERPRISE_A_PARTIR_DE_PADRAO;
 
 /**

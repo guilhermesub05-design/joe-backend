@@ -65,7 +65,7 @@ export async function vitrineCompleta(matriz: Matriz) {
       // Issue #17: o piso por mês e a implantação (valor de tabela; abatida no anual).
       piso: PISO_DO_PERSONALIZADO, implantacao: IMPLANTACAO,
     },
-    enterprise: { a_partir_de: ENTERPRISE_A_PARTIR_DE, para: cfg.enterprise.para, linhas: cfg.enterprise.extras },
+    enterprise: { a_partir_de: ENTERPRISE_A_PARTIR_DE, sob_medida: true, acima_de: PRECO_MENSAL.ultra, para: cfg.enterprise.para, linhas: cfg.enterprise.extras },
   };
 }
 

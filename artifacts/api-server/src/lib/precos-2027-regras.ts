@@ -13,7 +13,7 @@
 // ───────────────────────────────────────────────────────────
 import { planosDoRecurso, RECURSOS, cotasEfetivasPorPlano, type Matriz, type Plano, type Recurso } from "./plano-regras.ts";
 import {
-  PRECO_MENSAL, NOME_DO_PLANO, IMPLANTACAO, VENDEDORES_DO_PERSONALIZADO, recursosDosModulos, valorDoPacote,
+  PRECO_MENSAL, NOME_DO_PLANO, IMPLANTACAO, PISO_DO_PERSONALIZADO, VENDEDORES_DO_PERSONALIZADO, recursosDosModulos, valorDoPacote,
   type Ciclo, type Modulos, type PlanoPago,
 } from "./cobranca-regras.ts";
 
@@ -56,12 +56,24 @@ export type Implantacao = {
   cobrar: number;
 };
 
-export function implantacaoDoPacote(o: { plano: string; ciclo: Ciclo; negociada?: { valor: number } | null; tabela?: number }): Implantacao {
+export function implantacaoDoPacote(o: { plano: string; ciclo: Ciclo; negociada?: { valor: number } | null; tabela?: number; jaFeita?: boolean }): Implantacao {
   const tabela = o.tabela ?? IMPLANTACAO;
   if (o.plano !== "personalizado") return { tem: false, tabela: 0, valor: 0, desconto: 0, abatida: false, cobrar: 0 };
   const valor = o.negociada ? Math.min(tabela, Math.max(0, o.negociada.valor)) : tabela;
   const abatida = o.ciclo === "anual";
-  return { tem: true, tabela, valor, desconto: Math.round((tabela - valor) * 100) / 100, abatida, cobrar: abatida ? 0 : valor };
+  // A implantação é uma vez por empresa: já cobrada (ou abatida no anual), não entra de novo.
+  return { tem: true, tabela, valor, desconto: Math.round((tabela - valor) * 100) / 100, abatida, cobrar: abatida || o.jaFeita ? 0 : valor };
+}
+
+/**
+ * A implantação já foi feita (revisão do PR #19): trocar módulos, ciclo ou plano
+ * numa assinatura viva não é implantação nova; reassinar depois de cancelar
+ * também não, quando a assinatura de antes já registrou a implantação.
+ */
+export function implantacaoJaFeita(o: { assinaturaViva: boolean; registroAnterior: unknown }): boolean {
+  if (o.assinaturaViva) return true;
+  const r = o.registroAnterior;
+  return !!r && typeof r === "object" && (r as { tem?: unknown }).tem === true;
 }
 
 /** O que o admin mandou para a implantação negociada: valor de 0 à tabela; com desconto, o motivo é obrigatório. */
@@ -80,19 +92,26 @@ export function lerImplantacaoNegociada(v: unknown, tabela = IMPLANTACAO): { ok:
 // ── O preço de fundador ────────────────────────────────────────────────────
 export type PrecoTravado = { plano: PlanoPago; mensal: number; motivo: string; aprovadoPor: string; em: string; ate: string | null };
 
-/** O preço travado vale para o plano dele, até a data (quando há), e nunca acima da tabela. */
-export function precoMensalComTrava(plano: PlanoPago, tabela: number, trava: PrecoTravado | null, agora: Date): { mensal: number; travado: boolean } {
+/**
+ * O preço travado vale para o plano dele, até a data (quando há), e nunca acima da tabela.
+ * A trava é do VALOR TOTAL do mês (no Personalizado: base + módulos + usuários extras,
+ * não só a base), e no Personalizado nunca fica abaixo do piso: max(piso, trava).
+ */
+export const ESCOPO_DA_TRAVA = "total do mês (no Personalizado: base + módulos + usuários extras), nunca abaixo do piso";
+export function precoMensalComTrava(plano: PlanoPago, tabela: number, trava: PrecoTravado | null, agora: Date, piso = PISO_DO_PERSONALIZADO): { mensal: number; travado: boolean } {
   if (!trava || trava.plano !== plano) return { mensal: tabela, travado: false };
   if (trava.ate && new Date(trava.ate).getTime() < agora.getTime()) return { mensal: tabela, travado: false };
-  return { mensal: Math.min(tabela, trava.mensal), travado: true };
+  const travado = Math.min(tabela, trava.mensal);
+  return { mensal: plano === "personalizado" ? Math.max(piso, travado) : travado, travado: true };
 }
 
-export function lerPrecoTravado(v: unknown): { ok: true; plano: PlanoPago; mensal: number; motivo: string; ate: string | null } | { ok: false; erro: string } {
+export function lerPrecoTravado(v: unknown, piso = PISO_DO_PERSONALIZADO): { ok: true; plano: PlanoPago; mensal: number; motivo: string; ate: string | null } | { ok: false; erro: string } {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
   const plano = o.plano;
   if (typeof plano !== "string" || !(PLANOS_FECHADOS as readonly string[]).concat("personalizado").includes(plano)) return { ok: false, erro: "Escolha o plano do preço de fundador." };
   const bruto = typeof o.mensal === "string" ? Number(o.mensal.replace(/\./g, "").replace(",", ".")) : o.mensal;
   if (typeof bruto !== "number" || !Number.isFinite(bruto) || bruto < 1 || bruto > 100_000) return { ok: false, erro: "O preço de fundador por mês vai de R$ 1 a R$ 100.000." };
+  if (plano === "personalizado" && bruto < piso) return { ok: false, erro: `No Personalizado, o preço de fundador é o total do mês e não fica abaixo do piso (R$ ${piso.toLocaleString("pt-BR")}).` };
   const motivo = typeof o.motivo === "string" ? o.motivo.replace(/\s+/g, " ").trim().slice(0, 200) : "";
   if (!motivo) return { ok: false, erro: "Escreva o motivo do preço de fundador (fica registrado com quem aprovou)." };
   const ate = typeof o.ate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.ate) ? o.ate : null;
