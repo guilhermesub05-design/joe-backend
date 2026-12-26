@@ -341,8 +341,28 @@ const e = React.createElement;
    Auth + API helper — replica o padrão do public/index.html (token em
    localStorage, sem cookies): b2b_token / b2b_portal.
    ════════════════════════════════════════════════════════════════════ */
-const TOKEN = localStorage.getItem("b2b_token");
-const PORTAL = localStorage.getItem("b2b_portal");
+// Issue #8: o token e o portal são os MESMOS da página do JOE que abriu o
+// construtor. Antes, ele lia os dois só do localStorage: quem entrou sem
+// "manter conectado" (token no sessionStorage) via a tela de login dentro do
+// app, e um token ou portal antigo de outra conta no localStorage (a
+// demonstração aberta noutra aba) trazia os dados de exemplo dela para a conta
+// de verdade. Agora pergunta primeiro à página do JOE (o iframe da aba Funil ou
+// a aba que abriu esta) e usa o token E o portal dela, juntos. Só sem ela lê o
+// armazenamento, na mesma ordem em que o app restaura a sessão.
+function sessaoDoJoe(w) {
+  for (const dono of [w.parent !== w ? w.parent : null, w.opener]) {
+    try {
+      const token = dono && typeof dono.joeTokenAtual === "function" ? dono.joeTokenAtual() : null;
+      if (token) return { token, portal: typeof dono.joePortalAtual === "function" ? dono.joePortalAtual() || null : null };
+    } catch (_) { /* outra origem: segue */ }
+  }
+  try {
+    return { token: w.localStorage.getItem("b2b_token") || w.sessionStorage.getItem("b2b_token"), portal: w.localStorage.getItem("b2b_portal") };
+  } catch (_) { return { token: null, portal: null }; }
+}
+const SESSAO = sessaoDoJoe(window);
+const TOKEN = SESSAO.token;
+const PORTAL = SESSAO.portal;
 
 async function api(method, path, body) {
   const headers = { "Content-Type": "application/json" };
