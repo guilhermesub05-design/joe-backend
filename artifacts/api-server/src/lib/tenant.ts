@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import { eq } from "drizzle-orm";
 import { db, pool, usersTable, companiesTable } from "@workspace/db";
 import { lerEmpresaPedida, decidirAcesso, type Recorte } from "./portais";
+import { cadastroDoLogin } from "./vinculo-equipe";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -123,22 +124,18 @@ async function lerVinculo(userId: number, email: string | null | undefined, agor
     // banco, não dois em sequência).
     const { rows } = await pool.query(
       `SELECT u."company_id" AS "empresa",
-              COALESCE((SELECT json_agg(json_build_object('id', s."id", 'email', s."email"))
+              COALESCE((SELECT json_agg(json_build_object('id', s."id", 'email', s."email", 'userId', s."user_id"))
                         FROM "sellers" s WHERE s."owner_id" = u."company_id"), '[]'::json) AS "equipe"
        FROM "users" u WHERE u."id" = $1 LIMIT 1`,
       [userId],
     );
-    const u = rows[0] as { empresa: number | null; equipe: Array<{ id: number; email: string | null }> } | undefined;
+    const u = rows[0] as { empresa: number | null; equipe: Array<{ id: number; email: string | null; userId: number | null }> } | undefined;
     empresaId = u?.empresa ?? null;
 
-    // O vínculo com a Equipe é pelo e-mail, porque é o único que existe:
-    // `sellers` não guarda o id do usuário. Casar por nome colocaria a carteira
-    // de um "Carlos" na tela do outro, e dois Carlos numa equipe é banal.
-    const alvo = (email ?? "").trim().toLowerCase();
-    if (empresaId && alvo) {
-      const equipe = u?.equipe ?? [];
-      sellerId = equipe.find((s) => (s.email ?? "").trim().toLowerCase() === alvo)?.id ?? null;
-    }
+    // O vínculo com a Equipe é pelo user_id gravado no cadastro (issue #5); o
+    // e-mail fica de reserva para quem ainda não tem o id. Casar por nome
+    // colocaria a carteira de um "Carlos" na tela do outro.
+    if (empresaId) sellerId = cadastroDoLogin(u?.equipe ?? [], userId, email);
   } catch {
     // Falhou a leitura: devolve vínculo vazio e NÃO guarda em cache — senão um
     // instante de banco instável viraria meio minuto de gente sem acesso depois

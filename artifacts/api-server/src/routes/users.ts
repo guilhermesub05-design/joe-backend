@@ -1,10 +1,11 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { eq, sql } from "drizzle-orm";
 import { db, usersTable, companiesTable, auditLogsTable, sessionsTable, userPermissionsTable, sellersTable } from "@workspace/db";
-import { and, inArray } from "drizzle-orm";
+import { and, inArray, isNull } from "drizzle-orm";
 import {
   decidirVinculo, cadastrosLivres, lerPedidoDeVinculo, normalizarEmail, cargoNaEquipe,
   type DecisaoDeVinculo, type PedidoDeVinculo,
+  cadastroDoLogin,
 } from "../lib/vinculo-equipe";
 import { planoDaRequisicao, matrizDePlanos, NOME_PLANO } from "../lib/plano";
 import { cotasComSobMedida, esquecerSobMedida, sobMedidaDoPedido } from "../lib/licenca-sob-medida";
@@ -203,17 +204,26 @@ async function lugaresDaEquipe(req: Request): Promise<{ limite: number | null; p
 async function aplicarVinculo(
   exec: Executor,
   d: DecisaoDeVinculo,
-  alvo: { empresa: number; nome: string; email: string; papel: string },
+  alvo: { empresa: number; nome: string; email: string; papel: string; userId: number | null },
 ): Promise<EquipeDoLogin> {
-  if (d.acao === "ja-ligado") return { ligado: true, sellerId: d.sellerId };
+  // O id do login vai junto para o cadastro (issue #5): o vínculo deixa de
+  // depender só do e-mail igual dos dois lados.
+  const doLogin = alvo.userId ? { userId: alvo.userId } : {};
+  if (d.acao === "ja-ligado") {
+    if (alvo.userId) {
+      await exec.update(sellersTable).set(doLogin)
+        .where(and(eq(sellersTable.id, d.sellerId), eq(sellersTable.ownerId, alvo.empresa), isNull(sellersTable.userId)));
+    }
+    return { ligado: true, sellerId: d.sellerId };
+  }
   if (d.acao === "ligar") {
-    await exec.update(sellersTable).set({ email: alvo.email })
+    await exec.update(sellersTable).set({ email: alvo.email, ...doLogin })
       .where(and(eq(sellersTable.id, d.sellerId), eq(sellersTable.ownerId, alvo.empresa)));
     return { ligado: true, sellerId: d.sellerId, acao: "ligado" };
   }
   if (d.acao === "criar") {
     const [s] = await exec.insert(sellersTable)
-      .values({ ownerId: alvo.empresa, name: alvo.nome, role: cargoNaEquipe(alvo.papel), email: alvo.email, status: "offline" })
+      .values({ ownerId: alvo.empresa, name: alvo.nome, role: cargoNaEquipe(alvo.papel), email: alvo.email, status: "offline", ...doLogin })
       .returning({ id: sellersTable.id });
     return { ligado: true, sellerId: s.id, acao: "criado" };
   }
@@ -253,7 +263,7 @@ async function vincularUmaVez(
     if (d.acao === "sem-lugar" || d.acao === "recusar") return { recusa: d, equipe: { ligado: false }, userId: null, plano };
     // O login nasce na MESMA transação: sem lugar na Equipe, não sobra login pela metade.
     const userId = antes ? await antes(tx) : null;
-    const resultado = await aplicarVinculo(tx, d, { empresa: o.empresa, nome: o.nome, email: normalizarEmail(o.email), papel: o.papel });
+    const resultado = await aplicarVinculo(tx, d, { empresa: o.empresa, nome: o.nome, email: normalizarEmail(o.email), papel: o.papel, userId: userId ?? o.semUsuario ?? null });
     return { recusa: null, equipe: resultado, userId, plano };
   });
 }
@@ -293,16 +303,18 @@ router.get("/users", async (req, res): Promise<void> => {
   // De cada login, se ele tem cadastro na Equipe; e os cadastros livres, para
   // a tela oferecer "usar o cadastro de fulano" ao convidar ou ligar.
   const equipe = await db
-    .select({ id: sellersTable.id, name: sellersTable.name, email: sellersTable.email })
+    .select({ id: sellersTable.id, name: sellersTable.name, email: sellersTable.email, userId: sellersTable.userId })
     .from(sellersTable)
     .where(eq(sellersTable.ownerId, empresa));
-  const porEmail = new Map(equipe.filter((s) => normalizarEmail(s.email)).map((s) => [normalizarEmail(s.email), s]));
+  const porId = new Map(equipe.map((s) => [s.id, s]));
   const emailsComLogin = new Set(rows.map((u) => normalizarEmail(u.email)));
   let limite: number | null = null;
   try { limite = (await lugaresDaEquipe(req)).limite; } catch { /* sem plano legível: a tela só não mostra a contagem */ }
   res.json({
     users: rows.map((u) => {
-      const s = porEmail.get(normalizarEmail(u.email));
+      // Pelo user_id gravado; sem ele, pelo e-mail num cadastro livre (issue #5).
+      const sid = cadastroDoLogin(equipe, u.id, u.email);
+      const s = sid != null ? porId.get(sid) : undefined;
       return { ...publicUser(u), equipe: s ? { ligado: true, sellerId: s.id, nome: s.name } : { ligado: false } };
     }),
     equipeLivre: cadastrosLivres(equipe, emailsComLogin).map((s) => ({ id: s.id, name: s.name })),

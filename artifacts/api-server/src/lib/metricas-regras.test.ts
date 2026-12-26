@@ -90,3 +90,16 @@ test("mês passado fecha sem projetar; corte 'ate' para o resumo da semana", () 
   assert.equal(lerMes("2026-13"), null);
   assert.equal(referenciaDoMes(agora, null), agora);
 });
+
+test("issue #5: a linha 'Sem dono' junta o que não é de ninguém da Equipe, e a soma do Ranking fecha com a empresa", () => {
+  const m = metricasDoMes({
+    ...base,
+    negocios: [...base.negocios, neg(6, 4000, 9, "2026-12-07T10:00:00Z", null), neg(7, 2000, 9, "2026-12-07T11:00:00Z", 99)],
+    vendas: [...base.vendas, { id: 72, sellerId: 99, produto: "Kit", valor: 500, criadaEm: new Date("2026-12-07T12:00:00Z") }],
+  });
+  const sem = m.por_vendedor.find((v) => v.id === null);
+  assert.deepEqual(sem && [sem.nome, sem.receita_mes, sem.fechado_crm, sem.vendas_avulsas], ["Sem dono", 6500, 6000, 500]);
+  assert.equal(m.por_vendedor.reduce((s, v) => s + v.receita_mes, 0), m.receita_mes);
+  assert.equal(metricasDoMes(base).por_vendedor.some((v) => v.id === null), false); // sem nada sem dono, sem a linha
+  assert.equal(metricasDoMes({ ...base, sellerId: 1, negocios: [...base.negocios, neg(6, 4000, 9, "2026-12-07T10:00:00Z", null)] }).por_vendedor.some((v) => v.id === null), false);
+});

@@ -2111,6 +2111,9 @@ ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ia_cerebro" text;--> statement-
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "preco_travado" jsonb;--> statement-breakpoint
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "implantacao_negociada" jsonb;--> statement-breakpoint
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "implantacao" jsonb;--> statement-breakpoint
+ALTER TABLE "sellers" ADD COLUMN IF NOT EXISTS "user_id" integer;--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "sellers_owner_user_uidx" ON "sellers" ("owner_id", "user_id") WHERE "user_id" IS NOT NULL;--> statement-breakpoint
+UPDATE "sellers" s SET "user_id" = u."id" FROM "users" u WHERE s."user_id" IS NULL AND u."company_id" = s."owner_id" AND coalesce(trim(s."email"), '') <> '' AND lower(trim(u."email")) = lower(trim(s."email")) AND (SELECT count(*) FROM "sellers" s2 WHERE s2."owner_id" = s."owner_id" AND lower(trim(s2."email")) = lower(trim(s."email"))) = 1 AND (SELECT count(*) FROM "users" u2 WHERE u2."company_id" = s."owner_id" AND lower(trim(u2."email")) = lower(trim(s."email"))) = 1 AND NOT EXISTS (SELECT 1 FROM "sellers" s3 WHERE s3."owner_id" = s."owner_id" AND s3."user_id" = u."id");--> statement-breakpoint
 ALTER TABLE "board_lists" ADD COLUMN IF NOT EXISTS "is_lost" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "funil_leads" ADD COLUMN IF NOT EXISTS "automacao_pausada" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "reunioes_lead_idx" ON "reunioes" ("lead_id", "created_at");--> statement-breakpoint
