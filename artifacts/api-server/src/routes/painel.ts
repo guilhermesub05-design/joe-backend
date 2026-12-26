@@ -23,6 +23,7 @@ import { matrizDePlanos } from "../lib/plano-banco";
 import { recursoComLicenca, sobMedidaDaEmpresa } from "../lib/licenca-sob-medida";
 import { isWppConnected } from "../lib/whatsapp";
 import { passosIniciais, painelDoVendedor, ehGanho, noMesDe } from "../lib/painel";
+import { carregarMetricas } from "../lib/metricas";
 
 const router: IRouter = Router();
 
@@ -81,12 +82,10 @@ router.get("/meu-painel", async (req, res): Promise<void> => {
   // A receita do mês de cada um, só para dizer a posição dele — os números
   // dos colegas não saem daqui.
   const agora = new Date();
-  const ganhoIds = new Set(colunas.filter((c) => c.isWon).map((c) => c.id));
-  const receitaDoMes = new Map(equipe.map((s) => [s.id, 0]));
-  for (const l of negocios) {
-    if (l.sellerId === null || !receitaDoMes.has(l.sellerId) || !l.closedAt || !ehGanho(l, ganhoIds)) continue;
-    if (noMesDe(new Date(l.closedAt as unknown as string), agora)) receitaDoMes.set(l.sellerId, receitaDoMes.get(l.sellerId)! + (parseFloat(l.valor) || 0));
-  }
+  // A receita do mês de cada um vem da fonte única (lib/metricas.ts, issue #3):
+  // fechado no CRM + vendas avulsas, a mesma conta do Dashboard e do Ranking.
+  const metricas = await carregarMetricas(oid, { agora });
+  const receitaDoMes = new Map(equipe.map((s) => [s.id, metricas.por_vendedor.find((v) => v.id === s.id)?.receita_mes ?? 0]));
 
   const meus = negocios.filter((l) => l.sellerId === sellerId);
   const ultimaAtividade = new Map<number, number>();

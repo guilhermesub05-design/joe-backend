@@ -83,6 +83,8 @@ export function montarResumo(a: {
   ultimaAtividade: ReadonlyMap<number, number>;
   /** A meta do mês, quando a empresa a definiu. */
   meta: number | null;
+  /** A receita do mês até o domingo, da fonte única (lib/metricas.ts, issue #3): fechado no CRM + vendas avulsas. Sem ela, os ganhos do mês. */
+  receitaDoMes?: number;
   /** As visitas do suporte JOE na semana (lib/acessos-plataforma.ts). */
   visitasDoSuporte?: readonly { alteracoes: number }[];
   /** As objeções registradas na semana (lib/objecoes.ts). */
@@ -102,7 +104,7 @@ export function montarResumo(a: {
   // mês nos dois relógios, que é o que o ritmo do Dashboard usa.
   const referencia = new Date(fim.getTime() - DIA + 12 * HORA);
   const doMes = ganhos.filter((l) => l.closedAt && l.closedAt.getTime() < fim.getTime() && noMesDe(l.closedAt, referencia));
-  const receitaMes = soma(doMes);
+  const receitaMes = a.receitaDoMes ?? soma(doMes);
 
   // O destaque: quem mais vendeu na semana (empate: mais negócios).
   const porVendedor = new Map<number, { valor: number; n: number }>();

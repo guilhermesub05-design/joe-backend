@@ -107,7 +107,9 @@ export function painelDoVendedor(a: {
   const perdidoIds = new Set(a.colunas.filter((c) => c.isLost).map((c) => c.id));
   const ganhos = a.leads.filter((l) => ehGanho(l, ganhoIds));
   const doMes = ganhos.filter((l) => noMesDe(l.closedAt, a.agora));
-  const receitaMes = doMes.reduce((s, l) => s + l.valor, 0);
+  // A receita do mês vem da fonte única quando a rota a passa (lib/metricas.ts,
+  // issue #3: fechado no CRM + vendas avulsas); sem ela, os ganhos do mês.
+  const receitaMes = a.receitaDoMesPorVendedor.get(a.sellerId) ?? doMes.reduce((s, l) => s + l.valor, 0);
   const abertos = a.leads.filter((l) => !ehGanho(l, ganhoIds) && !(l.listId !== null && perdidoIds.has(l.listId)));
   const titulo = new Map(a.colunas.map((c) => [c.id, c.title]));
 
