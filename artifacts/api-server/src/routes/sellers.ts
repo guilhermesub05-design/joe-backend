@@ -5,6 +5,7 @@ import { ownerId, esquecerVinculo } from "../lib/tenant";
 import { NOME_PLANO, matrizDePlanos, planoDaRequisicao, usoDoDono } from "../lib/plano";
 import { cotasComSobMedida, esquecerSobMedida, sobMedidaDoPedido } from "../lib/licenca-sob-medida";
 import { carregarMetricas } from "../lib/metricas";
+import { loginAoEditarEmail } from "../lib/vinculo-equipe";
 
 const router: IRouter = Router();
 
@@ -21,7 +22,8 @@ function numeroInvalido(...vs: unknown[]): boolean {
 const ERRO_STATUS = "status inválido: use online, busy ou offline.";
 
 // O e-mail do cadastro é o que o liga ao LOGIN da pessoa (lib/vinculo-equipe.ts):
-// é por ele que o vendedor enxerga os negócios dele. Vazio é "sem login"; dois
+// é por ele que o vendedor enxerga os negócios dele (o vínculo feito pelo id fica
+// ao trocar ou apagar o e-mail; desligar é com "desligar_login": true). Dois
 // cadastros com o mesmo e-mail deixariam a ligação ambígua.
 type EmailDoCadastro = { ok: true; valor: string | null | undefined } | { ok: false; erro: string };
 async function emailDoCadastro(bruto: unknown, oid: number, semId?: number): Promise<EmailDoCadastro> {
@@ -182,6 +184,8 @@ router.put("/sellers/:id", async (req, res): Promise<void> => {
   const oid = ownerId(req);
 
   const { name, role, email, status, revenue, target, commissionRate, commission_rate, discProfile, disc_profile, avatar } = req.body;
+  // Desligar o login do cadastro só com o pedido explícito (o e-mail sozinho não desfaz o vínculo).
+  const desligar = req.body?.desligar_login === true;
   if (statusInvalido(status)) { res.status(400).json({ error: ERRO_STATUS }); return; }
   if (numeroInvalido(revenue, target, commissionRate, commission_rate)) { res.status(400).json({ error: ERRO_NUMERO }); return; }
   const emailNovo = await emailDoCadastro(email, oid, id);
@@ -190,9 +194,15 @@ router.put("/sellers/:id", async (req, res): Promise<void> => {
   const updateData: Record<string, unknown> = {};
   if (name !== undefined) updateData.name = name;
   if (role !== undefined) updateData.role = role;
-  if (emailNovo.valor !== undefined) {
-    updateData.email = emailNovo.valor;
-    updateData.userId = await loginDoEmail(oid, emailNovo.valor, id);
+  if (emailNovo.valor !== undefined || desligar) {
+    const [antes] = await db.select({ userId: sellersTable.userId }).from(sellersTable)
+      .where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid)));
+    if (emailNovo.valor !== undefined) updateData.email = emailNovo.valor;
+    updateData.userId = loginAoEditarEmail({
+      atual: antes?.userId ?? null,
+      doEmailNovo: emailNovo.valor !== undefined ? await loginDoEmail(oid, emailNovo.valor, id) : null,
+      desligar,
+    });
   }
   if (status !== undefined) updateData.status = status;
   if (revenue !== undefined) updateData.revenue = String(revenue);
@@ -209,7 +219,7 @@ router.put("/sellers/:id", async (req, res): Promise<void> => {
 
   const [seller] = await db.update(sellersTable).set(updateData).where(and(eq(sellersTable.id, id), eq(sellersTable.ownerId, oid))).returning();
   if (!seller) { res.status(404).json({ error: "Vendedor não encontrado" }); return; }
-  if (emailNovo.valor !== undefined) esquecerVinculo();
+  if (emailNovo.valor !== undefined || desligar) esquecerVinculo();
 
   res.json(formatSeller(seller));
 });

@@ -139,3 +139,15 @@ export function cargoNaEquipe(papel: string): string {
   if (papel === "diretor_financeiro") return "Diretor Financeiro";
   return "Vendedor";
 }
+
+/**
+ * O login do cadastro depois de editar o e-mail na Equipe (revisão do PR #18):
+ * o vínculo feito pelo id não se desfaz só porque o e-mail mudou. Troca só
+ * quando o e-mail novo aponta para um único login livre; desliga só com o
+ * pedido explícito; em qualquer outro caso fica o login que já estava.
+ */
+export function loginAoEditarEmail(p: { atual: number | null; doEmailNovo: number | null; desligar: boolean }): number | null {
+  if (p.desligar) return null;
+  if (p.doEmailNovo != null) return p.doEmailNovo;
+  return p.atual;
+}

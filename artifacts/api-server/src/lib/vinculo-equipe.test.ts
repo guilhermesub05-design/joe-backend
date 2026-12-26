@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decidirVinculo, cadastrosLivres, normalizarNome, lerPedidoDeVinculo, cargoNaEquipe } from "./vinculo-equipe.ts";
+import { decidirVinculo, cadastrosLivres, normalizarNome, lerPedidoDeVinculo, cargoNaEquipe, loginAoEditarEmail } from "./vinculo-equipe.ts";
 
 const equipe = [
   { id: 1, name: "Carlos Lima", email: "carlos@acme.x" },   // ligado ao login do Carlos
@@ -92,4 +92,15 @@ test("issue #5: o login acha o cadastro pelo user_id; o e-mail só vale num cada
   assert.equal(cadastroDoLogin(equipe, 21, "dup@x.com"), null); // dois cadastros com o mesmo e-mail: não adivinha
   assert.equal(cadastroDoLogin(equipe, 22, "carla@x.com"), null); // o cadastro já é de outro login
   assert.equal(cadastroDoLogin(equipe, 23, ""), null);
+});
+
+test("editar o e-mail na Equipe não desfaz o vínculo feito pelo id", () => {
+  // e-mail novo sem login (ou de login já ligado a outro cadastro, ou de dois logins): fica o login de antes
+  assert.equal(loginAoEditarEmail({ atual: 42, doEmailNovo: null, desligar: false }), 42);
+  // e-mail novo de um único login livre: passa a ser esse
+  assert.equal(loginAoEditarEmail({ atual: 42, doEmailNovo: 77, desligar: false }), 77);
+  assert.equal(loginAoEditarEmail({ atual: null, doEmailNovo: 77, desligar: false }), 77);
+  // desligar só com o pedido explícito
+  assert.equal(loginAoEditarEmail({ atual: 42, doEmailNovo: 77, desligar: true }), null);
+  assert.equal(loginAoEditarEmail({ atual: null, doEmailNovo: null, desligar: false }), null);
 });
