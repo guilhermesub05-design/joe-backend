@@ -25,6 +25,8 @@ export const assinaturasTable = pgTable("assinaturas", {
   modulos: jsonb("modulos"),
   // Issue #17: a implantação do Personalizado desta assinatura ({ tabela, valor, desconto, abatida, cobrar, motivo, aprovadoPor, cobranca }).
   implantacao: jsonb("implantacao"),
+  // Issue #9: a subida (plano, módulos ou usuários a mais) pedida numa assinatura em dia: vale quando a fatura com o valor novo for paga.
+  pendente: jsonb("pendente"),
   /** pendente (aguardando o 1º pagamento) | ativa | atrasada | cancelada */
   status: text("status").notNull().default("pendente"),
   /** AAAA-MM-DD, como o Asaas manda. */

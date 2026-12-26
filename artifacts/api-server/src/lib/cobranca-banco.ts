@@ -32,6 +32,8 @@ import {
 } from "./cobranca-regras";
 import { configDosPlanos, semearHistoricoDePrecos, tabelasAnteriores } from "./planos-config";
 import { notificar } from "./push";
+import { trocaDePacote, pendenteFoiPago, lerPendente, type Pendente } from "./gating-regras";
+import { matrizDePlanos } from "./plano-banco";
 import { implantacaoDoPacote, implantacaoJaFeita, precoMensalComTrava, type ImplantacaoNegociada, type PrecoTravado } from "./precos-2027-regras";
 import * as asaas from "./asaas";
 import { bater, falhou } from "./batimentos";
@@ -71,6 +73,8 @@ export function assinaturaJSON(a: Assinatura | null, agora = new Date()) {
   return {
     // De onde vem: "asaas" (o site), "google_play" ou "app_store" (o app da loja, gerenciado lá).
     origem: a.gateway, teste: a.teste,
+    // Issue #9: a subida pedida que espera o pagamento da fatura com o valor novo.
+    pendente: lerPendente(a.pendente),
     plano: a.plano, plano_nome: NOME_DO_PLANO[a.plano as PlanoPago] ?? a.plano, valor: Number(a.valor), status: a.status,
     // O anual cobra o ano: a tela escreve "/ano" e o equivalente por mês.
     ciclo, valor_mensal: mensalEquivalente(Number(a.valor), ciclo),
@@ -150,7 +154,19 @@ export async function assinar(o: {
     const jaFeita = implantacaoJaFeita({ assinaturaViva: !!viva, registroAnterior: atual?.implantacao ?? null });
     const impl = implantacaoDoPacote({ plano: o.plano, ciclo: pedido.ciclo, negociada, jaFeita });
     const mudanca = mudancaDaAssinatura(viva ? { plano: viva.plano, ciclo: viva.ciclo, avulsos: viva.vendedoresExtras, status: viva.status, viva: true, modulos: viva.modulos } : null, pedido);
-    if (mudanca.tipo === "igual") return { assinatura: viva!, novo: false, aPartirDe: null };
+    if (mudanca.tipo === "igual") {
+      // Issue #9: voltar ao pacote que está valendo desfaz a subida que esperava o pagamento.
+      if (viva?.pendente) {
+        await asaas.atualizarAssinatura(viva.assinaturaGateway!, {
+          valor: Number(viva.valor),
+          descricao: descricaoDaAssinatura(viva.plano as PlanoPago, o.empresaNome, viva.ciclo === "anual" ? "anual" : "mensal", viva.vendedoresExtras, lerModulos(viva.modulos, false) ?? {}),
+        });
+        const [sem] = await tx.update(assinaturasTable).set({ pendente: null, atualizadoEm: agora }).where(eq(assinaturasTable.id, viva.id)).returning();
+        await auditar(tx, o.empresaId, o.operador, "ASSINATURA_SUBIDA_DESFEITA", "A mudança que esperava o pagamento foi desfeita: segue o pacote de antes.");
+        return { assinatura: sem!, novo: false, aPartirDe: null };
+      }
+      return { assinatura: viva!, novo: false, aPartirDe: null };
+    }
     if (mudanca.tipo === "suporte" || mudanca.tipo === "recusa") throw new ErroCobranca(409, mudanca.motivo);
     // A Equipe que já existe cabe no que se paga (lib/cobranca-regras.ts).
     if (o.equipe && vendeAvulsos(o.plano) && confereMinimoDeAvulsos(mudanca, viva?.vendedoresExtras ?? 0, pedido.avulsos)) {
@@ -173,9 +189,24 @@ export async function assinar(o: {
       await asaas.atualizarAssinatura(viva.assinaturaGateway!, {
         valor, descricao, ...(trocaDeCiclo ? { ciclo: pedido.ciclo, proximoVencimento: trocaDeCiclo.nextDueDate } : {}),
       });
+      // Issue #9: numa assinatura em dia, a SUBIDA (funcionalidade, usuários ou conversas a mais) só vale
+      // quando a fatura com o valor novo for paga — até lá, o acesso segue o pacote de antes. Descer é na hora.
+      const troca = trocaDePacote(
+        { plano: viva.plano, modulos: lerModulos(viva.modulos, false) ?? {}, avulsos: viva.vendedoresExtras },
+        { plano: o.plano, modulos: pedido.modulos ?? {}, avulsos: pedido.avulsos }, await matrizDePlanos());
+      if (troca.sobe && (viva.status === "ativa" || viva.status === "atrasada")) {
+        const pendente: Pendente = { plano: o.plano, ciclo: pedido.ciclo, avulsos: pedido.avulsos, modulos: modulosGravados, valor, em: agora.toISOString() };
+        const [nova] = await tx.update(assinaturasTable)
+          .set({ pendente, atualizadoEm: agora, ...(trocaDeCiclo ? { ciclo: pedido.ciclo, proximoVencimento: trocaDeCiclo.primeira } : {}) })
+          .where(eq(assinaturasTable.id, viva.id)).returning();
+        await auditar(tx, o.empresaId, o.operador, "ASSINATURA_SUBIDA_PENDENTE",
+          `Pedido: ${textoDoPacote(pedido)}. Vale quando a fatura com o valor novo (R$ ${valor.toLocaleString("pt-BR")}) for paga; até lá, segue o pacote de antes.`);
+        return { assinatura: nova!, novo: false, aPartirDe: trocaDeCiclo?.primeira ?? null };
+      }
       const [nova] = await tx.update(assinaturasTable)
         .set({
           plano: o.plano, ciclo: pedido.ciclo, vendedoresExtras: pedido.avulsos, valor: String(valor), atualizadoEm: agora, modulos: modulosGravados,
+          pendente: null,
           ...(trocaDeCiclo ? { proximoVencimento: trocaDeCiclo.primeira } : {}),
         })
         .where(eq(assinaturasTable.id, viva.id)).returning();
@@ -324,6 +355,18 @@ async function conferirNoAsaas(tx: Banco, a: Assinatura, agora: Date, cobrancaDo
     atualizadoEm: agora,
   }).where(eq(assinaturasTable.id, a.id));
 
+  // Issue #9: a subida que esperava o pagamento vale agora que a fatura com o valor novo foi paga.
+  const pendente = lerPendente(a.pendente);
+  if (pendente && pendenteFoiPago(pendente, cobrancas)) {
+    await tx.update(assinaturasTable).set({
+      plano: pendente.plano, vendedoresExtras: pendente.avulsos, modulos: pendente.modulos, valor: String(pendente.valor), pendente: null, atualizadoEm: agora,
+    }).where(eq(assinaturasTable.id, a.id));
+    if (e.status === "ativa" || e.status === "atrasada") await definirPlano(tx, a.empresaId, pendente.plano);
+    await auditar(tx, a.empresaId, "Asaas", "ASSINATURA_SUBIDA_PAGA",
+      `Pagamento confirmado: vale agora ${textoDoPacote({ plano: pendente.plano as PlanoPago, ciclo: pendente.ciclo, avulsos: pendente.avulsos, modulos: pendente.modulos ?? {} })}.`);
+    if (a.status === "ativa") return "pago (a subida pedida passou a valer)";
+    a = { ...a, plano: pendente.plano };
+  }
   if (e.status === "ativa" && a.status !== "ativa") {
     await definirPlano(tx, a.empresaId, a.plano);
     const reativou = a.suspendeuEmpresa ? await reativarEmpresa(tx, a.empresaId, "pagamento") : false;

@@ -37,7 +37,7 @@ import { recadoDaContaQueFalhou, recadoSemConta } from "./ia-assinatura-regras";
 import { criarCliente, criarCobrancaPix, qrCodePix, ErroAsaas } from "./asaas";
 import type { Plano } from "./plano-regras";
 import {
-  cicloDe, renovaEm, tokensPorPlano, situacao, recadoSemSaldo, recadoDoAlerta, pacoteDeRecarga, referenciaDaRecarga,
+  cicloDe, renovaEm, tokensPorPlano, situacao, TOKENS_POR_CONVERSA, CONVERSAS_DO_PERSONALIZADO, recadoSemSaldo, recadoDoAlerta, pacoteDeRecarga, referenciaDaRecarga,
   tokensParaTexto, reaisDe, MAX_PACOTES, type Situacao,
 } from "./ia-carteira-regras";
 
@@ -142,7 +142,9 @@ function cotaDoMes(plano: Plano, extra: Extra): number {
   const doPlano = tokensPorPlano()[plano] ?? 0;
   const h = extra.herdado;
   const herdou = h && h.plano === plano && (!h.personalizado || extra.personalizado) ? Math.max(0, Math.floor(h.tokens || 0)) : 0;
-  return Math.max(doPlano, herdou) + extra.tokens;
+  // Issue #9: o Personalizado tem a franquia própria (500 conversas), além do que os módulos dão.
+  const doPersonalizado = extra.personalizado ? CONVERSAS_DO_PERSONALIZADO * TOKENS_POR_CONVERSA : 0;
+  return Math.max(doPlano, herdou, doPersonalizado) + extra.tokens;
 }
 
 const diaBR = (d: Date) => new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);

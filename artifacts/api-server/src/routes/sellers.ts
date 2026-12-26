@@ -6,6 +6,7 @@ import { NOME_PLANO, matrizDePlanos, planoDaRequisicao, usoDoDono } from "../lib
 import { cotasComSobMedida, esquecerSobMedida, sobMedidaDoPedido } from "../lib/licenca-sob-medida";
 import { carregarMetricas } from "../lib/metricas";
 import { loginAoEditarEmail } from "../lib/vinculo-equipe";
+import { ofertaDeCota, caminhoDaCota } from "../lib/gating-regras";
 
 const router: IRouter = Router();
 
@@ -133,10 +134,11 @@ router.post("/sellers", async (req, res): Promise<void> => {
     if (limite !== null && vendedores >= limite) {
       const quem = "vendedores" in sob.limites ? "A licença da sua empresa" : `O plano ${NOME_PLANO[plano]}`;
       const avulsos = sob.avulsos ?? 0;
+      const upgrade = ofertaDeCota({ plano, cota: "vendedores", matriz, personalizado: !!sob.personalizado });
       res.status(402).json({
-        error: `${quem} cobre ${limite} vendedores${avulsos ? ` (${avulsos} ${avulsos === 1 ? "avulso" : "avulsos"} incluídos)` : ""} e você já tem ${vendedores}.`,
+        error: `${quem} cobre ${limite} vendedores${avulsos ? ` (${avulsos} ${avulsos === 1 ? "avulso" : "avulsos"} incluídos)` : ""} e você já tem ${vendedores}.` + caminhoDaCota(upgrade),
         recurso: "vendedores", plano_atual: plano,
-        cota: { usado: vendedores, limite }, avulsos,
+        cota: { usado: vendedores, limite }, avulsos, upgrade,
       });
       return;
     }
