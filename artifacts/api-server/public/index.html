@@ -18238,7 +18238,7 @@ function prcCalcHtml(chave){
       </section>
       <div class="prc-acoes"><span class="prc-estado" data-o="estado"></span>
         ${novo?`<button type="button" class="btn-s btn-g" onclick="prcCancelarNovo()">Cancelar</button>`:''}
-        ${novo?'':`<button type="button" class="btn-s btn-g" onclick="pesoAbrir('${chave}')"><i class="fa-solid fa-weight-scale" aria-hidden="true" style="margin-right:5px"></i>Por peso: ficha técnica e porções</button>`}
+        <button type="button" class="btn-s btn-g" onclick="${novo?'prcNovoPorPeso(this)':`pesoAbrir('${chave}')`}"><i class="fa-solid fa-weight-scale" aria-hidden="true" style="margin-right:5px"></i>Por peso: ficha técnica e porções</button>
         <button type="button" class="btn-s btn-p" data-o="salvar" onclick="prcSalvar('${chave}',this)"><i class="fa-solid fa-floppy-disk" aria-hidden="true" style="margin-right:5px"></i>${novo?'Cadastrar produto':'Salvar precificação'}</button></div>
     </div>
   </div>`;
@@ -18451,6 +18451,15 @@ async function prcSalvar(chave,btn){
   }
   prcDesenhar();
   prcRedesenharCatalogo();
+  return resp;
+}
+// Produto novo vendido por peso: o produto é cadastrado e a ficha técnica abre
+// em seguida (a ficha fica guardada no produto, por isso ele precisa existir).
+async function prcNovoPorPeso(btn){
+  const r=prcRascunho('novo');
+  if(!String(r.nome||'').trim()){toast('Dê um nome ao produto: a ficha por peso fica guardada nele.','error');const n=document.getElementById('prc-novo-nome');if(n)n.focus();return;}
+  const resp=await prcSalvar('novo',btn);
+  if(resp&&resp.id)pesoAbrir(String(resp.id));
 }
 async function prcAplicarPreco(chave,qual,btn){
   const {calc,praticado}=prcResultado(chave);
