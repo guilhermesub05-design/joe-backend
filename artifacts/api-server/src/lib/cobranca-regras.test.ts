@@ -74,8 +74,8 @@ test("datas: o próximo mês (fim de mês incluído), hoje em Brasília, a data 
 });
 
 test("preços e descrição da fatura", () => {
-  // Issue #17 (tabela 2027): Essencial ("pro") 397, Pro ("business") 697, Scale ("ultra") 1.197, Personalizado com base 249.
-  assert.deepEqual(PRECO_MENSAL, { standard: 99, pro: 397, business: 697, ultra: 1197, personalizado: 249 });
+  // Reformulação PME (#17): Standard 99, Essencial ("pro") 297, Pro ("business") 497, Scale ("ultra") 897, Personalizado com base 249.
+  assert.deepEqual(PRECO_MENSAL, { standard: 99, pro: 297, business: 497, ultra: 897, personalizado: 249 });
   assert.ok(ehPlanoPago("pro") && ehPlanoPago("standard") && ehPlanoPago("business") && ehPlanoPago("ultra") && ehPlanoPago("personalizado"));
   assert.ok(!ehPlanoPago("free") && !ehPlanoPago("PRO") && !ehPlanoPago("enterprise") && !ehPlanoPago("toString"));
   assert.equal(descricaoDaAssinatura("pro", "Acme"), "JOE — plano Essencial (Acme)");
@@ -166,15 +166,15 @@ test("anual: 12 meses pelo preço de 10; o usuário extra só no Personalizado; 
   assert.equal(precoNoCiclo(199, "anual"), 1990);
   assert.equal(precoNoCiclo(199, "mensal"), 199);
   assert.equal(economiaDoAnual(697), 1394);
-  assert.equal(valorDoPacote({ plano: "pro", ciclo: "mensal", avulsos: 0 }), 397);
-  assert.equal(valorDoPacote({ plano: "pro", ciclo: "anual", avulsos: 5 }), 3970, "os planos fechados não vendem usuário extra");
-  assert.equal(valorDoPacote({ plano: "business", ciclo: "anual", avulsos: 5 }), 6970);
-  assert.equal(valorDoPacote({ plano: "ultra", ciclo: "mensal", avulsos: 0 }), 1197);
+  assert.equal(valorDoPacote({ plano: "pro", ciclo: "mensal", avulsos: 0 }), 297);
+  assert.equal(valorDoPacote({ plano: "pro", ciclo: "anual", avulsos: 5 }), 2970, "os planos fechados não vendem usuário extra");
+  assert.equal(valorDoPacote({ plano: "business", ciclo: "anual", avulsos: 5 }), 4970);
+  assert.equal(valorDoPacote({ plano: "ultra", ciclo: "mensal", avulsos: 0 }), 897);
   assert.equal(mensalEquivalente(1990, "anual"), 165.83);
   assert.equal(mensalEquivalente(286, "mensal"), 286);
   assert.equal(mensalEquivalente(Number.NaN, "mensal"), 0);
   assert.ok(ehCiclo("anual") && ehCiclo("mensal") && !ehCiclo("ANUAL") && !ehCiclo(undefined));
-  assert.equal(textoDoPacote({ plano: "business", ciclo: "mensal", avulsos: 4 }), "Pro mensal (R$ 697/mês)");
+  assert.equal(textoDoPacote({ plano: "business", ciclo: "mensal", avulsos: 4 }), "Pro mensal (R$ 497/mês)");
   assert.equal(descricaoDaAssinatura("ultra", "Acme", "mensal", 3), "JOE — plano Scale (Acme)");
 });
 
@@ -255,7 +255,7 @@ test("o Personalizado: base de R$ 249 + os módulos, piso de R$ 347 e o usuário
   assert.equal(p({ precificacao: 1, agente: 1, ia: 2 }), 249 + 49 + 79, "o Pacote de IA antigo não é cobrado");
   assert.equal(p({ agente: 1 }, 2), 249 + 79 + 78, "usuário extra: R$ 39 cada");
   assert.equal(p({ agente: 1 }, 0, "anual"), 347 * 10, "o anual: 12 meses pelo preço de 10, com o piso");
-  assert.equal(valorDoPacote({ plano: "pro", ciclo: "mensal", avulsos: 0, modulos: { agente: 1 } }), 397, "módulos só no Personalizado");
+  assert.equal(valorDoPacote({ plano: "pro", ciclo: "mensal", avulsos: 0, modulos: { agente: 1 } }), 297, "módulos só no Personalizado");
   assert.ok(vendeAvulsos("personalizado") && !vendeAvulsos("business"));
 });
 
@@ -298,8 +298,8 @@ test("trocar os módulos do Personalizado é mudança (no anual, pelo Suporte)",
 
 test("quem assinava pelo preço de tabela antigo passa ao novo; valor fora da tabela fica", () => {
   assert.deepEqual(precoNovoDaAssinatura({ plano: "standard", ciclo: "mensal", avulsos: 0, valor: 199 }), { antes: 199, depois: 99 });
-  assert.deepEqual(precoNovoDaAssinatura({ plano: "pro", ciclo: "mensal", avulsos: 0, valor: 499 }), { antes: 499, depois: 397 });
-  assert.deepEqual(precoNovoDaAssinatura({ plano: "pro", ciclo: "anual", avulsos: 0, valor: 4990 }), { antes: 4990, depois: 3970 });
+  assert.deepEqual(precoNovoDaAssinatura({ plano: "pro", ciclo: "mensal", avulsos: 0, valor: 499 }), { antes: 499, depois: 297 });
+  assert.deepEqual(precoNovoDaAssinatura({ plano: "pro", ciclo: "anual", avulsos: 0, valor: 4990 }), { antes: 4990, depois: 2970 });
   assert.equal(precoNovoDaAssinatura({ plano: "pro", ciclo: "mensal", avulsos: 0, valor: 450 }), null, "desconto combinado: fica");
   assert.equal(precoNovoDaAssinatura({ plano: "standard", ciclo: "mensal", avulsos: 0, valor: 99 }), null, "já no preço novo");
   assert.equal(precoNovoDaAssinatura({ plano: "business", ciclo: "mensal", avulsos: 0, valor: 697 }), null);

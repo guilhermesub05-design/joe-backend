@@ -24,6 +24,7 @@ import { comprovanteDoAceite } from "../lib/aceite-comprovante";
 import { cobrarNoAceite, cobrancaPublica, cobrancasDasPropostas, contaAtiva, type CobrancaParaTela } from "../lib/asaas-empresa";
 import { documentoDoPagador } from "../lib/asaas-empresa-regras";
 import { ofertaDeCota, caminhoDaCota, ofertaDeUpgrade, fraseDoBloqueio } from "../lib/gating-regras";
+import { empresaTemRecurso } from "../lib/plano";
 
 // Propostas seguem o negócio: o vendedor alcança as dos negócios dele e as
 // que ele mesmo criou; a gestão, todas. ("operador" agora é sempre a sessão,
@@ -395,6 +396,8 @@ async function propostaDoLink(req: Request): Promise<Proposal | null> {
   const token = tokenValido(req.params.token);
   if (!token) return null;
   const [p] = await db.select().from(proposalsTable).where(eq(proposalsTable.linkToken, token)).limit(1);
+  // Reformulação PME (#17): o aceite online é o portal do cliente (Scale, ou o módulo no Personalizado).
+  if (p && !(await empresaTemRecurso(p.ownerId ?? 0, "portais").catch(() => false))) return null;
   return p ?? null;
 }
 /** Quem abriu é da própria empresa (o vendedor conferindo o link): não conta. */

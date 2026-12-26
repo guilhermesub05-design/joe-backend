@@ -53,25 +53,36 @@ test("toda guarda do menu usa um recurso que existe", () => {
   }
 });
 
+// Reformulação PME (#17): recursos que moram dentro de outra tela (sem item de menu).
+const DENTRO_DE_OUTRA_TELA = ["comissoes", "portais"];
+
 test("item pago tem cadeado E guarda — nunca só um dos dois", () => {
   const comCadeado = new Set(cadeados);
   const comGuarda = new Set(guardas.map((g) => g.recurso));
   for (const [chave, def] of Object.entries(RECURSOS)) {
     if (chave === "copilot_vivo") continue;       // vive dentro do Copilot, não é item de menu
+    if (DENTRO_DE_OUTRA_TELA.includes(chave)) continue; // conferidos no teste de baixo
     if (planoAtende("free", def.minimo)) continue; // liberado para todos: não precisa de nenhum dos dois
     assert.ok(comCadeado.has(chave), `${def.nome} é pago e não tem cadeado no menu — trava sem avisar`);
     assert.ok(comGuarda.has(chave), `${def.nome} é pago e não tem accessGuard — o clique abre a tela travada`);
   }
 });
 
-test("o Gratuito só abre o Kanban e a Agenda; o Ranking foi para o Standard (melhorias-54)", () => {
+test("Comissões e Portal do cliente (dentro de outras telas) têm guarda com a oferta antes de abrir", () => {
+  for (const r of DENTRO_DE_OUTRA_TELA) {
+    assert.ok(r in RECURSOS, `${r} existe na matriz`);
+    assert.ok(new RegExp(`recursoLiberado\\('${r}'\\)\\)\\{accessGuard\\('[a-z]+','${r}'\\)`).test(html), `${r}: a tela confere o plano e mostra a oferta`);
+  }
+});
+
+test("o Gratuito só abre o Kanban e a Agenda; o Ranking é do Essencial (reformulação PME, #17)", () => {
   // Decisão do Leandro (07/11/2026): a escada desceu um degrau e o Gratuito
   // ficou só com o Kanban e a Agenda. O cadeado no HTML continua certo: quem
   // acende é o applyPlan, a partir do que o servidor liberou. O que este teste
   // tranca é a REGRA — mudar de novo tem que ser uma mudança consciente.
   const livres = (Object.keys(RECURSOS) as (keyof typeof RECURSOS)[]).filter((k) => planoAtende("free", RECURSOS[k].minimo));
   assert.deepEqual(livres.sort(), ["agenda", "kanban"]);
-  assert.equal(RECURSOS.ranking.minimo, "standard");
+  assert.equal(RECURSOS.ranking.minimo, "pro");
 });
 
 test("nenhum item pago ficou com crachá de plano errado ao lado", () => {

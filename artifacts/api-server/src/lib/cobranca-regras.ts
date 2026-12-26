@@ -43,12 +43,14 @@ export type PlanoPago = (typeof PLANOS_PAGOS)[number];
 // Issue #17 (tabela 2027): Essencial (chave "pro") R$ 397, Pro ("business") R$ 697, Scale ("ultra") R$ 1.197 e
 // o Personalizado com base de R$ 249 (até 5 usuários) mais os módulos, com piso de R$ 347. O Standard fica só
 // para quem já estava nele (fora da vitrine).
-export const PRECO_MENSAL_PADRAO: Readonly<Record<PlanoPago, number>> = { standard: 99, pro: 397, business: 697, ultra: 1197, personalizado: 249 };
+// Reformulação PME (#17, 26/12/2026): Standard R$ 99, Essencial R$ 297, Pro R$ 497, Scale R$ 897; o Personalizado não muda.
+export const PRECO_MENSAL_PADRAO: Readonly<Record<PlanoPago, number>> = { standard: 99, pro: 297, business: 497, ultra: 897, personalizado: 249 };
 /** Os preços EM VIGOR (o mesmo objeto sempre: quem importou lê o valor de agora). */
 export const PRECO_MENSAL: Record<PlanoPago, number> = { ...PRECO_MENSAL_PADRAO };
 export const NOME_DO_PLANO: Record<PlanoPago, string> = { standard: "Standard", pro: "Essencial", business: "Pro", ultra: "Scale", personalizado: "Personalizado" };
 /** Issue #17: o que se assina hoje (a vitrine, o seletor e a tela de Planos). O Standard e o Gratuito ficam só para quem já está neles. */
-export const PLANOS_NA_VITRINE: readonly PlanoPago[] = ["pro", "business", "ultra", "personalizado"];
+// Reformulação PME (#17): o Standard volta à venda.
+export const PLANOS_NA_VITRINE: readonly PlanoPago[] = ["standard", "pro", "business", "ultra", "personalizado"];
 export function estaNaVitrine(p: unknown): p is PlanoPago {
   return typeof p === "string" && (PLANOS_NA_VITRINE as readonly string[]).includes(p);
 }
@@ -105,13 +107,14 @@ const item = (nome: string, preco: number, detalhe: string, recursos: readonly s
  */
 export const MODULOS_PADRAO: Readonly<Record<Modulo, DefinicaoDoModulo>> = {
   contatos: item("Contatos", 15, "A base de clientes e contatos da empresa", ["contatos"]),
-  team: item("Equipe", 15, "Metas e comissões do time", ["team"]),
+  // Reformulação PME (#17): no Personalizado nada muda — a Equipe continua com as Comissões, e Propostas e Contratos com o aceite online.
+  team: item("Equipe", 15, "Metas e comissões do time", ["team", "comissoes"]),
   caixa: item("E-mail", 15, "A caixa de e-mail conectada ao JOE", ["caixa"]),
   ranking: item("Ranking & Prêmios", 9, "O placar entre os vendedores, com prêmios", ["ranking"]),
   dashboard: item("Dashboard de vendas", 19, "As metas e os números do dia em tempo real", ["dashboard"]),
   prospeccao: item("Prospecção na rua", 29, "O mapa, o CNPJ automático e o contato anotado por voz", ["prospeccao"]),
-  propostas: item("Propostas", 19, "Montar e enviar propostas comerciais", ["propostas"]),
-  contratos: item("Contratos com assinatura", 19, "Gerar contratos para o cliente assinar (inclui as Propostas)", ["contratos"]),
+  propostas: item("Propostas", 19, "Montar e enviar propostas comerciais", ["propostas", "portais"]),
+  contratos: item("Contratos com assinatura", 19, "Gerar contratos para o cliente assinar (inclui as Propostas)", ["contratos", "portais"]),
   produtos: item("Precificação Dinâmica", 49, "Catálogo de produtos e serviços com o preço e a margem calculados", ["produtos"]),
   whatsapp: item("Disparo por WhatsApp", 29, "Conversar com os clientes pelo WhatsApp da empresa", ["whatsapp"]),
   funil: item("Agente WhatsApp", 79, "O JOE conversa com o lead no WhatsApp e passa para o vendedor (inclui o Disparo por WhatsApp; a IA sai pela conta de IA da empresa)", ["funil", "whatsapp"]),

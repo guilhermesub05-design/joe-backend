@@ -29,7 +29,8 @@ describe("cotasEfetivas: a matriz diz SE, a cota diz QUANTO", () => {
     // Copilot recusaria com limite 0.
     const m: Matriz = { ...MATRIZ_PADRAO, copilot: "free" };
     const c = cotasEfetivas("free", m);
-    assert.equal(c.reunioes, COTAS.pro.reunioes, "herda a cota do primeiro plano de cima que mede (melhorias-54: o Pro)");
+    // Reformulação PME (#17): o Copilot é do Scale (ilimitado): liberado no Gratuito, herda o ilimitado.
+    assert.equal(c.reunioes, COTAS.ultra.reunioes, "herda a cota do primeiro plano de cima que mede (o Scale)");
     assert.ok((c.reunioes ?? 1) > 0);
   });
 
@@ -114,8 +115,8 @@ describe("cotasEfetivas: a matriz diz SE, a cota diz QUANTO", () => {
     assert.equal(dentroDaCota("free", "reunioes", 0), false, "pela cota de código, o Gratuito não tem reunião");
     assert.equal(dentroDaCota("free", "reunioes", 0, cotasEfetivasPorPlano(m)), true,
       "com o Copilot liberado no Gratuito, a primeira reunião passa");
-    assert.equal(dentroDaCota("free", "reunioes", COTAS.pro.reunioes!, cotasEfetivasPorPlano(m)), false,
-      "e a cota herdada do Pro continua sendo limite");
+    assert.equal(dentroDaCota("free", "reunioes", 999, cotasEfetivasPorPlano(m)), true,
+      "e a cota herdada do Scale é ilimitada (reformulação PME, #17)");
   });
 });
 
@@ -124,8 +125,8 @@ describe("cotasEfetivas: a matriz diz SE, a cota diz QUANTO", () => {
 describe("validarMudancas", () => {
   test("só o que difere vira mudança", () => {
     const { mudancas, recusadas } = validarMudancas(
-      { whatsapp: "business", copilot: "pro", ranking: "standard" }, MATRIZ_PADRAO);
-    assert.deepEqual(mudancas, [M("whatsapp", "pro", "business")]);
+      { whatsapp: "business", copilot: "ultra", ranking: "pro" }, MATRIZ_PADRAO);
+    assert.deepEqual(mudancas, [M("whatsapp", "standard", "business")]);
     assert.deepEqual(recusadas, []);
   });
 
@@ -201,7 +202,7 @@ describe("resumoDoImpacto — o que a tela mostra antes de gravar", () => {
     const c = r.cotas.find((x) => x.plano === "free" && x.item === "reunioes");
     assert.ok(c, "a mudança de cota do Gratuito tem que aparecer");
     assert.equal(c!.antes, 0);
-    assert.equal(c!.depois, COTAS.pro.reunioes);
+    assert.equal(c!.depois, COTAS.ultra.reunioes);
   });
 
   test("funcionalidade que consome IA descendo de plano dispara alerta", () => {
@@ -285,9 +286,9 @@ describe("uma funcionalidade que depende de outra não fica abaixo dela", () => 
   });
 
   test("subir o requisito acima do dependente também é recusado", () => {
-    // O outro caminho para a mesma incoerência: Propostas vai para o Pro e
-    // Contratos fica no Standard.
-    const { recusadas } = validarMudancas({ propostas: "business" }, MATRIZ_PADRAO);
+    // O outro caminho para a mesma incoerência (reformulação PME, #17: Contratos já está no topo, o Scale):
+    // Propostas sobe para o Pro no mesmo pedido em que Contratos desce para o Essencial.
+    const { recusadas } = validarMudancas({ propostas: "business", contratos: "pro" }, MATRIZ_PADRAO);
     assert.equal(recusadas.length, 1);
     assert.match(recusadas[0]!, /Contratos/);
   });
@@ -384,17 +385,19 @@ describe("chave por plano", () => {
   test("dependência por plano: Copilot ao vivo ligado onde o Copilot está desligado é recusado", () => {
     const { recusadas } = validarMudancas({ copilot: ["pro"] }, MATRIZ_PADRAO);
     assert.equal(recusadas.length, 1);
-    assert.match(recusadas[0]!, /Copilot ao vivo não pode ficar ligado no Pro e Scale sem JOE Copilot/);
+    assert.match(recusadas[0]!, /Copilot ao vivo não pode ficar ligado no Scale sem JOE Copilot/);
   });
 
   test("a cota segue a chave do plano", () => {
     const m: Matriz = { ...MATRIZ_PADRAO, copilot: ["free", "pro"], copilot_vivo: ["pro"] };
     assert.equal(cotasEfetivas("standard", m).reunioes, 0, "desligado no Standard: cota zero");
-    assert.equal(cotasEfetivas("free", m).reunioes, COTAS.pro.reunioes, "ligado no Gratuito: herda a do primeiro plano de cima que mede");
+    assert.equal(cotasEfetivas("free", m).reunioes, COTAS.ultra.reunioes, "ligado no Gratuito: herda a do primeiro plano de cima que mede (o Scale)");
   });
 
   test("os módulos do dia a dia também são da matriz: o Kanban e a Agenda em todo plano; o resto a partir do Standard (melhorias-54)", () => {
     for (const r of ["kanban", "agenda"] as const) assert.deepEqual(planosDoRecurso(r), ["free", "standard", "pro", "business", "ultra"], r);
-    for (const r of ["contatos", "team", "caixa", "suporte"] as const) assert.deepEqual(planosDoRecurso(r), ["standard", "pro", "business", "ultra"], r);
+    // Reformulação PME (#17): Contatos, Suporte e o WhatsApp manual no Standard; Equipe e E-mail no Essencial.
+    for (const r of ["contatos", "suporte", "whatsapp"] as const) assert.deepEqual(planosDoRecurso(r), ["standard", "pro", "business", "ultra"], r);
+    for (const r of ["team", "caixa"] as const) assert.deepEqual(planosDoRecurso(r), ["pro", "business", "ultra"], r);
   });
 });

@@ -4,6 +4,7 @@ import { carregarIdentidades } from "./lib/marca";
 import { ligarDominios } from "./lib/dominio";
 import { contextoIa } from "./lib/ia-carteira";
 import { migrarPlanosM54 } from "./lib/planos-m54";
+import { migrarPlanosPme } from "./lib/planos-pme";
 import { configDosPlanos } from "./lib/planos-config";
 import { rastro } from "./lib/rastro-local";
 import app from "./app";
@@ -200,6 +201,8 @@ const httpServer = app.listen(port, async (err) => {
         await ensureSchema();
         // melhorias-54: a escada nova dos planos (uma vez só; antes do seed e da semeadura da matriz).
         await migrarPlanosM54();
+        // Reformulação PME (#17): a matriz passa à tabela nova e quem já paga mantém o que tinha (uma vez só).
+        await migrarPlanosPme();
         // As objeções das reuniões do Copilot de antes da memória de objeções (uma vez só).
         await migrarObjecoesDasReunioes();
         await seed();

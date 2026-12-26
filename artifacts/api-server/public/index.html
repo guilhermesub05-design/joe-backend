@@ -9663,7 +9663,7 @@ function accessGuard(tab,recurso){
     ranking:'Ranking & Prêmios',analytics_bi:'O Analytics BI',b2bai:'O módulo JOE AI',
     copilot:'O JOE Copilot',copilot_vivo:'O Copilot ao vivo',
     produtos:'O catálogo de Produtos',financeiro:'O Hub Financeiro',governanca:'O Histórico do caixa (governança)',marketing:'O portal de Marketing & Tráfego',cs:'O quadro de Implantação (Customer Success)',carteira:'A Carteira com o radar de vendas extras e cancelamentos (upsell e churn)',chat:'O Chat da equipe (War Room)',funil:'O Funil de Vendas',
-    propostas:'Propostas',integracoes:'As Integrações'};
+    propostas:'Propostas',integracoes:'As Integrações',comissoes:'O fechamento de Comissões',portais:'O Portal do cliente (o link da proposta com aceite online e o link de agendamento)'};
   const minimo=planoParaLiberarTela(recurso);
   let msg=(nomes[recurso]||'Esse recurso')+(minimo?` faz parte do plano ${paNomePlano(minimo)}.`:' não faz parte do plano da sua empresa.');
   // O número do próprio cliente vale mais que qualquer texto de venda: é a
@@ -15869,7 +15869,7 @@ async function sendViaEmail(){
   }
   const subject=encodeURIComponent(document.getElementById('prop-titulo').value);const body2=encodeURIComponent(document.getElementById('prop-conteudo').value);window.open(`mailto:${to}?subject=${subject}&body=${body2}`);
 }
-async function sendPropWA(id){const p=allProposals.find(x=>x.id===id);if(!p||!p.whatsapp)return;const lk=await api('POST',`/api/proposals/${id}/link`,{});const msg=`*${p.titulo}*\n\nOlá! Segue ${p.tipo==='contrato'?'o contrato':'a proposta'} referente a ${p.empresa}.\n\n${p.conteudo||''}${lk&&lk.url?`\n\nVer ${p.tipo==='contrato'?'o contrato':'a proposta'} online: ${lk.url}`:''}`;const tel=p.whatsapp.replace(/\D/g,'');const send=await api('POST','/api/whatsapp/send',{to:tel,message:msg,withLogo:true,operador:currentUser?.name});if(send&&send.success){toast(`${p.tipo==='contrato'?'Contrato':'Proposta'} enviado(a) por WhatsApp com a logo!`,'success');return;}toast('Sessão WhatsApp indisponível — abrindo wa.me','error');const wtel=tel.length<=11?'55'+tel:tel;window.open(`https://wa.me/${wtel}?text=${encodeURIComponent(msg)}`,'_blank');}
+async function sendPropWA(id){const p=allProposals.find(x=>x.id===id);if(!p||!p.whatsapp)return;if(!recursoLiberado('portais')){accessGuard('propostas','portais');return;}const lk=await api('POST',`/api/proposals/${id}/link`,{});const msg=`*${p.titulo}*\n\nOlá! Segue ${p.tipo==='contrato'?'o contrato':'a proposta'} referente a ${p.empresa}.\n\n${p.conteudo||''}${lk&&lk.url?`\n\nVer ${p.tipo==='contrato'?'o contrato':'a proposta'} online: ${lk.url}`:''}`;const tel=p.whatsapp.replace(/\D/g,'');const send=await api('POST','/api/whatsapp/send',{to:tel,message:msg,withLogo:true,operador:currentUser?.name});if(send&&send.success){toast(`${p.tipo==='contrato'?'Contrato':'Proposta'} enviado(a) por WhatsApp com a logo!`,'success');return;}toast('Sessão WhatsApp indisponível — abrindo wa.me','error');const wtel=tel.length<=11?'55'+tel:tel;window.open(`https://wa.me/${wtel}?text=${encodeURIComponent(msg)}`,'_blank');}
 async function sendPropEmail(id){const p=allProposals.find(x=>x.id===id);if(!p)return;
   if(Array.isArray(p.attachments)&&p.attachments.length){
     const to=(p.contato||'').trim()||prompt('E-mail de destino:');if(!to)return;
@@ -15888,6 +15888,8 @@ let fcDados=null,fcPer='mes_passado',fcSeq=0;
 const fcReais=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const fcEmailOk=e=>/^[^\s@,;<>()"']+@[^\s@,;<>()"']+\.[^\s@,;<>()"'.]{2,}$/.test(e);
 function openFechamentoModal(){
+  // Reformulação PME (#17): as Comissões são do Pro. Fora do plano, a oferta no lugar do modal.
+  if(!recursoLiberado('comissoes')){accessGuard('team','comissoes');return;}
   fcPer='mes_passado';fcDados=null;
   ['fc-emails','fc-wpp','fc-msg','fc-financeiro','fc-start','fc-end'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
   document.getElementById('fc-mais').open=false;
@@ -21224,8 +21226,8 @@ function valBotaoDoTeste(u){
 // (lib/cobranca-regras.ts); aqui se escolhe e se mostra a conta.
 const ANU={ciclo:null,preset:null};
 const AS_ESC={ciclo:'mensal',avulsos:0,min:0,plano:null};
-// Issue #17 (tabela 2027): Essencial (pro) 397, Pro (business) 697, Scale (ultra) 1.197, Personalizado 249 (piso 347), usuário extra 39.
-const ANU_PADRAO={standard:99,pro:397,business:697,ultra:1197,personalizado:249,avulso:39,meses:10,piso:347};
+// Reformulação PME (#17): Standard 99, Essencial (pro) 297, Pro (business) 497, Scale (ultra) 897, Personalizado 249 (piso 347), usuário extra 39.
+const ANU_PADRAO={standard:99,pro:297,business:497,ultra:897,personalizado:249,avulso:39,meses:10,piso:347};
 function anuMensal(p){const c=cobranca;return c&&c.precos&&c.precos[p]?c.precos[p].valor:ANU_PADRAO[p];}
 function anuMeses(){const c=cobranca;return (c&&c.meses_pagos_no_anual)||ANU_PADRAO.meses;}
 function anuAvulsoMensal(){const c=cobranca;return (c&&c.avulso&&c.avulso.valor)||ANU_PADRAO.avulso;}
@@ -22501,6 +22503,8 @@ function propAberturas(p){
   return `<p class="prop-aberta" title="Quantas vezes o cliente abriu pelo link"><i class="fa-solid fa-eye" aria-hidden="true"></i>${p.tipo==='contrato'?'Aberto':'Aberta'} ${Number(p.aberturas)}x${quando?` · última ${quando}`:''}</p>`;
 }
 async function propCopiarLink(id,btn){
+  // Reformulação PME (#17): o link com aceite online é o Portal do cliente (Scale).
+  if(!recursoLiberado('portais')){accessGuard('propostas','portais');return;}
   if(btn)btn.disabled=true;
   const r=await api('POST',`/api/proposals/${id}/link`,{});
   if(btn)btn.disabled=false;

@@ -118,7 +118,10 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
     // Issue #17: os planos de venda limitam usuários; o lugar da Equipe só nos planos antigos.
     if (cotas.usuarios !== null && naVitrine(p)) itens.push({ t: `Até ${cotas.usuarios} ${cotas.usuarios === 1 ? "usuário" : "usuários"}`, cota: "usuarios" });
     else itens.push({ t: cotas.vendedores === null ? "Vendedores ilimitados" : `Até ${cotas.vendedores} ${cotas.vendedores === 1 ? "vendedor" : "vendedores"}`, cota: "vendedores" });
-    if (naVitrine(p)) itens.push({ t: `IA do JOE: ${(ia[p] ?? 0).toLocaleString("pt-BR")} conversas por mês`, cota: "conversas", destaque: true });
+    // Reformulação PME (#17): o Standard não tem o agente de IA (a linha diz isso, em vez de "0 conversas").
+    if (naVitrine(p)) itens.push((ia[p] ?? 0) > 0
+      ? { t: `IA do JOE: ${(ia[p] ?? 0).toLocaleString("pt-BR")} conversas por mês`, cota: "conversas", destaque: true }
+      : { t: "Sem o agente de IA", cota: "conversas" });
     // O Copilot vai com a cota: quando entra no plano, ou quando a cota muda.
     if (meus.includes("copilot")) {
       const antes = anterior && doAnterior.includes("copilot") ? cotasPorPlano[anterior].reunioes : undefined;

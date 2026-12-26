@@ -38,8 +38,9 @@ export const PLANOS: Plano[] = ["free", "standard", "pro", "business", "ultra"];
 
 // Issue #17 (tabela 2027): as chaves internas continuam as mesmas (a matriz, as
 // cotas e o banco usam "pro", "business" e "ultra"), e os NOMES de venda são os
-// novos: pro = Essencial, business = Pro, ultra = Scale. Gratuito e Standard
-// ficam só para quem já está neles: saem da vitrine e do seletor.
+// novos: pro = Essencial, business = Pro, ultra = Scale. Reformulação PME (#17,
+// 26/12/2026): o Standard volta à venda (R$ 99, o básico); o Gratuito fica só
+// para quem já está nele.
 export const NOME_PLANO: Record<Plano, string> = {
   free: "Gratuito",
   standard: "Standard",
@@ -77,6 +78,9 @@ export type Recurso =
   | "agenda"
   | "caixa"
   | "suporte"
+  // Reformulação PME (#17): as Comissões (módulo do Pro) e o portal do cliente (do Scale).
+  | "comissoes"
+  | "portais"
   // melhorias-82: a marca própria (White-Label). Nenhum plano tem por padrão (MATRIZ_PADRAO abaixo): o Enterprise
   // tem pela própria escolha (companies.enterprise), e o Personalizado compra como módulo.
   | "marca_propria";
@@ -93,6 +97,10 @@ export type Recurso =
  * Agenda, E-mail e Suporte têm entrada com `minimo: "free"` (todo plano abre
  * por padrão), para o dono da plataforma poder tirar de um plano pela matriz.
  */
+// Reformulação PME (#17, 26/12/2026): Standard R$ 99 (o básico, com WhatsApp manual e sem agente de IA),
+// Essencial R$ 297 (o JOE AI, Propostas, E-mail, Equipe e metas), Pro R$ 497 (Financeiro, margem,
+// Comissões, Carteira, Analytics BI, Marketing, HubSpot e o Agente WhatsApp) e Scale R$ 897 (Copilot,
+// CS, Contratos, Marca própria e o portal do cliente). Os comentários abaixo contam a história de cada item.
 export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: boolean }> = {
   // ── O que todo plano abre por padrão ──
   // Vitrine: as rotas destas telas são as mesmas que as outras usam (o Kanban
@@ -100,28 +108,28 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   // deles de um plano tranca o item no menu e a tela; não fecha a rota.
   kanban:       { minimo: "free",     nome: "Kanban CRM", vitrine: true },
   contatos:     { minimo: "standard", nome: "Contatos", vitrine: true },
-  team:         { minimo: "standard", nome: "Equipe", vitrine: true },
+  team:         { minimo: "pro", nome: "Equipe", vitrine: true },
   agenda:       { minimo: "free",     nome: "Agenda", vitrine: true },
-  caixa:        { minimo: "standard", nome: "E-mail", vitrine: true },
+  caixa:        { minimo: "pro", nome: "E-mail", vitrine: true },
   suporte:      { minimo: "standard", nome: "Suporte", vitrine: true },
-  whatsapp:     { minimo: "pro",      nome: "Disparo por WhatsApp" },
-  contratos:    { minimo: "pro",      nome: "Contratos com assinatura" },
-  analytics_bi: { minimo: "pro",      nome: "Analytics BI", vitrine: true },
-  b2bai:        { minimo: "business", nome: "Módulo JOE AI" },
+  whatsapp:     { minimo: "standard",      nome: "Disparo por WhatsApp" },
+  contratos:    { minimo: "ultra",      nome: "Contratos com assinatura" },
+  analytics_bi: { minimo: "business",      nome: "Analytics BI", vitrine: true },
+  b2bai:        { minimo: "pro", nome: "Módulo JOE AI" },
   // Ranking desce para o Gratuito. Era o caso mais claro de "trava de
   // vitrine": recusar ao cliente a comparação entre os vendedores DELE, com os
   // dados DELE, nunca segurou ninguém — quem quisesse remontava a tabela com
   // os endpoints que já precisam estar abertos. Agora é o que o Gratuito tem
   // de gostoso, e por isso deixa de ser `vitrine`: virou conteúdo do plano.
-  ranking:      { minimo: "standard", nome: "Ranking & Prêmios" },
+  ranking:      { minimo: "pro", nome: "Ranking & Prêmios" },
   // O Copilot sobe para o Standard. A decisão anterior era liberá-lo no
   // Gratuito com cota de 1 reunião/mês, como demonstração — o raciocínio era
   // que custa centavos e mostra o produto. Continua verdade; o que mudou é a
   // escolha de produto: o Gratuito passa a ser CRM, e IA é o que se paga.
-  copilot:      { minimo: "pro",      nome: "JOE Copilot" },
+  copilot:      { minimo: "ultra",      nome: "JOE Copilot" },
   // O ao vivo é outra história: são ~45 chamadas ao modelo por reunião contra
   // 2 do pós-call. Liberar isso fora do Pro come a margem do plano inteiro.
-  copilot_vivo: { minimo: "business", nome: "Copilot ao vivo" },
+  copilot_vivo: { minimo: "ultra", nome: "Copilot ao vivo" },
 
   // O Dashboard é TRAVA DE VITRINE, e é importante não se enganar sobre isso.
   //
@@ -143,9 +151,9 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   // dado, nenhum é releitura do que o cliente já tem na tela.
   produtos:     { minimo: "pro",      nome: "Catálogo de Produtos" },
   chat:         { minimo: "pro",      nome: "Chat da equipe (War Room)" },
-  funil:        { minimo: "pro",      nome: "Funil de Vendas" },
+  funil:        { minimo: "business",      nome: "Funil de Vendas" },
   propostas:    { minimo: "pro",      nome: "Propostas" },
-  integracoes:  { minimo: "pro",      nome: "Integrações" },
+  integracoes:  { minimo: "business",      nome: "Integrações" },
   // O Hub Financeiro é do Pro: é o gestor olhando o caixa da empresa, o split
   // com os parceiros e a aprovação dos pagamentos — a camada de gestão, não a
   // do time operando. Trava dura: tem rotas próprias e produz dado. Quem
@@ -159,13 +167,18 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   // O portal de Marketing & Tráfego (RevOps): campanhas, gasto, CPL e CAC.
   marketing:    { minimo: "business", nome: "Marketing & Tráfego" },
   // O quadro de Implantação (Customer Success): o onboarding dos clientes novos.
-  cs:           { minimo: "business", nome: "Implantação (Customer Success)" },
+  cs:           { minimo: "ultra", nome: "Implantação (Customer Success)" },
   // A Carteira (Farming): MRR, renovações e o Radar de Upsell & Churn da IA.
   carteira:     { minimo: "business", nome: "Carteira e Radar de Upsell & Churn" },
   // A prospecção na rua (melhorias-53): o mapa do Google custa a cada abertura e a
   // voz gasta créditos de IA — é dos planos pagos. A matriz da tela muda isso.
   prospeccao:   { minimo: "pro",      nome: "Prospecção na rua (mapa, CNPJ e voz)" },
   marca_propria: { minimo: "ultra",   nome: "Marca própria (White-Label)" },
+  // Reformulação PME (#17, 26/12/2026): as Comissões saem da Equipe e viram módulo do Pro (fechamento
+  // financeiro de equipe maior); a Equipe e as metas ficam no Essencial.
+  comissoes:    { minimo: "business", nome: "Comissões" },
+  // O portal do cliente (o link de agendamento e o aceite online da proposta): vitrine da empresa, do Scale.
+  portais:      { minimo: "ultra",    nome: "Portal do cliente (agendamento e aceite online)" },
 };
 
 // null = ilimitado. Os números são por MÊS CORRENTE (não janela móvel de 30
@@ -190,11 +203,12 @@ export const COTAS: Record<Plano, Cotas> = {
   // evitar. Quem garante que continuam de acordo é o teste de coerência.
   // Issue #17: nos planos de venda (Essencial, Pro e Scale) o limite é de
   // usuários (5, 10 e 20); os cadastros da Equipe deixam de ter teto próprio.
+  // Reformulação PME (#17): 2, 3, 8 e 15 usuários; o Copilot (reuniões) só no Scale; Propostas do Essencial em diante.
   free:     { reunioes: 0,    vendedores: 1,    propostas: 0,    usuarios: 1 },
-  standard: { reunioes: 0,    vendedores: 3,    propostas: 0,    usuarios: 3 },
-  pro:      { reunioes: 10,   vendedores: null, propostas: null, usuarios: 5 },
-  business: { reunioes: null, vendedores: null, propostas: null, usuarios: 10 },
-  ultra:    { reunioes: null, vendedores: null, propostas: null, usuarios: 20 },
+  standard: { reunioes: 0,    vendedores: 2,    propostas: 0,    usuarios: 2 },
+  pro:      { reunioes: 0,    vendedores: null, propostas: null, usuarios: 3 },
+  business: { reunioes: 0,    vendedores: null, propostas: null, usuarios: 8 },
+  ultra:    { reunioes: null, vendedores: null, propostas: null, usuarios: 15 },
 };
 
 /**
@@ -251,9 +265,7 @@ export type Matriz = Readonly<Partial<Record<string, Plano | Acesso>>>;
 
 export const MATRIZ_PADRAO: Matriz = {
   ...Object.fromEntries(Object.entries(RECURSOS).map(([k, d]) => [k, d.minimo])),
-  // A marca própria não vem em plano nenhum (só no Enterprise e como módulo do Personalizado); o Command Center
-  // pode pôr em um plano, se você quiser.
-  marca_propria: [],
+  // Reformulação PME (#17): a Marca própria entra no Scale (antes, só no Enterprise e no Personalizado).
 };
 
 /** Os planos que têm o recurso, na ordem da escada (Gratuito, Standard, Pro). */

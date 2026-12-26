@@ -11,37 +11,37 @@ const cards = (m: Matriz, cfg = CONFIG_PADRAO) => vitrineDosPlanos(m, cotasEfeti
 const linhas = (c: { itens: { t: string }[] }) => c.itens.map((i) => i.t);
 
 describe("a vitrine dos planos (a tela de Planos e o site)", () => {
-  test("a escada (issue #17): Essencial, Pro e Scale à venda, cada um com o que o de baixo à venda tem", () => {
+  test("a escada (reformulação PME, #17): Standard, Essencial, Pro e Scale à venda, cada um com o que o de baixo tem", () => {
     const [free, std, pro, bus, ultra] = cards(MATRIZ_PADRAO);
-    assert.deepEqual([free!.preco, std!.preco, pro!.preco, bus!.preco, ultra!.preco], [0, 99, 397, 697, 1197]);
-    assert.deepEqual([free!.na_vitrine, std!.na_vitrine, pro!.na_vitrine, bus!.na_vitrine, ultra!.na_vitrine], [false, false, true, true, true]);
-    assert.deepEqual([pro!.nome, bus!.nome, ultra!.nome], ["Essencial", "Pro", "Scale"]);
-    assert.equal(free!.base, null);
+    assert.deepEqual([free!.preco, std!.preco, pro!.preco, bus!.preco, ultra!.preco], [0, 99, 297, 497, 897]);
+    assert.deepEqual([free!.na_vitrine, std!.na_vitrine, pro!.na_vitrine, bus!.na_vitrine, ultra!.na_vitrine], [false, true, true, true, true]);
+    assert.deepEqual([std!.nome, pro!.nome, bus!.nome, ultra!.nome], ["Standard", "Essencial", "Pro", "Scale"]);
     assert.deepEqual(free!.novos, ["Kanban CRM", "Agenda"], "o Gratuito: só o Kanban e a Agenda");
-    assert.equal(std!.base, "free");
-    assert.equal(pro!.base, null, "o Essencial é o primeiro à venda: lista tudo o que tem (não diz 'Tudo do Standard')");
-    assert.ok(pro!.novos.includes("Dashboard de vendas") && pro!.novos.includes("Kanban CRM"));
+    assert.equal(std!.base, null, "o Standard é o primeiro à venda: lista tudo o que tem");
+    assert.ok(std!.novos.includes("Kanban CRM") && std!.novos.includes("Contatos") && std!.novos.includes("Disparo por WhatsApp"));
+    assert.equal(pro!.base, "standard");
+    assert.ok(pro!.novos.includes("Módulo JOE AI") && pro!.novos.includes("Propostas") && pro!.novos.includes("E-mail"));
     assert.equal(bus!.base, "pro");
-    assert.ok(bus!.novos.includes("Copilot ao vivo") && bus!.novos.includes("Marketing & Tráfego"));
+    assert.ok(bus!.novos.includes("Hub Financeiro") && bus!.novos.includes("Comissões") && bus!.novos.includes("Marketing & Tráfego"));
     assert.equal(ultra!.base, "business");
+    assert.ok(ultra!.novos.includes("JOE Copilot") && ultra!.novos.includes("Contratos com assinatura") && ultra!.novos.includes("Marca própria (White-Label)"));
     assert.equal(bus!.popular, true, "o Pro é o destaque");
-    assert.deepEqual([pro!.cotas.usuarios, bus!.cotas.usuarios, ultra!.cotas.usuarios], [5, 10, 20]);
-    assert.deepEqual([pro!.conversas, bus!.conversas, ultra!.conversas], [500, 1500, 3000]);
+    assert.deepEqual([std!.cotas.usuarios, pro!.cotas.usuarios, bus!.cotas.usuarios, ultra!.cotas.usuarios], [2, 3, 8, 15]);
+    assert.deepEqual([std!.conversas, pro!.conversas, bus!.conversas, ultra!.conversas], [0, 300, 1000, 2500]);
   });
 
 
   test("o card pronto: os usuários, as conversas de IA (nunca tokens), o Copilot e as linhas livres (com destaque)", () => {
     const [free, std, pro, bus, ultra] = cards(MATRIZ_PADRAO);
     assert.deepEqual(linhas(free!), ["Até 1 vendedor", "Kanban CRM — 4 estágios", "Agenda de reuniões e compromissos"], "plano antigo: como era");
-    assert.equal(linhas(std!)[0], "Tudo do Gratuito");
-    assert.deepEqual(linhas(pro!).slice(0, 3), ["Até 5 usuários", "IA do JOE: 500 conversas por mês", "JOE Copilot — 10 reuniões por mês"]);
+    assert.deepEqual(linhas(std!).slice(0, 2), ["Até 2 usuários", "Sem o agente de IA"]);
+    assert.deepEqual(linhas(pro!).slice(0, 3), ["Tudo do Standard", "Até 3 usuários", "IA do JOE: 300 conversas por mês"]);
     for (const c of [free, std, pro, bus, ultra]) assert.ok(!linhas(c!).some((l) => /tokens/.test(l)), `${c!.chave}: o card não fala de tokens`);
     assert.ok(linhas(pro!).includes("Score de qualificação de leads"));
-    assert.deepEqual(linhas(bus!).slice(0, 3), ["Tudo do Essencial", "Até 10 usuários", "IA do JOE: 1.500 conversas por mês"]);
-    assert.deepEqual(bus!.itens.find((i) => /Copilot —/.test(i.t)), { t: "JOE Copilot — reuniões ilimitadas", cota: "reunioes", destaque: true });
-    assert.deepEqual(bus!.itens.find((i) => /Transcrição/.test(i.t)), { t: "Transcrição salva no CRM e timeline com memória de IA" });
+    assert.deepEqual(linhas(bus!).slice(0, 3), ["Tudo do Essencial", "Até 8 usuários", "IA do JOE: 1.000 conversas por mês"]);
     assert.deepEqual(bus!.itens.find((i) => /14 dias/.test(i.t)), { t: "14 dias grátis para testar", destaque: true }, "o '*' da linha livre vira destaque");
-    assert.deepEqual(linhas(ultra!).slice(0, 3), ["Tudo do Pro", "Até 20 usuários", "IA do JOE: 3.000 conversas por mês"]);
+    assert.deepEqual(linhas(ultra!).slice(0, 3), ["Tudo do Pro", "Até 15 usuários", "IA do JOE: 2.500 conversas por mês"]);
+    assert.equal(ultra!.itens.find((i) => /Copilot —/.test(i.t))?.t, "JOE Copilot — reuniões ilimitadas");
     assert.deepEqual(ultra!.fora, []);
   });
 

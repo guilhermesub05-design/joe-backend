@@ -259,12 +259,20 @@ router.use("/atividade", exigeRecurso("team"));
 // Issue #9: as funcionalidades que só a tela escondia passam a ter a porta do plano no servidor.
 // Analytics BI e o resumo semanal são o próprio uso (sem leitura livre); Contatos e Equipe são dados da
 // empresa: o que saiu do plano continua visível para ler. O ranking é a conta da tela sobre /sellers.
-router.use("/analytics", exigeRecurso("analytics_bi"));
+// Reformulação PME (#17): a margem do Dashboard é do Financeiro (Pro); o resto de /analytics, do Analytics BI.
+const portaAnalytics = exigeRecurso("analytics_bi");
+router.use("/analytics/margem", exigeRecurso("financeiro"));
+router.use("/analytics", (req, res, next) => (req.path.startsWith("/margem") ? next() : portaAnalytics(req, res, next)));
 router.use("/resumo-semanal", exigeRecurso("dashboard"));
 router.use("/contacts", exigeRecurso("contatos", LER));
 router.use("/importar/contatos", exigeRecurso("contatos"));
 router.use("/sellers", exigeRecurso("team", LER));
-router.use("/commissions", exigeRecurso("team", LER));
+// Reformulação PME (#17): as Comissões são módulo próprio do Pro (a Equipe e as metas ficam no Essencial).
+router.use("/commissions", exigeRecurso("comissoes", LER));
+// O portal do cliente (Scale): gerar o link de aceite online da proposta.
+router.post("/proposals/:id/link", exigeRecurso("portais"));
+// O link de agendamento (portal do cliente): ligar ou mudar é do Scale (ou do módulo no Personalizado); ver, livre.
+router.put("/servicos/barbearia/link", exigeRecurso("portais"));
 
 router.use("/copilot", exigeModulo("copilot"));
 router.use("/chat", exigeModulo("chat"));

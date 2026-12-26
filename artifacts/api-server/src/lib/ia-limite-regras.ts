@@ -8,7 +8,8 @@ import type { Plano } from "./plano-regras";
 
 /** Perguntas ao Agente por mês, com a IA da plataforma. */
 // Issue #17: a franquia de IA em CONVERSAS por mês: Essencial ("pro") 500, Pro ("business") 1.500, Scale ("ultra") 3.000.
-export const LIMITE_IA_PADRAO: Readonly<Record<Plano, number>> = { free: 30, standard: 30, pro: 500, business: 1500, ultra: 3000 };
+// Reformulação PME (#17): Essencial 300, Pro 1.000, Scale 2.500 conversas; o Standard não tem o agente de IA.
+export const LIMITE_IA_PADRAO: Readonly<Record<Plano, number>> = { free: 0, standard: 0, pro: 300, business: 1000, ultra: 2500 };
 const NOME: Readonly<Record<Plano, string>> = { free: "Gratuito", standard: "Standard", pro: "Essencial", business: "Pro", ultra: "Scale" };
 
 /** JOE_IA_LIMITE="30,300,1000" (Gratuito, Standard, Pro) muda os números sem publicar de novo. */
