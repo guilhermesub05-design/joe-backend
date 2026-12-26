@@ -36,12 +36,16 @@ export type Plano = "free" | "standard" | "pro" | "business" | "ultra";
 
 export const PLANOS: Plano[] = ["free", "standard", "pro", "business", "ultra"];
 
+// Issue #17 (tabela 2027): as chaves internas continuam as mesmas (a matriz, as
+// cotas e o banco usam "pro", "business" e "ultra"), e os NOMES de venda são os
+// novos: pro = Essencial, business = Pro, ultra = Scale. Gratuito e Standard
+// ficam só para quem já está neles: saem da vitrine e do seletor.
 export const NOME_PLANO: Record<Plano, string> = {
   free: "Gratuito",
   standard: "Standard",
-  pro: "Pro",
-  business: "Business",
-  ultra: "Ultra",
+  pro: "Essencial",
+  business: "Pro",
+  ultra: "Scale",
 };
 
 export type Recurso =
@@ -167,7 +171,11 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
 // null = ilimitado. Os números são por MÊS CORRENTE (não janela móvel de 30
 // dias): o cliente entende "renova dia 1º" sem precisar de explicação, e a
 // mesma janela serve pra cota e pro número que aparece na tela.
-export type Cotas = { reunioes: number | null; vendedores: number | null; propostas: number | null };
+export type Cotas = {
+  reunioes: number | null; vendedores: number | null; propostas: number | null;
+  /** Issue #17: quantos LOGINS a empresa pode ter (os cadastros da Equipe sem login não contam). null = ilimitado. */
+  usuarios: number | null;
+};
 
 export const COTAS: Record<Plano, Cotas> = {
   // melhorias-54: as cotas desceram um degrau junto com as funcionalidades (o
@@ -180,11 +188,13 @@ export const COTAS: Record<Plano, Cotas> = {
   // e número inalcançável na tabela é exatamente a regra escrita em dois
   // lugares que discordam, que é o defeito que este arquivo existe para
   // evitar. Quem garante que continuam de acordo é o teste de coerência.
-  free:     { reunioes: 0,    vendedores: 1,    propostas: 0 },
-  standard: { reunioes: 0,    vendedores: 3,    propostas: 0 },
-  pro:      { reunioes: 10,   vendedores: 15,   propostas: null },
-  business: { reunioes: null, vendedores: null, propostas: null },
-  ultra:    { reunioes: null, vendedores: null, propostas: null },
+  // Issue #17: nos planos de venda (Essencial, Pro e Scale) o limite é de
+  // usuários (5, 10 e 20); os cadastros da Equipe deixam de ter teto próprio.
+  free:     { reunioes: 0,    vendedores: 1,    propostas: 0,    usuarios: 1 },
+  standard: { reunioes: 0,    vendedores: 3,    propostas: 0,    usuarios: 3 },
+  pro:      { reunioes: 10,   vendedores: null, propostas: null, usuarios: 5 },
+  business: { reunioes: null, vendedores: null, propostas: null, usuarios: 10 },
+  ultra:    { reunioes: null, vendedores: null, propostas: null, usuarios: 20 },
 };
 
 /**

@@ -96,6 +96,15 @@ export async function criarAssinatura(o: { cliente: string; valor: number; venci
   return { id: r.id, status: String(r.status ?? "ACTIVE") };
 }
 
+/** Issue #17: uma cobrança única (a implantação do Personalizado), em que quem paga escolhe boleto, PIX ou cartão. */
+export async function criarCobrancaUnica(o: { cliente: string; valor: number; vencimento: string; descricao: string; referencia: string }): Promise<{ id: string; status: string }> {
+  const r = await chamar<{ id?: string; status?: string }>("POST", "/payments", {
+    customer: o.cliente, billingType: "UNDEFINED", value: o.valor, dueDate: o.vencimento, description: o.descricao, externalReference: o.referencia,
+  });
+  if (!r?.id) throw new ErroAsaas(502, "O Asaas não devolveu a cobrança criada.");
+  return { id: r.id, status: String(r.status ?? "PENDING") };
+}
+
 // ── A cobrança avulsa por Pix (a recarga de créditos de IA, melhorias-50) ─────
 /** Uma cobrança única por Pix. A referência volta no aviso (webhook) do pagamento. */
 export async function criarCobrancaPix(o: { cliente: string; valor: number; vencimento: string; descricao: string; referencia: string }): Promise<{ id: string; status: string }> {

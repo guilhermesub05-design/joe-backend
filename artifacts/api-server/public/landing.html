@@ -526,7 +526,7 @@
       <div class="mx-auto max-w-[1240px] px-5 sm:px-8">
         <p class="rotulo text-teal-300">Planos</p>
         <h2 id="planos-titulo" class="titulo mx-auto mt-4 max-w-[760px]">Um plano para cada meta de crescimento.</h2>
-        <p id="planos-teste" class="mx-auto mt-5 max-w-2xl text-[17px] text-joe-suave">Crie sua conta grátis, sem cartão, e teste o Pro por 14 dias. No fim, você escolhe o plano — ou continua no Gratuito.</p>
+        <p id="planos-teste" class="mx-auto mt-5 max-w-2xl text-[17px] text-joe-suave">Crie sua conta grátis, sem cartão, e teste o Pro por 14 dias. No fim, você escolhe o plano: seus dados continuam guardados.</p>
         <!-- Mensal ou anual: o anual é 12 meses pelo preço de 10 (o mesmo preço da cobrança). -->
         <div id="pc-ciclo" class="pc-ciclo" role="group" aria-label="Forma de cobrança"><button type="button" data-ciclo="mensal" aria-pressed="true">Mensal</button><button type="button" data-ciclo="anual" aria-pressed="false">Anual <span>2 meses grátis</span></button></div>
         <div id="pc-grade" class="pc-grade" aria-live="polite"><p class="pc-aviso">Carregando os planos…</p></div>
@@ -712,7 +712,7 @@
             <p class="pc-para">${esc(p.para)}</p>
             <p class="pc-preco"><b>${esc(reais(preco))}</b>${pago ? `<span>/${por()}</span>` : ""}</p>
             <p class="pc-nota">${esc(nota)}</p>${avulso}
-            <a class="pc-cta" href="/login#cadastro">${pago ? `Testar ${d.teste ? d.teste.dias : 14} dias grátis` : "Criar conta grátis"}</a>
+            <a class="pc-cta" href="/login#cadastro">${d.teste && p.chave === d.teste.plano ? `Testar ${d.teste.dias} dias grátis` : pago ? "Criar conta" : "Criar conta grátis"}</a>
             <ul class="pc-lista">${(p.itens || []).map((it) => `<li${it.destaque ? ' class="pc-dest"' : ""}>${esc(it.t)}</li>`).join("")}</ul>
             ${fora ? `<ul class="pc-lista pc-fora">${fora}</ul>` : ""}
           </article>`;
@@ -724,10 +724,10 @@
         return `<article class="pc-card pc-pers" aria-label="Plano Personalizado">
             <h3 class="pc-nome">Personalizado</h3>
             <p class="pc-para">Monte o seu: marque só as funcionalidades que a sua operação usa.</p>
-            <p class="pc-preco"><b>${esc(reais(noCiclo(pers.base)))}</b><span>/${por()}</span></p>
-            <p class="pc-nota">a partir de · a base, sem fidelidade</p>
+            <p class="pc-preco"><b>${esc(reais(noCiclo(pers.piso || pers.base)))}</b><span>/${por()}</span></p>
+            <p class="pc-nota">a partir de · base de ${esc(reais(noCiclo(pers.base)))} + os módulos</p>
             <button type="button" class="pc-cta" data-abrir="pers">Montar o meu plano</button>
-            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} vendedores (+ ${esc(reais(noCiclo(pers.avulso || 29)))}/${por()} por vendedor a mais)</li><li>${n} funcionalidades avulsas para escolher</li><li>A IA pela conta de IA da sua empresa (a OpenRouter, em 1 clique)</li></ul>
+            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} usuários (+ ${esc(reais(noCiclo(pers.avulso || 39)))}/${por()} por usuário extra)</li><li>Mínimo de ${esc(reais(noCiclo(pers.piso || 347)))}/${por()}</li><li>Implantação de ${esc(reais(pers.implantacao || 1497))}, única (abatida no plano anual)</li><li>${n} funcionalidades avulsas para escolher</li><li>A IA pela conta de IA da sua empresa (a OpenRouter, em 1 clique)</li></ul>
           </article>`;
       };
       const cardDoEnterprise = (d) => {
@@ -782,12 +782,28 @@
           return `<tr class="${q || dentro ? "on" : ""}"><td><input type="checkbox" data-mod="${i.chave}" aria-label="${esc(i.nome)}"${q || dentro ? " checked" : ""}${dentro ? " disabled" : ""}></td>`
             + `<td><b>${esc(i.nome)}</b><small>${esc(i.detalhe)}</small>${nota}</td><td class="dir">${dentro ? "—" : esc(reais(noCiclo(i.preco)))}</td></tr>`;
         }).join("");
-        const mensal = pers.base + itensP().reduce((s, i) => s + (inc[i.chave] ? 0 : (escolha[i.chave] || 0) * i.preco), 0);
-        dlg.innerHTML = `<header><div><h3 id="pc-dlg-titulo">Monte o seu Personalizado</h3><p>Base de ${esc(reais(noCiclo(pers.base)))}/${por()}: ${esc((pers.base_itens || []).join(", "))}, com até ${pers.vendedores} vendedores. Marque cada funcionalidade que quer contratar — o total sai na hora.</p></div>`
+        const soma = pers.base + itensP().reduce((s, i) => s + (inc[i.chave] ? 0 : (escolha[i.chave] || 0) * i.preco), 0);
+        // Issue #17: o Personalizado nunca sai por menos que o piso.
+        const mensal = Math.max(pers.piso || 0, soma);
+        dlg.innerHTML = `<header><div><h3 id="pc-dlg-titulo">Monte o seu Personalizado</h3><p>Base de ${esc(reais(noCiclo(pers.base)))}/${por()}: ${esc((pers.base_itens || []).join(", "))}, com até ${pers.vendedores} usuários. Marque cada funcionalidade que quer contratar — o total sai na hora (mínimo de ${esc(reais(noCiclo(pers.piso || 0)))}/${por()}).</p></div>`
           + `<button type="button" class="pc-x" data-fechar aria-label="Fechar">✕</button></header>`
           + `<div class="pc-tab-rolar"><table class="pc-tab"><thead><tr><th style="width:34px"><span class="sr-only">Marcar</span></th><th>Funcionalidade</th><th class="dir">Por ${por()}</th></tr></thead><tbody>${linhas}</tbody></table></div>`
-          + `<footer><p class="pc-total"><span>Total do Personalizado${escolha.ia ? ` · ${tok(escolha.ia * 1e6)} de tokens de IA por mês` : ""}</span><span><b>${esc(reais(noCiclo(mensal)))}</b>/${por()}</span></p>`
+          + `<footer><p class="pc-total"><span>Total do Personalizado${soma < mensal ? " (o mínimo)" : ""}</span><span><b>${esc(reais(noCiclo(mensal)))}</b>/${por()}</span></p>`
+          + `<p class="pc-nota">Implantação de ${esc(reais(pers.implantacao || 0))}, única${ciclo === "anual" ? ": no anual, sai abatida no plano" : ", junto da primeira mensalidade"}.</p>`
+          + `<p class="pc-nota" id="pc-sugestao" aria-live="polite"></p>`
           + `<a class="pc-cta" href="/login#cadastro">Criar conta grátis e montar dentro do app</a></footer>`;
+        sugerir();
+      };
+      // Issue #17: quando o montado custa o mesmo ou mais que um plano fechado que já tem tudo aquilo, o plano e a economia.
+      let pedidoDaSugestao = 0;
+      const sugerir = () => {
+        const n = ++pedidoDaSugestao;
+        fetch("/api/publico/personalizado/preco", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modulos: escolha, ciclo }) })
+          .then((r) => (r.ok ? r.json() : null)).then((j) => {
+            const el = document.getElementById("pc-sugestao");
+            if (!el || n !== pedidoDaSugestao) return;
+            el.innerHTML = j && j.sugestao ? `<b>O ${esc(j.sugestao.nome)} já tem tudo isso</b> por ${esc(reais(noCiclo(j.sugestao.preco)))}/${por()}: economia de ${esc(reais(noCiclo(j.sugestao.economia)))}/${por()}.` : "";
+          }).catch(() => {});
       };
       const marcar = (k, on) => {
         if (on) { escolha[k] = 1; const it = itensP().find((i) => i.chave === k); if (it && it.requisito) escolha[it.requisito] = 1; }
@@ -832,7 +848,7 @@
       fetch("/api/publico/planos").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
         if (d.teste) {
           const t = document.getElementById("planos-teste");
-          if (t) t.textContent = `Crie sua conta grátis, sem cartão, e teste o ${d.teste.nome} por ${d.teste.dias} dias. No fim, você escolhe o plano — ou continua no Gratuito.`;
+          if (t) t.textContent = `Crie sua conta grátis, sem cartão, e teste o ${d.teste.nome} por ${d.teste.dias} dias. No fim, você escolhe o plano: seus dados continuam guardados.`;
         }
         dados = d;
         desenhar();

@@ -8,7 +8,8 @@
 // Planos do app — um teste confere as três coisas juntas.
 // ─────────────────────────────────────────────────────────────────────────────
 import { PLANOS, NOME_PLANO, RECURSOS, planosDoRecurso, type Cotas, type Matriz, type Plano, type Recurso } from "./plano-regras.ts";
-import { PRECO_MENSAL, PRECO_VENDEDOR_AVULSO, precoNoCiclo, vendeAvulsos } from "./cobranca-regras.ts";
+import { PRECO_MENSAL, PRECO_VENDEDOR_AVULSO, PLANOS_NA_VITRINE, precoNoCiclo, vendeAvulsos } from "./cobranca-regras.ts";
+import { limitesDeIa } from "./ia-limite-regras.ts";
 import { CONFIG_PADRAO, type ConfigDosPlanos } from "./planos-config-regras.ts";
 
 /**
@@ -16,7 +17,8 @@ import { CONFIG_PADRAO, type ConfigDosPlanos } from "./planos-config-regras.ts";
  * volta sozinha ao plano contratado (o Gratuito) — ou assina pela tela de
  * Planos. É o mesmo teste por tempo que o Command Center concede à mão.
  */
-export const TESTE_DO_CADASTRO: { plano: Exclude<Plano, "free">; dias: number } = { plano: "pro", dias: 14 };
+// Issue #17: o Gratuito para sempre sai; o cadastro ganha 14 dias do Pro (a chave "business").
+export const TESTE_DO_CADASTRO: { plano: Exclude<Plano, "free">; dias: number } = { plano: "business", dias: 14 };
 
 /** A frase de cada plano — a mesma dos cards da tela de Planos do app. */
 export const TEXTO_DOS_PLANOS: Record<Plano, { para: string; nota: string; popular?: boolean }> = {
@@ -73,7 +75,11 @@ export type CardDoPlano = {
    * vendedores, o Copilot, as funcionalidades novas e as linhas livres.
    */
   /** `cota`: a linha mede uma cota (a tela põe a barra de uso no plano em vigor). */
-  itens: { t: string; destaque?: boolean; cota?: "vendedores" | "reunioes" }[];
+  itens: { t: string; destaque?: boolean; cota?: "vendedores" | "reunioes" | "usuarios" | "conversas" }[];
+  /** Issue #17: o plano está à venda (Essencial, Pro e Scale); o Gratuito e o Standard ficam só para quem já está neles. */
+  na_vitrine: boolean;
+  /** Issue #17: a franquia de IA do plano, em conversas por mês (nunca tokens na tela). */
+  conversas: number;
   /** O que o próximo plano tem e este não (riscado no card), até 6 linhas. */
   fora: string[];
 };
@@ -90,9 +96,13 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
   const tem = (p: Plano) => ordem.filter((r) => planosDoRecurso(r, matriz).includes(p));
   const texto = (r: Recurso) => cfg.textos[r] ?? RECURSOS[r].nome;
   const reunioes = (n: number | null) => `${texto("copilot")} — ${n === null ? "reuniões ilimitadas" : `${n} ${n === 1 ? "reunião" : "reuniões"} por mês`}`;
+  const ia = limitesDeIa();
+  const naVitrine = (p: Plano) => (PLANOS_NA_VITRINE as readonly string[]).includes(p);
   return PLANOS.map((p, i) => {
     const meus = tem(p);
-    const anterior = i > 0 ? PLANOS[i - 1]! : null;
+    // Issue #17: na vitrine, o "Tudo do <anterior>" é do plano de baixo que também está à venda.
+    const anteriores = PLANOS.slice(0, i).filter((x) => !naVitrine(p) || naVitrine(x));
+    const anterior = anteriores.length ? anteriores[anteriores.length - 1]! : null;
     const doAnterior = anterior ? tem(anterior) : [];
     // Com chave por plano, o de cima pode NÃO ter tudo o que o de baixo tem;
     // aí "Tudo do Standard" seria mentira, e o card lista tudo o que tem.
@@ -105,7 +115,10 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
     const tokAnt = anterior ? (cfg.tokens[anterior] ?? 0) : 0;
     // melhorias-101: o JOE não vende tokens — os cards não falam de tokens (a IA sai pela conta de IA da empresa).
     void tokAnt;
-    itens.push({ t: cotas.vendedores === null ? "Vendedores ilimitados" : `Até ${cotas.vendedores} ${cotas.vendedores === 1 ? "vendedor" : "vendedores"}`, cota: "vendedores" });
+    // Issue #17: os planos de venda limitam usuários; o lugar da Equipe só nos planos antigos.
+    if (cotas.usuarios !== null && naVitrine(p)) itens.push({ t: `Até ${cotas.usuarios} ${cotas.usuarios === 1 ? "usuário" : "usuários"}`, cota: "usuarios" });
+    else itens.push({ t: cotas.vendedores === null ? "Vendedores ilimitados" : `Até ${cotas.vendedores} ${cotas.vendedores === 1 ? "vendedor" : "vendedores"}`, cota: "vendedores" });
+    if (naVitrine(p)) itens.push({ t: `IA do JOE: ${(ia[p] ?? 0).toLocaleString("pt-BR")} conversas por mês`, cota: "conversas", destaque: true });
     // O Copilot vai com a cota: quando entra no plano, ou quando a cota muda.
     if (meus.includes("copilot")) {
       const antes = anterior && doAnterior.includes("copilot") ? cotasPorPlano[anterior].reunioes : undefined;
@@ -113,7 +126,8 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
     }
     for (const r of novos) if (r !== "copilot") itens.push({ t: texto(r) });
     for (const l of cfg.planos[p]?.extras ?? []) itens.push(linhaLivre(l));
-    const proximo = i < PLANOS.length - 1 ? PLANOS[i + 1]! : null;
+    const proximos = PLANOS.slice(i + 1).filter((x) => !naVitrine(p) || naVitrine(x));
+    const proximo = proximos.length ? proximos[0]! : null;
     const fora = proximo ? tem(proximo).filter((r) => !meus.includes(r)).map(texto) : [];
 
     const frase = cfg.planos[p]?.para ?? TEXTO_DOS_PLANOS[p].para;
@@ -127,6 +141,8 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
       tokens,
       itens,
       fora: fora.slice(0, 6),
+      na_vitrine: naVitrine(p),
+      conversas: ia[p] ?? 0,
     };
   });
 }

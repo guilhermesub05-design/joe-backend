@@ -1,3 +1,4 @@
+import { portaDoModoLeitura } from "../lib/modo-leitura";
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import authRouter from "./auth";
@@ -211,6 +212,8 @@ router.use(carregarChaveIA);
 // vendedor pode abrir Analytics quando a empresa inteira está suspensa. E vem
 // depois do attachOwner, que é quem diz de qual empresa é a requisição.
 router.use(exigirLicencaAtiva());
+// Issue #17: acabado o teste de 14 dias do Pro sem assinatura, a empresa só lê (nada é apagado).
+router.use(portaDoModoLeitura());
 
 // ── PORTAS DE PLANO ────────────────────────────────────────────────────────
 //

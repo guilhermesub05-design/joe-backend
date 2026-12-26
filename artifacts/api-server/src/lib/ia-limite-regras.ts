@@ -7,8 +7,9 @@
 import type { Plano } from "./plano-regras";
 
 /** Perguntas ao Agente por mês, com a IA da plataforma. */
-export const LIMITE_IA_PADRAO: Readonly<Record<Plano, number>> = { free: 30, standard: 30, pro: 300, business: 1000, ultra: 2000 };
-const NOME: Readonly<Record<Plano, string>> = { free: "Gratuito", standard: "Standard", pro: "Pro", business: "Business", ultra: "Ultra" };
+// Issue #17: a franquia de IA em CONVERSAS por mês: Essencial ("pro") 500, Pro ("business") 1.500, Scale ("ultra") 3.000.
+export const LIMITE_IA_PADRAO: Readonly<Record<Plano, number>> = { free: 30, standard: 30, pro: 500, business: 1500, ultra: 3000 };
+const NOME: Readonly<Record<Plano, string>> = { free: "Gratuito", standard: "Standard", pro: "Essencial", business: "Pro", ultra: "Scale" };
 
 /** JOE_IA_LIMITE="30,300,1000" (Gratuito, Standard, Pro) muda os números sem publicar de novo. */
 export function limitesDeIa(variavel: string | undefined = process.env.JOE_IA_LIMITE): Record<Plano, number> {
@@ -29,8 +30,8 @@ export function vereditoDeIa(plano: Plano, usado: number, limites: Record<Plano,
 
 /** O recado quando o limite acaba: o que aconteceu e os dois caminhos. */
 export function recadoDoLimite(v: VereditoDeIa): string {
-  return `Vocês usaram as ${v.limite.toLocaleString("pt-BR")} perguntas de IA do plano ${v.nomeDoPlano} neste mês. ` +
-    "Para continuar agora, conecte a IA da sua empresa (Configurações › Sua assinatura de IA) ou faça upgrade do plano. " +
+  return `Vocês usaram as ${v.limite.toLocaleString("pt-BR")} conversas de IA do plano ${v.nomeDoPlano} neste mês. ` +
+    "Para continuar agora, contrate um pacote extra de conversas, conecte a IA da sua empresa (Configurações › Sua assinatura de IA) ou faça upgrade do plano. " +
     "O limite renova no dia 1º.";
 }
 

@@ -23,6 +23,8 @@ export const assinaturasTable = pgTable("assinaturas", {
   vendedoresExtras: integer("vendedores_extras").notNull().default(0),
   /** Os módulos do Personalizado ({ precificacao: 1, agente: 1, ia: 2 }) — lib/cobranca-regras.ts (melhorias-51). */
   modulos: jsonb("modulos"),
+  // Issue #17: a implantação do Personalizado desta assinatura ({ tabela, valor, desconto, abatida, cobrar, motivo, aprovadoPor, cobranca }).
+  implantacao: jsonb("implantacao"),
   /** pendente (aguardando o 1º pagamento) | ativa | atrasada | cancelada */
   status: text("status").notNull().default("pendente"),
   /** AAAA-MM-DD, como o Asaas manda. */

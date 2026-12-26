@@ -2108,6 +2108,9 @@ ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "motivo_perda" "motivo_perda";--> s
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "motivo_perda_detalhe" text;--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "churn_rate" numeric(5, 2);--> statement-breakpoint
 ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ia_cerebro" text;--> statement-breakpoint
+ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "preco_travado" jsonb;--> statement-breakpoint
+ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "implantacao_negociada" jsonb;--> statement-breakpoint
+ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "implantacao" jsonb;--> statement-breakpoint
 ALTER TABLE "board_lists" ADD COLUMN IF NOT EXISTS "is_lost" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "funil_leads" ADD COLUMN IF NOT EXISTS "automacao_pausada" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "reunioes_lead_idx" ON "reunioes" ("lead_id", "created_at");--> statement-breakpoint

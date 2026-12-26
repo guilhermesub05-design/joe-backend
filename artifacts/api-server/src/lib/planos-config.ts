@@ -10,13 +10,13 @@
 import { db, isDatabaseConfigured, plataformaAjustesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { esquecerAjustes, gravarAjuste, lerAjuste } from "./ajustes-plataforma";
-import { CONFIG_PADRAO, aplicarConfig, lerConfigDosPlanos, type ConfigDosPlanos } from "./planos-config-regras";
+import { CONFIG_PADRAO, aplicarConfig, lerConfigDosPlanos, semATabelaAntiga, type ConfigDosPlanos } from "./planos-config-regras";
 import { logger } from "./logger";
 import { cotasEfetivasPorPlano, type Matriz } from "./plano-regras";
 import { vitrineDosPlanos, vitrineDoPersonalizado } from "./vitrine-regras";
 import {
   ENTERPRISE_A_PARTIR_DE, INCLUI_O_MODULO, MESES_PAGOS_NO_ANUAL_PADRAO, MODULOS_PADRAO, PLANOS_PAGOS, PRECO_MENSAL, PRECO_MENSAL_PADRAO,
-  PRECO_VENDEDOR_AVULSO, PRECO_VENDEDOR_AVULSO_PADRAO, REQUISITO_DO_MODULO, VENDEDORES_DO_PERSONALIZADO, catalogoDosModulos, mesmaTabela,
+  PRECO_VENDEDOR_AVULSO, PRECO_VENDEDOR_AVULSO_PADRAO, PISO_DO_PERSONALIZADO, IMPLANTACAO, REQUISITO_DO_MODULO, VENDEDORES_DO_PERSONALIZADO, catalogoDosModulos, mesmaTabela,
   type TabelaDePrecos,
 } from "./cobranca-regras";
 
@@ -28,7 +28,8 @@ export async function configDosPlanos(): Promise<ConfigDosPlanos> {
   if (guardada && Date.now() - guardada.em < VALIDADE_MS) return guardada.config;
   if (!isDatabaseConfigured) { aplicarConfig(CONFIG_PADRAO); return CONFIG_PADRAO; }
   try {
-    const { config } = lerConfigDosPlanos(await lerAjuste(CHAVE_DA_CONFIG));
+    // Issue #17: a gravada antes da tabela 2027 não traz os preços e as cotas de antes.
+    const { config } = lerConfigDosPlanos(semATabelaAntiga(await lerAjuste(CHAVE_DA_CONFIG)));
     aplicarConfig(config);
     guardada = { em: Date.now(), config };
     return config;
@@ -52,12 +53,18 @@ export async function gravarConfigDosPlanos(config: ConfigDosPlanos, porQuem: st
 /** Os cards dos planos, o Personalizado (a tabela de marcação) e o Enterprise, com a configuração em vigor. */
 export async function vitrineCompleta(matriz: Matriz) {
   const cfg = await configDosPlanos();
+  // Issue #17: a vitrine mostra só o que está à venda (Essencial, Pro e Scale); o Gratuito e o Standard ficam fora.
+  const todos = vitrineDosPlanos(matriz, cotasEfetivasPorPlano(matriz), cfg);
   return {
-    planos: vitrineDosPlanos(matriz, cotasEfetivasPorPlano(matriz), cfg),
-    personalizado: vitrineDoPersonalizado(matriz, catalogoDosModulos(), {
-      base: PRECO_MENSAL.personalizado, vendedores: VENDEDORES_DO_PERSONALIZADO, avulso: PRECO_VENDEDOR_AVULSO,
-      requisitos: REQUISITO_DO_MODULO, inclui: INCLUI_O_MODULO,
-    }, cfg),
+    planos: todos.filter((c) => c.na_vitrine),
+    personalizado: {
+      ...vitrineDoPersonalizado(matriz, catalogoDosModulos(), {
+        base: PRECO_MENSAL.personalizado, vendedores: VENDEDORES_DO_PERSONALIZADO, avulso: PRECO_VENDEDOR_AVULSO,
+        requisitos: REQUISITO_DO_MODULO, inclui: INCLUI_O_MODULO,
+      }, cfg),
+      // Issue #17: o piso por mês e a implantação (valor de tabela; abatida no anual).
+      piso: PISO_DO_PERSONALIZADO, implantacao: IMPLANTACAO,
+    },
     enterprise: { a_partir_de: ENTERPRISE_A_PARTIR_DE, para: cfg.enterprise.para, linhas: cfg.enterprise.extras },
   };
 }

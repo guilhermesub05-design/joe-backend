@@ -1,0 +1,94 @@
+// Issue #17 — o aceite: piso, sugestão de plano, limite de usuários, franquia de IA, implantação negociada e o
+// preço de fundador; e o modo leitura depois do teste de 14 dias do Pro.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { sugestaoDePlanoFechado, implantacaoDoPacote, lerImplantacaoNegociada, precoMensalComTrava, lerPrecoTravado } from "./precos-2027-regras.ts";
+import { valorDoPacote, PLANOS_NA_VITRINE, estaNaVitrine, PRECO_MENSAL } from "./cobranca-regras.ts";
+import { COTAS, dentroDaCota, NOME_PLANO } from "./plano-regras.ts";
+import { limitesDeIa } from "./ia-limite-regras.ts";
+import { emModoLeitura, liberadoNaLeitura } from "./modo-leitura-regras.ts";
+import { TESTE_DO_CADASTRO } from "./vitrine-regras.ts";
+
+test("a tabela 2027: Essencial R$ 397, Pro R$ 697, Scale R$ 1.197; só eles e o Personalizado à venda", () => {
+  assert.deepEqual([NOME_PLANO.pro, NOME_PLANO.business, NOME_PLANO.ultra], ["Essencial", "Pro", "Scale"]);
+  assert.deepEqual([PRECO_MENSAL.pro, PRECO_MENSAL.business, PRECO_MENSAL.ultra, PRECO_MENSAL.personalizado], [397, 697, 1197, 249]);
+  assert.deepEqual([...PLANOS_NA_VITRINE], ["pro", "business", "ultra", "personalizado"]);
+  assert.ok(!estaNaVitrine("standard") && !estaNaVitrine("free"), "planos antigos fora da vitrine");
+  assert.deepEqual(TESTE_DO_CADASTRO, { plano: "business", dias: 14 }, "o cadastro ganha 14 dias do Pro");
+});
+
+test("piso do Personalizado: nunca menos de R$ 347 por mês", () => {
+  const p = (modulos: Record<string, number>, avulsos = 0) => valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos, modulos });
+  assert.equal(p({}), 347);
+  assert.equal(p({ dashboard: 1 }), 347, "249 + 19 = 268 fica no piso");
+  assert.equal(p({ dashboard: 1, funil: 1, financeiro: 1 }), 249 + 19 + 79 + 49, "acima do piso, a soma");
+  assert.equal(p({ dashboard: 1 }, 3), 249 + 19 + 3 * 39, "usuário extra a R$ 39");
+});
+
+test("sugestão de plano fechado: quando o montado custa o mesmo ou mais que um plano que já tem tudo aquilo", () => {
+  // Pouca coisa: o Personalizado é o caminho (no piso), sem sugestão.
+  assert.equal(sugestaoDePlanoFechado({ modulos: { dashboard: 1 }, extras: 0 }), null);
+  // Muita coisa do Essencial: a soma passa de R$ 397 e o Essencial tem tudo isso.
+  const s = sugestaoDePlanoFechado({ modulos: { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1 }, extras: 0 });
+  assert.ok(s, "sugere um plano fechado");
+  assert.equal(s!.plano, "pro");
+  assert.equal(s!.nome, "Essencial");
+  const montado = { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1 };
+  assert.equal(s!.economia, valorDoPacote({ plano: "personalizado", ciclo: "mensal", avulsos: 0, modulos: montado }) - 397, "a economia é o montado menos o Essencial");
+  // Usuários a mais que o Essencial cobre: a sugestão sobe para o plano que cabe.
+  const s2 = sugestaoDePlanoFechado({ modulos: { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1 }, extras: 4 });
+  assert.equal(s2, null, "9 usuários não cabem no Essencial (5), e o montado (R$ 590) sai mais barato que o Pro (R$ 697): sem sugestão");
+  const s3 = sugestaoDePlanoFechado({ modulos: { dashboard: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1, financeiro: 1, marketing: 1, carteira: 1 }, extras: 4 });
+  assert.equal(s3?.plano, "business", "com mais módulos, o Pro (10 usuários) passa a ser o caminho");
+  // O Personalizado nunca é o caminho mais barato para ter TUDO o que um plano fechado tem.
+  const tudoDoScale = { contatos: 1, team: 1, caixa: 1, ranking: 1, dashboard: 1, prospeccao: 1, propostas: 1, contratos: 1, produtos: 1, whatsapp: 1, funil: 1, chat: 1, integracoes: 1, analytics_bi: 1, copilot: 1, copilot_vivo: 1, b2bai: 1, financeiro: 1, governanca: 1, marketing: 1, cs: 1, carteira: 1 };
+  assert.ok(sugestaoDePlanoFechado({ modulos: tudoDoScale, extras: 0 }), "com tudo marcado, sempre aparece um plano fechado");
+});
+
+test("limite de usuários por plano: 5, 10 e 20 (no servidor)", () => {
+  assert.deepEqual([COTAS.pro.usuarios, COTAS.business.usuarios, COTAS.ultra.usuarios], [5, 10, 20]);
+  assert.equal(dentroDaCota("pro", "usuarios", 4), true);
+  assert.equal(dentroDaCota("pro", "usuarios", 5), false);
+  assert.equal(dentroDaCota("business", "usuarios", 9), true);
+  assert.equal(dentroDaCota("ultra", "usuarios", 20), false);
+});
+
+test("franquia de IA em conversas: 500, 1.500 e 3.000 por mês", () => {
+  const l = limitesDeIa(undefined);
+  assert.deepEqual([l.pro, l.business, l.ultra], [500, 1500, 3000]);
+});
+
+test("implantação: só no Personalizado; negociada com motivo; abatida no anual; junto da 1ª mensalidade no mensal", () => {
+  assert.deepEqual(implantacaoDoPacote({ plano: "business", ciclo: "mensal" }), { tem: false, tabela: 0, valor: 0, desconto: 0, abatida: false, cobrar: 0 }, "planos fechados: sem implantação");
+  assert.deepEqual(implantacaoDoPacote({ plano: "personalizado", ciclo: "mensal" }), { tem: true, tabela: 1497, valor: 1497, desconto: 0, abatida: false, cobrar: 1497 });
+  assert.deepEqual(implantacaoDoPacote({ plano: "personalizado", ciclo: "mensal", negociada: { valor: 997 } }), { tem: true, tabela: 1497, valor: 997, desconto: 500, abatida: false, cobrar: 997 });
+  assert.deepEqual(implantacaoDoPacote({ plano: "personalizado", ciclo: "anual", negociada: { valor: 997 } }), { tem: true, tabela: 1497, valor: 997, desconto: 500, abatida: true, cobrar: 0 });
+  assert.deepEqual(lerImplantacaoNegociada({ valor: "997", motivo: " parceiro  de lançamento " }), { ok: true, valor: 997, motivo: "parceiro de lançamento" });
+  assert.equal(lerImplantacaoNegociada({ valor: 997 }).ok, false, "desconto sem motivo é recusado");
+  assert.deepEqual(lerImplantacaoNegociada({ valor: 1497 }), { ok: true, valor: 1497, motivo: null }, "valor de tabela não pede motivo");
+  assert.equal(lerImplantacaoNegociada({ valor: 2000, motivo: "x" }).ok, false, "acima da tabela, não");
+});
+
+test("preço de fundador: travado por empresa, só no plano dele, até a data, nunca acima da tabela", () => {
+  const agora = new Date("2027-01-10T12:00:00Z");
+  const trava = { plano: "business" as const, mensal: 497, motivo: "fundador", aprovadoPor: "Leandro", em: "2026-12-26", ate: "2027-12-31" };
+  assert.deepEqual(precoMensalComTrava("business", 697, trava, agora), { mensal: 497, travado: true });
+  assert.deepEqual(precoMensalComTrava("ultra", 1197, trava, agora), { mensal: 1197, travado: false }, "outro plano: tabela");
+  assert.deepEqual(precoMensalComTrava("business", 697, { ...trava, ate: "2027-01-01" }, agora), { mensal: 697, travado: false }, "vencida: tabela");
+  assert.deepEqual(precoMensalComTrava("business", 400, trava, agora), { mensal: 400, travado: true }, "nunca acima da tabela");
+  assert.equal(lerPrecoTravado({ plano: "business", mensal: "497", motivo: "" }).ok, false, "sem motivo, não");
+  assert.equal(lerPrecoTravado({ plano: "standard", mensal: 49, motivo: "x" }).ok, false, "plano fora da venda, não");
+});
+
+test("modo leitura: acabado o teste do cadastro sem assinatura; quem nunca teve o teste segue como estava", () => {
+  const agora = new Date("2027-01-20T12:00:00Z");
+  const teste = (expira: string, origem = "cadastro") => ({ origem, expiraEm: new Date(expira), encerradoEm: null });
+  assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [teste("2027-01-15")], agora }), true);
+  assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [teste("2027-01-25")], agora }), false, "ainda no teste");
+  assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: true, testes: [teste("2027-01-15")], agora }), false, "assinou");
+  assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [], agora }), false, "Gratuito antigo: não quebra");
+  assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [teste("2027-01-15", "manual")], agora }), false, "teste manual não conta");
+  assert.equal(emModoLeitura({ contratado: "business", assinaturaValendo: false, testes: [teste("2027-01-15")], agora }), false, "plano pago à mão");
+  assert.ok(liberadoNaLeitura("GET", "/api/leads") && liberadoNaLeitura("POST", "/api/plano/assinar") && liberadoNaLeitura("POST", "/api/cobranca/pix"));
+  assert.ok(!liberadoNaLeitura("POST", "/api/leads") && !liberadoNaLeitura("DELETE", "/api/leads/3"));
+});

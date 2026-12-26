@@ -9,7 +9,7 @@ test("o Enterprise é o Ultra com a marca; os planos gravam sem ela; o resto nã
   for (const ruim of ["", "personalizado", "ENTERPRISE", null, undefined, "admin"]) assert.equal(gravarEscolha(ruim), null, String(ruim));
   assert.deepEqual([...ESCOLHAS], ["free", "standard", "pro", "business", "ultra", "enterprise"]);
   assert.equal(nomeDaEscolha("enterprise"), "Enterprise");
-  assert.equal(nomeDaEscolha("pro"), "Pro");
+  assert.equal(nomeDaEscolha("pro"), "Essencial"); // issue #17: a chave "pro" é vendida como Essencial
 });
 
 test("a marca só vale em cima do Ultra; o Master Admin fica no plano mais alto (melhorias-69)", () => {

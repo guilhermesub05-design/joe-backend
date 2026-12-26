@@ -1,3 +1,5 @@
+import { lerPrecoTravado, lerImplantacaoNegociada } from "../lib/precos-2027-regras";
+import { IMPLANTACAO, NOME_DO_PLANO as NOME_DO_PLANO_PAGO } from "../lib/cobranca-regras";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { CONFIG_PADRAO, lerConfigDosPlanos, type ConfigDosPlanos } from "../lib/planos-config-regras";
 import { configDosPlanos, gravarConfigDosPlanos, guardarTabelaAnterior } from "../lib/planos-config";
@@ -671,6 +673,68 @@ router.put("/admin/empresas/:id/ramo", async (req, res): Promise<void> => {
     req.log?.error?.({ err }, "[ramos] categoria da empresa");
     res.status(500).json({ error: "Não consegui mudar a categoria agora." });
   }
+});
+
+// ── Issue #17: o preço de fundador e a implantação negociada do Personalizado ──
+// Só o Master Admin. Quem aprovou e o motivo ficam gravados e na auditoria.
+router.get("/admin/planos/empresas/:id/precos-2027", async (req, res): Promise<void> => {
+  if (!soAdmin(req, res)) return;
+  const id = idValido(req.params.id);
+  if (!id) { res.status(400).json({ error: "Empresa inválida." }); return; }
+  const [e] = await db.select({ trava: companiesTable.precoTravado, negociada: companiesTable.implantacaoNegociada }).from(companiesTable).where(eq(companiesTable.id, id)).limit(1);
+  if (!e) { res.status(404).json({ error: "Empresa não encontrada." }); return; }
+  await matrizDePlanos().catch(() => undefined);
+  res.json({ preco_travado: e.trava ?? null, implantacao_negociada: e.negociada ?? null, implantacao_tabela: IMPLANTACAO });
+});
+
+router.put("/admin/planos/empresas/:id/preco-fundador", async (req, res): Promise<void> => {
+  if (!soAdmin(req, res)) return;
+  const id = idValido(req.params.id);
+  if (!id) { res.status(400).json({ error: "Empresa inválida." }); return; }
+  const r = lerPrecoTravado(req.body);
+  if (!r.ok) { res.status(400).json({ error: r.erro }); return; }
+  const quem = req.user?.name ?? "Master Admin";
+  const trava = { plano: r.plano, mensal: r.mensal, motivo: r.motivo, ate: r.ate, aprovadoPor: quem, em: new Date().toISOString() };
+  const [e] = await db.update(companiesTable).set({ precoTravado: trava }).where(eq(companiesTable.id, id)).returning({ nome: companiesTable.nome });
+  if (!e) { res.status(404).json({ error: "Empresa não encontrada." }); return; }
+  await db.insert(auditLogsTable).values({ ownerId: id, operador: quem, evento: "PRECO_FUNDADOR_TRAVADO", plataforma: true, empresaId: id,
+    detalhes: `Preço de fundador de ${e.nome}: ${NOME_DO_PLANO_PAGO[r.plano]} a R$ ${r.mensal.toLocaleString("pt-BR")}/mês${r.ate ? ` até ${r.ate}` : ""}. Motivo: ${r.motivo}.` });
+  res.json({ preco_travado: trava });
+});
+
+router.delete("/admin/planos/empresas/:id/preco-fundador", async (req, res): Promise<void> => {
+  if (!soAdmin(req, res)) return;
+  const id = idValido(req.params.id);
+  if (!id) { res.status(400).json({ error: "Empresa inválida." }); return; }
+  await db.update(companiesTable).set({ precoTravado: null }).where(eq(companiesTable.id, id));
+  await db.insert(auditLogsTable).values({ ownerId: id, operador: req.user?.name ?? "Master Admin", evento: "PRECO_FUNDADOR_REMOVIDO", plataforma: true, empresaId: id, detalhes: "Preço de fundador removido: vale a tabela." });
+  res.json({ preco_travado: null });
+});
+
+router.put("/admin/planos/empresas/:id/implantacao", async (req, res): Promise<void> => {
+  if (!soAdmin(req, res)) return;
+  const id = idValido(req.params.id);
+  if (!id) { res.status(400).json({ error: "Empresa inválida." }); return; }
+  await matrizDePlanos().catch(() => undefined);
+  const r = lerImplantacaoNegociada(req.body, IMPLANTACAO);
+  if (!r.ok) { res.status(400).json({ error: r.erro }); return; }
+  const quem = req.user?.name ?? "Master Admin";
+  const negociada = { valor: r.valor, motivo: r.motivo, aprovadoPor: quem, em: new Date().toISOString() };
+  const [e] = await db.update(companiesTable).set({ implantacaoNegociada: negociada }).where(eq(companiesTable.id, id)).returning({ nome: companiesTable.nome });
+  if (!e) { res.status(404).json({ error: "Empresa não encontrada." }); return; }
+  const desconto = Math.round((IMPLANTACAO - r.valor) * 100) / 100;
+  await db.insert(auditLogsTable).values({ ownerId: id, operador: quem, evento: "IMPLANTACAO_NEGOCIADA", plataforma: true, empresaId: id,
+    detalhes: `Implantação do Personalizado de ${e.nome}: R$ ${r.valor.toLocaleString("pt-BR")} (tabela R$ ${IMPLANTACAO.toLocaleString("pt-BR")}${desconto > 0 ? `, desconto de R$ ${desconto.toLocaleString("pt-BR")} aprovado por ${quem}. Motivo: ${r.motivo}` : ""}).` });
+  res.json({ implantacao_negociada: negociada, implantacao_tabela: IMPLANTACAO, desconto });
+});
+
+router.delete("/admin/planos/empresas/:id/implantacao", async (req, res): Promise<void> => {
+  if (!soAdmin(req, res)) return;
+  const id = idValido(req.params.id);
+  if (!id) { res.status(400).json({ error: "Empresa inválida." }); return; }
+  await db.update(companiesTable).set({ implantacaoNegociada: null }).where(eq(companiesTable.id, id));
+  await db.insert(auditLogsTable).values({ ownerId: id, operador: req.user?.name ?? "Master Admin", evento: "IMPLANTACAO_NEGOCIADA_REMOVIDA", plataforma: true, empresaId: id, detalhes: "Implantação negociada removida: vale o valor de tabela." });
+  res.json({ implantacao_negociada: null });
 });
 
 export default router;

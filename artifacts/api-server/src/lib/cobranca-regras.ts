@@ -40,10 +40,18 @@
 export const PLANOS_PAGOS = ["standard", "pro", "business", "ultra", "personalizado"] as const;
 export type PlanoPago = (typeof PLANOS_PAGOS)[number];
 /** melhorias-101: os preços de saída; o Master Admin muda à mão no Command Center (lib/planos-config-regras.ts). */
-export const PRECO_MENSAL_PADRAO: Readonly<Record<PlanoPago, number>> = { standard: 99, pro: 197, business: 297, ultra: 499, personalizado: 49 };
+// Issue #17 (tabela 2027): Essencial (chave "pro") R$ 397, Pro ("business") R$ 697, Scale ("ultra") R$ 1.197 e
+// o Personalizado com base de R$ 249 (até 5 usuários) mais os módulos, com piso de R$ 347. O Standard fica só
+// para quem já estava nele (fora da vitrine).
+export const PRECO_MENSAL_PADRAO: Readonly<Record<PlanoPago, number>> = { standard: 99, pro: 397, business: 697, ultra: 1197, personalizado: 249 };
 /** Os preços EM VIGOR (o mesmo objeto sempre: quem importou lê o valor de agora). */
 export const PRECO_MENSAL: Record<PlanoPago, number> = { ...PRECO_MENSAL_PADRAO };
-export const NOME_DO_PLANO: Record<PlanoPago, string> = { standard: "Standard", pro: "Pro", business: "Business", ultra: "Ultra", personalizado: "Personalizado" };
+export const NOME_DO_PLANO: Record<PlanoPago, string> = { standard: "Standard", pro: "Essencial", business: "Pro", ultra: "Scale", personalizado: "Personalizado" };
+/** Issue #17: o que se assina hoje (a vitrine, o seletor e a tela de Planos). O Standard e o Gratuito ficam só para quem já está neles. */
+export const PLANOS_NA_VITRINE: readonly PlanoPago[] = ["pro", "business", "ultra", "personalizado"];
+export function estaNaVitrine(p: unknown): p is PlanoPago {
+  return typeof p === "string" && (PLANOS_NA_VITRINE as readonly string[]).includes(p);
+}
 export function ehPlanoPago(v: unknown): v is PlanoPago {
   return typeof v === "string" && Object.prototype.hasOwnProperty.call(PRECO_MENSAL, v);
 }
@@ -467,16 +475,25 @@ export function ehCiclo(v: unknown): v is Ciclo {
 export const MESES_PAGOS_NO_ANUAL_PADRAO = 10;
 export let MESES_PAGOS_NO_ANUAL = MESES_PAGOS_NO_ANUAL_PADRAO;
 /** Um vendedor a mais na Equipe, por mês (no anual, os meses pagos do anual, como o plano). */
-export const PRECO_VENDEDOR_AVULSO_PADRAO = 29;
+// Issue #17: o lugar avulso é o usuário extra do Personalizado, R$ 39.
+export const PRECO_VENDEDOR_AVULSO_PADRAO = 39;
 export let PRECO_VENDEDOR_AVULSO = PRECO_VENDEDOR_AVULSO_PADRAO;
+/** Issue #17: o Personalizado nunca sai por menos que isto por mês. */
+export const PISO_DO_PERSONALIZADO_PADRAO = 347;
+export let PISO_DO_PERSONALIZADO = PISO_DO_PERSONALIZADO_PADRAO;
+/** Issue #17: a implantação do sistema no Personalizado (valor de tabela; o negociado fica na assinatura). */
+export const IMPLANTACAO_PADRAO = 1497;
+export let IMPLANTACAO = IMPLANTACAO_PADRAO;
 
 /** melhorias-101: os preços que o Master Admin digita no Command Center (null: os de saída). */
-export type PrecosDosPlanos = { mensal: Record<PlanoPago, number>; avulso: number; mesesAnual: number; enterprise?: number };
+export type PrecosDosPlanos = { mensal: Record<PlanoPago, number>; avulso: number; mesesAnual: number; enterprise?: number; piso?: number; implantacao?: number };
 export function definirPrecosVigentes(p: PrecosDosPlanos | null): void {
   for (const k of PLANOS_PAGOS) PRECO_MENSAL[k] = p?.mensal[k] ?? PRECO_MENSAL_PADRAO[k];
   PRECO_VENDEDOR_AVULSO = p?.avulso ?? PRECO_VENDEDOR_AVULSO_PADRAO;
   MESES_PAGOS_NO_ANUAL = p?.mesesAnual ?? MESES_PAGOS_NO_ANUAL_PADRAO;
   ENTERPRISE_A_PARTIR_DE = p?.enterprise ?? ENTERPRISE_A_PARTIR_DE_PADRAO;
+  PISO_DO_PERSONALIZADO = p?.piso ?? PISO_DO_PERSONALIZADO_PADRAO;
+  IMPLANTACAO = p?.implantacao ?? IMPLANTACAO_PADRAO;
 }
 
 /**
@@ -484,10 +501,10 @@ export function definirPrecosVigentes(p: PrecosDosPlanos | null): void {
  * pagos do anual e o preço de cada item do Personalizado. É com ela que a troca de preço sabe quem
  * assinava pelo preço de tabela (passa ao novo) e quem tem preço combinado à parte (fica).
  */
-export type TabelaDePrecos = { mensal: Record<PlanoPago, number>; avulso: number; mesesAnual: number; modulos: Record<string, number> };
+export type TabelaDePrecos = { mensal: Record<PlanoPago, number>; avulso: number; mesesAnual: number; modulos: Record<string, number>; piso?: number };
 export function tabelaEmVigor(): TabelaDePrecos {
   return {
-    mensal: { ...PRECO_MENSAL }, avulso: PRECO_VENDEDOR_AVULSO, mesesAnual: MESES_PAGOS_NO_ANUAL,
+    mensal: { ...PRECO_MENSAL }, avulso: PRECO_VENDEDOR_AVULSO, mesesAnual: MESES_PAGOS_NO_ANUAL, piso: PISO_DO_PERSONALIZADO,
     modulos: Object.fromEntries(Object.entries(modulosVigentes).map(([k, d]) => [k, d.preco])),
   };
 }
@@ -499,8 +516,8 @@ export function mesmaTabela(a: TabelaDePrecos, b: TabelaDePrecos): boolean {
 const centavos = (v: number) => Math.round(v * 100) / 100;
 export const AVULSOS_NO_MAXIMO = 200;
 /** Os planos que vendem lugar avulso: os que limitam vendedores (um teste confere com as cotas). */
-// melhorias-54: o Standard (3 lugares) e o Pro (15) vendem o vendedor avulso; Business e Ultra não têm limite.
-export const PLANOS_COM_AVULSOS: readonly PlanoPago[] = ["standard", "pro", "personalizado"];
+// Issue #17: só o Personalizado vende usuário extra; nos planos fechados, mais gente é o plano de cima.
+export const PLANOS_COM_AVULSOS: readonly PlanoPago[] = ["personalizado"];
 export function vendeAvulsos(plano: unknown): boolean {
   return ehPlanoPago(plano) && PLANOS_COM_AVULSOS.includes(plano);
 }
@@ -532,6 +549,11 @@ export function valorDoPacote(p: Pacote): number {
 export function valorNaTabela(p: Pacote, t: TabelaDePrecos): number {
   const noCiclo = (v: number) => (p.ciclo === "anual" ? v * t.mesesAnual : v);
   const mods = Object.entries(modulosDoPacote(p)).reduce((s, [k, n]) => s + (n ?? 0) * (t.modulos[chave(k)] ?? 0), 0);
+  if (p.plano === "personalizado") {
+    // Issue #17: o Personalizado (base + módulos + usuários extras) nunca fica abaixo do piso por mês.
+    const mes = Math.max(t.piso ?? 0, (t.mensal.personalizado ?? 0) + mods + avulsosDoPacote(p) * t.avulso);
+    return centavos(noCiclo(mes));
+  }
   return centavos(noCiclo((t.mensal[p.plano] ?? 0) + mods) + avulsosDoPacote(p) * noCiclo(t.avulso));
 }
 /** Quanto a assinatura vale por mês (MRR, ARPA, o múltiplo do relatório de valor): o anual dividido por 12. */

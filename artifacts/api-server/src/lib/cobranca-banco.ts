@@ -26,12 +26,13 @@ import {
   CARENCIA_DIAS_PADRAO, DESISTENCIA_DIAS, MOTIVO_DO_ATRASO, NOME_DO_PLANO, assinaturaDoEvento, avulsosDoPacote, avulsosMinimos,
   confereMinimoDeAvulsos, dataBr, datasDaTrocaDeCiclo, descricaoDaAssinatura, efeitoDoEvento, estadoPelasCobrancas, faturasDaTroca,
   fimDoPeriodoPago, hojeEmBrasilia, mensalEquivalente, mesclarCobranca, mudancaDaAssinatura, situacaoDaCobranca, textoDoPacote,
-  valorDoPacote, vendeAvulsos, type Ciclo, type Pacote, type PlanoPago,
+  valorDoPacote, vendeAvulsos, MESES_PAGOS_NO_ANUAL, type Ciclo, type Pacote, type PlanoPago,
   lerModulos, modulosDoPacote, planoDaLicenca, precoNovoDaAssinatura, type Modulos,
   ehPlanoPago, tabelaEmVigor, valorNaTabela,
 } from "./cobranca-regras";
 import { configDosPlanos, semearHistoricoDePrecos, tabelasAnteriores } from "./planos-config";
 import { notificar } from "./push";
+import { implantacaoDoPacote, precoMensalComTrava, type ImplantacaoNegociada, type PrecoTravado } from "./precos-2027-regras";
 import * as asaas from "./asaas";
 import { bater, falhou } from "./batimentos";
 import { soNoDono } from "./processos";
@@ -130,10 +131,19 @@ export async function assinar(o: {
   pedido.avulsos = avulsosDoPacote(pedido);
   pedido.modulos = modulosDoPacote(pedido);
   const modulosGravados = o.plano === "personalizado" ? pedido.modulos : null;
-  const valor = valorDoPacote(pedido);
   const descricao = descricaoDaAssinatura(o.plano, o.empresaNome, pedido.ciclo, pedido.avulsos, pedido.modulos);
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${TRAVA_ASSINATURA}, ${o.empresaId})`);
+    // Issue #17: o preço de fundador travado no Command Center (não mexe na tabela pública) e a implantação
+    // negociada do Personalizado.
+    const [emp] = await tx.select({ trava: companiesTable.precoTravado, negociada: companiesTable.implantacaoNegociada })
+      .from(companiesTable).where(eq(companiesTable.id, o.empresaId)).limit(1);
+    const daTabela = valorDoPacote(pedido);
+    const mensalTabela = pedido.ciclo === "anual" ? daTabela / MESES_PAGOS_NO_ANUAL : daTabela;
+    const trava = precoMensalComTrava(o.plano, mensalTabela, (emp?.trava ?? null) as PrecoTravado | null, agora);
+    const valor = trava.travado ? Math.round((pedido.ciclo === "anual" ? trava.mensal * MESES_PAGOS_NO_ANUAL : trava.mensal) * 100) / 100 : daTabela;
+    const negociada = (emp?.negociada ?? null) as ImplantacaoNegociada | null;
+    const impl = implantacaoDoPacote({ plano: o.plano, ciclo: pedido.ciclo, negociada });
     const atual = await assinaturaParaAlterar(tx, o.empresaId);
     if (atual && atual.gateway !== "asaas" && atual.status !== "cancelada") throw new ErroCobranca(409, atual.gateway === "app_store" ? MUDA_NA_APPLE : MUDA_NA_LOJA);
     const viva = atual && atual.assinaturaGateway && atual.status !== "cancelada" ? atual : null;
@@ -182,6 +192,13 @@ export async function assinar(o: {
     });
     const hoje = hojeEmBrasilia(agora);
     const sub = await asaas.criarAssinatura({ cliente, valor, vencimento: hoje, descricao, referencia: `empresa-${o.empresaId}`, ciclo: pedido.ciclo });
+    // Issue #17: a implantação do Personalizado vai junto da primeira mensalidade (no anual, sai abatida).
+    let cobrancaDaImplantacao: string | null = null;
+    if (impl.tem && impl.cobrar > 0) {
+      const c = await asaas.criarCobrancaUnica({ cliente, valor: impl.cobrar, vencimento: hoje, descricao: `JOE — implantação do Personalizado (${o.empresaNome})`, referencia: `implantacao-${o.empresaId}` })
+        .catch(async (e) => { await asaas.cancelarAssinatura(sub.id).catch(() => undefined); throw e; });
+      cobrancaDaImplantacao = c.id;
+    }
     try {
       // A primeira fatura (o link para pagar) já vem da fonte. Se o Asaas
       // demorar a gerá-la, o aviso PAYMENT_CREATED ou a varredura completam.
@@ -192,12 +209,15 @@ export async function assinar(o: {
         ciclo: pedido.ciclo, vendedoresExtras: pedido.avulsos, modulos: modulosGravados,
         valor: String(valor), status: "pendente", proximoVencimento: inicio.proximoVencimento ?? hoje, linkPagamento: inicio.linkPagamento,
         vencidaDesde: null, planoAte: null, suspendeuEmpresa: false, teste: false, contratadoPor: o.userId, atualizadoEm: agora,
+        implantacao: impl.tem ? { ...impl, motivo: negociada?.motivo ?? null, aprovadoPor: negociada?.aprovadoPor ?? null, cobranca: cobrancaDaImplantacao } : null,
       };
       const [linha] = atual
         ? await tx.update(assinaturasTable).set(valores).where(eq(assinaturasTable.id, atual.id)).returning()
         : await tx.insert(assinaturasTable).values(valores).returning();
       await auditar(tx, o.empresaId, o.operador, "ASSINATURA_CRIADA",
-        `Assinatura ${textoDoPacote(pedido)} criada no Asaas; o plano ativa quando o primeiro pagamento for confirmado.`);
+        `Assinatura ${textoDoPacote(pedido)} criada no Asaas; o plano ativa quando o primeiro pagamento for confirmado.`
+        + (trava.travado ? ` Preço de fundador: R$ ${trava.mensal.toLocaleString("pt-BR")}/mês.` : "")
+        + (impl.tem ? (impl.abatida ? ` Implantação de R$ ${impl.valor.toLocaleString("pt-BR")} abatida no anual.` : ` Implantação: R$ ${impl.cobrar.toLocaleString("pt-BR")} junto da primeira mensalidade${impl.desconto ? ` (desconto de R$ ${impl.desconto.toLocaleString("pt-BR")} aprovado por ${negociada?.aprovadoPor ?? "—"})` : ""}.`) : ""));
       return { assinatura: linha!, novo: true, aPartirDe: null };
     } catch (err) {
       // Criou no Asaas e não conseguiu guardar aqui: desfaz lá, senão o cliente

@@ -67,7 +67,7 @@ export function lerHerdado(v: unknown): Herdado | null {
   return {
     plano: o.plano, personalizado: o.personalizado === true,
     recursos: (o.recursos as unknown[]).filter((r): r is string => typeof r === "string"),
-    cotas: { reunioes: cota(c.reunioes), vendedores: cota(c.vendedores), propostas: cota(c.propostas) },
+    cotas: { reunioes: cota(c.reunioes), vendedores: cota(c.vendedores), propostas: cota(c.propostas), usuarios: c.usuarios === undefined ? null : cota(c.usuarios) },
     tokens: typeof o.tokens === "number" && o.tokens > 0 ? Math.floor(o.tokens) : 0,
     desde: typeof o.desde === "string" ? o.desde : undefined,
   };
@@ -124,6 +124,8 @@ export function comPersonalizado(
   const extras = Math.max(0, Math.trunc(a.vendedoresExtras || 0));
   const limites: Limites = { ...base.limites };
   if (limites.vendedores === undefined) limites.vendedores = VENDEDORES_DO_PERSONALIZADO + extras;
+  // Issue #17: a base do Personalizado tem 5 usuários, mais os usuários extras da assinatura.
+  if (limites.usuarios === undefined) limites.usuarios = VENDEDORES_DO_PERSONALIZADO + extras;
   return { limites, recursos, avulsos: 0, personalizado: { modulos }, tokens: tokensDosModulos(modulos), herdado: base.herdado ?? null };
 }
 
@@ -145,10 +147,11 @@ export async function sobMedidaDoPedido(req: Request): Promise<SobMedida> {
 export function cotasComSobMedida(plano: Plano, matriz: Matriz, sob: SobMedida): Cotas {
   let doPlano = cotasEfetivas(plano, matriz);
   const h = herdadoQueVale(sob, plano);
-  if (h) doPlano = { reunioes: maior(doPlano.reunioes, h.cotas.reunioes), vendedores: maior(doPlano.vendedores, h.cotas.vendedores), propostas: maior(doPlano.propostas, h.cotas.propostas) };
+  if (h) doPlano = { reunioes: maior(doPlano.reunioes, h.cotas.reunioes), vendedores: maior(doPlano.vendedores, h.cotas.vendedores), propostas: maior(doPlano.propostas, h.cotas.propostas), usuarios: maior(doPlano.usuarios, h.cotas.usuarios) };
   const c = aplicarLimites(doPlano, sob.limites);
   const avulsos = vendeAvulsos(plano) ? Math.max(0, sob.avulsos ?? 0) : 0;
-  return avulsos && c.vendedores !== null ? { ...c, vendedores: c.vendedores + avulsos } : c;
+  // Issue #17: o lugar avulso é um usuário a mais (e, onde a Equipe tem teto, um cadastro a mais).
+  return avulsos ? { ...c, vendedores: c.vendedores !== null ? c.vendedores + avulsos : null, usuarios: c.usuarios !== null ? c.usuarios + avulsos : null } : c;
 }
 
 /** A funcionalidade abre para a empresa? O plano decide; a marcação dela, por cima. */

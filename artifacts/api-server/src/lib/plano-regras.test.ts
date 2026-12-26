@@ -72,8 +72,10 @@ test("dentroDaCota compara com < e não com <=", () => {
   // brinde em todo plano — o tipo de erro que só aparece na fatura do Gemini.
   assert.equal(dentroDaCota("pro", "reunioes", 9), true);
   assert.equal(dentroDaCota("pro", "reunioes", 10), false);
-  assert.equal(dentroDaCota("pro", "vendedores", 14), true);
-  assert.equal(dentroDaCota("pro", "vendedores", 15), false);
+  // Issue #17: no Essencial ("pro") o limite é de 5 usuários; a Equipe não tem teto próprio.
+  assert.equal(dentroDaCota("pro", "usuarios", 4), true);
+  assert.equal(dentroDaCota("pro", "usuarios", 5), false);
+  assert.equal(dentroDaCota("pro", "vendedores", 500), true);
 });
 
 test("cota zero não deixa passar nem a primeira", () => {
