@@ -10,7 +10,7 @@
 // fora da lista do modelo para quem não as abre (routes/agente.ts, ferramentasForaDoAlcance).
 // ─────────────────────────────────────────────────────────────────────
 import { carregarMetricas } from "../metricas";
-import { and, asc, desc, eq, gte, inArray, ilike, lt, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ilike, lt, notInArray, or, sql, isNull } from "drizzle-orm";
 import {
   db, auditLogsTable, boardListsTable, leadHistoryTable, leadsTable, meetingsTable, notificationsTable, proposalsTable, sellersTable, settingsTable,
 } from "@workspace/db";
@@ -262,7 +262,7 @@ export const FERRAMENTAS_DO_NEGOCIO: FerramentaCompleta[] = [
       if (ctx.alcance.tipo === "nada") return { erro: ctx.alcance.motivo };
       const [leads, colunas, [cfg]] = await Promise.all([
         db.select({ id: leadsTable.id, valor: leadsTable.valor, listId: leadsTable.listId, estagio: leadsTable.estagio, closedAt: leadsTable.closedAt, sellerId: leadsTable.sellerId })
-          .from(leadsTable).where(and(eq(leadsTable.ownerId, dono), condDoAlcance(ctx.alcance, leadsTable.sellerId))),
+          .from(leadsTable).where(and(eq(leadsTable.ownerId, dono), isNull(leadsTable.arquivadoEm), condDoAlcance(ctx.alcance, leadsTable.sellerId))), // #4: sem o Histórico
         db.select({ id: boardListsTable.id, ganho: boardListsTable.isWon, perdido: boardListsTable.isLost }).from(boardListsTable).where(eq(boardListsTable.ownerId, dono)),
         db.select({ meta: settingsTable.metaMensal, definida: settingsTable.metaDefinida }).from(settingsTable).where(eq(settingsTable.ownerId, dono)).orderBy(desc(settingsTable.id)).limit(1),
       ]);

@@ -4,6 +4,7 @@ import healthRouter from "./health";
 import authRouter from "./auth";
 import leadsRouter from "./leads";
 import negociosSemDonoRouter from "./negocios-sem-dono";
+import historicoRouter from "./historico";
 import boardRouter from "./board";
 import sellersRouter from "./sellers";
 import chatRouter from "./chat";
@@ -362,6 +363,8 @@ router.use(planoRouter);
 router.use(copilotRouter);
 // Antes do leadsRouter: /leads/sem-dono não pode cair em /leads/:id (issue #5).
 router.use(negociosSemDonoRouter);
+// Issue #4 (B2): o Histórico (arquivar e desarquivar, fora das métricas).
+router.use(historicoRouter);
 router.use(leadsRouter);
 router.use(boardRouter);
 router.use(sellersRouter);

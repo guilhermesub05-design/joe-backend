@@ -25,6 +25,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, importacoesTable, boardListsTable, settingsTable, auditLogsTable, type Importacao } from "@workspace/db";
 import { ownerId, isAdmin } from "../lib/tenant";
 import { alcance } from "../lib/alcance";
+import { recadoDoHistorico } from "../lib/historico-regras";
 import { podeAbrirModulo } from "../lib/modulos";
 import { exigirElevacao } from "../lib/elevacao";
 import { ensureLists, ESTAGIO_TO_TITLE } from "./board";
@@ -110,7 +111,10 @@ function erroDoHubspot(res: Response, err: unknown): void {
 // ── O que a tela mostra de uma importação ───────────────────────────────────
 function resumo(j: Importacao, comDetalhes = false) {
   const o = (j.opcoes ?? {}) as Record<string, unknown>;
+  // Issue #4 (B2): quantos abertos e antigos foram para o Histórico, e o recado de como desarquivar o lote.
+  const arquivados = Number((j.detalhes as Record<string, unknown> | null)?.arquivados ?? 0) || 0;
   return {
+    arquivados, recado_historico: recadoDoHistorico(arquivados),
     id: j.id, tipo: j.tipo, fonte: j.fonte, status: j.status, arquivo_nome: j.arquivoNome,
     total: j.total, recebidas: j.recebidas, processadas: j.processadas,
     criados: j.criados, atualizados: j.atualizados, ignorados: j.ignorados, erros: j.erros,

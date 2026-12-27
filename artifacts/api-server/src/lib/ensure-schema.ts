@@ -854,6 +854,10 @@ CREATE INDEX IF NOT EXISTS "importacao_linhas_imp_idx" ON "importacao_linhas" ("
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "externo_origem" text;--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "externo_id" text;--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "importacao_id" integer;--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "importado_em" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "arquivado_em" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "arquivado_motivo" text;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "leads_arquivado_idx" ON "leads" ("owner_id") WHERE "arquivado_em" IS NOT NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "leads_externo_uq" ON "leads" ("owner_id", "externo_origem", "externo_id") WHERE "externo_id" IS NOT NULL;--> statement-breakpoint
 ALTER TABLE "contacts" ADD COLUMN IF NOT EXISTS "externo_origem" text;--> statement-breakpoint
 ALTER TABLE "contacts" ADD COLUMN IF NOT EXISTS "externo_id" text;--> statement-breakpoint

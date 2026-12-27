@@ -146,6 +146,9 @@ export const CAMPOS_NEGOCIO: readonly Campo[] = [
   { chave: "valor", rotulo: "Valor (R$)", sinonimos: ["valor", "valor do negocio", "ticket", "receita", "montante", "preco", "amount", "deal value", "valor estimado"] },
   { chave: "estagio", rotulo: "Estágio", sinonimos: ["estagio", "etapa", "fase", "status", "deal stage", "stage", "pipeline"] },
   { chave: "fechamento", rotulo: "Data de fechamento (dos ganhos)", gestao: true, sinonimos: ["data de fechamento", "data do fechamento", "data fechamento", "data da venda", "data de venda", "data do ganho", "close date", "closed date", "closing date", "fechamento", "fechado em"] },
+  // Issue #4 (B2): a data original e o id do registro no sistema de antes (o id deduplica a reimportação).
+  { chave: "criacao", rotulo: "Data de criação (original)", sinonimos: ["data de criacao", "data da criacao", "criado em", "data de entrada", "data do cadastro", "data de cadastro", "create date", "created", "created at", "creation date"] },
+  { chave: "id_externo", rotulo: "ID no sistema de origem", sinonimos: ["id", "id do negocio", "codigo", "codigo do negocio", "deal id", "record id", "id externo"] },
   { chave: "segmento", rotulo: "Segmento", sinonimos: ["segmento", "setor", "ramo", "industria", "mercado", "nicho", "industry"] },
   { chave: "origem", rotulo: "Origem", sinonimos: ["origem", "fonte", "canal", "source", "midia", "campanha"] },
   { chave: "obs", rotulo: "Observações", sinonimos: ["observacoes", "observacao", "obs", "notas", "nota", "comentarios", "descricao", "notes"] },

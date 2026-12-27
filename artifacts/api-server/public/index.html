@@ -4842,6 +4842,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <button id="kb-filters-toggle" class="btn-s btn-g" onclick="kbToggleFilters()"><i class="fa-solid fa-sliders" style="margin-right:4px"></i>Filtros<span id="kb-filters-badge" style="display:none;margin-left:6px;background:#8b5cf6;color:#fff;font-size:9px;font-weight:800;padding:1px 5px;border-radius:99px">0</span></button>
       <button class="btn-s btn-p" onclick="openLeadModal()"><i class="fa-solid fa-plus" style="margin-right:4px"></i>Novo negócio</button>
       <button class="btn-s btn-g" onclick="miAbrir('negocios')" title="Traga contatos e negócios do HubSpot ou de um arquivo CSV / Excel"><i class="fa-solid fa-file-import" style="margin-right:4px"></i>Importar planilha ou HubSpot</button>
+      <button class="btn-s btn-g" data-so-gestao onclick="histAbrir()" title="Negócios arquivados: fora do funil e das métricas, sem ser apagados"><i class="fa-solid fa-box-archive" style="margin-right:4px"></i>Histórico<span id="hist-n" style="margin-left:5px;color:var(--text-muted)"></span></button>
       <button class="btn-s btn-g" data-so-gestao style="color:#ff5470;border-color:#5b1a29" onclick="resetFunnel()"><i class="fa-solid fa-trash-can" style="margin-right:4px"></i>Apagar todos</button>
     </div>
   </div>
@@ -6108,6 +6109,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <button class="cc-btn" type="button" onclick="ccInfra(true)"><i class="fa-solid fa-rotate"></i>Atualizar</button>
     </div>
   </header>
+  <div id="inf-b2"></div>
   <section class="cc-grade cc-g4" id="inf-medidores" aria-label="Medidores"></section>
   <!-- O quadro de status ocupa a largura toda, logo abaixo dos medidores: é o
        que se lê primeiro numa sala de controle. Cada linha: estado, o que está
@@ -12769,6 +12771,7 @@ async function saveMetrics(){
 let kbObjecoes={};
 async function loadKanban(){
   semDonoAlerta();
+  histContar();
   ppCarregar('kanban');
   const needsSellers = !sellers || !sellers.length;
   const [lists,ls,sl,obj] = await Promise.all([api('GET','/api/board/lists'), fetch('/api/leads').then(r=>r.json()).catch(()=>null), needsSellers ? fetch('/api/sellers').then(r=>r.json()).catch(()=>null) : Promise.resolve(null), api('GET','/api/objecoes/resumo?padrao=0').catch(()=>null)]);
@@ -17536,6 +17539,8 @@ function miTerminou(j){
   MIP.avisados.add(j.id);
   MIP.escondida=false;miPilulaDesenhar();
   if(j.status==='concluida')toast(`Importação concluída: ${miN(j.criados)} ${j.criados===1?'novo':'novos'}, ${miN(j.atualizados)} ${j.atualizados===1?'atualizado':'atualizados'}.`,'success');
+  // Issue #4 (B2): foi algo para o Histórico? O relatório abre sozinho, com quantos e como desarquivar o lote.
+  if(j.status==='concluida'&&j.arquivados>0)setTimeout(()=>miRelatorio(j.id),400);
   // As telas que mostram o que entrou se refazem.
   if(j.criados||j.atualizados){
     if(j.tipo!=='negocios'){contacts=[];if(currentTab==='contatos')loadContacts();}
@@ -17632,6 +17637,7 @@ async function miRelatorio(id){
       <div class="mi-cifra"><b>${miN(j.ignorados)}</b><span>ignorados (já estavam no JOE)</span></div>
       <div class="mi-cifra vermelho"><b>${miN(j.erros)}</b><span>não ${j.erros===1?'entrou':'entraram'}</span></div>
     </div>${status}
+    ${j.arquivados>0?miAviso('',esc(j.recado_historico||'')+(ehGestao()?` <span style="display:inline-flex;gap:6px;margin-left:6px"><button type="button" class="btn-s btn-g" onclick="histDesarquivar({importacao_id:${Number(j.id)}},this)">Desarquivar o lote</button><button type="button" class="btn-s btn-g" onclick="miFechar();histAbrir()">Abrir o Histórico</button></span>`:''),'fa-box-archive'):''}
     ${lista(d.erros,'Não entraram',j.erros)}${lista(d.avisos,'Entraram com ajuste')}${lista(d.ignorados,'Ignorados',j.ignorados)}
     ${!(d.erros||[]).length&&!(d.avisos||[]).length&&!(d.ignorados||[]).length&&miFinal(j)?miAviso('ok','Nenhuma linha com problema.'):''}`);
   const ver=[];
@@ -37466,6 +37472,7 @@ document.addEventListener('pointerleave',ccDicaEsconder);
 // INFRAESTRUTURA & SAÚDE
 // ═════════════════════════════════════════════════════════════════════════════
 async function ccInfra(manual){
+  if(manual||!ccInfra.b2)ccHistoricoB2();
   const r=await api('GET','/api/admin/infra');
   const vivo=document.getElementById('inf-vivo');
   if(!r||r.error){
@@ -37479,6 +37486,64 @@ async function ccInfra(manual){
 }
 function ccAtivo(){return document.body.classList.contains('cc');}
 
+// Issue #4 (B2): a correção dos dados já importados — o aviso no Command Center, com desfazer.
+async function ccHistoricoB2(){
+  ccInfra.b2=true;
+  const box=document.getElementById('inf-b2');if(!box)return;
+  const r=await api('GET','/api/admin/historico-b2');
+  if(!r||r.error||!r.feita||!r.arquivados){box.innerHTML='';return;}
+  const n=Number(r.arquivados).toLocaleString('pt-BR'),ainda=Number(r.ainda_arquivados||0);
+  box.innerHTML=r.desfeito_em
+    ?`<div class="cc-aviso" style="background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.3)"><i class="fa-solid fa-rotate-left"></i><span>Correção B2 desfeita em ${esc(new Date(r.desfeito_em).toLocaleString('pt-BR'))}: ${Number(r.desfeitos||0).toLocaleString('pt-BR')} negócio(s) voltaram ao funil.</span></div>`
+    :`<div class="cc-aviso" style="background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35)"><i class="fa-solid fa-box-archive" style="color:#22d3ee"></i><span style="flex:1">Correção B2 (#4): <b>${n}</b> negócio(s) importado(s) ainda aberto(s), com mais de 180 dias, de ${Number(r.empresas||0).toLocaleString('pt-BR')} empresa(s), foram para o Histórico. Saíram do funil e das métricas; nada foi apagado.${ainda!==Number(r.arquivados)?` (${ainda.toLocaleString('pt-BR')} continuam arquivados.)`:''}</span><button type="button" class="cc-btn" onclick="ccHistoricoB2Desfazer(this)"><i class="fa-solid fa-rotate-left"></i>Desfazer</button></div>`;
+}
+async function ccHistoricoB2Desfazer(btn){
+  if(btn.dataset.ok!=='1'){btn.dataset.ok='1';btn.innerHTML='<i class="fa-solid fa-rotate-left"></i>Confirmar: voltar todos ao funil';return;}
+  btn.disabled=true;
+  const r=await api('POST','/api/admin/historico-b2/desfazer',{});
+  if(!r||r.error){btn.disabled=false;toast((r&&r.error)||'Não deu para desfazer agora.','error');return;}
+  toast(`${Number(r.desarquivados||0).toLocaleString('pt-BR')} negócio(s) voltaram ao funil.`,'success');ccHistoricoB2();
+}
+// Issue #4 (B2): o Histórico da empresa — os arquivados, fora do funil e das métricas, consultáveis e com desarquivar.
+const HIST_FONTE={planilha:'Planilha',arquivo:'Arquivo',hubspot:'HubSpot'};
+async function histContar(){
+  const el=document.getElementById('hist-n');if(!el||!ehGestao())return;
+  const r=await api('GET','/api/historico');el.textContent=r&&r.n?`(${Number(r.n).toLocaleString('pt-BR')})`:'';
+}
+async function histAbrir(){
+  let ov=document.getElementById('hist-modal');
+  if(!ov){ov=document.createElement('div');ov.id='hist-modal';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px';ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});document.body.appendChild(ov);}
+  ov.innerHTML='<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="hist-t" style="max-width:760px;width:100%;max-height:88vh;overflow:auto"><p style="margin:0;color:var(--text-muted)">Carregando o Histórico…</p></div>';
+  const r=await api('GET','/api/historico');
+  const box=ov.firstElementChild;
+  if(!r||r.error){box.innerHTML=`<p style="color:#ff5470">${esc((r&&r.error)||'Não consegui abrir o Histórico agora.')}</p><button type="button" class="btn-s btn-g" onclick="document.getElementById('hist-modal').remove()">Fechar</button>`;return;}
+  const reais=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const data=d=>d?new Date(d).toLocaleDateString('pt-BR'):'—';
+  const lotes=(r.lotes||[]).map(l=>`<li style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border-subtle)"><span style="flex:1;font-size:12.5px">${l.importacao_id?`<b>Lote #${Number(l.importacao_id)}</b> · ${esc(HIST_FONTE[l.fonte]||'Importação')}${l.arquivo?' · '+esc(l.arquivo):''}${l.em?' · '+data(l.em):''}`:'<b>Arquivados à mão ou sem lote</b>'} — ${Number(l.n).toLocaleString('pt-BR')} negócio(s)</span>${l.importacao_id?`<button type="button" class="btn-s btn-g" onclick="histDesarquivar({importacao_id:${Number(l.importacao_id)}},this)">Desarquivar o lote</button>`:''}</li>`).join('');
+  const itens=(r.itens||[]).map(i=>`<tr><td style="padding:6px 8px">${esc(i.empresa||i.nome||'Negócio #'+i.id)}</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">${reais(i.valor)}</td><td style="padding:6px 8px">${data(i.data_criacao)}</td><td style="padding:6px 8px;color:var(--text-muted);font-size:11.5px">${esc(i.motivo_texto||'')}</td><td style="padding:6px 8px;text-align:right"><button type="button" class="btn-s btn-g" onclick="histDesarquivar({ids:[${Number(i.id)}]},this)">Desarquivar</button></td></tr>`).join('');
+  box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px"><h3 id="hist-t" style="margin:0;font-size:16px"><i class="fa-solid fa-box-archive" style="margin-right:7px;color:#22d3ee"></i>Histórico</h3><button type="button" class="btn-s btn-g" aria-label="Fechar" onclick="document.getElementById('hist-modal').remove()">Fechar</button></div>
+    <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-secondary);line-height:1.5">Negócios arquivados: não entram no funil, na receita, na meta, no ranking nem na projeção. Nada foi apagado — desarquivar devolve o negócio ao funil. <b>${Number(r.n||0).toLocaleString('pt-BR')}</b> negócio(s), ${reais(r.valor)}.</p>
+    ${lotes?`<p style="margin:10px 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)">Por lote</p><ul style="list-style:none;margin:0;padding:0">${lotes}</ul>`:''}
+    <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:14px 0"><label style="font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">Arquivar os negócios abertos criados antes de<input id="hist-antes" type="date" class="inp" style="max-width:180px"></label><button type="button" class="btn-s btn-g" onclick="histArquivarAntes(this)">Arquivar</button></div>
+    ${itens?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left;color:var(--text-muted);font-size:11px"><th style="padding:6px 8px">Negócio</th><th style="padding:6px 8px;text-align:right">Valor</th><th style="padding:6px 8px">Criado em</th><th style="padding:6px 8px">Por quê</th><th></th></tr></thead><tbody>${itens}</tbody></table></div>${r.n>r.limite?`<p style="font-size:11.5px;color:var(--text-muted)">Mostrando os ${r.limite} mais recentes.</p>`:''}`:'<p style="font-size:12.5px;color:var(--text-muted)">O Histórico está vazio.</p>'}`;
+}
+async function histDesarquivar(alvo,btn){
+  if(btn)btn.disabled=true;
+  const r=await api('POST','/api/historico/desarquivar',alvo);
+  if(!r||r.error){if(btn)btn.disabled=false;toast((r&&r.error)||'Não deu para desarquivar agora.','error');return;}
+  toast(`${Number(r.desarquivados||0).toLocaleString('pt-BR')} negócio(s) voltaram ao funil.`,'success');
+  histContar();if(document.getElementById('hist-modal'))histAbrir();if(currentTab==='kanban')loadKanban();
+}
+async function histArquivarAntes(btn){
+  const v=(document.getElementById('hist-antes')||{}).value;
+  if(!v){toast('Escolha a data.','info');return;}
+  btn.disabled=true;
+  const r=await api('POST','/api/historico/arquivar',{antes_de:v});
+  btn.disabled=false;
+  if(!r||r.error){toast((r&&r.error)||'Não deu para arquivar agora.','error');return;}
+  toast(`${Number(r.arquivados||0).toLocaleString('pt-BR')} negócio(s) aberto(s) foram para o Histórico.`,'success');
+  histContar();histAbrir();if(currentTab==='kanban')loadKanban();
+}
 function ccInfraDesenhar(r){
   const m=r.maquina||{},b=r.banco||{},s=r.servidor||{};
   const sub=document.getElementById('inf-sub');
