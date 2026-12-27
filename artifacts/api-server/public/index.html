@@ -5964,7 +5964,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <h2 style="color:#ededed;font-weight:900;font-size:26px;margin:0;letter-spacing:-.5px">O CRM que transforma esforço em receita</h2>
     <p style="color:#a1a1a1;font-size:13.5px;margin:10px auto 0;max-width:580px;line-height:1.6">Pipeline inteligente, disparo por WhatsApp e IA comercial num só lugar. Comece grátis e faça upgrade quando o time acelerar — sem fidelidade, sem burocracia.</p>
     <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:18px auto 0;max-width:640px;color:#b3b3b3;font-size:11.5px;font-weight:600">
-      <span><img src="joe-logo.png" alt="JOE" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:5px">JOE, assistente de IA, a partir do Pro</span>
+      <span><img src="joe-logo.png" alt="JOE" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:5px">JOE, assistente de IA, a partir do Essential</span>
       <span><i class="fa-solid fa-bolt" style="color:#f59e0b;margin-right:5px"></i>Setup em minutos</span>
       <span><i class="fa-solid fa-shield-halved" style="color:#2fe08a;margin-right:5px"></i>Conformidade LGPD</span>
     </div>
@@ -32006,7 +32006,7 @@ function aprCopiar(){
             ? '<p class="p51-txt" style="color:var(--warning-text,#f59e0b)"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> O Agente WhatsApp usa os tokens de IA: some ao menos um Pacote de IA (ou compre créditos avulsos depois).</p>' : '';
         box.innerHTML =
             '<section class="p51-caixa' + (atual ? ' p51-atual' : '') + '" id="plan-card-personalizado" aria-label="Plano Custom">'
-            + '<div class="p51-cab"><p class="p51-nome" style="color:#22d3ee">PERSONALIZADO · MONTE O SEU</p>' + (atual ? '<span class="p51-selo">SEU PLANO ATUAL</span>' : '') + '</div>'
+            + '<div class="p51-cab"><p class="p51-nome" style="color:#22d3ee">CUSTOM · MONTE O SEU</p>' + (atual ? '<span class="p51-selo">SEU PLANO ATUAL</span>' : '') + '</div>'
             + '<p class="p51-txt"><b style="color:var(--text-primary)">' + escH(reais(noCiclo(c.base))) + '/' + por + ' de base:</b> o Gratuito (Kanban, Contatos, Equipe, Agenda, E-mail e Ranking) com até ' + c.vendedores
             + ' vendedores (+ ' + escH(reais(noCiclo(c.avulso || 29))) + '/' + por + ' por vendedor a mais). Some só os módulos que a sua operação usa:</p>'
             + '<div class="p51-mods">' + mods + '</div>' + semIa
@@ -33342,7 +33342,7 @@ function aprCopiar(){
 
     const estilo = document.createElement('style');
     estilo.textContent = [
-        '#plan-grid.pl54-trilho{display:flex!important;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:16px 2px 16px;margin:0 auto;max-width:none!important;align-items:stretch;scrollbar-width:thin}',
+        '#plan-grid.pl54-trilho{display:flex!important;justify-content:safe center;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:16px 2px 16px;margin:0 auto;max-width:none!important;align-items:stretch;scrollbar-width:thin}',
         '#plan-grid.pl54-trilho>.plan-card{flex:1 1 0;min-width:184px;max-width:330px;scroll-snap-align:start;display:flex;flex-direction:column;padding:20px 14px}',
         '#plan-grid.pl54-trilho .pl54-para{min-height:50px}',
         '.pl54-cards textarea,.pl54-cards input{font-family:inherit}',
@@ -33434,7 +33434,7 @@ function aprCopiar(){
         const anual = ciclo() === 'anual';
         return '<div class="plan-card pl54-pers' + (meu ? ' current-plan' : '') + '" id="plan-card-personalizado">' + (meu ? '<div class="plan-current-badge">SEU PLANO ATUAL</div>' : '')
             + '<div style="width:44px;height:44px;background:#0c2a33;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-sliders" style="color:#22d3ee;font-size:18px"></i></div>'
-            + '<p style="color:#22d3ee;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">PERSONALIZADO</p>'
+            + '<p style="color:#22d3ee;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">CUSTOM</p>'
             + '<p style="color:var(--text-secondary);font-size:11.5px;margin:6px auto 10px;line-height:1.45" class="pl54-para">Monte o seu: marque só as funcionalidades que a sua operação usa.</p>'
             + '<p class="pl54-preco">' + precoCurto(noCiclo(pers.base)) + '<span style="font-size:14px;font-weight:700">/' + (anual ? 'ano' : 'mês') + '</span></p>'
             + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px">a partir de · a base, sem fidelidade</p>'
@@ -33482,7 +33482,7 @@ function aprCopiar(){
             contratado: u.personalizado ? 'personalizado' : u.enterprise ? 'enterprise' : (u.contratado || (typeof currentPlan !== 'undefined' ? currentPlan : 'free')),
             vigente: u.plano || 'free', emTeste: !!u.em_teste, dias: u.teste_dias_restantes, recomendado: u.plano_recomendado,
         };
-        // No app instalado pela loja, os cinco planos (a loja vende do Standard ao Ultra); o Custom e o Enterprise, não.
+        // No app instalado pela loja, os cinco planos (a loja vende do Starter ao Scale); o Custom e o Enterprise, não.
         const planos = v.planos || [];
         grid.style.cssText = '';
         grid.className = 'pl54-trilho';

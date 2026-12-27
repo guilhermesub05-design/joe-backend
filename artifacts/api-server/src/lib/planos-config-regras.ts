@@ -80,7 +80,7 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
 export const PLANOS_PADRAO: Record<Plano, TextoDoCard> = {
   // Reformulação PME (#17, 26/12/2026).
   free: { para: "Para conhecer o JOE: o funil e a agenda.", extras: [] },
-  standard: { para: "O básico para organizar as vendas: até 2 usuários.", extras: ["Follow-ups com lembrete na Agenda", "Sem o agente de IA"] },
+  standard: { para: "O básico para organizar as vendas: até 2 usuários.", extras: ["Follow-ups com lembrete na Agenda"] },
   pro: { para: "Para o time vender com processo e a IA junto: até 3 usuários.", extras: ["Score de qualificação de leads", "Perfil DISC da equipe"] },
   business: {
     para: "Para a empresa em crescimento que quer o caixa e a margem à vista: até 8 usuários.",
@@ -88,7 +88,7 @@ export const PLANOS_PADRAO: Record<Plano, TextoDoCard> = {
   },
   ultra: {
     para: "Para a operação estruturada, com a sua marca: até 15 usuários.",
-    extras: ["*O Copilot nas reuniões e nas ligações gravadas", "Portal do cliente: agendamento e aceite online com a sua marca"],
+    extras: ["*O Copilot nas reuniões e nas ligações gravadas"],
   },
 };
 export const ENTERPRISE_PADRAO: TextoDoCard = {
