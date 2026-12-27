@@ -47,7 +47,7 @@ export type Metricas = {
   ritmo: Ritmo;
   projecao: { no_ritmo: number; com_funil: number; funil_aberto_ponderado: number };
   /** Um por vendedor da Equipe e, na visão da empresa, a linha "Sem dono" (id null) com o que não é de ninguém da Equipe: a soma fecha com a receita do mês. */
-  por_vendedor: { id: number | null; nome: string; receita_mes: number; fechado_crm: number; vendas_avulsas: number; cota: number | null; pct_da_cota: number | null }[];
+  por_vendedor: { id: number | null; nome: string; receita_mes: number; fechado_crm: number; vendas_avulsas: number; cota: number | null; pct_da_cota: number | null; negocios_sem_dono?: number }[];
   mrr: { valor: number; rotulo: string; informado_em: string | null } | null;
 };
 
@@ -148,7 +148,9 @@ export function metricasDoMes(e: {
     const daEquipe = new Set(e.vendedores.map((v) => v.id));
     const f = r2(ganhosDoMes.filter((l) => l.sellerId == null || !daEquipe.has(l.sellerId)).reduce((s, l) => s + l.valor, 0));
     const a = r2(vendasDoMes.filter((x) => !daEquipe.has(x.sellerId)).reduce((s, x) => s + x.valor, 0));
-    if (f + a > 0) porVendedor.push({ id: null, nome: "Sem dono", receita_mes: r2(f + a), fechado_crm: f, vendas_avulsas: a, cota: null, pct_da_cota: null });
+    // Validação do Charlie: a linha aparece sempre que houver negócio aberto sem dono, mesmo com a receita do mês zerada.
+    const semDonoAbertos = negocios.filter((l) => (l.sellerId == null || !daEquipe.has(l.sellerId)) && l.listId != null && !ganhoIds.has(l.listId) && !perdaIds.has(l.listId) && !ehGanho(l, ganhoIds)).length;
+    if (f + a > 0 || semDonoAbertos > 0) porVendedor.push({ id: null, nome: "Sem dono", receita_mes: r2(f + a), fechado_crm: f, vendas_avulsas: a, cota: null, pct_da_cota: null, negocios_sem_dono: semDonoAbertos });
   }
 
   return {
