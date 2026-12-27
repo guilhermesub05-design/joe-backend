@@ -6470,16 +6470,16 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <button type="button" class="btn-s btn-g" onclick="iaTetoSalvar()">Salvar o teto</button>
       <small style="color:var(--text-muted);flex-basis:100%">Para segurar o uso interno: batido o teto, a IA para até o mês virar (o resto do JOE segue). Vazio tira o teto.</small>
     </div>
-    <div id="cfg-ia-pacote" class="cfg-ia-pacote" style="display:none;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--border-color,#262626);border-radius:10px;max-width:560px">
+    </div>
+    <div id="mia-box" class="mia-box">
+      <span id="mia-status" class="mia-status">Carregando a conta de IA...</span>
+      <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essential 300, Pro 1.000, Scale 2.500); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
+    <div id="cfg-ia-pacote" class="cfg-ia-pacote" style="display:none;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--border-color,#262626);border-radius:10px;max-width:560px">
       <p id="cfg-ia-regra" style="margin:0 0 8px;font-size:12px;color:var(--text-secondary);line-height:1.5"></p>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span id="cfg-ia-pacote-txt" style="font-size:13px;color:var(--text-primary);flex:1;min-width:220px"></span>
         <button type="button" id="cfg-ia-pacote-btn" class="btn-s btn-p" onclick="if(window.joeComprarCreditosIa)window.joeComprarCreditosIa()"><i class="fa-solid fa-plus" style="margin-right:5px"></i>Comprar pacote extra</button>
       </div>
-    </div>
-    <div id="mia-box" class="mia-box">
-      <span id="mia-status" class="mia-status">Carregando a conta de IA...</span>
-      <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essential 300, Pro 1.000, Scale 2.500); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
       <div class="mia-acoes"><button type="button" class="btn-p" id="mia-conectar" onclick="miaConectar()"><i class="fa-solid fa-plug" style="margin-right:6px"></i>Conectar com a OpenRouter (1 clique)</button><button type="button" class="btn-g" id="mia-desconectar" onclick="miaDesconectar()" style="display:none">Desconectar</button><a class="btn-g" href="https://openrouter.ai" target="_blank" rel="noopener">Abrir a OpenRouter</a></div>
       <p id="mia-so-diretor" class="mia-dica" style="display:none">Quem conecta e desconecta a conta é o diretor da empresa.</p>
       <div id="mia-cerebro-box" style="display:none;margin-top:12px;max-width:460px"><label class="lbl" for="mia-cerebro">O cérebro do JOE</label><select id="mia-cerebro" class="inp" onchange="miaCerebro(this.value)"></select><p id="mia-cerebro-txt" class="mia-dica" style="margin-top:6px"></p></div>
@@ -26163,23 +26163,33 @@ window.joeExecutarComandos = function (lista) {
 async function iaTetoCarregar(){
   const box=document.getElementById('cfg-ia-teto');if(!box||typeof api!=='function')return;
   const r=await api('GET','/api/ia/carteira');
-  iaPacoteMostrar(r);
   if(!r||r.error||!r.carteira||!r.pode_mudar_teto){box.style.display='none';return;}
   box.style.display='flex';
   const t=r.carteira.conversas&&r.carteira.conversas.teto;const i=document.getElementById('cfg-ia-teto-n');if(i)i.value=t==null?'':String(t);
 }
 // Validação do Charlie: a regra de conversão (1 conversa = 4.000 tokens, arredondado para cima) e o pacote extra com preço e botão.
-function iaPacoteMostrar(r){
+// Validação da 123: a regra aparece SEMPRE na Minha IA; o pacote extra, com preço e botão para quem está na IA do JOE,
+// e só citado com o preço para quem usa a IA da própria empresa (o consumo aí é direto com o provedor) ou está no Gratuito.
+async function iaPacoteCarregar(conta){
+  const box=document.getElementById('cfg-ia-pacote');if(!box||typeof api!=='function')return;
+  const r=await api('GET','/api/ia/carteira');
+  iaPacoteMostrar(r&&!r.error?r:{},conta||{});
+}
+function iaPacoteMostrar(r,conta){
   const box=document.getElementById('cfg-ia-pacote');if(!box)return;
-  const c=r&&!r.error&&r.carteira;
-  if(!c||c.isenta||c.plano==='free'){box.style.display='none';return;}
+  const c=r.carteira||null;
   box.style.display='';
-  const regra=(c.conversas&&c.conversas.regra)||r.regra||'';
+  const regra=(c&&c.conversas&&c.conversas.regra)||r.regra||'1 conversa = 4.000 tokens de IA (a média de uma pergunta com a resposta). O consumo aparece arredondado para cima.';
   document.getElementById('cfg-ia-regra').textContent='Como contamos: '+regra;
   const p=r.pacote||{conversas:250,preco:30,max_no_mes:10};
-  const reais=Number(p.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  document.getElementById('cfg-ia-pacote-txt').innerHTML='<b>Pacote extra:</b> +'+Number(p.conversas).toLocaleString('pt-BR')+' conversas por '+reais+' (não expira), até '+p.max_no_mes+' pacotes por mês.';
-  const b=document.getElementById('cfg-ia-pacote-btn');if(b)b.style.display=r.pode_comprar?'':'none';
+  const oferta='+'+Number(p.conversas).toLocaleString('pt-BR')+' conversas por '+Number(p.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' (não expira), até '+p.max_no_mes+' pacotes por mês';
+  const propria=!!(conta&&conta.conectada);
+  const gratis=!!(c&&c.plano==='free');
+  const txt=document.getElementById('cfg-ia-pacote-txt');
+  txt.innerHTML=propria?'<b>Pacote extra da IA do JOE:</b> '+oferta+'. Com a IA da sua empresa conectada, o consumo é direto com o provedor e não usa pacote.'
+    :gratis?'<b>Pacote extra:</b> '+oferta+', nos planos com a IA do JOE (a partir do Essential).'
+    :'<b>Pacote extra:</b> '+oferta+'.';
+  const b=document.getElementById('cfg-ia-pacote-btn');if(b)b.style.display=(!propria&&!gratis&&r.pode_comprar)?'':'none';
 }
 async function iaTetoSalvar(){
   const v=(document.getElementById('cfg-ia-teto-n')||{}).value;
@@ -33810,9 +33820,10 @@ function aprCopiar(){
         const r = await api('GET', '/api/ia/conta');
         if (!r || r.error) { st.className = 'mia-status'; st.textContent = 'Não consegui ler a conta de IA agora.'; return null; }
         st.className = 'mia-status' + (r.conectada ? ' ok' : r.cliente ? ' off' : '');
+        if (typeof iaPacoteCarregar === 'function') iaPacoteCarregar(r);
         st.textContent = r.conectada ? 'Conectada: ' + r.nome + '. A IA do JOE sai pela conta de vocês.'
             : r.chave_invalida ? 'A chave salva não é uma chave de API. Conecte de novo.'
-            : r.cliente ? 'Não conectada: a IA do JOE fica desligada até vocês conectarem.'
+            : r.cliente ? 'IA da empresa não conectada: vocês usam a IA do JOE, com as conversas do plano (conectar a conta de vocês é opcional).'
             : 'A sua empresa usa a IA da plataforma (conectar uma conta é opcional).';
         const c = $('mia-conectar'), d = $('mia-desconectar');
         ver(c, !!r.pode_conectar);
