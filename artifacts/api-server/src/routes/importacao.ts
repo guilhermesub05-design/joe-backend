@@ -18,7 +18,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Router, type IRouter } from "express";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { db, contactsTable, leadsTable, sellersTable, boardListsTable, auditLogsTable, leadHistoryTable } from "@workspace/db";
+import { db, contactsTable, leadsTable, sellersTable, boardListsTable, auditLogsTable, leadHistoryTable, importacoesTable } from "@workspace/db";
+import { vaiParaHistorico, recadoDoHistorico, MOTIVO } from "../lib/historico-regras";
 import { ownerId } from "../lib/tenant";
 import { alcance } from "../lib/alcance";
 import {
@@ -155,16 +156,20 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
   const quem = req.user?.name ?? "Sistema";
 
   const ignorados: Ocorrencia[] = [], erros: Ocorrencia[] = [], avisos: Ocorrencia[] = [];
-  let nIgnorados = 0, nErros = 0, ganhosSemData = 0, datasCompletadas = 0;
+  let nIgnorados = 0, nErros = 0, ganhosSemData = 0, datasCompletadas = 0, arquivados = 0, loteId: number | null = null;
+  const agora = new Date();
   const criados = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${TRAVA_IMPORTACAO}, ${oid})`);
     const existentes = await tx
       .select({
         id: leadsTable.id, empresa: leadsTable.empresa, nome: leadsTable.nome, email: leadsTable.email, telefone: leadsTable.telefone,
         valor: leadsTable.valor, estagio: leadsTable.estagio, listId: leadsTable.listId, closedAt: leadsTable.closedAt,
+        externoOrigem: leadsTable.externoOrigem, externoId: leadsTable.externoId,
       })
       .from(leadsTable)
       .where(eq(leadsTable.ownerId, oid));
+    // Issue #4: o id da planilha deduplica a reimportação (mesmo com valor ou contato mudado).
+    const idsExternos = new Set(existentes.filter((x) => x.externoOrigem === "planilha" && x.externoId).map((x) => x.externoId!));
 
     // As colunas do Kanban (lib/planilha.ts, colunaDoEstagio). Empresa que
     // ainda não abriu o Kanban não tem nenhuma: o negócio fica sem coluna e o
@@ -236,6 +241,11 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
         else closedAt = dt;
       }
       const chave = chaveDoNegocio({ empresa, nome, email, telefone, valor });
+      const externoId = celula(l.id_externo, 120);
+      if (externoId && idsExternos.has(externoId)) {
+        nIgnorados++; anotar(ignorados, { linha, motivo: `Esse negócio já foi importado (ID ${externoId} da planilha).` });
+        return;
+      }
       if (vistas.has(chave)) {
         const semData = ganhoSemData.get(chave);
         if (closedAt && semData !== undefined) {
@@ -248,7 +258,19 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
         return;
       }
       vistas.add(chave);
+      if (externoId) idsExternos.add(externoId);
       if (estagio === "ganho" && !closedAt) ganhosSemData++;
+      // Issue #4: a data original (nunca no futuro). Sem ela, vale a de hoje, como antes.
+      let dataCriacao: Date | null = null;
+      if (preenchido(l.criacao)) {
+        const dt = lerData(l.criacao);
+        if (!dt) ajustes.push(`Data de criação "${celula(l.criacao, 40)}" não é uma data: ficou a de hoje.`);
+        else if (depoisDeHoje(dt)) ajustes.push(`Data de criação no futuro (${celula(l.criacao, 40)}): ficou a de hoje.`);
+        else dataCriacao = dt;
+      }
+      // Aberto e antigo (mais de 180 dias) vai para o Histórico; ganho e perdido contam só no mês deles.
+      const historico = vaiParaHistorico({ aberto: estagio !== "ganho" && estagio !== "perdido", dataOriginal: dataCriacao, agora });
+      if (historico) arquivados++;
       ajustes.forEach((motivo) => anotar(avisos, { linha, motivo }));
       const position = listId !== null ? proxima.get(listId) ?? 0 : 0;
       if (listId !== null) proxima.set(listId, position + 1);
@@ -259,6 +281,10 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
         estagio: estagio === "perdido" ? "prospeccao" : estagio,
         segmento: celula(l.segmento, 120), origem: celula(l.origem, 120) ?? "Planilha", obs: celula(l.obs, 2000),
         sellerId: donoDaLinha(a, l, linha, equipe, avisos), listId, position, closedAt,
+        ...(dataCriacao ? { dataCriacao } : {}),
+        ...(externoId ? { externoOrigem: "planilha", externoId } : {}),
+        importadoEm: agora,
+        ...(historico ? { arquivadoEm: agora, arquivadoMotivo: MOTIVO.importacao } : {}),
       });
     });
 
@@ -275,6 +301,15 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
       }
       return 0;
     }
+    // Issue #4: a importação vira um lote (o mesmo registro da migração): é por ele que se desarquiva tudo de uma vez.
+    const [lote] = await tx.insert(importacoesTable).values({
+      ownerId: oid, criadoPor: req.user?.userId ?? null, criadoPorNome: quem, gestao, vendedorId: a.tipo === "meus" ? a.sellerId : null,
+      tipo: "negocios", fonte: "planilha", status: "concluida", total: pedido.linhas.length, recebidas: pedido.linhas.length,
+      processadas: pedido.linhas.length, criados: novos.length, ignorados: nIgnorados, erros: nErros,
+      detalhes: { arquivados }, iniciadaEm: agora, concluidaEm: agora, avisado: true,
+    }).returning({ id: importacoesTable.id });
+    loteId = lote!.id;
+    for (const n of novos) n.importacaoId = loteId;
     const feitos = await tx.insert(leadsTable).values(novos).returning({ id: leadsTable.id, listId: leadsTable.listId });
     // A entrada na coluna vai para o histórico, como no card criado à mão
     // (leads.ts): é dela que o Gargalo por Etapa conta o tempo em cada etapa.
@@ -287,11 +322,11 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
       ownerId: oid,
       operador: quem,
       evento: "IMPORTACAO_PLANILHA",
-      detalhes: `${feitos.length} negócio(s) importado(s) de planilha; ${nIgnorados} repetido(s) ignorado(s)${datasCompletadas ? ` (${datasCompletadas} receberam a data de fechamento)` : ""}; ${nErros} linha(s) não entraram.`,
+      detalhes: `Lote #${loteId}: ${feitos.length} negócio(s) importado(s) de planilha${arquivados ? ` (${arquivados} aberto(s) com mais de 180 dias foram para o Histórico)` : ""}; ${nIgnorados} repetido(s) ignorado(s)${datasCompletadas ? ` (${datasCompletadas} receberam a data de fechamento)` : ""}; ${nErros} linha(s) não entraram.`,
     });
     return feitos.length;
   });
-  res.json({ criados, ignorados: nIgnorados, erros: nErros, ganhosSemData, datasCompletadas, detalhes: { ignorados, erros, avisos } });
+  res.json({ criados, ignorados: nIgnorados, erros: nErros, ganhosSemData, datasCompletadas, arquivados, importacao_id: loteId, recado_historico: recadoDoHistorico(arquivados), detalhes: { ignorados, erros, avisos } });
 });
 
 export default router;

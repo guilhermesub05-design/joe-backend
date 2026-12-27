@@ -1,7 +1,7 @@
 // A fonte única de receita, meta e MRR (issue #3): lê o banco uma vez e passa
 // para a conta pura (metricas-regras.ts). Dashboard, Equipe, Ranking, painel
 // do vendedor, JOE AI e resumo semanal chamam daqui.
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, lt, isNull } from "drizzle-orm";
 import { db, leadsTable, boardListsTable, salesTable, sellersTable, settingsTable } from "@workspace/db";
 import { metricasDoMes, referenciaDoMes, type Metricas } from "./metricas-regras";
 
@@ -29,7 +29,7 @@ async function carregarMetricasDosMeses(oid: number, refs: Date[], o: { sellerId
     db.select({
       id: leadsTable.id, nome: leadsTable.nome, empresa: leadsTable.empresa, valor: leadsTable.valor, sellerId: leadsTable.sellerId,
       listId: leadsTable.listId, estagio: leadsTable.estagio, closedAt: leadsTable.closedAt,
-    }).from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    }).from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))), // #4: o Histórico fica fora
     db.select({ id: boardListsTable.id, position: boardListsTable.position, isWon: boardListsTable.isWon, isLost: boardListsTable.isLost })
       .from(boardListsTable).where(eq(boardListsTable.ownerId, oid)),
     db.select({ id: salesTable.id, sellerId: salesTable.sellerId, produto: salesTable.productName, valor: salesTable.value, criadaEm: salesTable.createdAt })

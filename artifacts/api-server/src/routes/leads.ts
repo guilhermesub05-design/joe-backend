@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, isNull, isNotNull } from "drizzle-orm";
 import { db, leadsTable, boardListsTable, auditLogsTable, leadHistoryTable, sellersTable, contactsTable, objecoesTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
 import { alcance, condDoAlcance, vendedorDoQueSeCria } from "../lib/alcance";
@@ -21,6 +21,9 @@ function toJSON(l: typeof leadsTable.$inferSelect) {
     list_id: l.listId,
     position: l.position,
     closed_at: l.closedAt,
+    importado_em: l.importadoEm,
+    arquivado_em: l.arquivadoEm,
+    arquivado_motivo: l.arquivadoMotivo,
     motivo_perda: l.motivoPerda,
     motivo_perda_detalhe: l.motivoPerdaDetalhe,
     origem: l.origem,
@@ -81,6 +84,10 @@ router.get("/leads", async (req, res): Promise<void> => {
   if (estagio && typeof estagio === "string") {
     conds.push(eq(leadsTable.estagio, estagio as "prospeccao" | "qualificado" | "negociacao" | "ganho"));
   }
+  // Issue #4 (B2): o Histórico fica fora do funil do dia a dia. ?historico=1 traz só ele; ?historico=todos, tudo.
+  const h = req.query.historico;
+  if (h === "1" || h === "so") conds.push(isNotNull(leadsTable.arquivadoEm));
+  else if (h !== "todos") conds.push(isNull(leadsTable.arquivadoEm));
 
   const leads = await db
     .select()

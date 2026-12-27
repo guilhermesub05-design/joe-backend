@@ -54,7 +54,7 @@ export async function resumoDaEmpresa(oid: number, semana: Semana): Promise<Resu
     db.select({
       id: leadsTable.id, nome: leadsTable.nome, empresa: leadsTable.empresa, valor: leadsTable.valor, listId: leadsTable.listId,
       estagio: leadsTable.estagio, sellerId: leadsTable.sellerId, closedAt: leadsTable.closedAt, dataCriacao: leadsTable.dataCriacao,
-    }).from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    }).from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db.select({ id: boardListsTable.id, isWon: boardListsTable.isWon, isLost: boardListsTable.isLost }).from(boardListsTable).where(eq(boardListsTable.ownerId, oid)),
     db.select({ id: sellersTable.id, name: sellersTable.name }).from(sellersTable).where(eq(sellersTable.ownerId, oid)),
     db.select({ metaMensal: settingsTable.metaMensal, metaDefinida: settingsTable.metaDefinida })

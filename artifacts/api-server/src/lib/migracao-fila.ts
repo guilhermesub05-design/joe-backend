@@ -43,6 +43,7 @@ import {
   type Ocorrencia, type Politica, type DonoDoHubspot,
 } from "./migracao-regras";
 import { clienteDoHubspot, ErroDoHubspot, PROPRIEDADES_DA_EMPRESA, PROPRIEDADES_DO_CONTATO_ASSOCIADO, type ClienteDoHubspot, type Registro } from "./hubspot";
+import { vaiParaHistorico, MOTIVO } from "./historico-regras";
 
 export const INSTANCIA_DA_FILA = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
 // As variáveis JOE_TESTE_* existem só para os testes de ponta a ponta (derrubar
@@ -55,7 +56,7 @@ export const TRAVA_IMPORTACAO = 7343;
 
 type Linha = { n: number; dados: Record<string, unknown> };
 type Ocorrencias = { erros: Ocorrencia[]; ignorados: Ocorrencia[]; avisos: Ocorrencia[] };
-type Contas = { processadas: number; criados: number; atualizados: number; ignorados: number; erros: number };
+type Contas = { processadas: number; criados: number; atualizados: number; ignorados: number; erros: number; arquivados?: number };
 type Membro = { id: number; name: string; email: string | null };
 
 type Contexto = {
@@ -359,7 +360,9 @@ async function gravarLote(ctx: Contexto, fase: "contatos" | "negocios", linhas: 
           atualizados: sql`${importacoesTable.atualizados} + ${contas.atualizados}`,
           ignorados: sql`${importacoesTable.ignorados} + ${contas.ignorados}`,
           erros: sql`${importacoesTable.erros} + ${contas.erros}`,
-          cursor, detalhes: ocorr, batimento: new Date(),
+          cursor, batimento: new Date(),
+          // Issue #4: quantos negócios abertos e antigos foram para o Histórico neste lote (somados ao que já havia).
+          detalhes: sql`${JSON.stringify(ocorr)}::jsonb || jsonb_build_object('arquivados', coalesce((${importacoesTable.detalhes}->>'arquivados')::int, 0) + ${contas.arquivados ?? 0}::int)`,
         }).where(eq(importacoesTable.id, ctx.job.id));
         return "ok" as const;
       });
@@ -656,7 +659,11 @@ async function gravarNegocios(tx: Tx, ctx: Contexto, linhas: Linha[], contas: Co
       ...(c.dataCriacao ? { dataCriacao: c.dataCriacao } : {}),
       closedAt: c.closedAt, motivoPerda: c.motivoPerda, motivoPerdaDetalhe: c.motivoPerdaDetalhe,
       externoId: c.externoId, externoOrigem: c.externoOrigem, importacaoId: ctx.job.id,
+      // Issue #4 (B2): marcado como importado; aberto com a data original de mais de 180 dias vai para o Histórico.
+      importadoEm: agora,
+      ...(vaiParaHistorico({ aberto: etapa.tipo === "aberta", dataOriginal: c.dataCriacao, agora }) ? { arquivadoEm: agora, arquivadoMotivo: MOTIVO.importacao } : {}),
     }));
+    contas.arquivados = (contas.arquivados ?? 0) + linhasNovas.filter((x) => "arquivadoEm" in x).length;
     const feitos = await tx.insert(leadsTable).values(linhasNovas).returning({ id: leadsTable.id });
     if (feitos.length !== novos.length) throw new Error("o banco devolveu menos negócios do que foram gravados");
     contas.criados += feitos.length;

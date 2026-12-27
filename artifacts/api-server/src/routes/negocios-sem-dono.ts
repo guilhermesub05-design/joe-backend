@@ -19,6 +19,7 @@ async function condSemDono(oid: number) {
   const ids = equipe.map((s) => s.id), perdas = perdidas.map((l) => l.id);
   return and(
     eq(leadsTable.ownerId, oid),
+    isNull(leadsTable.arquivadoEm), // #4: o Histórico não pede dono
     ids.length ? or(isNull(leadsTable.sellerId), notInArray(leadsTable.sellerId, ids)) : sql`true`,
     perdas.length ? or(isNull(leadsTable.listId), notInArray(leadsTable.listId, perdas)) : sql`true`,
   );

@@ -55,6 +55,13 @@ export const leadsTable = pgTable("leads", {
   externoOrigem: text("externo_origem"),
   externoId: text("externo_id"),
   importacaoId: integer("importacao_id"),
+  // Issue #4 (B2): quando o negócio entrou por importação (planilha ou migração), e o Histórico. Arquivado
+  // fica fora das métricas operacionais (receita, meta, ranking, funil, projeção, gargalo), sem ser apagado:
+  // aparece no filtro Histórico e volta com "Desarquivar". O motivo diz quem arquivou ("importacao_180d",
+  // "b2_boot", "manual").
+  importadoEm: timestamp("importado_em", { withTimezone: true }),
+  arquivadoEm: timestamp("arquivado_em", { withTimezone: true }),
+  arquivadoMotivo: text("arquivado_motivo"),
   // A campanha que trouxe o lead (Marketing): as UTMs da página em que ele
   // preencheu o formulário (captura do site) ou digitadas. utm_campaign é a
   // chave que liga o lead à campanha cadastrada (mkt_campanhas.utm_campaign).

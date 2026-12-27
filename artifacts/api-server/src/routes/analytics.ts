@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, asc, desc, gte } from "drizzle-orm";
+import { eq, and, asc, desc, gte, isNull } from "drizzle-orm";
 import { db, leadsTable, sellersTable, settingsTable, boardListsTable, leadHistoryTable, metricSnapshotsTable, salesTable, productsTable } from "@workspace/db";
 import { soGestao } from "../lib/portas-da-gestao";
 import { lerCentavos } from "../lib/precificacao-regras";
@@ -80,7 +80,7 @@ router.get("/analytics", async (req, res): Promise<void> => {
   // "Ganho" = card em uma lista marcada como is_won. Fallback para o estágio
   // legado quando o portal ainda não tem listas criadas.
   const [leads, wonLists, sellers, [cfg], retratos] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db.select({ id: boardListsTable.id }).from(boardListsTable).where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isWon, true))),
     db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid)),
     // Metas e custos vêm das configurações manuais do portal (Dashboard).
@@ -199,7 +199,7 @@ router.get("/analytics/insights", async (req, res): Promise<void> => {
   const oid = ownerId(req);
 
   const [leads, lists, history] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db
       .select()
       .from(boardListsTable)
@@ -325,7 +325,7 @@ router.get("/analytics/insights", async (req, res): Promise<void> => {
 router.get("/analytics/by-seller", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const [leads, sellers, lists, history] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid)),
     db.select().from(boardListsTable).where(eq(boardListsTable.ownerId, oid)),
     db
@@ -461,7 +461,7 @@ router.get("/analytics/gargalo", async (req, res): Promise<void> => {
 router.get("/analytics/cohort", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const [leads, lists] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db.select().from(boardListsTable).where(eq(boardListsTable.ownerId, oid)),
   ]);
   const wonSet = new Set(lists.filter((l) => l.isWon).map((l) => l.id));
@@ -543,7 +543,7 @@ router.get("/analytics/goal-pace", async (req, res): Promise<void> => {
 router.get("/analytics/motivos-perda", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const [leads, sellers] = await Promise.all([
-    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid))),
+    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db.select().from(sellersTable).where(eq(sellersTable.ownerId, oid)),
   ]);
   const perdidos = leads.filter((l) => l.motivoPerda != null);
@@ -593,7 +593,7 @@ router.get("/analytics/motivos-perda", async (req, res): Promise<void> => {
 router.get("/analytics/origem", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const [leads, wonLists] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db.select({ id: boardListsTable.id }).from(boardListsTable).where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isWon, true))),
   ]);
   const wonSet = new Set(wonLists.map((l) => l.id));
@@ -620,7 +620,7 @@ router.get("/analytics/origem", async (req, res): Promise<void> => {
 router.get("/analytics/funnel", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const [leads, lists] = await Promise.all([
-    db.select().from(leadsTable).where(eq(leadsTable.ownerId, oid)),
+    db.select().from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
     db.select().from(boardListsTable).where(eq(boardListsTable.ownerId, oid)).orderBy(asc(boardListsTable.position), asc(boardListsTable.id)),
   ]);
 
