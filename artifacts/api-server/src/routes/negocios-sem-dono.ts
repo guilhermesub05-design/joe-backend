@@ -1,6 +1,7 @@
 // Negócios sem dono (issue #5): o que não é de ninguém da Equipe (sem vendedor,
 // ou de um vendedor removido) e ainda não foi perdido. A gestão vê a lista e
 // atribui; nada é atribuído sozinho, e quem já tem dono não é tirado de ninguém.
+import { negocioOperacional } from "../lib/operacional";
 import { Router, type IRouter } from "express";
 import { and, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db, leadsTable, sellersTable, boardListsTable, leadHistoryTable, auditLogsTable } from "@workspace/db";
@@ -19,7 +20,7 @@ async function condSemDono(oid: number) {
   const ids = equipe.map((s) => s.id), perdas = perdidas.map((l) => l.id);
   return and(
     eq(leadsTable.ownerId, oid),
-    isNull(leadsTable.arquivadoEm), // #4: o Histórico não pede dono
+    negocioOperacional, // #4: o Histórico não pede dono
     ids.length ? or(isNull(leadsTable.sellerId), notInArray(leadsTable.sellerId, ids)) : sql`true`,
     perdas.length ? or(isNull(leadsTable.listId), notInArray(leadsTable.listId, perdas)) : sql`true`,
   );

@@ -3,7 +3,8 @@ import { and, asc, eq, ne, sql, isNull } from "drizzle-orm";
 import { db, companiesTable, assinaturasTable, usersTable } from "@workspace/db";
 import { exigePlataforma, ownerId, veTodasAsEmpresas } from "../lib/tenant";
 import { esquecerLicenca, STATUS_ATIVA, STATUS_SUSPENSA } from "../lib/licenca";
-import { criarDemo, removerDemo, statusDemo, SENHA_DEMO } from "../lib/demo";
+import { criarDemo, removerDemo, statusDemo, ehLoginDeDemo } from "../lib/demo";
+import { issueToken } from "../lib/auth";
 import { auditarPlataforma } from "../lib/auditoria-plataforma";
 
 // ── As colunas das subconsultas vão QUALIFICADAS, e isso não é estilo ──────
@@ -223,6 +224,20 @@ router.post("/admin/demo", async (req, res): Promise<void> => {
   const r = await criarDemo();
   req.log?.info?.({ admin: req.user!.userId, criado: r.criado }, "[demo] pedido de criação");
   res.json(r);
+});
+
+// Issue #11 (B9): o Master Admin entra num papel da demonstração sem senha nenhuma — e fica na auditoria.
+router.post("/admin/demo/entrar", async (req, res): Promise<void> => {
+  if (!exigePlataforma(req, res)) return;
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  if (!ehLoginDeDemo(email)) { res.status(400).json({ error: "Só os logins da demonstração (@demo.joe) entram por aqui." }); return; }
+  const [u] = await db.select({ id: usersTable.id, name: usersTable.name, email: usersTable.email, role: usersTable.role, companyId: usersTable.companyId })
+    .from(usersTable).where(eq(usersTable.email, email)).limit(1);
+  const [emp] = u?.companyId ? await db.select({ nome: companiesTable.nome }).from(companiesTable).where(eq(companiesTable.id, u.companyId)).limit(1) : [];
+  if (!u || !emp || !emp.nome.includes("(DEMO)")) { res.status(404).json({ error: "Login de demonstração não encontrado. Crie a demonstração de novo." }); return; }
+  const token = await issueToken({ userId: u.id, name: u.name, email: u.email, role: u.role });
+  await auditarPlataforma({ evento: "DEMO_ENTRAR_COMO", operador: req.user?.name ?? "Master Admin", empresaId: u.companyId!, detalhes: `Entrou na demonstração como ${u.email} (${u.role}).` });
+  res.json({ token, nome: u.name, papel: u.role });
 });
 
 router.delete("/admin/demo", async (req, res): Promise<void> => {

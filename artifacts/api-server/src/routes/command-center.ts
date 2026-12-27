@@ -292,8 +292,11 @@ router.get("/admin/carteira", async (req, res): Promise<void> => {
     };
   });
 
+  // Issue #11 (B9): as empresas (DEMO) não são clientes — ficam fora dos totais e da receita (a lista as mostra marcadas).
+  const demos = new Set(lista.filter((e) => e.demo).map((e) => e.id));
+  const reais = lista.filter((e) => !e.demo);
   const receita = metricasDeReceita(
-    assinaturas.filter((a) => !casa.includes(a.empresaId) && !a.teste).map((a) => ({
+    assinaturas.filter((a) => !casa.includes(a.empresaId) && !a.teste && !demos.has(a.empresaId)).map((a) => ({
       empresaId: a.empresaId, status: a.status, valor: mensalEquivalente(Number(a.valor), a.ciclo), criadoEm: a.criadoEm, atualizadoEm: a.atualizadoEm,
       ultimoPagamentoEm: a.ultimoPagamentoEm, primeiroPagamentoEm: primeiroPagamento.get(a.empresaId) ?? null, taxa: taxaDaLoja(a),
     })),
@@ -303,9 +306,10 @@ router.get("/admin/carteira", async (req, res): Promise<void> => {
     empresas: lista,
     receita: {
       ...receita,
-      empresas: lista.length, ativas: lista.filter((e) => e.status === "ativa").length,
-      suspensas: lista.filter((e) => e.status !== "ativa").length, em_teste: lista.filter((e) => e.em_teste).length,
-      por_plano: Object.fromEntries(PLANOS.map((p) => [p, lista.filter((e) => e.plano === p).length])),
+      empresas: reais.length, ativas: reais.filter((e) => e.status === "ativa").length,
+      suspensas: reais.filter((e) => e.status !== "ativa").length, em_teste: reais.filter((e) => e.em_teste).length,
+      por_plano: Object.fromEntries(PLANOS.map((p) => [p, reais.filter((e) => e.plano === p).length])),
+      demonstracoes: demos.size,
     },
     // Os planos e o Enterprise (o Ultra com a licença sob medida), para Mudar plano à mão e a Nova empresa.
     planos: ESCOLHAS.map((p) => ({ chave: p, nome: nomeDaEscolha(p) })),

@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { ehLoginDeDemo } from "../lib/demo";
 import { eq, and, gt, ne, sql } from "drizzle-orm";
 import { db, usersTable, companiesTable, auditLogsTable, sessionsTable, supportTicketsTable, isDatabaseConfigured } from "@workspace/db";
 import { issueToken, revokeToken } from "../lib/auth";
@@ -93,6 +94,11 @@ router.post("/login", async (req, res): Promise<void> => {
     return;
   }
 
+  // Issue #11 (B9): login de demonstração não entra por senha (a senha antiga "conhecida" deixou de valer).
+  if (ehLoginDeDemo(email)) {
+    res.status(403).json({ error: "Os logins da demonstração não entram por senha. O Master Admin entra em cada papel pelo Command Center (\"Entrar como\")." });
+    return;
+  }
   if (!user || !(await verifyPassword(password, user.password))) {
     res.status(401).json({ error: "Credenciais inválidas. Verifique e-mail e senha." });
     return;

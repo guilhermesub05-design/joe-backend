@@ -5,6 +5,7 @@ import authRouter from "./auth";
 import leadsRouter from "./leads";
 import negociosSemDonoRouter from "./negocios-sem-dono";
 import historicoRouter from "./historico";
+import exemplosRouter from "./exemplos";
 import boardRouter from "./board";
 import sellersRouter from "./sellers";
 import chatRouter from "./chat";
@@ -365,6 +366,8 @@ router.use(copilotRouter);
 router.use(negociosSemDonoRouter);
 // Issue #4 (B2): o Histórico (arquivar e desarquivar, fora das métricas).
 router.use(historicoRouter);
+// Issue #11 (B9): os dados de exemplo (o diretor tira) e a limpeza de testes (Command Center).
+router.use(exemplosRouter);
 router.use(leadsRouter);
 router.use(boardRouter);
 router.use(sellersRouter);
