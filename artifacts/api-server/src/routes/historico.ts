@@ -83,6 +83,18 @@ router.post("/historico/arquivar", soGestao, async (req, res): Promise<void> => 
   res.json({ arquivados: feitos });
 });
 
+// Issue #11 (B9): "Arquivar todos" — o caminho reversível de limpar o funil (a gestão). Volta com "Desarquivar".
+router.post("/historico/arquivar-todos", soGestao, async (req, res): Promise<void> => {
+  const oid = ownerId(req), agora = new Date();
+  const feitos = await db.transaction(async (tx) => {
+    const r = await tx.update(leadsTable).set({ arquivadoEm: agora, arquivadoMotivo: MOTIVO.todos })
+      .where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))).returning({ id: leadsTable.id });
+    if (r.length) await tx.insert(auditLogsTable).values({ ownerId: oid, operador: quem(req), evento: "HISTORICO_ARQUIVADO", detalhes: `${r.length} negócio(s) foram para o Histórico ("Arquivar todos"). Nada foi apagado: Kanban › Histórico › Desarquivar.` });
+    return r.length;
+  });
+  res.json({ arquivados: feitos });
+});
+
 router.post("/historico/desarquivar", soGestao, async (req, res): Promise<void> => {
   const oid = ownerId(req), b = req.body ?? {};
   const ids = b.ids !== undefined ? idsDoPedido(b.ids) : null;

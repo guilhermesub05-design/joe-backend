@@ -1,4 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import {
   db, companiesTable, usersTable, sellersTable, leadsTable,
   boardListsTable, contactsTable, productsTable, userPermissionsTable, perfisDeAcessoTable,
@@ -45,7 +46,11 @@ import { emBR } from "./demonstracao-tempo";
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const MARCA_DEMO = "(DEMO)";
-export const SENHA_DEMO = "demo1234";
+// Issue #11 (B9): nenhuma senha conhecida. Os logins de demonstração nascem com uma senha aleatória que
+// ninguém vê, a entrada por senha de um e-mail @demo.joe é recusada, e o Master Admin entra em cada papel
+// pelo "Entrar como" (POST /admin/demo/entrar), auditado.
+export const DOMINIO_DEMO = "@demo.joe";
+export const ehLoginDeDemo = (email: unknown): boolean => typeof email === "string" && email.trim().toLowerCase().endsWith(DOMINIO_DEMO);
 const DOMINIO = "@demo.joe";
 
 const HOJE = () => new Date();
@@ -123,7 +128,7 @@ export async function criarDemo(): Promise<Resumo> {
     return { criado: false, empresas: jaTem.empresas, logins: loginsConhecidos(), totais: {} };
   }
 
-  const senha = await hashPassword(SENHA_DEMO);
+  const senha = await hashPassword(randomBytes(32).toString("hex"));
   const totais: Record<string, number> = { empresas: 0, pessoas: 0, vendedores: 0, negocios: 0, contatos: 0, produtos: 0 };
 
   // ── Empresa 1: a que você vai explorar ──

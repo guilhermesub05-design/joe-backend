@@ -18,6 +18,8 @@ export const MOTIVO = {
   importacao: "importacao_180d",
   boot: "b2_boot",
   manual: "manual",
+  todos: "arquivar_todos",
+  limpeza: "limpeza_testes",
 } as const;
 export type MotivoDoArquivo = (typeof MOTIVO)[keyof typeof MOTIVO];
 
@@ -25,6 +27,8 @@ export const TEXTO_DO_MOTIVO: Record<string, string> = {
   importacao_180d: `Importado aberto com mais de ${DIAS_PARA_HISTORICO} dias`,
   b2_boot: `Importado antes, aberto com mais de ${DIAS_PARA_HISTORICO} dias (correção B2)`,
   manual: "Arquivado pela gestão",
+  arquivar_todos: "Funil arquivado de uma vez (\"Arquivar todos\")",
+  limpeza_testes: "Dado de teste (limpeza aprovada no Command Center)",
 };
 
 /** Vai para o Histórico? Só o aberto com a data original conhecida e mais velha que 180 dias. */

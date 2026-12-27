@@ -1,7 +1,8 @@
-import { Router, type IRouter } from "express";
-import { eq, and, desc, isNull, isNotNull } from "drizzle-orm";
-import { db, leadsTable, boardListsTable, auditLogsTable, leadHistoryTable, sellersTable, contactsTable, objecoesTable } from "@workspace/db";
-import { ownerId } from "../lib/tenant";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { eq, and, desc, isNull, isNotNull, sql } from "drizzle-orm";
+import { db, leadsTable, boardListsTable, auditLogsTable, leadHistoryTable, sellersTable, contactsTable, objecoesTable, companiesTable } from "@workspace/db";
+import { ownerId, veTodasAsEmpresas } from "../lib/tenant";
+import { fraseDeConfirmacao, confirmacaoBate, podeApagarEmMassa } from "../lib/confirmacao-regras";
 import { alcance, condDoAlcance, vendedorDoQueSeCria } from "../lib/alcance";
 import { notificar } from "../lib/push";
 import { dadosDaRua, textoDoEndereco } from "../lib/prospeccao-regras";
@@ -300,26 +301,54 @@ router.post("/leads/move", async (req, res): Promise<void> => {
   res.json({ ...toJSON(lead), _ganho: comGanho(entrouGanho, financeiro) });
 });
 
-// DELETE /leads/all — reset completo (alias usado pelo frontend)
-router.delete("/leads/all", async (req, res): Promise<void> => {
+// Issue #11 (B9): apagar o funil inteiro é raro, do dono e com a frase à vista.
+//   GET    /leads/apagar/previa   → { n, frase } (a frase traz o número de agora)
+//   DELETE /leads/all | /leads    { confirmacao } — só o diretor; sem a frase certa, 400
+// Para a gestão, o caminho reversível é "Arquivar todos" (POST /historico/arquivar-todos).
+router.get("/leads/apagar/previa", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  await db.delete(leadsTable).where(eq(leadsTable.ownerId, oid));
-  await db.delete(objecoesTable).where(eq(objecoesTable.ownerId, oid));
-
-  await db.insert(auditLogsTable).values({
-    ownerId: oid,
-    operador: "Admin",
-    evento: "FUNIL_RESETADO",
-    detalhes: "Todos os leads foram removidos do CRM (reset completo)",
-  });
-
-  res.json({ success: true, message: "Funil resetado com sucesso" });
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(leadsTable).where(eq(leadsTable.ownerId, oid));
+  const n = r?.n ?? 0;
+  res.json({ n, frase: fraseDeConfirmacao("apagar", n, "negócio", "negócios"), pode: podeApagarEmMassa(req.user?.role) });
 });
+async function apagarOFunil(req: Request, res: Response): Promise<void> {
+  if (!podeApagarEmMassa(req.user?.role)) {
+    res.status(403).json({ error: "Só o diretor apaga o funil inteiro. Para tirar tudo do caminho sem perder nada, use \"Arquivar todos\" (volta pelo Histórico)." });
+    return;
+  }
+  const oid = ownerId(req);
+  const feito = await db.transaction(async (tx) => {
+    const [r] = await tx.select({ n: sql<number>`count(*)::int` }).from(leadsTable).where(eq(leadsTable.ownerId, oid));
+    const n = r?.n ?? 0;
+    const frase = fraseDeConfirmacao("apagar", n, "negócio", "negócios");
+    if (!confirmacaoBate(req.body?.confirmacao, frase)) return { erro: true as const, n, frase };
+    await tx.delete(leadsTable).where(eq(leadsTable.ownerId, oid));
+    await tx.delete(objecoesTable).where(eq(objecoesTable.ownerId, oid));
+    await tx.insert(auditLogsTable).values({
+      ownerId: oid, operador: req.user?.name ?? "Diretor", evento: "FUNIL_APAGADO",
+      detalhes: `${n.toLocaleString("pt-BR")} negócio(s) apagado(s) de vez, com a confirmação "${frase}".`,
+    });
+    return { erro: false as const, n };
+  });
+  if (feito.erro) {
+    res.status(400).json({ error: `Para apagar de vez, digite exatamente: ${feito.frase}`, frase: feito.frase, n: feito.n });
+    return;
+  }
+  res.json({ success: true, apagados: feito.n });
+}
+router.delete("/leads/all", apagarOFunil);
 
 // POST /leads/sync — importação em massa de leads mock
 router.post("/leads/sync", async (req, res): Promise<void> => {
   const { mockLeads } = req.body;
   const oid = ownerId(req);
+  // Issue #11 (B9): dado de mock nunca entra na conta real — só numa empresa de demonstração e pelo Master Admin.
+  const [emp] = await db.select({ nome: companiesTable.nome, demoAte: companiesTable.demonstracaoAte }).from(companiesTable).where(eq(companiesTable.id, oid)).limit(1);
+  const ehDemo = !!emp && (emp.nome.includes("(DEMO)") || !!emp.demoAte);
+  if (!ehDemo || !veTodasAsEmpresas(req)) {
+    res.status(403).json({ error: "Leads de exemplo só entram numa empresa de demonstração, pelo Master Admin. A conta real recebe dados pela importação." });
+    return;
+  }
 
   if (!Array.isArray(mockLeads) || mockLeads.length === 0) {
     res.status(400).json({ error: "mockLeads deve ser um array não vazio" });
@@ -516,19 +545,6 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
 });
 
 // DELETE /leads — reset completo
-router.delete("/leads", async (req, res): Promise<void> => {
-  const oid = ownerId(req);
-  await db.delete(leadsTable).where(eq(leadsTable.ownerId, oid));
-  await db.delete(objecoesTable).where(eq(objecoesTable.ownerId, oid));
-
-  await db.insert(auditLogsTable).values({
-    ownerId: oid,
-    operador: "Admin",
-    evento: "FUNIL_RESETADO",
-    detalhes: "Todos os leads foram removidos do CRM (reset completo)",
-  });
-
-  res.json({ success: true, message: "Funil resetado com sucesso" });
-});
+router.delete("/leads", apagarOFunil);
 
 export default router;

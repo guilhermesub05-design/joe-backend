@@ -12,6 +12,7 @@
 // pessoa e semana). Só quem gravou manda. Um envio que falhou é retomado uma
 // hora depois, até três vezes — pela mesma trava, numa UPDATE atômica.
 // ─────────────────────────────────────────────────────────────────────────────
+import { negocioOperacional } from "./operacional";
 import { carregarMetricas } from "./metricas";
 import { and, eq, gte, inArray, isNotNull, isNull, lt, sql, desc } from "drizzle-orm";
 import {
@@ -54,7 +55,7 @@ export async function resumoDaEmpresa(oid: number, semana: Semana): Promise<Resu
     db.select({
       id: leadsTable.id, nome: leadsTable.nome, empresa: leadsTable.empresa, valor: leadsTable.valor, listId: leadsTable.listId,
       estagio: leadsTable.estagio, sellerId: leadsTable.sellerId, closedAt: leadsTable.closedAt, dataCriacao: leadsTable.dataCriacao,
-    }).from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
+    }).from(leadsTable).where(and(eq(leadsTable.ownerId, oid), negocioOperacional)),
     db.select({ id: boardListsTable.id, isWon: boardListsTable.isWon, isLost: boardListsTable.isLost }).from(boardListsTable).where(eq(boardListsTable.ownerId, oid)),
     db.select({ id: sellersTable.id, name: sellersTable.name }).from(sellersTable).where(eq(sellersTable.ownerId, oid)),
     db.select({ metaMensal: settingsTable.metaMensal, metaDefinida: settingsTable.metaDefinida })

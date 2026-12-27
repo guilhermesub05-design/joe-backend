@@ -10,6 +10,7 @@
 // continuam da gestão: o vendedor recebia 403 neles e abria um Dashboard de
 // zeros, com um erro de JavaScript no meio.
 // ─────────────────────────────────────────────────────────────────────────────
+import { negocioOperacional } from "../lib/operacional";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, inArray, sql, isNull } from "drizzle-orm";
 import {
@@ -75,7 +76,7 @@ router.get("/meu-painel", async (req, res): Promise<void> => {
     db.select({
       id: leadsTable.id, nome: leadsTable.nome, empresa: leadsTable.empresa, valor: leadsTable.valor, listId: leadsTable.listId,
       estagio: leadsTable.estagio, sellerId: leadsTable.sellerId, closedAt: leadsTable.closedAt, dataCriacao: leadsTable.dataCriacao,
-    }).from(leadsTable).where(and(eq(leadsTable.ownerId, oid), isNull(leadsTable.arquivadoEm))),
+    }).from(leadsTable).where(and(eq(leadsTable.ownerId, oid), negocioOperacional)),
     db.select({ id: sellersTable.id }).from(sellersTable).where(eq(sellersTable.ownerId, oid)),
   ]);
 

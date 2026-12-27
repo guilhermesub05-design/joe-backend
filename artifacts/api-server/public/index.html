@@ -4746,7 +4746,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <p style="color:#fbbf24;font-size:12px;margin:0;flex:1">Nenhuma coluna do Kanban está marcada como <b>Ganho</b> — por isso a taxa de fechamento, o custo e o valor por cliente e o retorno aparecem zerados, mesmo que existam negócios fechados no seu funil.</p>
     <button class="btn-s" onclick="showTab('kanban')" style="background:#3d2f0e;color:#fbbf24;border:none;flex-shrink:0">Marcar no Kanban →</button>
   </div>
-  <div id="dash-sem-dono"></div>
+  <div id="dash-sem-dono"></div><div id="dash-exemplos"></div>
   <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px">
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0b2522;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrows-rotate" style="color:#2dd4bf;font-size:13px"></i></div><span id="m-mrr-badge" class="badge bg">MRR</span></div><p id="m-mrr" class="kpi-num"><span id="m-mrr-val">R$0</span> <span id="m-mrr-mom" class="mom-badge"></span></p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Receita mensal <span class="kpi-par">(MRR)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip" style="left:0;transform:none">MRR (receita recorrente mensal): a receita que se repete todo mês (assinaturas e contratos). Você também pode informar o valor em Configurações. O selo ao lado compara com o mês anterior.</span></span></span></p><div class="pbar-wrap"><div id="m-mrr-bar" class="pbar" style="width:0%;background:#2dd4bf"></div></div><p id="m-mrr-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Receita que se repete todo mês</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0f2327;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-trophy" style="color:#22d3ee;font-size:13px"></i></div><span id="m-wr-badge" class="badge bb">—</span></div><p id="m-wr" class="kpi-num">0%</p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Taxa de fechamento <span class="kpi-par">(Win Rate)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Win Rate (taxa de fechamento): de cada 100 negócios, quantos viraram clientes.</span></span></span></p><div class="pbar-wrap"><div id="m-wr-bar" class="pbar" style="width:0%;background:#22d3ee"></div></div><p id="m-wr-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Meta: 30%</p></div>
@@ -4831,7 +4831,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 <div id="tab-kanban" class="tab-section">
   <div id="pp-kanban" class="pp-card" style="display:none"></div>
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-    <p style="color:#a1a1a1;font-size:12px;margin:0"><span id="k-total" style="color:#ededed;font-weight:700">0</span> negócios no funil<span id="k-search-info" style="display:none"></span></p><div id="k-sem-dono" style="margin-top:8px"></div>
+    <p style="color:#a1a1a1;font-size:12px;margin:0"><span id="k-total" style="color:#ededed;font-weight:700">0</span> negócios no funil<span id="k-search-info" style="display:none"></span></p><div id="k-sem-dono" style="margin-top:8px"></div><div id="k-exemplos"></div>
     <div style="display:flex;gap:7px;flex-wrap:wrap">
       <div class="kb-search-wrap">
         <i class="fa-solid fa-magnifying-glass"></i>
@@ -4843,7 +4843,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <button class="btn-s btn-p" onclick="openLeadModal()"><i class="fa-solid fa-plus" style="margin-right:4px"></i>Novo negócio</button>
       <button class="btn-s btn-g" onclick="miAbrir('negocios')" title="Traga contatos e negócios do HubSpot ou de um arquivo CSV / Excel"><i class="fa-solid fa-file-import" style="margin-right:4px"></i>Importar planilha ou HubSpot</button>
       <button class="btn-s btn-g" data-so-gestao onclick="histAbrir()" title="Negócios arquivados: fora do funil e das métricas, sem ser apagados"><i class="fa-solid fa-box-archive" style="margin-right:4px"></i>Histórico<span id="hist-n" style="margin-left:5px;color:var(--text-muted)"></span></button>
-      <button class="btn-s btn-g" data-so-gestao style="color:#ff5470;border-color:#5b1a29" onclick="resetFunnel()"><i class="fa-solid fa-trash-can" style="margin-right:4px"></i>Apagar todos</button>
+      <button class="btn-s btn-g" data-so-gestao style="color:#fbbf24;border-color:#5b4a1a" onclick="resetFunnel()" title="Tira todos os negócios do funil para o Histórico (volta com Desarquivar)"><i class="fa-solid fa-box-archive" style="margin-right:4px"></i>Arquivar todos</button>
     </div>
   </div>
   <div id="kb-filters-bar" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px;padding:11px 12px;background:var(--bg-surface-alt,var(--bg-sunken));border:1px solid var(--border-subtle);border-radius:10px">
@@ -8699,14 +8699,23 @@ function renderDemoLogins(logins){
     {email:'bruna@demo.joe',papel:'Gestora',empresa:'Vertex Consultoria (DEMO)',nota:'Outra empresa. Não enxerga nada da Acme.'},
   ];
   box.innerHTML=`<div style="background:var(--bg-sunken);border:1px solid var(--border-subtle);border-radius:10px;padding:13px">
-    <p style="color:var(--text-primary);font-weight:700;font-size:11.5px;margin:0 0 3px">Entre com estes logins para ver cada papel</p>
-    <p style="color:var(--text-secondary);font-size:10.5px;margin:0 0 10px">Senha de todos: <code style="color:var(--brand-cyan-text);font-weight:700">demo1234</code> · saia da sua conta e entre com um deles.</p>
+    <p style="color:var(--text-primary);font-weight:700;font-size:11.5px;margin:0 0 3px">Entre em cada papel da demonstração</p>
+    <p style="color:var(--text-secondary);font-size:10.5px;margin:0 0 10px">Sem senha: use "Entrar como" (fica na auditoria). Você sai da conta de Master Admin; para voltar, entre de novo com o seu login.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:8px">`+
     lista.map(l=>`<div style="background:var(--bg-surface-alt);border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px">
       <p style="margin:0;color:var(--brand-cyan-text);font-weight:700;font-size:11.5px">${esc(l.email)}</p>
       <p style="margin:2px 0 0;color:var(--text-quiet);font-size:10.5px;font-weight:600">${esc(l.papel)} · ${esc(l.empresa)}</p>
       <p style="margin:4px 0 0;color:var(--text-muted);font-size:10px;line-height:1.5">${esc(l.nota||'')}</p>
+      <button type="button" class="btn-s btn-g" style="margin-top:7px" onclick="demoEntrarComo('${esc(l.email)}',this)"><i class="fa-solid fa-user-secret" style="margin-right:5px"></i>Entrar como</button>
     </div>`).join('')+`</div></div>`;
+}
+// Issue #11 (B9): sem senha conhecida — o Master Admin entra no papel, e a entrada fica na auditoria.
+async function demoEntrarComo(email,btn){
+  if(btn.dataset.ok!=='1'){btn.dataset.ok='1';btn.innerHTML='<i class="fa-solid fa-user-secret" style="margin-right:5px"></i>Confirmar: sair e entrar como '+esc(email.split('@')[0]);return;}
+  btn.disabled=true;
+  const r=await api('POST','/api/admin/demo/entrar',{email});
+  if(!r||r.error||!r.token){btn.disabled=false;toast((r&&r.error)||'Não deu para entrar agora.','error');return;}
+  persistToken(r.token,false);location.href='/app';
 }
 
 async function demoCriar(){
@@ -12102,6 +12111,24 @@ async function metricasDetalhe(){
 // ═══ Negócios sem dono (issue #5) ═════════════════════════════════════
 // O alerta (Dashboard e Kanban, só para a gestão) e a atribuição: GET /api/leads/sem-dono e POST /api/leads/atribuir.
 let SD={dados:null};
+// Issue #11 (B9): a conta tem dados de exemplo? Ficam fora das métricas, e o diretor tira com a frase.
+async function exemplosAviso(){
+  const alvos=['dash-exemplos','k-exemplos'].map(id=>document.getElementById(id)).filter(Boolean);
+  if(!alvos.length)return;
+  if(currentUser?.role==='vendedor'){alvos.forEach(a=>a.innerHTML='');return;}
+  const d=await api('GET','/api/exemplos');
+  if(!d||d.error||!d.tem){alvos.forEach(a=>a.innerHTML='');return;}
+  const t=d.totais||{},partes=[['negocios','negócio(s)'],['contatos','contato(s)'],['produtos','produto(s)'],['vendedores','vendedor(es)'],['reunioes','reunião(ões)']].filter(([k])=>t[k]).map(([k,r])=>`${t[k]} ${r}`).join(', ');
+  const html=`<div role="status" style="display:flex;align-items:center;gap:11px;flex-wrap:wrap;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35);border-radius:9px;padding:10px 14px;margin-bottom:12px"><i class="fa-solid fa-flask" style="color:#22d3ee"></i><span style="flex:1;min-width:240px;font-size:12.5px">Esta conta tem <b>dados de exemplo</b> (${esc(partes)}). Eles aparecem nas telas, mas ficam fora da receita, do ranking e da projeção.</span>${d.pode?`<input class="inp" data-ex-frase placeholder="Digite: ${esc(d.frase)}" style="max-width:230px"><button type="button" class="btn-s btn-g" onclick="exemplosTirar(this)">Tirar os exemplos</button>`:'<span style="font-size:11.5px;color:var(--text-muted)">Quem tira é o diretor.</span>'}</div>`;
+  alvos.forEach(a=>a.innerHTML=html);
+}
+async function exemplosTirar(btn){
+  const frase=(btn.parentElement.querySelector('[data-ex-frase]')||{}).value||'';
+  btn.disabled=true;
+  const r=await api('POST','/api/exemplos/tirar',{confirmacao:frase});
+  if(!r||r.error){btn.disabled=false;toast((r&&r.error)||'Não deu para tirar agora.','error');return;}
+  toast('Os dados de exemplo saíram da conta.','success');exemplosAviso();if(currentTab==='kanban')loadKanban();
+}
 async function semDonoAlerta(){
   const alvos=['dash-sem-dono','k-sem-dono'].map(id=>document.getElementById(id)).filter(Boolean);
   if(!alvos.length)return;
@@ -12158,7 +12185,7 @@ async function loadDashboard(){
   const pVendedores=listaDeVendedores();
   const pAtividade=fetch('/api/audit?limit=8').then(r=>r.json()).catch(()=>[]);
   dashMargemCarregar();
-  semDonoAlerta();
+  semDonoAlerta();exemplosAviso();
   renderRevenueTrendChart();
   renderMotivosPerdaChart();
   renderOrigemChart();
@@ -12770,7 +12797,7 @@ async function saveMetrics(){
 // do card. Vem junto com o quadro, sem o padrão do funil (?padrao=0, leve).
 let kbObjecoes={};
 async function loadKanban(){
-  semDonoAlerta();
+  semDonoAlerta();exemplosAviso();
   histContar();
   ppCarregar('kanban');
   const needsSellers = !sellers || !sellers.length;
@@ -14194,7 +14221,50 @@ function funilAbrirWhatsapp(){
   const tel=h.telefone.replace(/\D/g,'');
   window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`,'_blank');
 }
-async function resetFunnel(){if(!confirm('Apagar TODOS os negócios do Kanban? Isso não tem volta.'))return;const r=await api('DELETE','/api/leads');if(!ok(r))return;leads=[];renderKanban([]);document.getElementById('k-total').textContent='0';toast('Todos os negócios do Kanban foram apagados.','info');}
+// Issue #11 (B9): limpar o funil é reversível — "Arquivar todos" leva tudo para o Histórico. Apagar de vez é só do
+// diretor, digitando a frase com o número de agora ("APAGAR 312 NEGÓCIOS").
+async function resetFunnel(){
+  const p=await api('GET','/api/leads/apagar/previa');
+  if(!p||p.error){toast((p&&p.error)||'Não consegui ler o funil agora.','error');return;}
+  let ov=document.getElementById('rf-modal');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='rf-modal';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px';
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
+  const n=Number(p.n||0).toLocaleString('pt-BR');
+  ov.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="rf-t" style="max-width:520px;width:100%">
+    <h3 id="rf-t" style="margin:0 0 6px;font-size:16px">Limpar o funil</h3>
+    <p style="margin:0 0 14px;font-size:12.5px;color:var(--text-secondary);line-height:1.5">São <b>${n}</b> negócio(s) no Kanban.</p>
+    <div style="border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin-bottom:12px">
+      <p style="margin:0 0 6px;font-weight:700;font-size:13px"><i class="fa-solid fa-box-archive" style="margin-right:6px;color:#fbbf24"></i>Arquivar todos (recomendado)</p>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary);line-height:1.5">Saem do funil e das métricas e vão para o Histórico. Nada é apagado: voltam com "Desarquivar".</p>
+      <button type="button" class="btn-s btn-p" onclick="rfArquivarTodos(this)">Arquivar os ${n}</button>
+    </div>
+    ${p.pode?`<div style="border:1px solid #5b1a29;border-radius:10px;padding:12px">
+      <p style="margin:0 0 6px;font-weight:700;font-size:13px;color:#ff5470"><i class="fa-solid fa-trash-can" style="margin-right:6px"></i>Apagar de vez (só o diretor)</p>
+      <p style="margin:0 0 8px;font-size:12px;color:var(--text-secondary);line-height:1.5">Não tem volta. Para confirmar, digite: <b style="font-family:monospace">${esc(p.frase)}</b></p>
+      <input id="rf-frase" class="inp" autocomplete="off" placeholder="${esc(p.frase)}" style="width:100%;margin-bottom:8px">
+      <button type="button" class="btn-s btn-g" style="color:#ff5470;border-color:#5b1a29" onclick="rfApagar(this)">Apagar de vez</button>
+    </div>`:`<p style="margin:0;font-size:11.5px;color:var(--text-muted)">Apagar de vez é só do diretor da empresa.</p>`}
+    <div style="text-align:right;margin-top:12px"><button type="button" class="btn-s btn-g" onclick="document.getElementById('rf-modal').remove()">Cancelar</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+async function rfArquivarTodos(btn){
+  btn.disabled=true;
+  const r=await api('POST','/api/historico/arquivar-todos',{});
+  if(!r||r.error){btn.disabled=false;toast((r&&r.error)||'Não deu para arquivar agora.','error');return;}
+  document.getElementById('rf-modal')?.remove();
+  toast(`${Number(r.arquivados||0).toLocaleString('pt-BR')} negócio(s) foram para o Histórico (Kanban › Histórico › Desarquivar).`,'success');
+  loadKanban();
+}
+async function rfApagar(btn){
+  const frase=(document.getElementById('rf-frase')||{}).value||'';
+  btn.disabled=true;
+  const r=await api('DELETE','/api/leads',{confirmacao:frase});
+  if(!r||r.error){btn.disabled=false;toast((r&&r.error)||'Não deu para apagar agora.','error');return;}
+  document.getElementById('rf-modal')?.remove();
+  leads=[];renderKanban([]);document.getElementById('k-total').textContent='0';
+  toast(`${Number(r.apagados||0).toLocaleString('pt-BR')} negócio(s) apagado(s) de vez.`,'info');
+}
 function importHubspot(){miAbrir('negocios','hubspot');}
 // ── LEAD DETAIL ───────────────────────────────────────────────────
 async function openDetail(id){
@@ -37914,6 +37984,7 @@ function ccAbrirMenu(ev,id){
   menu.innerHTML=`<div class="cab">${esc(e.nome)}</div>
     <button type="button" role="menuitem" onclick="ccRenomear(${id})"><i class="fa-solid fa-pen"></i>Renomear empresa</button>
     <button type="button" role="menuitem" onclick="ccPersonificar(${id})"><i class="fa-solid fa-user-secret"></i>Entrar como suporte</button>
+    <button type="button" role="menuitem" onclick="ccLimpeza(${id})"><i class="fa-solid fa-broom"></i>Limpeza de testes</button>
     <button type="button" role="menuitem" onclick="ccDeslogar(${id})"><i class="fa-solid fa-power-off"></i>Forçar logout${cad}</button>
     <button type="button" role="menuitem" onclick="ccPlanoManual(${id})"><i class="fa-solid fa-crown"></i>Mudar plano à mão${cad}</button>
     <button type="button" role="menuitem" onclick="ccLicencaAbrir(${id})"><i class="fa-solid fa-sliders"></i>Licença sob medida${cad}</button>
@@ -38420,6 +38491,43 @@ async function ccDemoApagarConfirmar(btn,id){
 // ═════════════════════════════════════════════════════════════════════════════
 // A CONFIRMAÇÃO DE IDENTIDADE (senha + código do app, 5 minutos)
 // ═════════════════════════════════════════════════════════════════════════════
+// Issue #11 (B9): a limpeza dos dados de teste de uma empresa — a busca lista; nada sai sem aprovação, item a item.
+const LIMP_TIPO={negocio:'Negócios (vão para o Histórico)',contato:'Contatos (apagados)',produto:'Produtos (apagados)',vendedor:'Vendedores (apagados)'};
+async function ccLimpeza(id){
+  if(typeof ccFecharMenu==='function')ccFecharMenu();
+  let ov=document.getElementById('limp-modal');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='limp-modal';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px';
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
+  ov.innerHTML='<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="limp-t" style="max-width:760px;width:100%;max-height:88vh;overflow:auto"><p style="margin:0;color:var(--text-muted)">Procurando dados de teste…</p></div>';
+  document.body.appendChild(ov);
+  const r=await api('GET',`/api/admin/empresas/${id}/limpeza`);
+  const box=ov.firstElementChild;
+  if(!r||r.error){box.innerHTML=`<p style="color:#ff5470">${esc((r&&r.error)||'Não consegui buscar agora.')}</p><button type="button" class="btn-s btn-g" onclick="document.getElementById('limp-modal').remove()">Fechar</button>`;return;}
+  const grupos=['negocio','contato','produto','vendedor'].map(t=>{
+    const itens=(r.itens||[]).filter(i=>i.tipo===t);if(!itens.length)return '';
+    return `<section style="margin:12px 0"><label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px"><input type="checkbox" onchange="document.querySelectorAll('[data-limp-g=${t}]:not(:disabled)').forEach(c=>c.checked=this.checked);limpContar()">${esc(LIMP_TIPO[t])} — ${itens.length}</label>
+      <ul style="list-style:none;margin:6px 0 0;padding:0">${itens.map(i=>`<li style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--border-subtle);font-size:12px"><input type="checkbox" data-limp-g="${t}" data-limp="${t}:${Number(i.id)}" ${i.bloqueio?'disabled':''} onchange="limpContar()"><span style="flex:1"><b>${esc(i.rotulo)}</b><br><span style="color:var(--text-muted)">${esc(i.motivo)}${i.bloqueio?' · '+esc(i.bloqueio):''}</span></span></li>`).join('')}</ul></section>`;
+  }).join('');
+  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="limp-t" style="margin:0;font-size:16px">Limpeza de testes — ${esc(r.empresa.nome)}</h3><button type="button" class="btn-s btn-g" onclick="document.getElementById('limp-modal').remove()">Fechar</button></div>
+    <p style="margin:6px 0 10px;font-size:12.5px;color:var(--text-secondary);line-height:1.5">O que parece teste (e-mail de teste, documento DEMO, nome com "(exemplo)" ou "teste"). Nada sai sozinho: marque o que tirar e confirme. Negócio vai para o Histórico (pode voltar); contato, produto e vendedor de teste são apagados de vez.</p>
+    ${grupos||'<p style="font-size:12.5px;color:var(--text-muted)">Nenhum dado de teste encontrado nesta empresa.</p>'}
+    ${grupos?`<div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:12px"><label style="font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">Para confirmar, digite <b id="limp-frase" style="font-family:monospace">APAGAR 0 ITENS</b><input id="limp-conf" class="inp" autocomplete="off" style="width:260px"></label><button type="button" class="btn-s btn-g" style="color:#ff5470;border-color:#5b1a29" onclick="limpAprovar(${Number(id)},this)">Tirar os marcados</button></div>`:''}`;
+}
+function limpContar(){
+  const n=document.querySelectorAll('[data-limp]:checked').length,el=document.getElementById('limp-frase');
+  if(el)el.textContent=`APAGAR ${n.toLocaleString('pt-BR')} ${n===1?'ITEM':'ITENS'}`;
+}
+async function limpAprovar(id,btn){
+  const itens=[...document.querySelectorAll('[data-limp]:checked')].map(c=>{const [tipo,i]=c.dataset.limp.split(':');return {tipo,id:Number(i)};});
+  if(!itens.length){toast('Marque o que tirar.','info');return;}
+  const confirmacao=(document.getElementById('limp-conf')||{}).value||'';
+  btn.disabled=true;
+  const r=await ccComIdentidade(()=>api('POST',`/api/admin/empresas/${id}/limpeza`,{itens,confirmacao}),'Tirar dados de teste de uma empresa');
+  btn.disabled=false;
+  if(r.cancelado)return;
+  if(r.error){toast(r.error,'error');return;}
+  toast(`Feito: ${r.resumo}.`,'success');ccLimpeza(id);
+}
 async function ccComIdentidade(acao,porque){
   let r=await acao();
   if(r&&r.exigeIdentidade){
