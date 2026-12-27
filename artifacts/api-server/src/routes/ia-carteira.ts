@@ -12,6 +12,7 @@ import { ownerId } from "../lib/tenant";
 import { ehGestao } from "../lib/permissoes";
 import { carteiraDaEmpresa, carteiraParaTela, criarRecarga, recargaDaEmpresa, recargasDaEmpresa, esquecerCarteira, ErroRecarga, type Pagador } from "../lib/ia-carteira";
 import { situacaoDaContaDeIa } from "../lib/ia-conta";
+import { pacoteDeRecarga, conversasDeTokens, MAX_PACOTES_NO_MES, REGRA_DA_CONVERSA } from "../lib/ia-carteira-regras";
 import { limparDocumento, cnpjValido, cpfValido } from "../lib/financeiro-regras";
 
 const router: IRouter = Router();
@@ -34,6 +35,9 @@ router.get("/ia/carteira", async (req, res): Promise<void> => {
     // A conta de IA da própria empresa (opção avançada): com ela, a IA sai pela conta dela, sem a franquia do JOE.
     conta: await situacaoDaContaDeIa(oid).catch(() => null),
     pode_mudar_teto: ehGestao(req.user?.role) && !req.visitandoPortal,
+    // Validação do Charlie: a Minha IA mostra a regra de conversão e o pacote extra (preço e limite do mês).
+    regra: REGRA_DA_CONVERSA,
+    pacote: (() => { const p = pacoteDeRecarga(); return { conversas: conversasDeTokens(p.tokens), preco: p.centavos / 100, max_no_mes: MAX_PACOTES_NO_MES }; })(),
   });
 });
 

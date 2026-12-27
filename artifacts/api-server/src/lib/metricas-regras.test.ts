@@ -103,3 +103,16 @@ test("issue #5: a linha 'Sem dono' junta o que não é de ninguém da Equipe, e 
   assert.equal(metricasDoMes(base).por_vendedor.some((v) => v.id === null), false); // sem nada sem dono, sem a linha
   assert.equal(metricasDoMes({ ...base, sellerId: 1, negocios: [...base.negocios, neg(6, 4000, 9, "2026-12-07T10:00:00Z", null)] }).por_vendedor.some((v) => v.id === null), false);
 });
+
+test("validação do Charlie: a linha 'Sem dono' aparece com negócio aberto sem dono, mesmo com a receita do mês zerada", () => {
+  const m = metricasDoMes({
+    agora: new Date("2026-12-15T12:00:00Z"),
+    negocios: [{ id: 1, nome: "Lead", empresa: "ACME", valor: 1000, sellerId: null, listId: 1, estagio: "novo", closedAt: null }],
+    colunas: [{ id: 1, position: 0, isWon: false, isLost: false }, { id: 2, position: 1, isWon: true, isLost: false }],
+    vendas: [], vendedores: [{ id: 7, nome: "Ana", cota: null }], metaDaEmpresa: null, mrr: null,
+  });
+  const sem = m.por_vendedor.find((v) => v.id === null);
+  assert.ok(sem, "a linha Sem dono existe");
+  assert.equal(sem!.receita_mes, 0);
+  assert.equal(sem!.negocios_sem_dono, 1);
+});
