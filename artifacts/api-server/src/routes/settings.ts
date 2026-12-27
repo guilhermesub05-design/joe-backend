@@ -1,4 +1,3 @@
-import { ehEmpresaCliente } from "../lib/ia-carteira";
 import { Router, type IRouter } from "express";
 import { db, settingsTable, auditLogsTable, companiesTable } from "@workspace/db";
 import { escolhaDaEmpresa, gravarEscolha, nomeDaEscolha } from "../lib/enterprise-regras";
@@ -214,7 +213,7 @@ router.use("/settings", resolveUser, (req, res, next): void => {
 router.get("/settings", async (req, res): Promise<void> => {
   const e = await getOwnerSettings(ownerId(req));
   if (!e) { res.json(DEFAULT_SETTINGS); return; }
-  res.json(mapSettings(e, !(await ehEmpresaCliente(ownerId(req)))));
+  res.json(mapSettings(e, true)); // Issue #7: a IA da plataforma vale para todas as empresas
 });
 
 router.post("/settings", async (req, res): Promise<void> => {
@@ -354,7 +353,7 @@ router.post("/settings", async (req, res): Promise<void> => {
   // linha, então não há motivo para o cliente esperar sem entender por quê.
   if (has("openai_key")) esquecerChaveDoDono(oid);
 
-  res.json(mapSettings(row, !(await ehEmpresaCliente(oid))));
+  res.json(mapSettings(row, true));
 });
 
 // ── Testar a chave de IA da empresa ───────────────────────────────
@@ -375,9 +374,7 @@ router.post("/settings/ia/test", async (req, res): Promise<void> => {
   const chave = digitada || (salva ?? "");
 
   if (!chave) {
-    res.json({ funciona: false, mensagem: (await ehEmpresaCliente(oid))
-      ? "Nenhuma conta de IA conectada — conecte a OpenRouter em 1 clique (ou cole uma chave) para ligar a IA do JOE."
-      : "Nenhuma chave cadastrada — a IA está saindo pela plataforma." });
+    res.json({ funciona: false, mensagem: "Nenhuma chave cadastrada — a IA sai pela IA do JOE, com as conversas do plano." });
     return;
   }
   if (!chaveOpenAiParecePlausivel(chave)) {

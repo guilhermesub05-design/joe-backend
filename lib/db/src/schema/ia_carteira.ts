@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, bigint, timestamp, primaryKey, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, bigint, numeric, timestamp, primaryKey, uniqueIndex, index } from "drizzle-orm/pg-core";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Os créditos de IA de cada empresa (melhorias-50) — lib/ia-carteira.ts
@@ -24,7 +24,9 @@ export const iaCarteirasTable = pgTable("ia_carteiras", {
   /** O cliente no Asaas (para a próxima recarga não pedir CPF/CNPJ de novo). */
   clienteGateway: text("cliente_gateway"),
   /** Quando o aviso de 90% saiu neste ciclo (um aviso por ciclo). */
+  // Issue #7: o aviso dos 80% (a coluna guarda o nome de quando era aos 90%) e o dos 100%, uma vez por mês cada.
   alerta90Em: timestamp("alerta90_em", { withTimezone: true }),
+  alerta100Em: timestamp("alerta100_em", { withTimezone: true }),
   atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -55,6 +57,10 @@ export const iaConsumoEmpresaTable = pgTable("ia_consumo_empresa", {
   dia: text("dia").notNull(),
   chamadas: integer("chamadas").notNull().default(0),
   tokens: bigint("tokens", { mode: "number" }).notNull().default(0),
+  // Issue #7: a entrada, a saída e o custo em dólar (pelo preço do modelo no Command Center, na hora da chamada).
+  entrada: bigint("entrada", { mode: "number" }).notNull().default(0),
+  saida: bigint("saida", { mode: "number" }).notNull().default(0),
+  custoUsd: numeric("custo_usd", { precision: 14, scale: 6 }).notNull().default("0"),
 },
 (t) => [
   primaryKey({ columns: [t.ownerId, t.dia] }),

@@ -27,17 +27,22 @@ import type { Request, Response, NextFunction } from "express";
 import { sql, type SQL } from "drizzle-orm";
 import { pool } from "@workspace/db";
 import { planoDoDono } from "./plano";
+import { planoEfetivo } from "./plano-banco";
+import { enviarPelaPlataforma } from "./email-plataforma";
+import { custoUsd } from "./ia-custo-regras";
+import { tabelaLembrada } from "./ia-custo";
 import { sobMedidaDaEmpresa } from "./licenca-sob-medida";
 import { getPlatformOwnerId } from "./tenant";
 import { notificar } from "./push";
 import { logger } from "./logger";
-import { ligarCarteiraDeIa } from "./consumo-ia";
+import { ligarCarteiraDeIa, type DetalheDoConsumo } from "./consumo-ia";
 import { chaveOpenAiDoDono } from "./ia-assinatura";
 import { recadoDaContaQueFalhou, recadoSemConta } from "./ia-assinatura-regras";
 import { criarCliente, criarCobrancaPix, qrCodePix, ErroAsaas } from "./asaas";
 import type { Plano } from "./plano-regras";
 import {
-  cicloDe, renovaEm, tokensPorPlano, situacao, TOKENS_POR_CONVERSA, CONVERSAS_DO_PERSONALIZADO, recadoSemSaldo, recadoDoAlerta, pacoteDeRecarga, referenciaDaRecarga,
+  cicloDe, renovaEm, tokensPorPlano, situacao, TOKENS_POR_CONVERSA, CONVERSAS_DO_PERSONALIZADO,
+  cotaComTeste, bateuTetoDaGestao, recadoDoTeto, conversasDeTokens, conversasRestantes, conversasParaTexto, REGRA_DA_CONVERSA, MAX_PACOTES_NO_MES, recadoSemSaldo, recadoDoAlerta, pacoteDeRecarga, referenciaDaRecarga,
   tokensParaTexto, reaisDe, MAX_PACOTES, type Situacao,
 } from "./ia-carteira-regras";
 
@@ -126,12 +131,24 @@ export type Carteira = Situacao & {
   pago: boolean;
   /** O Custom (melhorias-51): a cota do mês vem do Pacote de IA. */
   personalizado: boolean;
+  /** Issue #7: no teste de 14 dias do Pro (a franquia é de 100 conversas). */
+  emTeste: boolean;
+  /** Issue #7: o teto de conversas por mês que a gestão definiu (null: sem teto) e se ele foi atingido. */
+  teto: number | null;
+  tetoBatido: boolean;
 };
 /** A parte da cota que vem da assinatura (o Pacote de IA do Custom). */
-type Extra = { tokens: number; personalizado: boolean; herdado?: { plano: string; tokens: number; personalizado?: boolean } | null };
+type Extra = { tokens: number; personalizado: boolean; herdado?: { plano: string; tokens: number; personalizado?: boolean } | null; emTeste?: boolean; teto?: number | null };
 async function extraDaEmpresa(ownerId: number): Promise<Extra> {
-  const s = await sobMedidaDaEmpresa(ownerId).catch(() => null);
-  return { tokens: Math.max(0, Math.floor(s?.tokens ?? 0)), personalizado: !!s?.personalizado, herdado: s?.herdado ?? null };
+  const [s, vigor, teto] = await Promise.all([
+    sobMedidaDaEmpresa(ownerId).catch(() => null),
+    planoEfetivo(ownerId).catch(() => null),
+    pool.query(`SELECT ia_teto_conversas FROM settings WHERE owner_id = $1 ORDER BY id DESC LIMIT 1`, [ownerId]).then((r) => r.rows[0]?.ia_teto_conversas ?? null).catch(() => null),
+  ]);
+  return {
+    tokens: Math.max(0, Math.floor(s?.tokens ?? 0)), personalizado: !!s?.personalizado, herdado: s?.herdado ?? null,
+    emTeste: !!vigor?.emTeste, teto: teto === null || teto === undefined ? null : Number(teto),
+  };
 }
 /**
  * A cota do mês: a do plano (ou, para quem já assinava antes da melhorias-54, a
@@ -144,7 +161,8 @@ function cotaDoMes(plano: Plano, extra: Extra): number {
   const herdou = h && h.plano === plano && (!h.personalizado || extra.personalizado) ? Math.max(0, Math.floor(h.tokens || 0)) : 0;
   // Issue #9: o Custom tem a franquia própria (500 conversas), além do que os módulos dão.
   const doPersonalizado = extra.personalizado ? CONVERSAS_DO_PERSONALIZADO * TOKENS_POR_CONVERSA : 0;
-  return Math.max(doPlano, herdou, doPersonalizado) + extra.tokens;
+  // Issue #7: no teste de 14 dias, no máximo 100 conversas.
+  return cotaComTeste(Math.max(doPlano, herdou, doPersonalizado) + extra.tokens, !!extra.emTeste);
 }
 
 const diaBR = (d: Date) => new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
@@ -153,14 +171,14 @@ const lembrada = new Map<number, { c: Carteira; em: number }>();
 /** Esquece a carteira lembrada: o plano mudou (a liberação do teste do Pro, por exemplo) e a IA tem de valer na hora. */
 export function esquecerCarteira(ownerId: number): void { lembrada.delete(ownerId); }
 
-type Linha = { usado_plano: string; consumido_ciclo: string; saldo_avulso: string; alerta90_em: Date | null; cliente_gateway: string | null };
+type Linha = { usado_plano: string; consumido_ciclo: string; saldo_avulso: string; alerta90_em: Date | null; alerta100_em?: Date | null; cliente_gateway: string | null };
 
 /** A linha da empresa no ciclo de agora: cria na primeira vez e zera a cota usada quando o mês vira (o avulso fica). */
 async function linhaDoCiclo(ownerId: number, agora: Date): Promise<Linha> {
   const ciclo = cicloDe(agora);
   const { rows } = await pool.query(
     `INSERT INTO ia_carteiras (owner_id, ciclo) VALUES ($1, $2)
-     ON CONFLICT (owner_id) DO UPDATE SET ciclo = EXCLUDED.ciclo, usado_plano = 0, consumido_ciclo = 0, alerta90_em = NULL, atualizado_em = now()
+     ON CONFLICT (owner_id) DO UPDATE SET ciclo = EXCLUDED.ciclo, usado_plano = 0, consumido_ciclo = 0, alerta90_em = NULL, alerta100_em = NULL, atualizado_em = now()
        WHERE ia_carteiras.ciclo <> EXCLUDED.ciclo
      RETURNING usado_plano, consumido_ciclo, saldo_avulso, alerta90_em, cliente_gateway`, [ownerId, ciclo]);
   if (rows[0]) return rows[0] as Linha;
@@ -170,10 +188,14 @@ async function linhaDoCiclo(ownerId: number, agora: Date): Promise<Linha> {
 
 function montar(ownerId: number, plano: Plano, linha: Pick<Linha, "usado_plano" | "consumido_ciclo" | "saldo_avulso">, matriz: number | null, agora: Date, extra: Extra): Carteira {
   const cota = cotaDoMes(plano, extra);
+  const s = situacao(cota, Number(linha.usado_plano), Number(linha.saldo_avulso));
+  // Issue #7: o teto da gestão segura o mês inteiro (avulso incluso): batido, a IA para como se tivesse acabado.
+  const tetoBatido = bateuTetoDaGestao(Number(linha.consumido_ciclo), extra.teto);
   const c: Carteira = {
-    ...situacao(cota, Number(linha.usado_plano), Number(linha.saldo_avulso)),
+    ...s, ...(tetoBatido ? { nivel: "esgotado" as const } : {}),
     plano, ciclo: cicloDe(agora), renovaEm: renovaEm(agora), consumidoCiclo: Number(linha.consumido_ciclo), isenta: matriz === ownerId,
     pago: plano !== "free" || extra.personalizado, personalizado: extra.personalizado,
+    emTeste: !!extra.emTeste, teto: extra.teto ?? null, tetoBatido,
   };
   lembrada.set(ownerId, { c, em: Date.now() });
   return c;
@@ -185,7 +207,9 @@ export async function carteiraDaEmpresa(ownerId: number, agora = new Date()): Pr
   return montar(ownerId, plano, linha, matriz, agora, extra);
 }
 
-export function recadoDaCarteira(c: Pick<Carteira, "plano" | "pago" | "personalizado" | "cota">): string {
+export function recadoDaCarteira(c: Pick<Carteira, "plano" | "pago" | "personalizado" | "cota"> & Partial<Pick<Carteira, "tetoBatido" | "teto" | "emTeste">>): string {
+  if (c.tetoBatido && c.teto != null) return recadoDoTeto(c.teto);
+  if (c.emTeste) return "As 100 conversas de IA do teste grátis acabaram. Assine um plano para continuar com a IA (o Pro inclui 1.000 por mês); o resto do JOE continua funcionando.";
   if (c.personalizado && c.cota <= 0) {
     return "O seu Custom não tem o Pacote de IA. Inclua o pacote em Planos (+1 mi de tokens por R$ 30 por mês), compre créditos avulsos ou conecte a IA da sua empresa em Configurações.";
   }
@@ -202,7 +226,12 @@ export function carteiraParaTela(c: Carteira) {
     plano: c.plano, ciclo: c.ciclo, renova_em: c.renovaEm, cota: c.cota, usado_plano: c.usadoPlano, restante_plano: c.restantePlano,
     saldo_avulso: c.saldoAvulso, disponivel: c.disponivel, consumido_ciclo: c.consumidoCiclo, percentual_plano: c.percentualPlano,
     nivel: c.nivel, isenta: c.isenta, recado: c.nivel === "esgotado" ? recadoDaCarteira(c) : c.nivel === "alerta" ? recadoDoAlerta(c) : null,
-    pacote: { tokens: p.tokens, centavos: p.centavos, maximo: MAX_PACOTES }, pode_recarregar: c.pago, personalizado: c.personalizado,
+    pacote: { tokens: p.tokens, centavos: p.centavos, maximo: MAX_PACOTES, conversas: conversasRestantes(p.tokens), maximo_no_mes: MAX_PACOTES_NO_MES }, pode_recarregar: c.pago, personalizado: c.personalizado,
+    // Issue #7: o consumo em conversas (usado arredondado para cima; o que resta, para baixo) e a regra escrita.
+    conversas: {
+      usadas: conversasDeTokens(c.consumidoCiclo), franquia: conversasRestantes(c.cota), disponiveis: conversasRestantes(c.disponivel),
+      avulsas: conversasRestantes(c.saldoAvulso), teto: c.teto, teto_batido: c.tetoBatido, em_teste: c.emTeste, regra: REGRA_DA_CONVERSA,
+    },
   };
 }
 
@@ -214,13 +243,9 @@ export function carteiraParaTela(c: Carteira) {
 export async function conferirSaldo(o?: { chaveFalhou?: unknown }): Promise<void> {
   const ctx = contextoIa.getStore();
   if (!ctx?.ownerId) return;
-  if (await ehEmpresaCliente(ctx.ownerId)) {
-    const falhou = !!o && "chaveFalhou" in o;
-    const recado = falhou ? recadoDaContaQueFalhou(o!.chaveFalhou, ctx.chave) : recadoSemConta(ctx.chave);
-    ctx.semConta = recado;
-    if (!falhou && !ctx.chave) avisarSemConta(ctx.ownerId);
-    throw new IaSemConta(recado);
-  }
+  // Issue #7: a IA da plataforma vale para toda empresa, com a franquia do plano (a melhorias-101 exigia a
+  // conta de IA da empresa cliente). A chave própria continua: com ela, a chamada nem passa por aqui.
+  void o;
   const l = lembrada.get(ctx.ownerId);
   const c = l && Date.now() - l.em < VALIDADE_MS ? l.c : await carteiraDaEmpresa(ctx.ownerId).catch(() => null);
   if (!c || c.isenta || c.nivel !== "esgotado") return;
@@ -229,7 +254,7 @@ export async function conferirSaldo(o?: { chaveFalhou?: unknown }): Promise<void
 }
 
 /** Desconta os tokens de uma chamada: da cota do plano, depois do avulso. Aos 90%, um aviso por ciclo. */
-export async function debitar(ownerId: number, tokens: number, agora = new Date()): Promise<Carteira | null> {
+export async function debitar(ownerId: number, tokens: number, agora = new Date(), detalhe?: DetalheDoConsumo): Promise<Carteira | null> {
   const t = Math.floor(tokens);
   if (!(t > 0)) return null;
   const [plano, matriz, , extra] = await Promise.all([planoDoDono(ownerId), getPlatformOwnerId(), linhaDoCiclo(ownerId, agora), extraDaEmpresa(ownerId)]);
@@ -241,33 +266,57 @@ export async function debitar(ownerId: number, tokens: number, agora = new Date(
        consumido_ciclo = consumido_ciclo + $2::bigint,
        atualizado_em = now()
      WHERE owner_id = $1
-     RETURNING usado_plano, consumido_ciclo, saldo_avulso, alerta90_em`, [ownerId, t, cota]);
+     RETURNING usado_plano, consumido_ciclo, saldo_avulso, alerta90_em, alerta100_em`, [ownerId, t, cota]);
   await pool.query(
-    `INSERT INTO ia_consumo_empresa (owner_id, dia, chamadas, tokens) VALUES ($1, $2, 1, $3)
-     ON CONFLICT (owner_id, dia) DO UPDATE SET chamadas = ia_consumo_empresa.chamadas + 1, tokens = ia_consumo_empresa.tokens + EXCLUDED.tokens`,
-    [ownerId, diaBR(agora), t]);
+    `INSERT INTO ia_consumo_empresa (owner_id, dia, chamadas, tokens, entrada, saida, custo_usd) VALUES ($1, $2, 1, $3, $4, $5, $6)
+     ON CONFLICT (owner_id, dia) DO UPDATE SET chamadas = ia_consumo_empresa.chamadas + 1, tokens = ia_consumo_empresa.tokens + EXCLUDED.tokens,
+       entrada = ia_consumo_empresa.entrada + EXCLUDED.entrada, saida = ia_consumo_empresa.saida + EXCLUDED.saida,
+       custo_usd = ia_consumo_empresa.custo_usd + EXCLUDED.custo_usd`,
+    [ownerId, diaBR(agora), t, detalhe?.entrada ?? 0, detalhe?.saida ?? 0,
+      detalhe ? custoUsd({ modelo: detalhe.modelo, entrada: detalhe.entrada, saida: detalhe.saida }, tabelaLembrada()) : 0]);
   const r = rows[0] as Linha | undefined;
   if (!r) return null;
   const c = montar(ownerId, plano, r, matriz, agora, extra);
-  if (c.nivel !== "ok" && !r.alerta90_em && c.cota > 0 && !c.isenta) {
-    const marcou = await pool.query(`UPDATE ia_carteiras SET alerta90_em = now() WHERE owner_id = $1 AND alerta90_em IS NULL RETURNING owner_id`, [ownerId]);
-    if (marcou.rows.length) {
-      void notificar({
-        empresaId: ownerId, paraDiretoria: true, tipo: "ia_creditos",
-        titulo: c.nivel === "esgotado" ? "Os créditos de IA acabaram" : "Os créditos de IA estão acabando",
-        mensagem: c.nivel === "esgotado" ? recadoSemSaldo() : recadoDoAlerta(c),
-      }).catch((err) => logger.warn({ msg: (err as Error)?.message }, "[créditos de IA] o aviso de 90% não saiu"));
+  // Issue #7: os avisos para a gestão — aos 80% e aos 100% —, uma vez cada por mês (no app, no celular e por e-mail).
+  if (c.cota > 0 && !c.isenta) {
+    const aviso = avisoDoConsumo(c, { a80: !!r.alerta90_em, a100: !!r.alerta100_em });
+    if (aviso) {
+      const coluna = aviso.nivel === 100 ? "alerta100_em" : "alerta90_em";
+      const marcou = await pool.query(`UPDATE ia_carteiras SET ${coluna} = now() WHERE owner_id = $1 AND ${coluna} IS NULL RETURNING owner_id`, [ownerId]);
+      if (marcou.rows.length) void avisarGestao(ownerId, aviso.titulo, aviso.mensagem);
     }
   }
   return c;
 }
 
+/** Qual aviso sai agora (o de 100% passa na frente; cada um só uma vez no mês). */
+export function avisoDoConsumo(c: Pick<Carteira, "nivel" | "disponivel" | "tetoBatido" | "teto" | "emTeste" | "plano" | "pago" | "personalizado" | "cota"> & Partial<Carteira>, ja: { a80: boolean; a100: boolean }):
+  { nivel: 80 | 100; titulo: string; mensagem: string } | null {
+  if (c.nivel === "esgotado" && !ja.a100) return { nivel: 100, titulo: "As conversas de IA do mês acabaram", mensagem: recadoDaCarteira(c) };
+  if (c.nivel === "alerta" && !ja.a80) return { nivel: 80, titulo: "80% das conversas de IA do mês usadas", mensagem: recadoDoAlerta(c as Carteira) };
+  return null;
+}
+
+/** O aviso para a diretoria e a gestão: no app e no celular (notificar) e por e-mail. Falhar não para a IA. */
+async function avisarGestao(ownerId: number, titulo: string, mensagem: string): Promise<void> {
+  await notificar({ empresaId: ownerId, paraDiretoria: true, tipo: "ia_creditos", titulo, mensagem, dados: { aba: "settings" } })
+    .catch((err) => logger.warn({ msg: (err as Error)?.message }, "[IA inclusa] o aviso no app não saiu"));
+  try {
+    const { rows } = await pool.query(`SELECT email FROM users WHERE company_id = $1 AND role IN ('diretor', 'gestor', 'diretor_financeiro') AND coalesce(email, '') <> ''`, [ownerId]);
+    const para = (rows as Array<{ email: string }>).map((x) => x.email).slice(0, 10);
+    if (para.length) {
+      await enviarPelaPlataforma({ to: para, subject: `JOE — ${titulo}`, text: `${mensagem}\n\nVeja o consumo em Configurações › Minha IA.`,
+        html: `<p>${mensagem.replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]!)}</p><p>Veja o consumo em Configurações › Minha IA.</p>` });
+    }
+  } catch (err) { logger.warn({ msg: (err as Error)?.message }, "[IA inclusa] o e-mail do aviso não saiu"); }
+}
+
 // A carteira se liga ao consumo de IA: cada chamada da plataforma que deu certo desconta.
 ligarCarteiraDeIa({
-  aoConsumir: (tokens) => {
+  aoConsumir: (tokens, detalhe) => {
     const ctx = contextoIa.getStore();
     if (!ctx?.ownerId) return;
-    void debitar(ctx.ownerId, tokens).catch((err) => logger.warn({ msg: (err as Error)?.message, empresa: ctx.ownerId }, "[créditos de IA] não descontei esta chamada"));
+    void debitar(ctx.ownerId, tokens, new Date(), detalhe).catch((err) => logger.warn({ msg: (err as Error)?.message, empresa: ctx.ownerId }, "[créditos de IA] não descontei esta chamada"));
   },
   antes: conferirSaldo,
   chave: () => contextoIa.getStore()?.chave ?? null,
@@ -298,9 +347,18 @@ export async function criarRecarga(o: { ownerId: number; pacotes: number; quem: 
   const pacotes = Math.floor(o.pacotes);
   if (!(pacotes >= 1 && pacotes <= MAX_PACOTES)) throw new ErroRecarga(400, `Escolha de 1 a ${MAX_PACOTES} pacotes.`);
   const [plano, extra] = await Promise.all([planoDoDono(o.ownerId), extraDaEmpresa(o.ownerId)]);
-  if (plano === "free" && !extra.personalizado) throw new ErroRecarga(403, "A recarga de tokens é para os planos pagos. Assine o Essential para usar a IA do JOE.");
+  if (plano === "free" && !extra.personalizado) throw new ErroRecarga(403, "O pacote extra de conversas é para os planos pagos. Assine o Essential para usar a IA do JOE.");
   await linhaDoCiclo(o.ownerId, agora);
   const p = pacoteDeRecarga();
+  // Issue #7: no máximo 10 pacotes por mês (os pagos no mês e os Pix gerados nas últimas 24 h).
+  const { rows: ja } = await pool.query(
+    `SELECT COALESCE(SUM(tokens), 0)::bigint AS t FROM ia_recargas WHERE owner_id = $1 AND (
+       (status = 'paga' AND to_char(pago_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') = to_char($2::timestamptz AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM'))
+       OR (status = 'pendente' AND criado_em > $2::timestamptz - interval '24 hours'))`, [o.ownerId, agora.toISOString()]);
+  const jaNoMes = Math.round(Number(ja[0]?.t ?? 0) / p.tokens);
+  if (jaNoMes + pacotes > MAX_PACOTES_NO_MES) {
+    throw new ErroRecarga(400, `São no máximo ${MAX_PACOTES_NO_MES} pacotes extras por mês e a empresa já tem ${jaNoMes}${jaNoMes ? " (pagos ou com o Pix em aberto)" : ""}. Para usar mais, faça upgrade do plano.`);
+  }
   const tokens = p.tokens * pacotes, centavos = p.centavos * pacotes;
   const cliente = await clienteDaEmpresa(o.ownerId, o.pagador);
   const { rows } = await pool.query(

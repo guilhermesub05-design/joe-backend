@@ -65,7 +65,8 @@ async function iaDaEmpresa(oid: number): Promise<{ chaves: Chaves; propria: bool
   const propria = temIaPropria(row);
   // melhorias-101: as chaves do ambiente (as da plataforma) só valem para a empresa da plataforma. A
   // empresa cliente usa só a conta de IA dela — sem conta, o Agente pede para conectar (402 iaSemConta).
-  const plataforma = !(await ehEmpresaCliente(oid));
+  // Issue #7: a IA da plataforma (com a franquia do plano) vale para toda empresa; a chave própria é opcional.
+  const plataforma = true;
   const ou = (a: string | null | undefined, env: string | undefined) =>
     (a ?? "").trim() || (propria || !plataforma ? null : (env ?? "").trim() || null);
   return { propria, plataforma, chaves: {

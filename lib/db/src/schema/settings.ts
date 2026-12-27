@@ -25,6 +25,8 @@ export const settingsTable = pgTable("settings", {
   geminiFallbackKey: text("gemini_fallback_key"),
   /** melhorias-117: o cérebro do Agente JOE na conta OpenRouter da empresa ("padrao" ou "muse"). */
   iaCerebro: text("ia_cerebro"),
+  // Issue #7: o teto de conversas de IA por mês que a gestão da empresa definiu (null: sem teto além da franquia).
+  iaTetoConversas: integer("ia_teto_conversas"),
   // "Traga a sua assinatura": chave de API da OpenAI da PRÓPRIA empresa.
   // Presente = as chamadas de texto daquela conta saem na assinatura dela.
   // Ao contrário das chaves Gemini acima — que são aplicadas globalmente no

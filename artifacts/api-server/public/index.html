@@ -6122,6 +6122,14 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <div id="inf-ia" class="cc-ia"><p class="cc-carregando">Carregando…</p></div>
       <p class="cc-nota">Tokens da <b>plataforma</b> (as chaves do JOE: é a conta que você paga) contra a cota de cada provedor; o que as empresas gastam na chave delas aparece à parte e não pesa na cota. Amarelo a partir de 80% da cota, vermelho em 100% — e o alerta vai para a Auditoria.</p>
     </article>
+    <!-- Issue #7: o custo da IA inclusa por empresa e a margem do mês -->
+    <article class="cc-painel" aria-labelledby="inf-iac-tit" style="grid-column:1/-1">
+      <div class="cc-painel-cab"><h2 id="inf-iac-tit"><i class="fa-solid fa-scale-balanced"></i>IA inclusa: custo e margem por empresa</h2><small id="inf-iac-mes"></small></div>
+      <div id="inf-iac" class="cc-ia"><p class="cc-carregando">Carregando…</p></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px">Preços dos modelos (US$ por milhão de tokens) e cotação do dólar</summary>
+        <div id="inf-iac-precos" style="margin-top:8px"></div></details>
+      <p class="cc-nota">O custo sai dos tokens de entrada e de saída de cada chamada da IA do JOE, pelo preço do modelo na hora da chamada. Margem = mensalidade (o equivalente mensal) + pacotes extras pagos no mês − custo da IA. Em vermelho, quem consome mais do que paga.</p>
+    </article>
     <article class="cc-painel" aria-labelledby="inf-db-tit">
       <div class="cc-painel-cab"><h2 id="inf-db-tit"><i class="fa-solid fa-database"></i>Banco de dados</h2><small id="inf-db-resumo"></small></div>
       <div id="inf-banco"></div>
@@ -6456,6 +6464,12 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   <div class="card" style="margin-bottom:13px">
     <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-key" style="margin-right:6px;color:#22d3ee"></i>Minha IA</p>
     <p id="cfg-ia-uso" class="cfg-ia-uso" style="display:none"></p>
+    <div id="cfg-ia-teto" style="display:none;margin:8px 0 12px;align-items:end;gap:8px;flex-wrap:wrap">
+      <label style="font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">Teto de conversas de IA por mês (opcional)
+        <input id="cfg-ia-teto-n" class="inp" type="number" min="0" step="1" placeholder="Sem teto: vale a franquia do plano" style="max-width:240px"></label>
+      <button type="button" class="btn-s btn-g" onclick="iaTetoSalvar()">Salvar o teto</button>
+      <small style="color:var(--text-muted);flex-basis:100%">Para segurar o uso interno: batido o teto, a IA para até o mês virar (o resto do JOE segue). Vazio tira o teto.</small>
+    </div>
     <div id="mia-box" class="mia-box">
       <span id="mia-status" class="mia-status">Carregando a conta de IA...</span>
       <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essential 300, Pro 1.000, Scale 2.500); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
@@ -26138,6 +26152,21 @@ window.joeExecutarComandos = function (lista) {
 };
 // Os créditos de IA da empresa (melhorias-50): o que sobra no mês (na aba do JOE e em
 // Configurações), o atalho para comprar mais e o "Conectar minha IA".
+// Issue #7: o teto de conversas de IA que a gestão define (Configurações › Minha IA).
+async function iaTetoCarregar(){
+  const box=document.getElementById('cfg-ia-teto');if(!box||typeof api!=='function')return;
+  const r=await api('GET','/api/ia/carteira');
+  if(!r||r.error||!r.carteira||!r.pode_mudar_teto){box.style.display='none';return;}
+  box.style.display='flex';
+  const t=r.carteira.conversas&&r.carteira.conversas.teto;const i=document.getElementById('cfg-ia-teto-n');if(i)i.value=t==null?'':String(t);
+}
+async function iaTetoSalvar(){
+  const v=(document.getElementById('cfg-ia-teto-n')||{}).value;
+  const r=await api('PUT','/api/ia/teto',{conversas:v===''?null:Number(v)});
+  if(!r||r.error){toast((r&&r.error)||'Não deu para salvar o teto agora.','error');return;}
+  toast(v===''?'Teto removido: vale a franquia do plano.':'Teto salvo: '+Number(v).toLocaleString('pt-BR')+' conversas por mês.','success');
+  if(typeof window.joeAtualizarUsoIa==='function')window.joeAtualizarUsoIa();
+}
 window.joeAtualizarUsoIa = async function () {
     if (typeof api !== 'function' || typeof currentUser === 'undefined' || !currentUser) return;
     const r = await api('GET', '/api/agente/uso');
@@ -26149,7 +26178,7 @@ window.joeAtualizarUsoIa = async function () {
     if (linha) {
         if (r.propria) linha.textContent = 'IA: a da sua empresa (não desconta dos créditos do JOE)';
         else if (c && c.plano === 'free') linha.textContent = 'O plano Gratuito não inclui a IA do JOE';
-        else if (c) linha.textContent = 'Créditos de IA: ' + convIA(c.disponivel) + '' + (c.cota ? ' (' + fmt(c.restante_plano) + ' de ' + fmt(c.cota) + ' do plano' + (c.saldo_avulso ? ' + ' + fmt(c.saldo_avulso) + ' avulsos' : '') + ')' : '');
+        else if (c) linha.textContent = c.conversas ? 'IA do JOE: ' + c.conversas.usadas.toLocaleString('pt-BR') + ' de ' + c.conversas.franquia.toLocaleString('pt-BR') + ' conversas este mês' + (c.conversas.avulsas ? ' (+' + c.conversas.avulsas.toLocaleString('pt-BR') + ' extras)' : '') + (c.conversas.em_teste ? ' · teste grátis' : '') : 'IA do JOE: ' + convIA(c.disponivel) + ' disponíveis';
         linha.classList.toggle('alerta', !r.propria && !!c && c.nivel !== 'ok');
         if (!r.propria) {
             if (c && c.plano === 'free') linha.append(' · ', link('Ver planos', function () { if (typeof showTab === 'function') showTab('planos'); }));
@@ -26159,11 +26188,12 @@ window.joeAtualizarUsoIa = async function () {
     }
     if (cfg) {
         cfg.style.display = '';
+        if (!r.propria && typeof iaTetoCarregar === 'function') iaTetoCarregar();
         cfg.textContent = r.propria
-            ? 'Vocês estão usando a IA da própria empresa: nada desconta dos créditos do JOE (o custo é direto com o provedor).'
+            ? 'Vocês estão usando a IA da própria empresa (opção avançada): nada desconta das conversas do JOE (o custo é direto com o provedor). Tirando a chave, volta a IA do JOE com as conversas do plano.'
             : c && c.plano === 'free'
                 ? 'O plano Gratuito não inclui a IA do JOE. Assine um plano, ou cadastre abaixo a chave da IA da sua empresa.'
-                : 'Hoje vocês usam a IA do JOE: ' + (c ? convIA(c.disponivel) + ' disponíveis (a cota do plano renova em ' + new Date(c.renova_em + 'T12:00:00').toLocaleDateString('pt-BR') + ')' : '') + '. Cadastre abaixo a chave da IA da sua empresa para usar sem descontar dos créditos.';
+                : 'Hoje vocês usam a IA do JOE, inclusa no plano: ' + (c && c.conversas ? c.conversas.usadas.toLocaleString('pt-BR') + ' de ' + c.conversas.franquia.toLocaleString('pt-BR') + ' conversas usadas (renova em ' + new Date(c.renova_em + 'T12:00:00').toLocaleDateString('pt-BR') + ')' + (c.conversas.teto != null ? ' · teto da gestão: ' + c.conversas.teto.toLocaleString('pt-BR') : '') + '. ' + c.conversas.regra : '') + ' Opção avançada: cadastre abaixo a chave da IA da sua empresa para usar a conta dela, sem as conversas do JOE.';
     }
 };
 window.joeConectarMinhaIa = function () {
@@ -31608,10 +31638,10 @@ function aprCopiar(){
             : c.plano === 'free'
             ? h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'O plano Gratuito não inclui a IA do JOE. ' }), document.createTextNode('Assine um plano para usar o Agente, o Copilot e as análises.')])
             : c.nivel === 'esgotado'
-                ? h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'Os créditos de IA acabaram. ' }), document.createTextNode('A IA está pausada; o resto do JOE continua funcionando.')])
-                : h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'Os créditos de IA estão acabando: ' }), document.createTextNode('restam ' + convIA(c.disponivel) + ' neste mês.')]);
+                ? h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: c.conversas && c.conversas.teto_batido ? 'O teto de IA que a gestão definiu foi atingido. ' : 'As conversas de IA do mês acabaram. ' }), document.createTextNode('A IA está pausada; o resto do JOE continua funcionando.')])
+                : h('span', { classe: 'ci-fx-txt' }, [h('b', { texto: 'Vocês já usaram 80% das conversas de IA do mês: ' }), document.createTextNode('restam ' + convIA(c.disponivel) + '.')]);
         const botao = c.pode_recarregar && d.pode_comprar
-            ? h('button', { type: 'button', classe: 'btn-s btn-p', texto: 'Comprar +' + fmt(c.pacote.tokens) + ' por\u00a0' + reais(c.pacote.centavos), onclick: function () { abrirRecarga(); } })
+            ? h('button', { type: 'button', classe: 'btn-s btn-p', texto: 'Comprar +' + convIA(c.pacote.tokens) + ' por\u00a0' + reais(c.pacote.centavos), onclick: function () { abrirRecarga(); } })
             : h('button', { type: 'button', classe: 'btn-s btn-g', texto: c.plano === 'free' ? 'Ver planos' : 'Ver créditos', onclick: function () { if (c.plano === 'free' && typeof showTab === 'function') showTab('planos'); else abrirRecarga(); } });
         const x = h('button', { type: 'button', classe: 'ci-x', 'aria-label': 'Fechar o aviso', texto: '×', onclick: function () { CI.faixaFechada = true; faixa(); } });
         alvo.prepend(h('div', { id: 'ci-faixa', classe: 'ci-faixa' + (c.nivel === 'esgotado' && c.plano !== 'free' ? ' esgotado' : ''), role: 'status' }, [h('i', { classe: 'fa-solid fa-microchip', 'aria-hidden': 'true' }), txt, botao, x]));
@@ -31644,12 +31674,12 @@ function aprCopiar(){
         const c = d && d.carteira;
         const comprar = c && c.pode_recarregar && d.pode_comprar;
         const acoes = [];
-        if (comprar) acoes.push(h('button', { type: 'button', classe: 'btn-p', texto: 'Comprar +' + fmt(c.pacote.tokens) + ' por\u00a0' + reais(c.pacote.centavos), onclick: function () { abrirRecarga(); } }));
+        if (comprar) acoes.push(h('button', { type: 'button', classe: 'btn-p', texto: 'Comprar +' + convIA(c.pacote.tokens) + ' por\u00a0' + reais(c.pacote.centavos), onclick: function () { abrirRecarga(); } }));
         acoes.push(h('button', { type: 'button', classe: 'btn-g', texto: 'Ver planos', onclick: function () { fechar(); if (typeof showTab === 'function') showTab('planos'); } }));
         acoes.push(h('button', { type: 'button', classe: 'btn-g', texto: 'Conectar minha IA', onclick: function () { fechar(); if (typeof window.joeConectarMinhaIa === 'function') window.joeConectarMinhaIa(); } }));
         const emConferencia = c && c.plano === 'free' && d.liberacao === 'pendente';
         janela([
-            h('h3', { texto: emConferencia ? 'A IA chega com o teste do Pro' : c && c.plano === 'free' ? 'A IA do JOE não está no plano Gratuito' : 'Os créditos de IA acabaram' }),
+            h('h3', { texto: emConferencia ? 'A IA chega com o teste do Pro' : c && c.plano === 'free' ? 'A IA do JOE não está no plano Gratuito' : 'As conversas de IA do mês acabaram' }),
             h('p', { texto: emConferencia
                 ? 'Seu cadastro está em conferência. Assim que a equipe do JOE liberar, começa o teste grátis do Pro, com a IA (o aviso chega por e-mail). Enquanto isso, o resto do JOE já funciona no Gratuito.'
                 : (data && data.error) || (c && c.recado) || 'Os créditos de IA da sua empresa acabaram.' }),
@@ -31670,7 +31700,7 @@ function aprCopiar(){
             return;
         }
         const sel = h('select', { classe: 'inp', 'aria-label': 'Quantos pacotes' });
-        for (let i = 1; i <= (c.pacote.maximo || 10); i++) sel.append(h('option', { value: String(i), texto: i + (i === 1 ? ' pacote' : ' pacotes') + ' · +' + fmt(c.pacote.tokens * i) }));
+        for (let i = 1; i <= (c.pacote.maximo || 10); i++) sel.append(h('option', { value: String(i), texto: i + (i === 1 ? ' pacote' : ' pacotes') + ' · +' + convIA(c.pacote.tokens * i) }));
         const total = h('b', { texto: reais(c.pacote.centavos) });
         sel.addEventListener('change', function () { total.textContent = reais(c.pacote.centavos * Number(sel.value)); });
         const nome = h('input', { classe: 'inp', type: 'text', placeholder: 'Nome ou razão social de quem paga', autocomplete: 'organization' });
@@ -31680,9 +31710,10 @@ function aprCopiar(){
         if (!pedeDados) dados.hidden = true;
         const gerar = h('button', { type: 'button', classe: 'btn-p', texto: 'Gerar o Pix' });
         const box = janela([
-            h('h3', { texto: 'Comprar créditos de IA' }),
+            h('h3', { texto: 'Pacote extra de conversas de IA' }),
             linhaSaldo,
-            h('p', { texto: 'Cada pacote: +' + convIA(c.pacote.tokens) + ' por ' + reais(c.pacote.centavos) + '. O avulso não expira: é usado quando a cota do plano do mês acaba.' }),
+            h('p', { texto: 'Cada pacote: +' + convIA(c.pacote.tokens) + ' por ' + reais(c.pacote.centavos) + ' (no máximo ' + ((c.pacote && c.pacote.maximo_no_mes) || 10) + ' por mês). O extra não expira: é usado quando as conversas do plano do mês acabam.' }),
+            c.conversas ? h('p', { texto: c.conversas.regra }) : null,
             h('div', { classe: 'ci-linha' }, [sel, h('span', {}, [document.createTextNode('Total: '), total])]),
             dados,
             h('div', { classe: 'ci-acoes' }, [gerar, h('button', { type: 'button', classe: 'btn-g', texto: 'Cancelar', onclick: fechar })]),
@@ -33861,6 +33892,7 @@ function aprCopiar(){
         if (typeof api !== 'function' || typeof currentUser === 'undefined' || !currentUser) return;
         if (currentUser.role === 'admin') return usoAntes && usoAntes.apply(this, arguments);
         const r = await api('GET', '/api/agente/uso');
+        // Issue #7: a IA do JOE vale para toda empresa; só a resposta antiga (cliente sem a IA do JOE) cai aqui.
         if (!r || r.error || !r.cliente) return usoAntes && usoAntes.apply(this, arguments);
         ver($('cfg-ia-uso'), false);
         const linha = $('joe-ia-uso');
@@ -33875,7 +33907,7 @@ function aprCopiar(){
     };
 
     // Os cards dos planos não falam de tokens: a IA sai pela conta de IA da empresa.
-    window.pl51TextoIa = function () { return 'A IA pela conta de IA da sua empresa (OpenRouter)'; };
+    // Issue #7: a IA do JOE vale para todos, com as conversas do plano (o texto do card vem de pl51TextoIa).
 
     // A volta da OpenRouter: ?ia=conectada, ou ?ia=erro&motivo=...
     (function voltaDaOpenRouter() {
@@ -37462,6 +37494,7 @@ function ccInfraDesenhar(r){
     });
   }
   ccIaDesenhar(r.ia);
+  ccIaCustos();
   ccServicosDesenhar(r);
   ccTrafegoDesenhar(m.trafego);
   ccBancoDesenhar(b);
@@ -37470,6 +37503,37 @@ function ccInfraDesenhar(r){
   ccVelocidadeDesenhar(r.velocidade,r.banco);
 }
 
+// Issue #7: o custo da IA inclusa por empresa e a margem do mês (Command Center › Infraestrutura).
+async function ccIaCustos(){
+  const box=document.getElementById('inf-iac');if(!box)return;
+  const r=await api('GET','/api/admin/ia/custos');
+  if(!r||r.error){box.innerHTML='<p class="cc-vazio">Não consegui ler o custo da IA agora.</p>';return;}
+  const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const mes=document.getElementById('inf-iac-mes');if(mes){const [a,m]=r.mes.split('-');mes.textContent=new Date(Date.UTC(+a,+m-1,15)).toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});}
+  const tot=r.total;
+  const lin=r.linhas.map(l=>`<tr style="${l.noPrejuizo?'color:#ef4444':''}"><td>${esc(l.nome)}</td><td>${esc(l.plano)}</td><td class="fin-num">${l.conversas.toLocaleString('pt-BR')} / ${l.franquia.toLocaleString('pt-BR')}</td><td class="fin-num">${l.pacotes}</td><td class="fin-num">${brl(l.custo)}</td><td class="fin-num">${brl(l.mensalidade+l.receitaPacotes)}</td><td class="fin-num"><b>${brl(l.margem)}</b></td></tr>`).join('');
+  box.innerHTML=`<p style="font-size:12.5px;margin:0 0 8px">Custo de IA no mês: <b>${brl(tot.custo)}</b> · Receita (mensalidades + pacotes): <b>${brl(tot.mensalidade+tot.pacotes)}</b> · Margem: <b>${brl(tot.margem)}</b>${tot.no_prejuizo?` · <span style="color:#ef4444">${tot.no_prejuizo} no prejuízo</span>`:''}</p>
+    <div style="overflow-x:auto"><table class="cc-tab" style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr><th style="text-align:left">Empresa</th><th style="text-align:left">Plano</th><th>Conversas / franquia</th><th>Pacotes</th><th>Custo da IA</th><th>Paga no mês</th><th>Margem</th></tr></thead><tbody>${lin||'<tr><td colspan="7">Nenhum consumo neste mês.</td></tr>'}</tbody></table></div>`;
+  const pr=document.getElementById('inf-iac-precos');
+  if(pr){
+    const t=r.tabela;
+    pr.innerHTML=`<label style="font-size:12px">Dólar (R$) <input id="iac-dolar" class="inp" style="max-width:90px" value="${t.dolar}"></label>
+      <div style="display:grid;grid-template-columns:minmax(160px,1.4fr) 90px 90px;gap:6px;margin-top:8px;font-size:12px" id="iac-linhas">
+        <b>Modelo</b><b>Entrada</b><b>Saída</b>
+        ${Object.entries(t.modelos).map(([k,v])=>`<input class="inp" data-m value="${esc(k)}"><input class="inp" data-e value="${v.entrada}"><input class="inp" data-s value="${v.saida}">`).join('')}
+        <input class="inp" data-m placeholder="outro modelo (ex.: openai/gpt-4o)"><input class="inp" data-e placeholder="0,15"><input class="inp" data-s placeholder="0,60">
+        <span>Padrão (modelo sem preço)</span><input class="inp" id="iac-pe" value="${t.padrao.entrada}"><input class="inp" id="iac-ps" value="${t.padrao.saida}">
+      </div><button type="button" class="btn-s btn-p" style="margin-top:8px" onclick="ccIaPrecosSalvar()">Salvar os preços</button>`;
+  }
+}
+async function ccIaPrecosSalvar(){
+  const g=document.getElementById('iac-linhas');if(!g)return;
+  const ms=[...g.querySelectorAll('[data-m]')],es=[...g.querySelectorAll('[data-e]')],ss=[...g.querySelectorAll('[data-s]')];
+  const modelos={};ms.forEach((m,i)=>{const k=m.value.trim();if(k)modelos[k]={entrada:es[i].value.trim(),saida:ss[i].value.trim()};});
+  const r=await api('PUT','/api/admin/ia/precos',{dolar:document.getElementById('iac-dolar').value.trim(),modelos,padrao:{entrada:document.getElementById('iac-pe').value.trim(),saida:document.getElementById('iac-ps').value.trim()}});
+  if(!r||r.error){toast((r&&r.error)||'Não deu para salvar os preços.','error');return;}
+  toast('Preços da IA salvos: o custo das próximas chamadas usa estes valores.','success');ccIaCustos();
+}
 function ccIaDesenhar(ia){
   const box=document.getElementById('inf-ia');if(!box)return;
   if(!ia){box.innerHTML='<p class="cc-vazio">Não consegui ler o consumo de IA agora.</p>';return;}

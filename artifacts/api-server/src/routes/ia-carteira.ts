@@ -7,10 +7,10 @@
 // ───────────────────────────────────────────────────────────
 import { Router, type IRouter, type Request } from "express";
 import { eq } from "drizzle-orm";
-import { db, companiesTable } from "@workspace/db";
+import { db, companiesTable, settingsTable, auditLogsTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
 import { ehGestao } from "../lib/permissoes";
-import { carteiraDaEmpresa, carteiraParaTela, criarRecarga, recargaDaEmpresa, recargasDaEmpresa, ehEmpresaCliente, ErroRecarga, type Pagador } from "../lib/ia-carteira";
+import { carteiraDaEmpresa, carteiraParaTela, criarRecarga, recargaDaEmpresa, recargasDaEmpresa, esquecerCarteira, ErroRecarga, type Pagador } from "../lib/ia-carteira";
 import { situacaoDaContaDeIa } from "../lib/ia-conta";
 import { limparDocumento, cnpjValido, cpfValido } from "../lib/financeiro-regras";
 
@@ -21,7 +21,7 @@ router.get("/ia/carteira", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   res.setHeader("Cache-Control", "no-store");
   // melhorias-101: a empresa cliente não tem créditos do JOE — a IA dela sai pela conta de IA dela.
-  if (await ehEmpresaCliente(oid)) { res.json({ carteira: null, cliente: true, conta: await situacaoDaContaDeIa(oid), recargas: [] }); return; }
+  // Issue #7: toda empresa tem a IA do JOE com a franquia do plano (a conta de IA própria é opção avançada).
   const [c, [emp]] = await Promise.all([
     carteiraDaEmpresa(oid),
     db.select({ liberacao: companiesTable.liberacao }).from(companiesTable).where(eq(companiesTable.id, oid)).limit(1),
@@ -31,15 +31,30 @@ router.get("/ia/carteira", async (req, res): Promise<void> => {
     // O cadastro pelo site esperando o Master Admin: a tela explica que o teste do Pro vem com a liberação.
     liberacao: emp?.liberacao ?? null,
     recargas: ehGestao(req.user?.role) ? await recargasDaEmpresa(oid) : [],
+    // A conta de IA da própria empresa (opção avançada): com ela, a IA sai pela conta dela, sem a franquia do JOE.
+    conta: await situacaoDaContaDeIa(oid).catch(() => null),
+    pode_mudar_teto: ehGestao(req.user?.role) && !req.visitandoPortal,
   });
+});
+
+// Issue #7: o teto de conversas de IA por mês que a gestão define (abaixo da franquia, para segurar o uso
+// interno). Vazio ou null tira o teto. Só a gestão da empresa.
+router.put("/ia/teto", async (req, res): Promise<void> => {
+  if (!ehGestao(req.user?.role) || req.visitandoPortal) { res.status(403).json({ error: "Só o diretor ou o gestor muda o teto de IA da empresa." }); return; }
+  const v = (req.body ?? {}).conversas;
+  const n = v === null || v === undefined || v === "" ? null : Number(v);
+  if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 1_000_000)) { res.status(400).json({ error: "O teto é um número inteiro de conversas por mês (ou vazio, sem teto)." }); return; }
+  const oid = ownerId(req);
+  const feito = await db.update(settingsTable).set({ iaTetoConversas: n }).where(eq(settingsTable.ownerId, oid)).returning({ id: settingsTable.id });
+  if (!feito.length) await db.insert(settingsTable).values({ ownerId: oid, iaTetoConversas: n });
+  esquecerCarteira(oid);
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Gestão", evento: "IA_TETO",
+    detalhes: n === null ? "Teto de conversas de IA removido: vale a franquia do plano." : `Teto de conversas de IA: ${n.toLocaleString("pt-BR")} por mês.` });
+  res.json({ carteira: carteiraParaTela(await carteiraDaEmpresa(oid)) });
 });
 
 router.post("/ia/recargas", async (req, res): Promise<void> => {
   if (!podeComprar(req)) { res.status(403).json({ error: "Só o diretor da empresa compra créditos de IA." }); return; }
-  if (await ehEmpresaCliente(ownerId(req))) {
-    res.status(400).json({ error: "O JOE não vende créditos de IA: a IA sai pela conta de IA da sua empresa (a OpenRouter), e o crédito você põe direto lá. Conecte em Configurações › Minha IA." });
-    return;
-  }
   const b = (req.body ?? {}) as Record<string, unknown>;
   const pacotes = Number(b.pacotes ?? 1);
   let pagador: Pagador | null = null;

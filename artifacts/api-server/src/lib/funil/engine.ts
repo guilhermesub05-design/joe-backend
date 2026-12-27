@@ -16,6 +16,7 @@ import {
   type FunilLead,
 } from "@workspace/db";
 import { getModel } from "../gemini";
+import { ehSemSaldo } from "../ia-carteira";
 import { bater, falhou } from "../batimentos";
 import { estaPausado } from "../pausas";
 import { soNoDono } from "../processos";
@@ -40,6 +41,8 @@ import {
 import { emitFunilEvent, emitToFunil } from "./realtime";
 
 interface Classificacao {
+  /** Issue #7: a IA não respondeu porque as conversas do mês acabaram. */
+  semIa?: boolean;
   interesse: "baixo" | "medio" | "alto";
   urgencia: boolean;
   resumo: string;
@@ -105,6 +108,8 @@ async function classificar(texto: string): Promise<Classificacao> {
     }
     return classificarPorPalavraChave(texto);
   } catch (err) {
+    // Issue #7: as conversas de IA da empresa acabaram — o atendimento não para: a conversa passa para um humano.
+    if (ehSemSaldo(err)) return { ...classificarPorPalavraChave(texto), semIa: true };
     console.error("[funil] classificação por IA falhou, usando heurística:", err instanceof Error ? err.message : err);
     return classificarPorPalavraChave(texto);
   }
@@ -268,7 +273,8 @@ export async function processarMensagem(oid: number, funilLead: FunilLead, texto
   const delta = SCORE_DELTA[classificacao.interesse] + (classificacao.urgencia ? URGENCIA_BONUS : 0);
   const novoScore = Math.min(100, funilLead.warmthScore + delta);
   const estagioAnterior = funilLead.stage as FunilStage;
-  const novoEstagio = nextStage(estagioAnterior, novoScore, classificacao.urgencia);
+  // Issue #7: sem IA (as conversas do mês acabaram), o lead vai para um vendedor em vez de ficar sem resposta.
+  const novoEstagio: FunilStage = classificacao.semIa && !isHandedOff(estagioAnterior) ? "mofu_handoff" : nextStage(estagioAnterior, novoScore, classificacao.urgencia);
   const handoffDisparadoAgora = novoEstagio === "mofu_handoff" && estagioAnterior !== "mofu_handoff";
 
   let textoResposta: string;
