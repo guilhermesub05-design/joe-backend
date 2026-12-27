@@ -6361,6 +6361,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
         </div>
       </div>
       <p id="sup-hint" style="color:#8a8a8a;font-size:11px;margin:0 0 12px"></p>
+      <div id="sup-resumo" style="display:none;gap:7px;flex-wrap:wrap;margin:0 0 10px"></div>
       <div id="sup-tickets" style="display:flex;flex-direction:column;gap:9px"></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;height:520px">
@@ -6374,6 +6375,13 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
         <button class="btn-p" onclick="askSupport()"><i class="fa-solid fa-paper-plane"></i></button>
       </div>
     </div>
+  </div>
+  <div class="card" style="margin-top:13px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <p style="color:#ededed;font-weight:700;font-size:13px;margin:0"><i class="fa-solid fa-book-open" style="color:#38bdf8;margin-right:6px"></i>Base de ajuda</p>
+      <input id="aj-q" class="inp" placeholder="Buscar: conectar WhatsApp, pacote de IA, planos…" oninput="ajBuscarDepois()" style="max-width:360px" aria-label="Buscar na base de ajuda">
+    </div>
+    <div id="aj-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px"></div>
   </div>
 </div>
 
@@ -6879,14 +6887,30 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 <div id="modal-ticket" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-ticket')">
   <div class="modal-box"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><p style="color:#ededed;font-weight:700;font-size:15px;margin:0"><i class="fa-solid fa-ticket" style="color:#38bdf8;margin-right:8px"></i>Abrir Chamado</p><button onclick="closeModal('modal-ticket')" style="background:none;border:none;cursor:pointer;color:#8a8a8a;font-size:18px">✕</button></div>
   <div style="display:flex;flex-direction:column;gap:10px">
-    <div><label class="lbl">Assunto *</label><input id="tk-assunto" type="text" class="inp" placeholder="Ex.: Dúvida sobre importação de leads"></div>
+    <div><label class="lbl">Assunto *</label><input id="tk-assunto" type="text" class="inp" placeholder="Ex.: Dúvida sobre importação de leads" oninput="tkSugerirDepois()"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div><label class="lbl">Categoria</label><select id="tk-cat" class="inp"><option value="geral">Geral</option><option value="duvida">Dúvida de uso</option><option value="bug">Erro / Bug</option><option value="cobranca">Cobrança / Plano</option><option value="sugestao">Sugestão</option></select></div>
       <div><label class="lbl">Prioridade</label><select id="tk-prio" class="inp"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select></div>
     </div>
     <div><label class="lbl">Mensagem *</label><textarea id="tk-msg" rows="4" class="inp" placeholder="Descreva sua solicitação..."></textarea></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:11.5px;color:#d4d4d4;cursor:pointer"><input id="tk-urgente" type="checkbox" style="margin-top:2px"><span><b style="color:#ff5470">Urgente:</b> o app está fora do ar, o WhatsApp parou ou a cobrança veio errada. Resposta em até 1 hora, em qualquer dia.</span></label>
+    <div id="tk-sugestoes"></div>
   </div>
   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn-p" style="flex:1;justify-content:center" onclick="submitTicket()"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Enviar Chamado</button><button class="btn-g" onclick="closeModal('modal-ticket')">Cancelar</button></div>
+  </div>
+</div>
+
+<div id="modal-chamado" style="display:none" class="modal-ov" onclick="if(event.target===this)closeModal('modal-chamado')">
+  <div class="modal-box" style="max-width:640px;width:100%">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px">
+      <div style="min-width:0"><p id="ch-titulo" style="color:#ededed;font-weight:700;font-size:15px;margin:0"></p><p id="ch-sub" style="color:#8a8a8a;font-size:11px;margin:4px 0 0"></p></div>
+      <button class="btn-g" onclick="closeModal('modal-chamado')" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="ch-relogio" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"></div>
+    <div id="ch-fila" style="display:none;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px"></div>
+    <div id="ch-msgs" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;padding:8px;background:#141414;border:1px solid #1f1f1f;border-radius:9px"></div>
+    <textarea id="ch-texto" rows="3" class="inp" placeholder="Escreva a mensagem…" style="margin-top:10px"></textarea>
+    <div id="ch-acoes" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"></div>
   </div>
 </div>
 
@@ -11933,73 +11957,155 @@ async function deleteMeeting(id){
 function importHubspotContacts(){miAbrir('contatos','hubspot');}
 
 // ── SUPORTE & JOE ──────────────────────────────────────────────────
-const SUP_ST={aberto:{t:'Aberto',c:'bb'},em_andamento:{t:'Em andamento',c:'ba'},respondido:{t:'Respondido',c:'bg'},fechado:{t:'Fechado',c:'br'}};
-const SUP_PRIO={baixa:{t:'Baixa',c:'#2fe08a'},media:{t:'Média',c:'#fbbf24'},alta:{t:'Alta',c:'#ff5470'}};
-let supTickets=[];
+const SUP_ST={aberto:{t:'Aberto',c:'bb'},em_andamento:{t:'Em andamento',c:'ba'},aguardando_cliente:{t:'Aguardando você',c:'bg'},resolvido:{t:'Resolvido',c:'br'}};
+const SUP_PRIO={baixa:{t:'Baixa',c:'#2fe08a'},media:{t:'Média',c:'#fbbf24'},alta:{t:'Alta',c:'#ff8a3d'},critica:{t:'Urgente',c:'#ff5470'}};
+// Issue #12: o relógio do SLA (cor por estado; o texto sempre junto, nunca só a cor).
+const SUP_REL={no_prazo:{c:'#2fe08a',i:'fa-clock'},atencao:{c:'#fbbf24',i:'fa-hourglass-half'},estourado:{c:'#ff5470',i:'fa-triangle-exclamation'},cumprido:{c:'#8a8a8a',i:'fa-check'},cumprido_atrasado:{c:'#ff8a3d',i:'fa-check'},pausado:{c:'#38bdf8',i:'fa-pause'}};
+let supTickets=[],supFila=false,supAberto=null;
+const supCentral=()=>currentUser?.role==='admin'&&ccAtivo();
+function supQuando(iso){return iso?new Date(iso).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';}
+function supRel(rot,r,cliente){
+  if(!r)return'';const k=SUP_REL[r.estado]||SUP_REL.no_prazo;
+  const ate=r.prazo&&!['cumprido','cumprido_atrasado'].includes(r.estado)?` · até ${supQuando(r.prazo)}`:'';
+  const rotulo=cliente?(rot==='resp'?'Respondemos':'Resolvemos'):(rot==='resp'?'Resposta':'Solução');
+  return`<span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:${k.c};border:1px solid ${k.c}55;border-radius:999px;padding:2px 8px"><i class="fa-solid ${k.i}"></i>${rotulo}: ${esc(r.texto)}${ate}</span>`;
+}
 async function loadSupport(){
-  const isAdm=currentUser?.role==='admin';
-  document.getElementById('sup-hint').textContent=isAdm?'Central de suporte: você vê e responde os chamados de todos os portais.':'Abra um chamado e nossa equipe responde por aqui.';
+  const central=supCentral();
+  document.getElementById('sup-hint').textContent=central?'Fila do suporte: os chamados de todas as empresas, do prazo mais apertado para o mais folgado.':'Abra um chamado e nossa equipe responde por aqui. O prazo de resposta do seu plano aparece em cada chamado.';
   const box=document.getElementById('sup-tickets');
   box.innerHTML='<p style="color:#8a8a8a;font-size:12px">Carregando...</p>';
-  const r=await api('GET','/api/support/tickets');
-  supTickets=Array.isArray(r)?r:[];
+  supFila=false;
+  if(central){
+    const f=await api('GET','/api/admin/suporte/fila'+(window.supTodos?'?todos=1':''));
+    if(f&&Array.isArray(f.fila)){supFila=true;supTickets=f.fila;supResumo(f.resumo);}
+  }
+  if(!supFila){
+    document.getElementById('sup-resumo').style.display='none';
+    const r=await api('GET','/api/support/tickets');supTickets=Array.isArray(r)?r:[];
+  }
   renderTickets();
+  ajBuscar();
   if(!document.getElementById('sup-chat').childElementCount)supBubble('bot','Olá! 👋 Eu sou o JOE Suporte. Pergunte qualquer coisa sobre como usar a plataforma.');
 }
+function supResumo(r){
+  const el=document.getElementById('sup-resumo');if(!r){el.style.display='none';return;}
+  const chip=(t,c)=>`<span style="font-size:10.5px;font-weight:700;color:${c};border:1px solid ${c}55;border-radius:999px;padding:3px 9px">${t}</span>`;
+  el.innerHTML=chip(`${r.abertos} em aberto`,'#d4d4d4')+chip(`${r.estourados} estourados`,'#ff5470')+chip(`${r.atencao} com 80% do prazo`,'#fbbf24')+chip(`${r.semResponsavel} sem responsável`,'#38bdf8')+
+    `<label style="font-size:10.5px;color:#a1a1a1;display:inline-flex;gap:5px;align-items:center;margin-left:auto"><input type="checkbox" ${window.supTodos?'checked':''} onchange="window.supTodos=this.checked;loadSupport()">Mostrar resolvidos</label>`;
+  el.style.display='flex';
+}
 function renderTickets(){
-  const box=document.getElementById('sup-tickets'),isAdm=currentUser?.role==='admin';
-  if(!supTickets.length){box.innerHTML='<p style="color:#8a8a8a;font-size:12px">Nenhum chamado ainda.</p>';return;}
+  const box=document.getElementById('sup-tickets'),central=supFila;
+  if(!supTickets.length){box.innerHTML=`<p style="color:#8a8a8a;font-size:12px">${central?'Fila vazia: nenhum chamado em aberto.':'Nenhum chamado ainda.'}</p>`;return;}
   box.innerHTML=supTickets.map(t=>{
     const st=SUP_ST[t.status]||SUP_ST.aberto,pr=SUP_PRIO[t.prioridade]||SUP_PRIO.media;
     const when=new Date(t.createdAt||t.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-    return`<div style="border:1px solid #262626;border-radius:10px;padding:11px 13px">
+    const sla=t.sla||{};const resolvido=t.status==='resolvido';
+    const rel=resolvido?'':(t.respondidoEm?'':supRel('resp',sla.resposta,!central))+supRel('resol',sla.resolucao,!central);
+    const quem=central?` · ${esc(t.empresa||'sem empresa')} · ${esc(sla.plano||'')}${t.canal==='site'?' · pelo site':''} · ${esc(t.autor||'')}`:'';
+    const resp=central?` · <span style="color:${t.responsavelNome?'#a1a1a1':'#38bdf8'}">${t.responsavelNome?'com '+esc(t.responsavelNome):'sem responsável'}</span>`:'';
+    return`<div style="border:1px solid #262626;border-radius:10px;padding:11px 13px;cursor:pointer" onclick="supAbrir(${t.id})" onkeydown="if(event.key==='Enter')supAbrir(${t.id})" tabindex="0" role="button" aria-label="Abrir chamado ${t.id}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div style="flex:1;min-width:0"><p style="margin:0;font-size:12.5px;font-weight:700;color:#ededed">${esc(t.assunto)}</p><p style="margin:3px 0 0;font-size:11px;color:#a1a1a1">${esc(t.mensagem)}</p></div>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:12.5px;font-weight:700;color:#ededed">#${t.id} · ${esc(t.assunto)}</p><p style="margin:3px 0 0;font-size:11px;color:#a1a1a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.resposta&&!central?'Suporte: '+t.resposta:t.mensagem)}</p></div>
         <span class="badge ${st.c}">${st.t}</span>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap"><span style="font-size:9.5px;font-weight:700;color:${pr.c}"><i class="fa-solid fa-flag" style="margin-right:3px"></i>${pr.t}</span><span style="font-size:9.5px;color:#8a8a8a">${esc(t.categoria||'geral')} · ${when}${isAdm&&t.autor?' · '+esc(t.autor):''}</span></div>
-      ${t.resposta?`<div style="margin-top:8px;background:#0b241a;border:1px solid #0c2e1e;border-radius:8px;padding:8px 10px"><p style="margin:0;font-size:10px;font-weight:700;color:#2fe08a"><i class="fa-solid fa-headset" style="margin-right:4px"></i>Resposta do suporte</p><p style="margin:3px 0 0;font-size:11.5px;color:#86efac">${esc(t.resposta)}</p></div>`:''}
-      <div style="display:flex;gap:6px;margin-top:9px">
-        ${isAdm?`<button class="btn-s btn-p" onclick="respondTicket(${t.id})"><i class="fa-solid fa-reply" style="margin-right:3px"></i>Responder</button><select class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="setTicketStatus(${t.id},this.value)"><option value="aberto"${t.status==='aberto'?' selected':''}>Aberto</option><option value="em_andamento"${t.status==='em_andamento'?' selected':''}>Em andamento</option><option value="respondido"${t.status==='respondido'?' selected':''}>Respondido</option><option value="fechado"${t.status==='fechado'?' selected':''}>Fechado</option></select>`:''}
-        <button class="btn-s btn-g" onclick="deleteTicket(${t.id})" style="color:#ff5470"><i class="fa-solid fa-trash"></i></button>
-      </div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap"><span style="font-size:9.5px;font-weight:700;color:${pr.c}"><i class="fa-solid fa-flag" style="margin-right:3px"></i>${pr.t}</span>${rel}<span style="font-size:9.5px;color:#8a8a8a">${when}${quem}${resp}</span></div>
     </div>`;
   }).join('');
+}
+async function supAbrir(id){
+  const t=await api('GET','/api/support/tickets/'+id);
+  if(!t||t.error){toast(t?.error||'Não consegui abrir o chamado','error');return;}
+  supAberto=t;supDesenhar();document.getElementById('ch-texto').value='';
+  document.getElementById('modal-chamado').style.display='flex';
+}
+function supDesenhar(){
+  const t=supAberto,central=supCentral(),sla=t.sla||{},st=SUP_ST[t.status]||SUP_ST.aberto,pr=SUP_PRIO[t.prioridade]||SUP_PRIO.media;
+  document.getElementById('ch-titulo').textContent=`#${t.id} · ${t.assunto}`;
+  document.getElementById('ch-sub').innerHTML=`<span class="badge ${st.c}">${st.t}</span> <span style="color:${pr.c};font-weight:700">${pr.t}</span> · plano ${esc(sla.plano||'')}${sla.corrida?' · hora corrida':' · horas úteis'}${central?` · ${esc(t.autor||'')}${t.autorEmail?' &lt;'+esc(t.autorEmail)+'&gt;':''}${t.canal==='site'?' · pelo site':''}`:''}`;
+  const card=(rot,r,feito)=>`<div style="border:1px solid #262626;border-radius:9px;padding:8px 10px"><p style="margin:0;font-size:10px;color:#8a8a8a;font-weight:700;text-transform:uppercase;letter-spacing:.05em">${rot}</p><p style="margin:4px 0 0">${supRel(rot.startsWith('1')?'resp':'resol',r,!central)||'<span style="font-size:11px;color:#8a8a8a">—</span>'}</p>${feito?`<p style="margin:4px 0 0;font-size:10px;color:#8a8a8a">${feito}</p>`:''}</div>`;
+  document.getElementById('ch-relogio').innerHTML=card('1ª resposta',sla.resposta,t.respondidoEm?'respondido '+supQuando(t.respondidoEm):'')+card('Solução',sla.resolucao,t.resolvidoEm?'resolvido '+supQuando(t.resolvidoEm):'');
+  const fila=document.getElementById('ch-fila');
+  if(central){
+    fila.style.display='flex';
+    fila.innerHTML=`<button class="btn-s btn-g" onclick="supAssumir(${!!t.responsavelId&&t.responsavelId===currentUser?.id})">${t.responsavelNome?(t.responsavelId===currentUser?.id?'Soltar':'Assumir (hoje: '+esc(t.responsavelNome)+')'):'Assumir'}</button>
+      <label style="font-size:11px;color:#a1a1a1">Prioridade <select class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="supPrioridade(this.value)">${Object.entries(SUP_PRIO).map(([k,v])=>`<option value="${k}"${t.prioridade===k?' selected':''}>${v.t}</option>`).join('')}</select></label>
+      ${t.ownerId?'':`<span style="font-size:11px;color:#fbbf24">Sem empresa:</span><input id="ch-empresa" class="inp" type="number" placeholder="id da empresa" style="width:120px;padding:4px 8px;font-size:11px"><button class="btn-s btn-g" onclick="supVincular()">Ligar</button>`}`;
+  }else fila.style.display='none';
+  document.getElementById('ch-msgs').innerHTML=(t.mensagens||[]).map(m=>`<div style="align-self:${m.doSuporte?'flex-start':'flex-end'};max-width:88%;background:${m.doSuporte?'#0b241a':'#1c1c1c'};border:1px solid ${m.doSuporte?'#0c2e1e':'#262626'};border-radius:9px;padding:7px 10px"><p style="margin:0;font-size:10px;font-weight:700;color:${m.doSuporte?'#2fe08a':'#a1a1a1'}">${m.doSuporte?'<i class="fa-solid fa-headset" style="margin-right:4px"></i>':''}${esc(m.autor)} · ${supQuando(m.createdAt)}</p><p style="margin:3px 0 0;font-size:12px;color:#e5e5e5;white-space:pre-line">${esc(m.texto)}</p></div>`).join('')||'<p style="color:#8a8a8a;font-size:12px">Sem mensagens.</p>';
+  const box=document.getElementById('ch-msgs');box.scrollTop=box.scrollHeight;
+  const res=t.status==='resolvido';
+  document.getElementById('ch-acoes').innerHTML=central
+    ?`<button class="btn-s btn-p" onclick="supEnviar({})"><i class="fa-solid fa-reply" style="margin-right:4px"></i>Responder</button><button class="btn-s btn-g" onclick="supEnviar({aguardar:true})">Responder e aguardar o cliente</button><button class="btn-s btn-g" onclick="supEnviar({resolver:true})">Responder e resolver</button>${res?`<button class="btn-s btn-g" onclick="supStatus('em_andamento')">Reabrir</button>`:''}`
+    :`<button class="btn-s btn-p" onclick="supEnviar({})"><i class="fa-solid fa-paper-plane" style="margin-right:4px"></i>${res?'Responder (reabre o chamado)':'Enviar'}</button>${res?'':`<button class="btn-s btn-g" onclick="supStatus('resolvido')">Já resolveu, pode fechar</button>`}`;
+}
+async function supEnviar(o){
+  const texto=document.getElementById('ch-texto').value.trim();
+  if(!texto){toast('Escreva a mensagem','error');return;}
+  const r=await api('POST','/api/support/tickets/'+supAberto.id+'/mensagens',{texto,...o});
+  if(!r||r.error){toast(r?.error||'Não foi possível enviar','error');return;}
+  toast(o.resolver?'Respondido e resolvido':o.aguardar?'Respondido: aguardando o cliente':'Mensagem enviada','success');
+  await supAbrir(supAberto.id);loadSupport();
+}
+async function supStatus(status){
+  const r=await api('PUT','/api/support/tickets/'+supAberto.id,{status});
+  if(!r||r.error){toast(r?.error||'Não foi possível','error');return;}
+  await supAbrir(supAberto.id);loadSupport();
+}
+async function supPrioridade(prioridade){
+  const r=await api('PUT','/api/support/tickets/'+supAberto.id,{prioridade});
+  if(!r||r.error){toast(r?.error||'Não foi possível','error');return;}
+  toast('Prioridade alterada: os prazos foram refeitos','success');await supAbrir(supAberto.id);loadSupport();
+}
+async function supAssumir(soltar){
+  const r=await api('POST','/api/admin/suporte/'+supAberto.id+'/assumir',{soltar});
+  if(!r||r.error){toast(r?.error||'Não foi possível','error');return;}
+  await supAbrir(supAberto.id);loadSupport();
+}
+async function supVincular(){
+  const empresaId=Number(document.getElementById('ch-empresa').value);
+  if(!empresaId){toast('Informe o id da empresa','error');return;}
+  const r=await api('POST','/api/admin/suporte/'+supAberto.id+'/vincular',{empresaId});
+  if(!r||r.error){toast(r?.error||'Não foi possível','error');return;}
+  toast('Chamado ligado à empresa: prazo do plano dela','success');await supAbrir(supAberto.id);loadSupport();
+}
+// Base de ajuda (#12): a mesma da página /suporte, buscável sem acento.
+let ajTimer=null,ajTemas={};
+function ajBuscarDepois(){clearTimeout(ajTimer);ajTimer=setTimeout(ajBuscar,200);}
+async function ajBuscar(){
+  const q=(document.getElementById('aj-q')?.value||'').trim();
+  const d=await api('GET','/api/ajuda'+(q?'?q='+encodeURIComponent(q):''));
+  const box=document.getElementById('aj-lista');if(!box)return;
+  ajTemas=d?.temas||ajTemas;const arts=d?.artigos||[];
+  box.innerHTML=arts.length?arts.map(a=>`<details style="border:1px solid #262626;border-radius:9px;padding:9px 11px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:#ededed"><span style="font-size:9.5px;color:#38bdf8;text-transform:uppercase;letter-spacing:.06em;margin-right:6px">${esc(ajTemas[a.tema]||a.tema)}</span>${esc(a.titulo)}</summary><p style="margin:7px 0 0;font-size:11.5px;color:#c4c4c4;white-space:pre-line;line-height:1.5">${esc(a.texto)}</p></details>`).join(''):'<p style="color:#8a8a8a;font-size:12px">Nada encontrado. Abra um chamado que a gente responde.</p>';
+}
+let tkTimer=null;
+function tkSugerirDepois(){clearTimeout(tkTimer);tkTimer=setTimeout(tkSugerir,300);}
+async function tkSugerir(){
+  const q=document.getElementById('tk-assunto').value.trim(),box=document.getElementById('tk-sugestoes');
+  if(q.length<4){box.innerHTML='';return;}
+  const d=await api('GET','/api/ajuda?q='+encodeURIComponent(q));const arts=(d?.artigos||[]).slice(0,3);
+  box.innerHTML=arts.length?`<p style="margin:0 0 5px;font-size:10.5px;color:#8a8a8a">Talvez ajude antes de enviar:</p>`+arts.map(a=>`<details style="border:1px solid #262626;border-radius:8px;padding:6px 9px;margin-bottom:5px"><summary style="cursor:pointer;font-size:11.5px;color:#ededed">${esc(a.titulo)}</summary><p style="margin:6px 0 0;font-size:11px;color:#c4c4c4;white-space:pre-line">${esc(a.texto)}</p></details>`).join(''):'';
 }
 function openTicketModal(){
   document.getElementById('tk-assunto').value='';
   document.getElementById('tk-msg').value='';
   document.getElementById('tk-cat').value='geral';
   document.getElementById('tk-prio').value='media';
+  document.getElementById('tk-urgente').checked=false;
+  document.getElementById('tk-sugestoes').innerHTML='';
   document.getElementById('modal-ticket').style.display='flex';
 }
 async function submitTicket(){
   const assunto=document.getElementById('tk-assunto').value.trim();
   const mensagem=document.getElementById('tk-msg').value.trim();
   if(!assunto||!mensagem){toast('Preencha assunto e mensagem','error');return;}
-  const body={assunto,mensagem,categoria:document.getElementById('tk-cat').value,prioridade:document.getElementById('tk-prio').value};
+  const body={assunto,mensagem,categoria:document.getElementById('tk-cat').value,prioridade:document.getElementById('tk-prio').value,urgente:document.getElementById('tk-urgente').checked};
   const r=await api('POST','/api/support/tickets',body);
   if(r&&r.error){toast(r.error,'error');return;}
-  closeModal('modal-ticket');toast('Chamado aberto!','success');loadSupport();
-}
-async function respondTicket(id){
-  const t=supTickets.find(x=>x.id===id);
-  const resposta=prompt('Resposta do suporte:',t?.resposta||'');
-  if(resposta===null)return;
-  const r=await api('PUT','/api/support/tickets/'+id,{resposta,status:'respondido'});
-  if(r&&r.error){toast(r.error,'error');return;}
-  toast('Resposta enviada','success');loadSupport();
-}
-async function setTicketStatus(id,status){
-  const r=await api('PUT','/api/support/tickets/'+id,{status});
-  if(r&&r.error){toast(r.error,'error');return;}
-  loadSupport();
-}
-async function deleteTicket(id){
-  if(!confirm('Excluir este chamado?'))return;
-  const r=await api('DELETE','/api/support/tickets/'+id);
-  if(r&&r.error){toast(r.error,'error');return;}
-  toast('Chamado excluído','success');loadSupport();
+  closeModal('modal-ticket');
+  toast(r?.sla?.resposta?.prazo?`Chamado aberto. Respondemos até ${supQuando(r.sla.resposta.prazo)}.`:'Chamado aberto!','success');loadSupport();
 }
 function supBubble(who,text){
   const box=document.getElementById('sup-chat');

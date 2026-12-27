@@ -68,6 +68,7 @@ import negocioFinanceiroRouter from "./negocio-financeiro";
 import marketingRouter from "./marketing";
 import csRouter from "./cs";
 import publicoRouter from "./publico";
+import suportePublicoRouter from "./suporte-publico"; // issue #12: a página /suporte (sem login)
 import carteiraRouter from "./carteira";
 import prospeccaoRouter from "./prospeccao";
 import atividadeRouter from "./atividade";
@@ -119,6 +120,7 @@ router.use(googleAgendaPublicoRouter);
 router.use(iaContaPublicoRouter);
 // A vitrine pública dos planos (a landing): sem login.
 router.use(publicoRouter);
+router.use(suportePublicoRouter);
 // Os avisos do Asaas (pagamento confirmado, vencido...): sem sessão, com o
 // token do Asaas no cabeçalho (routes/cobranca.ts).
 router.use(webhookAsaasRouter);
