@@ -12,6 +12,7 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
 import { logger } from "./logger";
+import { empresaEhDemo, registrarSuprimido } from "./envio-demo";
 import { Agenda } from "./agenda-contatos";
 import { bater, falhou } from "./batimentos";
 import { exigirModuloLigado } from "./pausas";
@@ -1545,19 +1546,29 @@ async function comEnvioOficial<T>(fazer: () => Promise<T>): Promise<T> {
     throw err;
   }
 }
-export function sendWppText(ownerId: number, to: string, message: string) {
+// Empresa de demonstração não manda WhatsApp para fora (lib/envio-demo.ts): o envio vira registro.
+async function barrarDemo(ownerId: number, oque: string): Promise<boolean> {
+  if (!(await empresaEhDemo(ownerId))) return false;
+  await registrarSuprimido({ canal: "whatsapp", empresa: ownerId, motivo: "empresa_demo", resumo: oque, destinatarios: 1 });
+  return true;
+}
+export async function sendWppText(ownerId: number, to: string, message: string) {
+  if (await barrarDemo(ownerId, "mensagem de texto")) return undefined as never;
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarTexto(ownerId, to, message));
   return comEnvio(() => sessaoDe(ownerId).sendWppText(to, message));
 }
-export function sendWppImage(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppImage"]>) {
+export async function sendWppImage(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppImage"]>) {
+  if (await barrarDemo(ownerId, "imagem")) return undefined as never;
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarImagem(ownerId, args[0], args[1], args[2]));
   return comEnvio(() => sessaoDe(ownerId).sendWppImage(...args));
 }
-export function sendWppAudio(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppAudio"]>) {
+export async function sendWppAudio(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppAudio"]>) {
+  if (await barrarDemo(ownerId, "áudio")) return undefined as never;
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarAudio(ownerId, args[0], args[1], args[2]));
   return comEnvio(() => sessaoDe(ownerId).sendWppAudio(...args));
 }
-export function sendWppButtonsOuFallback(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppButtonsOuFallback"]>) {
+export async function sendWppButtonsOuFallback(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppButtonsOuFallback"]>) {
+  if (await barrarDemo(ownerId, "botões")) return undefined as never;
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarBotoes(ownerId, args[0], args[1], args[2], args[3]));
   return comEnvio(() => sessaoDe(ownerId).sendWppButtonsOuFallback(...args));
 }

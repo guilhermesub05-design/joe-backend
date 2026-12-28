@@ -87,7 +87,7 @@ router.post("/admin/resumo-semanal/rodar", async (req, res): Promise<void> => {
   const placar = await enviarResumosDaSemana(new Date(), { forcar: true });
   await db.insert(auditLogsTable).values({
     ownerId: ownerId(req), operador: req.user?.name ?? "Sistema", evento: "RESUMO_SEMANAL_RODADO",
-    detalhes: `Semana ${placar.semana ?? "-"}: ${placar.enviados} enviado(s), ${placar.vazios} sem negócios, ${placar.erros} com erro${placar.motivo ? ` (${placar.motivo})` : ""}.`,
+    detalhes: `Semana ${placar.semana ?? "-"}: ${placar.enviados} enviado(s), ${placar.vazios} sem negócios, ${placar.erros} com erro, ${placar.suprimidos} suprimido(s) (demonstração)${placar.motivo ? ` (${placar.motivo})` : ""}.`,
   });
   res.json(placar);
 });
