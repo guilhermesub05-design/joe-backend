@@ -6,6 +6,7 @@ import { contextoIa } from "./lib/ia-carteira";
 import { migrarPlanosM54 } from "./lib/planos-m54";
 import { migrarPlanosPme } from "./lib/planos-pme";
 import { migrarHistoricoB2 } from "./lib/historico-b2";
+import { migrarSuporteB10, ligarChecadorDoSuporte } from "./lib/suporte";
 import { configDosPlanos } from "./lib/planos-config";
 import { rastro } from "./lib/rastro-local";
 import app from "./app";
@@ -206,6 +207,8 @@ const httpServer = app.listen(port, async (err) => {
         await migrarPlanosPme();
         // Issue #4 (B2): o importado aberto e antigo vai para o Histórico, com aviso e desfazer (uma vez só).
         await migrarHistoricoB2();
+        // Issue #12 (B10): os chamados de antes ganham prazo e conversa (só onde falta). Não segura o boot.
+        await migrarSuporteB10().catch((err) => logger.warn({ msg: err instanceof Error ? err.message : String(err) }, "[suporte] a migração B10 falhou"));
         // As objeções das reuniões do Copilot de antes da memória de objeções (uma vez só).
         await migrarObjecoesDasReunioes();
         await seed();
@@ -231,6 +234,8 @@ const httpServer = app.listen(port, async (err) => {
     ligarDominios();
     // A migração de outro CRM nos bastidores: só depois do schema pronto.
     iniciarFilaDaMigracao();
+    // Issue #12 (B10): o aviso do SLA do suporte (80% e estouro), a cada 5 minutos.
+    ligarChecadorDoSuporte();
     logger.info("Seed completo — B2B APP pronto.");
     rastro("banco pronto (schema e seed)");
     // Conexões quentes com o banco (lib/db): a primeira tela depois de uma

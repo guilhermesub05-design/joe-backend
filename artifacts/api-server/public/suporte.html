@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suporte do JOE</title>
+  <meta name="description" content="Ajuda e suporte do JOE: busque na base de ajuda ou abra um chamado mesmo sem conseguir entrar no app." />
+  <meta name="robots" content="index, follow" />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/tailwind.css" />
+  <style>
+    body { background-color: #000; background-image: radial-gradient(ellipse 120% 90% at 50% -10%, #141414 0%, #0f0f0f 35%, #0a0a0a 60%, #030308 85%, #000 100%); min-height: 100vh; }
+    .doc-topo, .doc { max-width: 46rem; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+    .doc-topo { display: flex; align-items: center; justify-content: space-between; padding-top: 24px; padding-bottom: 24px; }
+    .doc { padding-bottom: 96px; }
+    .doc-selo { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #22d3ee; border: 1px solid rgba(34,211,238,.3); border-radius: 999px; padding: 4px 12px; margin: 0 0 16px; }
+    .doc h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 800; color: #fff; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+    .doc-data { margin-top: 12px; font-size: 14px; color: #64748b; }
+    .doc-corpo { margin-top: 28px; font-size: 15px; line-height: 1.7; color: #cbd5e1; }
+    .doc-corpo section { margin-top: 32px; }
+    .doc-corpo h2 { font-size: 20px; font-weight: 700; color: #fff; margin: 0 0 12px; }
+    .doc-corpo p { margin: 0 0 12px; }
+    .doc-corpo ul, .doc-corpo ol { margin: 0 0 12px; padding-left: 22px; }
+    .doc-corpo ul { list-style: disc; } .doc-corpo ol { list-style: decimal; }
+    .doc-corpo li { margin: 6px 0; }
+    .doc-corpo strong { color: #fff; }
+    .doc a { color: #22d3ee; text-decoration: underline; text-underline-offset: 2px; }
+    .doc a:hover { color: #4deaff; }
+    .doc a:focus-visible, .doc-topo a:focus-visible, .ex-campo:focus-visible, .ex-btn:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+    .ex-caixa { margin-top: 16px; padding: 20px; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; background: rgba(255,255,255,.025); }
+    .ex-caixa label { display: block; font-size: 13px; font-weight: 600; color: #e2e8f0; margin: 0 0 6px; }
+    .ex-campo { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: #0b0b0e; color: #f1f5f9; font: 400 15px Inter, system-ui, sans-serif; padding: 10px 12px; }
+    textarea.ex-campo { min-height: 84px; resize: vertical; }
+    .ex-linha { margin-bottom: 14px; }
+    .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 11px 18px; font: 700 14px Inter, system-ui, sans-serif; cursor: pointer; background: #f87171; color: #1a0606; }
+    .ex-btn:disabled { opacity: .55; cursor: default; }
+    .ex-msg { margin: 14px 0 0; padding: 11px 13px; border-radius: 10px; font-size: 14px; line-height: 1.55; }
+    .ex-msg.ok { background: rgba(47,224,138,.1); border: 1px solid rgba(47,224,138,.3); color: #bbf7d0; }
+    .ex-msg.erro { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: #fecaca; }
+    .ex-pequeno { font-size: 13px; color: #94a3b8; }
+    .doc-rodape { border-top: 1px solid rgba(255,255,255,.05); padding: 32px 24px; text-align: center; font-size: 12px; color: #475569; }
+    .doc-rodape a { color: #64748b; }
+  
+    .aj-busca { display:flex; gap:8px; }
+    .aj-art { margin-top: 10px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.02); }
+    .aj-art summary { cursor: pointer; color: #fff; font-weight: 600; font-size: 15px; }
+    .aj-art p { white-space: pre-line; margin: 10px 0 0; font-size: 14px; }
+    .aj-tema { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #22d3ee; margin-right: 8px; }
+    .ex-check { display:flex; gap:8px; align-items:flex-start; font-size:14px; color:#e2e8f0; }
+    .oculto { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  </style>
+</head>
+<body class="font-sans text-slate-300 antialiased">
+  <header class="doc-topo">
+    <a href="/" class="font-brand text-white" style="font-size:20px;font-weight:700;letter-spacing:.06em;text-decoration:none">JOE</a>
+    <a href="/login" class="text-xs text-slate-400 hover:text-joe-cyan" style="text-decoration:none">Entrar no app →</a>
+  </header>
+
+  <main class="doc">
+    <p class="doc-selo">Suporte</p>
+    <h1>Como podemos ajudar?</h1>
+    <p class="doc-data">Busque na base de ajuda ou abra um chamado. Se você consegue entrar no app, o chamado também pode ser aberto lá, em Suporte.</p>
+
+    <div class="doc-corpo">
+      <section aria-labelledby="aj-tit">
+        <h2 id="aj-tit">Base de ajuda</h2>
+        <div class="aj-busca">
+          <label for="aj-q" class="oculto">Buscar na ajuda</label>
+          <input id="aj-q" class="ex-campo" type="search" placeholder="Ex.: conectar WhatsApp, pacote de IA, planos" autocomplete="off">
+        </div>
+        <div id="aj-lista" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="ch-tit">
+        <h2 id="ch-tit">Abrir um chamado</h2>
+        <p>Use o e-mail do seu login no JOE: assim o chamado já chega ligado à sua empresa e conta no prazo do seu plano. A resposta vai para esse e-mail e aparece no app, em Suporte.</p>
+        <form id="ch-form" class="ex-caixa" novalidate>
+          <div class="ex-linha"><label for="ch-email">Seu e-mail *</label><input id="ch-email" class="ex-campo" type="email" autocomplete="email" required></div>
+          <div class="ex-linha"><label for="ch-nome">Seu nome</label><input id="ch-nome" class="ex-campo" type="text" autocomplete="name"></div>
+          <div class="ex-linha"><label for="ch-assunto">Assunto *</label><input id="ch-assunto" class="ex-campo" type="text" maxlength="200" required></div>
+          <div class="ex-linha"><label for="ch-msg">O que aconteceu? *</label><textarea id="ch-msg" class="ex-campo" rows="5" maxlength="8000" required></textarea></div>
+          <div class="ex-linha"><label class="ex-check"><input id="ch-urgente" type="checkbox"> <span><strong>Urgente:</strong> o app está fora do ar, o WhatsApp parou ou a cobrança veio errada (resposta em até 1 hora, em qualquer dia).</span></label></div>
+          <div class="oculto" aria-hidden="true"><label for="ch-site">Site</label><input id="ch-site" type="text" tabindex="-1" autocomplete="off"></div>
+          <button id="ch-btn" class="ex-btn" type="submit" style="background:#22d3ee;color:#04161a">Enviar chamado</button>
+          <div id="ch-res" role="status"></div>
+        </form>
+        <p class="ex-pequeno">Prazos em horas úteis (seg a sex, 9h às 18h de Brasília, fora feriados nacionais). Primeira resposta: Starter 24h, Essential e Custom 8h, Pro 4h, Scale 2h.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="doc-rodape"><a href="/">joeapp.com.br</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos</a></footer>
+
+  <script>
+  (function () {
+    var temas = {}, lista = document.getElementById('aj-lista'), q = document.getElementById('aj-q'), t = null;
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function mostrar(arts) {
+      if (!arts.length) { lista.innerHTML = '<p class="ex-pequeno" style="margin-top:12px">Nada encontrado. Abra um chamado abaixo.</p>'; return; }
+      lista.innerHTML = arts.map(function (a) { return '<details class="aj-art"><summary><span class="aj-tema">' + esc(temas[a.tema] || a.tema) + '</span>' + esc(a.titulo) + '</summary><p>' + esc(a.texto) + '</p></details>'; }).join('');
+    }
+    function buscar() {
+      fetch('/api/publico/ajuda?q=' + encodeURIComponent(q.value)).then(function (r) { return r.json(); }).then(function (d) { temas = d.temas || {}; mostrar(d.artigos || []); }).catch(function () { lista.innerHTML = ''; });
+    }
+    q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(buscar, 200); });
+    buscar();
+
+    var f = document.getElementById('ch-form'), btn = document.getElementById('ch-btn'), res = document.getElementById('ch-res');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var corpo = { email: document.getElementById('ch-email').value, nome: document.getElementById('ch-nome').value, assunto: document.getElementById('ch-assunto').value,
+        mensagem: document.getElementById('ch-msg').value, urgente: document.getElementById('ch-urgente').checked, site: document.getElementById('ch-site').value };
+      btn.disabled = true; res.innerHTML = '';
+      fetch('/api/publico/suporte', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (x) {
+          if (x.ok) { f.reset(); res.innerHTML = '<p class="ex-msg ok">Chamado recebido. A resposta vai para o seu e-mail e aparece no app, em Suporte.</p>'; }
+          else res.innerHTML = '<p class="ex-msg erro">' + esc(x.d.error || 'Não deu para enviar agora. Tente de novo.') + '</p>';
+        })
+        .catch(function () { res.innerHTML = '<p class="ex-msg erro">Sem conexão. Tente de novo.</p>'; })
+        .then(function () { btn.disabled = false; });
+    });
+  })();
+  </script>
+</body>
+</html>

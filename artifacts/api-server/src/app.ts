@@ -237,6 +237,8 @@ app.use(express.static(publicDir, { index: false }));
 
 // A página de exclusão de conta (o endereço que vai no Google Play): joeapp.com.br/excluir-conta.
 app.get("/excluir-conta", servirTexto(path.join(publicDir, "excluir-conta.html")));
+// Issue #12: o suporte fora do app (para quem não consegue entrar): joeapp.com.br/suporte.
+app.get("/suporte", servirTexto(path.join(publicDir, "suporte.html")));
 // A proposta para o cliente (o link que vai no e-mail e no WhatsApp): joeapp.com.br/proposta/<token>.
 app.get("/proposta/:token", servirTextoComCabeca(path.join(publicDir, "proposta.html"), async (req) => {
   // melhorias-83: o card do link no WhatsApp com o nome e a logo da empresa que mandou (marca própria publicada).

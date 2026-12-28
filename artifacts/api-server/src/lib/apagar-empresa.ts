@@ -23,7 +23,7 @@
 import path from "node:path";
 import { rm } from "node:fs/promises";
 import { and, eq, sql } from "drizzle-orm";
-import { db, companiesTable, usersTable, assinaturasTable, proposalsTable, funilFlowsTable, auditLogsTable, empresasApagadasTable, importacoesTable } from "@workspace/db";
+import { db, companiesTable, usersTable, assinaturasTable, proposalsTable, funilFlowsTable, auditLogsTable, empresasApagadasTable, importacoesTable, supportTicketsTable } from "@workspace/db";
 import { APAGAR_POR } from "./command-center-regras";
 import { auditarPlataforma } from "./auditoria-plataforma";
 import { getPlatformOwnerId, esquecerVinculo } from "./tenant";
@@ -67,6 +67,7 @@ export async function previaDoApagar(empresaId: number, matrizDoPedido: number) 
   const usuarios = (await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.companyId, empresaId))).map((u) => u.id);
   const fluxos = (await db.select({ id: funilFlowsTable.id }).from(funilFlowsTable).where(eq(funilFlowsTable.ownerId, empresaId))).map((f) => f.id);
   const importacoes = (await db.select({ id: importacoesTable.id }).from(importacoesTable).where(eq(importacoesTable.ownerId, empresaId))).map((i) => i.id);
+  const chamados = (await db.select({ id: supportTicketsTable.id }).from(supportTicketsTable).where(eq(supportTicketsTable.ownerId, empresaId))).map((i) => i.id);
   const conta = async (tabela: string, coluna: string, ids: number[]) => {
     if (!ids.length) return 0;
     const r = await db.execute(sql`select count(*)::int as n from ${sql.identifier(tabela)} where ${sql.identifier(coluna)} in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`);
@@ -78,6 +79,7 @@ export async function previaDoApagar(empresaId: number, matrizDoPedido: number) 
   for (const t of APAGAR_POR.company_id) contagens[t] = await conta(t, "company_id", [empresaId]);
   for (const t of APAGAR_POR.flow_id) contagens[t] = await conta(t, "flow_id", fluxos);
   for (const t of APAGAR_POR.importacao_id) contagens[t] = await conta(t, "importacao_id", importacoes);
+  for (const t of APAGAR_POR.ticket_id) contagens[t] = await conta(t, "ticket_id", chamados);
   // As linhas da plataforma que mudam para a Matriz não contam como apagadas.
   const [plat] = await db.select({ n: sql<number>`count(*)::int` }).from(auditLogsTable)
     .where(and(eq(auditLogsTable.ownerId, empresaId), eq(auditLogsTable.plataforma, true)));
@@ -124,6 +126,7 @@ export async function apagarEmpresa(o: { empresaId: number; matrizDoPedido: numb
     const usuarios = (await tx.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.companyId, o.empresaId))).map((u) => u.id);
     const fluxos = (await tx.select({ id: funilFlowsTable.id }).from(funilFlowsTable).where(eq(funilFlowsTable.ownerId, o.empresaId))).map((f) => f.id);
     const importacoes = (await tx.select({ id: importacoesTable.id }).from(importacoesTable).where(eq(importacoesTable.ownerId, o.empresaId))).map((i) => i.id);
+    const chamados = (await tx.select({ id: supportTicketsTable.id }).from(supportTicketsTable).where(eq(supportTicketsTable.ownerId, o.empresaId))).map((i) => i.id);
     const anexos = await nomesDosAnexos(o.empresaId, tx);
 
     // Os eventos da plataforma sobre a empresa mudam para a Matriz.
@@ -142,6 +145,7 @@ export async function apagarEmpresa(o: { empresaId: number; matrizDoPedido: numb
     await tx.execute(sql`select set_config('joe.apagar_trilha_de', ${String(o.empresaId)}, true)`);
     for (const t of APAGAR_POR.flow_id) await apagar(t, "flow_id", fluxos);
     for (const t of APAGAR_POR.importacao_id) await apagar(t, "importacao_id", importacoes);
+    for (const t of APAGAR_POR.ticket_id) await apagar(t, "ticket_id", chamados);
     for (const t of APAGAR_POR.owner_id) await apagar(t, "owner_id", [o.empresaId]);
     for (const t of APAGAR_POR.empresa_id) await apagar(t, "empresa_id", [o.empresaId]);
     for (const t of APAGAR_POR.user_id) await apagar(t, "user_id", usuarios);

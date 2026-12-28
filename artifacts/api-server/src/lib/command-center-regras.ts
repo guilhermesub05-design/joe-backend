@@ -393,6 +393,8 @@ export const APAGAR_POR = {
   flow_id: ["funil_flow_versoes"],
   /** Pelas importações da empresa (importacao_id): as linhas de arquivo à espera do processador. */
   importacao_id: ["importacao_linhas"],
+  /** Pelos chamados de suporte da empresa (ticket_id): a conversa de cada um (issue #12). */
+  ticket_id: ["support_mensagens"],
 } as const;
 
 /** Tabelas que não guardam dado de empresa nenhuma — ficam como estão. */

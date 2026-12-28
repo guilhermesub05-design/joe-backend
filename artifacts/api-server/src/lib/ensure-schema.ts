@@ -2155,6 +2155,27 @@ ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "reset_token_hash" text;--> stateme
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "reset_expira_em" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "convite_token_hash" text;--> statement-breakpoint
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "convite_expira_em" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "canal" text DEFAULT 'app' NOT NULL;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "plano_sla" text;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "responder_ate" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "resolver_ate" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "respondido_em" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "resolvido_em" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "pausado_em" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "restante_h" text;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "responsavel_id" integer;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "responsavel_nome" text;--> statement-breakpoint
+ALTER TABLE "support_tickets" ADD COLUMN IF NOT EXISTS "alertas" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "support_mensagens" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "ticket_id" integer NOT NULL,
+        "autor" text NOT NULL,
+        "autor_email" text,
+        "do_suporte" boolean DEFAULT false NOT NULL,
+        "texto" text NOT NULL,
+        "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "support_mensagens_ticket_idx" ON "support_mensagens" ("ticket_id");--> statement-breakpoint
 -- ════════════════════════════════════════════════════════════════════════════
 -- PERFIS DE ACESSO (Usuarios & Acessos -> Perfis de acesso)
 --
