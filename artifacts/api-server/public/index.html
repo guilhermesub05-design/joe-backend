@@ -4501,6 +4501,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
         <button type="button" id="login-criar-conta" class="login-criar" onclick="showSignup(true)"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Criar conta grátis</button>
         <p class="login-criar-nota">Grátis e sem cartão. Você começa no plano Gratuito e pode testar o Pro por 14 dias. <a href="/#planos">Ver planos</a></p>
         <p class="dmo-login"><a href="#" onclick="dmoAbrirDoLogin();return false"><i class="fa-solid fa-flask" aria-hidden="true"></i>Ver uma demonstração, sem cadastro</a></p>
+        <p class="dmo-login"><a href="/suporte"><i class="fa-solid fa-life-ring" aria-hidden="true"></i>Não consegue entrar? Fale com o suporte</a></p>
         <p class="cf-legal"><a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
       </form>
       <form id="signup-form" style="display:none;flex-direction:column;gap:14px" onsubmit="doSignup();return false">
@@ -6362,6 +6363,13 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       </div>
       <p id="sup-hint" style="color:#8a8a8a;font-size:11px;margin:0 0 12px"></p>
       <div id="sup-resumo" style="display:none;gap:7px;flex-wrap:wrap;margin:0 0 10px"></div>
+      <div id="sup-filtros" style="display:none;gap:7px;flex-wrap:wrap;margin:0 0 10px">
+        <select id="sf-sla" class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="renderTickets()" aria-label="Filtrar pelo prazo"><option value="">Todo prazo</option><option value="estourado">Estourados</option><option value="atencao">80% do prazo</option><option value="no_prazo">No prazo</option><option value="pausado">Aguardando o cliente</option></select>
+        <select id="sf-status" class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="renderTickets()" aria-label="Filtrar pelo estado"><option value="">Todo estado</option><option value="aberto">Aberto</option><option value="em_andamento">Em andamento</option><option value="aguardando_cliente">Aguardando o cliente</option><option value="resolvido">Resolvido</option></select>
+        <select id="sf-plano" class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="renderTickets()" aria-label="Filtrar pelo plano"><option value="">Todo plano</option><option>Starter</option><option>Essential</option><option>Custom</option><option>Pro</option><option>Scale</option></select>
+        <select id="sf-resp" class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="renderTickets()" aria-label="Filtrar pelo responsável"><option value="">Qualquer responsável</option><option value="meus">Meus</option><option value="sem">Sem responsável</option></select>
+        <select id="sf-aviso" class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="renderTickets()" aria-label="Filtrar pelo aviso"><option value="">Qualquer aviso</option><option value="falhou">Aviso que não saiu</option></select>
+      </div>
       <div id="sup-tickets" style="display:flex;flex-direction:column;gap:9px"></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;height:520px">
@@ -11995,10 +12003,32 @@ function supResumo(r){
     `<label style="font-size:10.5px;color:#a1a1a1;display:inline-flex;gap:5px;align-items:center;margin-left:auto"><input type="checkbox" ${window.supTodos?'checked':''} onchange="window.supTodos=this.checked;loadSupport()">Mostrar resolvidos</label>`;
   el.style.display='flex';
 }
+// O pior estado do relógio do chamado (para o filtro da fila).
+function supPior(t){const o=['estourado','atencao','no_prazo','pausado','cumprido_atrasado','cumprido'];const a=t.sla?.resposta?.estado,b=t.sla?.resolucao?.estado;const r=t.respondidoEm?b:(o.indexOf(a)<=o.indexOf(b)?a:b);return r;}
+const supAvisoFalhou=(av)=>!!av&&av.whatsapp!=='enviado'&&av.email!=='enviado';
+function supFiltrar(lista){
+  if(!supFila)return lista;
+  const v=(id)=>document.getElementById(id)?.value||'';
+  const sla=v('sf-sla'),st=v('sf-status'),pl=v('sf-plano'),rp=v('sf-resp'),av=v('sf-aviso');
+  return lista.filter(t=>(!sla||supPior(t)===sla)&&(!st||t.status===st)&&(!pl||t.sla?.plano===pl)
+    &&(!rp||(rp==='sem'?!t.responsavelId:t.responsavelId===currentUser?.id))&&(!av||supAvisoFalhou(t.aviso)));
+}
+// O resultado do último aviso de SLA, por canal (revisão do #30).
+function supAvisoChip(av){
+  if(!av)return'';
+  const c=(r)=>r==='enviado'?'<span style="color:#2fe08a">enviado</span>':r==='falhou'?'<span style="color:#ff5470">falhou</span>':'<span style="color:#8a8a8a">sem destino</span>';
+  const nome={resp80:'80% da resposta',resp100:'estouro da resposta',resol80:'80% da solução',resol100:'estouro da solução',abertura:'urgente aberto'};
+  const rot=String(av.chave||'').split('+').map(k=>nome[k]||k).join(' e ');
+  const tit=[av.motivoWhatsapp?'WhatsApp: '+av.motivoWhatsapp:'',av.motivoEmail?'E-mail: '+av.motivoEmail:''].filter(Boolean).join(' · ');
+  return`<span title="${esc(tit)}" style="font-size:9.5px;color:#a1a1a1;border:1px solid ${supAvisoFalhou(av)?'#ff547055':'#262626'};border-radius:999px;padding:2px 8px"><i class="fa-solid fa-bell" style="margin-right:4px"></i>Aviso (${esc(rot)}${av.tentativa>1?' · tentativa '+av.tentativa:''}${av.desistiu?' · desistiu':''}): WhatsApp ${c(av.whatsapp)} · e-mail ${c(av.email)}</span>`;
+}
 function renderTickets(){
   const box=document.getElementById('sup-tickets'),central=supFila;
+  document.getElementById('sup-filtros').style.display=central?'flex':'none';
+  const todos=supTickets,lista=supFiltrar(todos);
+  if(central&&todos.length&&!lista.length){box.innerHTML='<p style="color:#8a8a8a;font-size:12px">Nenhum chamado com esses filtros.</p>';return;}
   if(!supTickets.length){box.innerHTML=`<p style="color:#8a8a8a;font-size:12px">${central?'Fila vazia: nenhum chamado em aberto.':'Nenhum chamado ainda.'}</p>`;return;}
-  box.innerHTML=supTickets.map(t=>{
+  box.innerHTML=lista.map(t=>{
     const st=SUP_ST[t.status]||SUP_ST.aberto,pr=SUP_PRIO[t.prioridade]||SUP_PRIO.media;
     const when=new Date(t.createdAt||t.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
     const sla=t.sla||{};const resolvido=t.status==='resolvido';
@@ -12010,7 +12040,7 @@ function renderTickets(){
         <div style="flex:1;min-width:0"><p style="margin:0;font-size:12.5px;font-weight:700;color:#ededed">#${t.id} · ${esc(t.assunto)}</p><p style="margin:3px 0 0;font-size:11px;color:#a1a1a1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.resposta&&!central?'Suporte: '+t.resposta:t.mensagem)}</p></div>
         <span class="badge ${st.c}">${st.t}</span>
       </div>
-      <div style="display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap"><span style="font-size:9.5px;font-weight:700;color:${pr.c}"><i class="fa-solid fa-flag" style="margin-right:3px"></i>${pr.t}</span>${rel}<span style="font-size:9.5px;color:#8a8a8a">${when}${quem}${resp}</span></div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap"><span style="font-size:9.5px;font-weight:700;color:${pr.c}"><i class="fa-solid fa-flag" style="margin-right:3px"></i>${pr.t}</span>${rel}<span style="font-size:9.5px;color:#8a8a8a">${when}${quem}${resp}</span>${central?supAvisoChip(t.aviso):''}</div>
     </div>`;
   }).join('');
 }
@@ -12032,6 +12062,7 @@ function supDesenhar(){
     fila.innerHTML=`<button class="btn-s btn-g" onclick="supAssumir(${!!t.responsavelId&&t.responsavelId===currentUser?.id})">${t.responsavelNome?(t.responsavelId===currentUser?.id?'Soltar':'Assumir (hoje: '+esc(t.responsavelNome)+')'):'Assumir'}</button>
       <label style="font-size:11px;color:#a1a1a1">Prioridade <select class="inp" style="width:auto;padding:4px 8px;font-size:11px" onchange="supPrioridade(this.value)">${Object.entries(SUP_PRIO).map(([k,v])=>`<option value="${k}"${t.prioridade===k?' selected':''}>${v.t}</option>`).join('')}</select></label>
       ${t.ownerId?'':`<span style="font-size:11px;color:#fbbf24">Sem empresa:</span><input id="ch-empresa" class="inp" type="number" placeholder="id da empresa" style="width:120px;padding:4px 8px;font-size:11px"><button class="btn-s btn-g" onclick="supVincular()">Ligar</button>`}`;
+    const envs=(t.alertas&&t.alertas.envios)||[];if(envs.length)fila.insertAdjacentHTML('beforeend',supAvisoChip(envs[envs.length-1]));
   }else fila.style.display='none';
   document.getElementById('ch-msgs').innerHTML=(t.mensagens||[]).map(m=>`<div style="align-self:${m.doSuporte?'flex-start':'flex-end'};max-width:88%;background:${m.doSuporte?'#0b241a':'#1c1c1c'};border:1px solid ${m.doSuporte?'#0c2e1e':'#262626'};border-radius:9px;padding:7px 10px"><p style="margin:0;font-size:10px;font-weight:700;color:${m.doSuporte?'#2fe08a':'#a1a1a1'}">${m.doSuporte?'<i class="fa-solid fa-headset" style="margin-right:4px"></i>':''}${esc(m.autor)} · ${supQuando(m.createdAt)}</p><p style="margin:3px 0 0;font-size:12px;color:#e5e5e5;white-space:pre-line">${esc(m.texto)}</p></div>`).join('')||'<p style="color:#8a8a8a;font-size:12px">Sem mensagens.</p>';
   const box=document.getElementById('ch-msgs');box.scrollTop=box.scrollHeight;

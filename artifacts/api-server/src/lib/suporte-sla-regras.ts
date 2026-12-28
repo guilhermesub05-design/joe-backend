@@ -35,7 +35,8 @@ export function regraSla(chave: ChaveSla, prioridade: string | null | undefined)
 }
 
 // ── Feriados nacionais ──────────────────────────────────────────────────────
-const FIXOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+// 31/12 não é feriado nacional por lei, mas a operação para (revisão do #30): entra como dia não útil.
+const FIXOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25", "12-31"];
 /** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher), em UTC. */
 export function pascoa(ano: number): Date {
   const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
@@ -45,7 +46,7 @@ export function pascoa(ano: number): Date {
   return new Date(Date.UTC(ano, mes - 1, dia));
 }
 const cacheFeriados = new Map<number, Set<string>>();
-/** Os feriados nacionais do ano (AAAA-MM-DD): os fixos e a Sexta-feira Santa. */
+/** Os feriados nacionais do ano (AAAA-MM-DD): os fixos, 31/12 e a Sexta-feira Santa. */
 export function feriadosDoAno(ano: number): Set<string> {
   const c = cacheFeriados.get(ano);
   if (c) return c;
@@ -145,6 +146,33 @@ export function avisosDevidos(estadoResp: EstadoSla, estadoResol: EstadoSla, jaS
     else if ((est === "atencao" || est === "estourado") && !jaSaiu[`${fam}80`]) { enviar.push(`${fam}80`); marcar.push(`${fam}80`); }
   }
   return { enviar, marcar };
+}
+
+// ── O resultado de cada aviso (revisão do #30) ──────────────────────────────
+export type ResultadoCanal = "enviado" | "falhou" | "sem_destino";
+export type EnvioDoAviso = { chave: string; em: string; whatsapp: ResultadoCanal; email: ResultadoCanal; motivoWhatsapp?: string; motivoEmail?: string; tentativa: number; desistiu?: boolean };
+export const TENTATIVAS_DO_AVISO = 3;
+export const ENVIOS_GUARDADOS = 10;
+
+/**
+ * Grava o que houve no envio. Saiu por algum canal: as marcas ficam. Não saiu
+ * por nenhum: as marcas saem, e o checador tenta de novo na próxima volta —
+ * até 3 tentativas; na terceira a marca fica e o envio é dado por perdido
+ * (a fila mostra "aviso falhou").
+ */
+export function registrarEnvio(alertas: Record<string, unknown>, chaves: string[], r: { whatsapp: ResultadoCanal; email: ResultadoCanal; motivoWhatsapp?: string; motivoEmail?: string }, agora: Date): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...alertas };
+  const tentativas = { ...((alertas.tentativas as Record<string, number>) ?? {}) };
+  const saiu = r.whatsapp === "enviado" || r.email === "enviado";
+  const chave = chaves.join("+");
+  const n = (tentativas[chave] ?? 0) + 1;
+  const desistiu = !saiu && n >= TENTATIVAS_DO_AVISO;
+  if (saiu) delete tentativas[chave]; else tentativas[chave] = n;
+  if (!saiu && !desistiu) for (const k of chaves) delete out[k];
+  const envio: EnvioDoAviso = { chave, em: agora.toISOString(), whatsapp: r.whatsapp, email: r.email, tentativa: n, ...(r.motivoWhatsapp ? { motivoWhatsapp: r.motivoWhatsapp } : {}), ...(r.motivoEmail ? { motivoEmail: r.motivoEmail } : {}), ...(desistiu ? { desistiu: true } : {}) };
+  out.envios = [...(((alertas.envios as EnvioDoAviso[]) ?? [])), envio].slice(-ENVIOS_GUARDADOS);
+  out.tentativas = tentativas;
+  return out;
 }
 
 /** "3h12 úteis", "2 dias úteis", "45 min". */

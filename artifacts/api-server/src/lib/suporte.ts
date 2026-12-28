@@ -11,7 +11,7 @@ import { avisarMasterAdmin } from "./alerta";
 import { enviarPelaPlataforma } from "./email-plataforma";
 import { logger } from "./logger";
 import {
-  chaveSla, regraSla, prazos, somar, horasEntre, estadoDoRelogio, avisosDevidos, textoDeHoras, statusNovo,
+  chaveSla, regraSla, prazos, somar, horasEntre, estadoDoRelogio, avisosDevidos, textoDeHoras, statusNovo, registrarEnvio,
   prioridadeValida, NOME_SLA, type ChaveSla, type EstadoSla,
 } from "./suporte-sla-regras";
 
@@ -68,7 +68,9 @@ export async function abrirChamado(o: {
     await db.insert(auditLogsTable).values({ ownerId: o.ownerId, operador: t.autor, evento: "SUPORTE_CHAMADO_ABERTO", detalhes: `Chamado #${t.id} (${o.canal}): ${t.assunto}` }).catch(() => undefined);
   }
   if (prioridade === "critica") {
-    void avisarMasterAdmin({ titulo: `Chamado URGENTE #${t.id}`, linhas: [t.assunto, `Plano: ${NOME_SLA[chave]} · canal: ${o.canal}`, `Responder até ${p.responderAte.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`] });
+    void avisarMasterAdmin({ titulo: `Chamado URGENTE #${t.id}`, linhas: [t.assunto, `Plano: ${NOME_SLA[chave]} · canal: ${o.canal}`, `Responder até ${p.responderAte.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`] })
+      .then((r) => gravarEnvio(t.id, ["abertura"], r.detalhe))
+      .catch((err) => logger.warn({ msg: err instanceof Error ? err.message : String(err), chamado: t.id }, "[suporte] não gravei o aviso do urgente"));
   }
   return t;
 }
@@ -163,7 +165,7 @@ export async function mudarPrioridade(t: SupportTicket, prioridade: string) {
 }
 
 // ── A fila do Command Center ────────────────────────────────────────────────
-export type ItemDaFila = SupportTicket & { empresa: string | null; sla: VistaSla; proximoPrazo: string | null };
+export type ItemDaFila = SupportTicket & { empresa: string | null; sla: VistaSla; proximoPrazo: string | null; aviso: unknown };
 const PESO: Record<EstadoSla, number> = { estourado: 0, atencao: 1, no_prazo: 2, pausado: 3, cumprido_atrasado: 4, cumprido: 4 };
 
 export async function filaDoSuporte(o: { incluirResolvidos?: boolean; agora?: Date } = {}): Promise<ItemDaFila[]> {
@@ -180,7 +182,7 @@ export async function filaDoSuporte(o: { incluirResolvidos?: boolean; agora?: Da
     const sla = slaDoChamado(t, agora);
     const pior = PESO[sla.resposta.estado] <= PESO[sla.resolucao.estado] ? sla.resposta : sla.resolucao;
     const ativo = !t.respondidoEm ? sla.resposta.prazo : sla.resolucao.prazo;
-    return { ...t, empresa: t.ownerId ? nomes.get(t.ownerId) ?? null : null, sla, proximoPrazo: ativo, _peso: PESO[pior.estado] } as ItemDaFila & { _peso: number };
+    return { ...t, empresa: t.ownerId ? nomes.get(t.ownerId) ?? null : null, sla, proximoPrazo: ativo, aviso: (((t.alertas as { envios?: unknown[] } | null)?.envios) ?? []).at(-1) ?? null, _peso: PESO[pior.estado] } as ItemDaFila & { _peso: number };
   }).sort((a, b) => (a as { _peso: number })._peso - (b as { _peso: number })._peso
     || (a.proximoPrazo ?? "9").localeCompare(b.proximoPrazo ?? "9"));
 }
@@ -190,23 +192,34 @@ const TEXTO: Record<string, string> = {
   resp80: "80% do prazo de resposta já passou", resp100: "o prazo de RESPOSTA estourou",
   resol80: "80% do prazo de solução já passou", resol100: "o prazo de SOLUÇÃO estourou",
 };
+/** Grava o resultado do aviso no chamado (lendo o que está lá agora: o checador e a abertura podem se cruzar). */
+async function gravarEnvio(id: number, chaves: string[], r: Parameters<typeof registrarEnvio>[2], agora = new Date()): Promise<void> {
+  const [atual] = await db.select({ alertas: supportTicketsTable.alertas }).from(supportTicketsTable).where(eq(supportTicketsTable.id, id));
+  if (!atual) return;
+  await db.update(supportTicketsTable).set({ alertas: registrarEnvio((atual.alertas ?? {}) as Record<string, unknown>, chaves, r, agora) }).where(eq(supportTicketsTable.id, id));
+}
+
 export async function verificarSlaDoSuporte(agora = new Date()): Promise<number> {
   const fila = await filaDoSuporte({ agora });
   let enviados = 0;
   for (const t of fila) {
     const { enviar, marcar } = avisosDevidos(t.sla.resposta.estado, t.sla.resolucao.estado, (t.alertas ?? {}) as Record<string, unknown>);
     if (!marcar.length) continue;
-    const novo = { ...(t.alertas as object) } as Record<string, string>;
+    const novo = { ...(t.alertas as object) } as Record<string, unknown>;
     for (const k of marcar) novo[k] = agora.toISOString();
-    // Marca antes de mandar: dois checadores juntos não mandam duas vezes.
+    // Reserva antes de mandar (dois checadores juntos não mandam duas vezes);
+    // o resultado de cada canal é gravado depois, e se nada saiu a reserva cai
+    // e a próxima volta tenta de novo (registrarEnvio).
     const r = await db.update(supportTicketsTable).set({ alertas: novo })
       .where(and(eq(supportTicketsTable.id, t.id), sql`${supportTicketsTable.alertas}::text = ${JSON.stringify(t.alertas ?? {})}::jsonb::text`)).returning({ id: supportTicketsTable.id });
     if (!r.length || !enviar.length) continue;
-    enviados += enviar.length;
-    void avisarMasterAdmin({
+    const res = await avisarMasterAdmin({
       titulo: `SLA do chamado #${t.id}`,
       linhas: [`${t.assunto}`, `${t.empresa ?? "sem empresa"} · ${t.sla.plano}${t.sla.critico ? " · URGENTE" : ""}`, ...enviar.map((k) => `⏱ ${TEXTO[k]}`), t.responsavelNome ? `Responsável: ${t.responsavelNome}` : "Sem responsável"],
     });
+    // Se não saiu, devolve todas as marcas desta volta (inclusive os 80% marcados junto com o estouro).
+    await gravarEnvio(t.id, res.whatsapp || res.email ? enviar : marcar, res.detalhe, agora);
+    if (res.whatsapp || res.email) enviados += enviar.length;
   }
   return enviados;
 }

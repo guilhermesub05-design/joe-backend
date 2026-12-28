@@ -180,20 +180,31 @@ export function registrarEstadoDoAlerta(): void {
 // WhatsApp conectado) E o e-mail (o de reserva do alerta; sem ele, o e-mail de
 // cada Master Admin). Diferente do alerta de falha, aqui não é um OU outro: ele
 // pediu os dois. Nunca lança; devolve por onde saiu.
-export async function avisarMasterAdmin(o: { titulo: string; linhas: string[]; link?: string }): Promise<{ whatsapp: boolean; email: boolean }> {
-  const saiu = { whatsapp: false, email: false };
+export type ResultadoDoCanal = "enviado" | "falhou" | "sem_destino";
+export type ResultadoDoAviso = {
+  whatsapp: boolean; email: boolean;
+  /** Issue #12: o que houve em cada canal, e por quê (curto, sem dado sensível), para a fila mostrar. */
+  detalhe: { whatsapp: ResultadoDoCanal; email: ResultadoDoCanal; motivoWhatsapp?: string; motivoEmail?: string };
+};
+export async function avisarMasterAdmin(o: { titulo: string; linhas: string[]; link?: string }): Promise<ResultadoDoAviso> {
+  const saiu: ResultadoDoAviso = { whatsapp: false, email: false, detalhe: { whatsapp: "sem_destino", email: "sem_destino" } };
   try {
     const cfg = await configDoAlerta();
     const quando = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
     if (cfg.numero) {
       const remetente = await remetenteDoAlerta().catch(() => null);
-      if (remetente !== null) {
+      if (remetente === null) {
+        saiu.detalhe.whatsapp = "falhou"; saiu.detalhe.motivoWhatsapp = "a Matriz não tem WhatsApp conectado";
+      } else {
         try {
           await sendWppText(remetente, cfg.numero, `🆕 *JOE — ${o.titulo}*\n\n${o.linhas.join("\n")}${o.link ? `\n\n${o.link}` : ""}\n\n${quando}`);
-          saiu.whatsapp = true;
-        } catch (e) { logger.warn({ msg: limparErro(e, 120) }, "[aviso ao Master Admin] o WhatsApp não saiu"); }
+          saiu.whatsapp = true; saiu.detalhe.whatsapp = "enviado";
+        } catch (e) {
+          saiu.detalhe.whatsapp = "falhou"; saiu.detalhe.motivoWhatsapp = limparErro(e, 80);
+          logger.warn({ msg: limparErro(e, 120) }, "[aviso ao Master Admin] o WhatsApp não saiu");
+        }
       }
-    }
+    } else saiu.detalhe.motivoWhatsapp = "nenhum número de alerta cadastrado";
     const emails = cfg.email ? [cfg.email]
       : (await db.select({ email: usersTable.email }).from(usersTable).where(eq(usersTable.role, "admin"))).map((u) => u.email).filter(Boolean);
     if (emails.length) {
@@ -204,11 +215,15 @@ export async function avisarMasterAdmin(o: { titulo: string; linhas: string[]; l
           html: `<p style="font:15px sans-serif"><b>${escHtml(o.titulo)}</b></p>` + o.linhas.map((l) => `<p style="font:14px sans-serif;margin:4px 0">${escHtml(l)}</p>`).join("") +
             (o.link ? `<p style="font:14px sans-serif"><a href="${escHtml(o.link)}">${escHtml(o.link)}</a></p>` : "") + `<p style="font:13px sans-serif;color:#666">${escHtml(quando)}</p>`,
         });
-        saiu.email = true;
-      } catch (e) { logger.warn({ msg: limparErro(e, 120) }, "[aviso ao Master Admin] o e-mail não saiu"); }
-    }
+        saiu.email = true; saiu.detalhe.email = "enviado";
+      } catch (e) {
+        saiu.detalhe.email = "falhou"; saiu.detalhe.motivoEmail = limparErro(e, 80);
+        logger.warn({ msg: limparErro(e, 120) }, "[aviso ao Master Admin] o e-mail não saiu");
+      }
+    } else saiu.detalhe.motivoEmail = "nenhum e-mail de destino";
   } catch (e) {
     logger.warn({ msg: limparErro(e, 120) }, "[aviso ao Master Admin] não consegui avisar");
+    saiu.detalhe = { whatsapp: "falhou", email: "falhou", motivoWhatsapp: limparErro(e, 80), motivoEmail: limparErro(e, 80) };
   }
   return saiu;
 }

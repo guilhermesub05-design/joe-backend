@@ -22,8 +22,8 @@ export const ARTIGOS: readonly Artigo[] = [
     texto: "Cada vendedor da Equipe fica ligado a um login. Todo negócio tem um dono; os sem dono aparecem numa linha \"Sem dono\" no Ranking e num aviso no Dashboard para a gestão distribuir.\nO ranking usa os mesmos números do Dashboard: a soma dos vendedores fecha com o total da empresa.",
   },
   {
-    id: "whatsapp-conectar", tema: "whatsapp", titulo: "Conectar o WhatsApp",
-    texto: "Na tela do WhatsApp, clique em Conectar WhatsApp e leia o QR code com o celular do número da empresa (no WhatsApp do celular: Dispositivos conectados). Depois de conectado, as conversas aparecem no JOE e ficam ligadas aos contatos.\nSe o WhatsApp parar de responder, abra um chamado marcando \"Urgente\": é atendido como crítico, em hora corrida.",
+    id: "whatsapp-conectar", tema: "whatsapp", titulo: "Conectar o WhatsApp: API oficial ou QR",
+    texto: "O caminho principal é a API oficial da Meta: na tela do WhatsApp, informe os dados da sua conta Meta e copie o endereço do webhook para lá. É a única forma de usar o agente de IA e as campanhas, em qualquer plano.\nNo Starter e no Essential existe também a conexão por QR code, como reserva para conversas manuais. Ela não é oficial: o WhatsApp pode bloquear o número e a conexão pode cair sem aviso.\nSe o WhatsApp parar de responder, abra um chamado marcando \"Urgente\": é atendido como crítico, em hora corrida.",
   },
   {
     id: "whatsapp-custo", tema: "whatsapp", titulo: "Disparo manual e custo da Meta",

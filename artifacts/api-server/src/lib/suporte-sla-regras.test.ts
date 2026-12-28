@@ -64,3 +64,26 @@ test("estados antigos e texto do relógio", () => {
   assert.equal(textoDeHoras(27, false), "3 dias úteis");
   assert.equal(textoDeHoras(0.5, true), "30 min");
 });
+
+test("31/12 não conta como dia útil (revisão do #30)", () => {
+  assert.ok(feriadosDoAno(2027).has("2027-12-31"));
+  // Quinta 30/12/2027 17h + 2h úteis: 1h na quinta, 31 e 01/01 fora, sábado e domingo fora → segunda 03/01 às 10h.
+  assert.equal(somarHorasUteis(br("2027-12-30T17:00:00"), 2).toISOString(), br("2028-01-03T10:00:00").toISOString());
+});
+
+test("resultado do aviso: saiu por um canal fica marcado; nada saiu devolve a marca e tenta até 3 vezes", async () => {
+  const { registrarEnvio } = await import("./suporte-sla-regras.ts");
+  const agora = new Date("2027-01-11T12:00:00-03:00");
+  const ok = registrarEnvio({ resp100: "x", resp80: "x" }, ["resp100"], { whatsapp: "falhou", email: "enviado", motivoWhatsapp: "a Matriz não tem WhatsApp conectado" }, agora);
+  assert.equal(ok.resp100, "x");
+  assert.deepEqual((ok.envios as any[])[0], { chave: "resp100", em: agora.toISOString(), whatsapp: "falhou", email: "enviado", motivoWhatsapp: "a Matriz não tem WhatsApp conectado", tentativa: 1 });
+  let a: Record<string, unknown> = { resp100: "x", resp80: "x" };
+  a = registrarEnvio(a, ["resp80", "resp100"], { whatsapp: "falhou", email: "sem_destino" }, agora);
+  assert.equal(a.resp100, undefined, "1ª falha: a marca sai para tentar de novo");
+  a = registrarEnvio({ ...a, resp80: "x", resp100: "x" }, ["resp80", "resp100"], { whatsapp: "falhou", email: "falhou" }, agora);
+  assert.equal(a.resp100, undefined);
+  a = registrarEnvio({ ...a, resp80: "x", resp100: "x" }, ["resp80", "resp100"], { whatsapp: "falhou", email: "falhou" }, agora);
+  assert.equal(a.resp100, "x", "3ª falha: desiste e a marca fica");
+  const ult = (a.envios as any[]).at(-1);
+  assert.equal(ult.desistiu, true); assert.equal(ult.tentativa, 3); assert.equal((a.envios as any[]).length, 3);
+});
