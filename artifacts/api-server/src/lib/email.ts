@@ -6,6 +6,7 @@ import { db, settingsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { exigirModuloLigado } from "./pausas";
 import { demonstracaoDaEmpresa } from "./demonstracao-marca";
+import { filtrarEmail, registrarSuprimido } from "./envio-demo";
 import { PORTAS_DE_EMAIL, enderecoDe, hostValido, ipInterno, portaPermitida, type AnexoParaEnviar } from "./email-regras";
 
 // Envio de e-mail via SMTP. Duas fontes de credenciais, nesta ordem:
@@ -159,7 +160,13 @@ export async function sendEmailForOwner(oid: number, input: SendEmailInput): Pro
   // plataforma, que é para onde a empresa sem conta própria cai. Sem esta
   // linha, agendar uma reunião com um "lead" de e-mail qualquer mandaria o
   // convite pelo servidor do JOE: um disparador aberto, sem cadastro.
-  if (await demonstracaoDaEmpresa(oid)) throw new Error("Na demonstração o JOE não manda e-mail.");
+  if (await demonstracaoDaEmpresa(oid)) {
+    await registrarSuprimido({ canal: "email", empresa: oid, motivo: "empresa_demo", resumo: input.subject, destinatarios: input.to.length });
+    throw new Error("Na demonstração o JOE não manda e-mail.");
+  }
+  // Empresa (DEMO) ou destinatário @demo.joe: não sai nada para fora (lib/envio-demo.ts).
+  const destinos = await filtrarEmail({ empresa: oid, to: input.to, assunto: input.subject });
+  if (!destinos) return;
   const s = await getOwnerSettingsRow(oid);
   const daEmpresa = s ? resolveOwnerAccount(s) : null;
   if (daEmpresa && (s?.emailProvider || "").trim().toLowerCase() === "smtp") await conferirServidorDeEmail(daEmpresa.host, daEmpresa.port, "smtp");
@@ -172,7 +179,7 @@ export async function sendEmailForOwner(oid: number, input: SendEmailInput): Pro
   try {
     await buildTransporter(acc).sendMail({
       from: acc.from,
-      to: input.to.join(", "),
+      to: destinos.to.join(", "),
       subject: input.subject,
       text: input.text,
       html: input.html,
@@ -222,7 +229,13 @@ function idNovo(acc: ResolvedAccount): string {
  */
 export async function enviarDaCaixa(oid: number, m: EmailDaCaixa): Promise<{ copia: Buffer; servidorGuarda: boolean; messageId: string }> {
   await exigirModuloLigado("email_envio");
-  if (await demonstracaoDaEmpresa(oid)) throw new Error("Na demonstração o JOE não manda e-mail.");
+  if (await demonstracaoDaEmpresa(oid)) {
+    await registrarSuprimido({ canal: "email", empresa: oid, motivo: "empresa_demo", resumo: m.subject, destinatarios: m.to.length });
+    throw new Error("Na demonstração o JOE não manda e-mail.");
+  }
+  const destinos = await filtrarEmail({ empresa: oid, to: m.to, cc: m.cc, bcc: m.bcc, assunto: m.subject });
+  if (!destinos) throw new Error("Na demonstração o JOE não manda e-mail para fora.");
+  m = { ...m, to: destinos.to, cc: destinos.cc, bcc: destinos.bcc };
   const { acc, provider } = await contaDaCaixa(oid);
   const id = idNovo(acc), data = new Date();
   const [paraEnviar, copia] = await Promise.all([montar(acc, m, id, data, false), montar(acc, m, id, data, true)]);
@@ -254,11 +267,13 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
       "E-mail não configurado. Defina SMTP_HOST, SMTP_USER, SMTP_PASS (e SMTP_PORT) nas variáveis de ambiente.",
     );
   }
+  const destinos = await filtrarEmail({ empresa: null, to: input.to, assunto: input.subject });
+  if (!destinos) return;
   if (!envTransporter) envTransporter = buildTransporter(acc);
   try {
     await envTransporter.sendMail({
       from: acc.from,
-      to: input.to.join(", "),
+      to: destinos.to.join(", "),
       subject: input.subject,
       text: input.text,
       html: input.html,

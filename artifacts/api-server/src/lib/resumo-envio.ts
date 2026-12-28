@@ -21,6 +21,7 @@ import {
 } from "@workspace/db";
 import { logger } from "./logger";
 import { contaDaPlataforma, enviarPelaPlataforma } from "./email-plataforma";
+import { empresaEhDemo, destinoDeDemo, registrarSuprimido } from "./envio-demo";
 import { enderecoDoLink } from "./esqueci-senha";
 import { statusDaEmpresa, STATUS_ATIVA } from "./licenca";
 import { horaDoResumo, semanaAnterior, recebeResumo, montarResumo, emailDoResumo, type Semana, type Resumo } from "./resumo-semanal";
@@ -100,13 +101,13 @@ async function reservar(oid: number, userId: number, semana: string): Promise<nu
   return retomada?.id ?? null;
 }
 
-async function marcar(id: number, status: "enviado" | "erro" | "vazio", erro: string | null = null): Promise<void> {
+async function marcar(id: number, status: "enviado" | "erro" | "vazio" | "suprimido", erro: string | null = null): Promise<void> {
   await db.update(resumosSemanaisTable)
     .set({ status, erro: erro ? erro.slice(0, 300) : null, ...(status === "enviado" ? { enviadoEm: new Date() } : {}) })
     .where(eq(resumosSemanaisTable.id, id));
 }
 
-export type Placar = { enviados: number; vazios: number; erros: number; semana: string | null; motivo?: string };
+export type Placar = { enviados: number; vazios: number; erros: number; suprimidos: number; semana: string | null; motivo?: string };
 
 /**
  * Manda o resumo da semana passada para quem deve receber. `forcar` ignora a
@@ -114,7 +115,7 @@ export type Placar = { enviados: number; vazios: number; erros: number; semana: 
  * trava: quem já recebeu a semana não recebe de novo.
  */
 export async function enviarResumosDaSemana(agora = new Date(), o: { forcar?: boolean } = {}): Promise<Placar> {
-  const placar: Placar = { enviados: 0, vazios: 0, erros: 0, semana: null };
+  const placar: Placar = { enviados: 0, vazios: 0, erros: 0, suprimidos: 0, semana: null };
   if (!o.forcar && !horaDoResumo(agora)) return { ...placar, motivo: "fora da janela (segunda 8h a terça, Brasília)" };
   if (!(await plataformaMandaEmail())) return { ...placar, motivo: "o e-mail da plataforma não está configurado" };
   const semana = semanaAnterior(agora);
@@ -130,7 +131,7 @@ export async function enviarResumosDaSemana(agora = new Date(), o: { forcar?: bo
   const resolvidos = new Set(
     (await db.select({ userId: resumosSemanaisTable.userId, status: resumosSemanaisTable.status, tentativas: resumosSemanaisTable.tentativas })
       .from(resumosSemanaisTable).where(eq(resumosSemanaisTable.semana, semana.chave)))
-      .filter((x) => x.status === "enviado" || x.status === "vazio" || x.tentativas >= MAX_TENTATIVAS)
+      .filter((x) => x.status === "enviado" || x.status === "vazio" || x.status === "suprimido" || x.tentativas >= MAX_TENTATIVAS)
       .map((x) => x.userId),
   );
 
@@ -145,6 +146,12 @@ export async function enviarResumosDaSemana(agora = new Date(), o: { forcar?: bo
       if ((await statusDaEmpresa(oid)) !== STATUS_ATIVA) continue;
       reserva = await reservar(oid, p.id, semana.chave);
       if (reserva === null) continue;
+      // Demonstração não recebe e-mail de verdade: fica registrada como suprimida (lib/envio-demo.ts).
+      const demoEmp = await empresaEhDemo(oid);
+      if (demoEmp || destinoDeDemo(p.email)) {
+        await registrarSuprimido({ canal: "email", empresa: oid, motivo: demoEmp ? "empresa_demo" : "destinatario_demo", resumo: `resumo semanal ${semana.chave}`, destinatarios: 1 });
+        await marcar(reserva, "suprimido"); placar.suprimidos++; continue;
+      }
       let r = resumos.get(oid);
       if (!r) { r = await resumoDaEmpresa(oid, semana); resumos.set(oid, r); }
       // Empresa sem negócio nenhum ainda: não há semana para contar.
@@ -165,7 +172,7 @@ export async function enviarResumosDaSemana(agora = new Date(), o: { forcar?: bo
       if (reserva !== null) await marcar(reserva, "erro", msg).catch(() => undefined);
     }
   }
-  if (placar.enviados || placar.erros) logger.info(placar, "[resumo semanal] envio da semana");
+  if (placar.enviados || placar.erros || placar.suprimidos) logger.info(placar, "[resumo semanal] envio da semana");
   return placar;
 }
 

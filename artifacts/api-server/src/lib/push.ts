@@ -18,6 +18,7 @@ import http2 from "node:http2";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, pool, notificationsTable, plataformaAjustesTable, pushAparelhosTable, type PushAparelho } from "@workspace/db";
 import { logger } from "./logger";
+import { pessoasSemDemo } from "./envio-demo";
 import { lerAjuste, gravarAjuste, apagarAjuste, esquecerAjustes } from "./ajustes-plataforma";
 import { bater, falhou } from "./batimentos";
 import { soNoDono } from "./processos";
@@ -238,6 +239,9 @@ async function empresaTemAparelhos(empresaId: number): Promise<boolean> {
 export function esquecerAparelhosDaEmpresa(empresaId: number | null): void { if (empresaId) temAparelhos.delete(empresaId); }
 
 async function entregar(pessoas: number[], aviso: Aviso, categoria: Categoria): Promise<{ enviados: number; falhas: number }> {
+  if (!pessoas.length) return { enviados: 0, falhas: 0 };
+  // Demonstração não manda push para celular de verdade (lib/envio-demo.ts).
+  pessoas = await pessoasSemDemo(pessoas, `push: ${aviso.titulo}`);
   if (!pessoas.length) return { enviados: 0, falhas: 0 };
   const aparelhos = await db.select().from(pushAparelhosTable).where(inArray(pushAparelhosTable.userId, pessoas));
   if (!aparelhos.length) return { enviados: 0, falhas: 0 };
