@@ -7,12 +7,13 @@ import { caminhoNaApi } from "./licenca-caminhos.ts";
 
 export type TesteDaEmpresa = { origem: string; expiraEm: Date; encerradoEm: Date | null };
 
+// Issue #35 (decisão de Leandro e Charlie, 29/12/2026): o Gratuito volta como plano de verdade (a isca, com
+// teto de 30 negócios ativos). Acabado o teste do cadastro, a empresa volta ao Gratuito FUNCIONANDO, como os
+// Termos dizem: nada é apagado, e o que não cabe no Gratuito fica atrás do cadeado com o plano que libera.
+// O modo leitura deixa de existir; a porta continua montada (não custa nada) e sempre deixa passar.
 export function emModoLeitura(o: { contratado: string; assinaturaValendo: boolean; testes: readonly TesteDaEmpresa[]; agora: Date }): boolean {
-  if (o.contratado !== "free" || o.assinaturaValendo) return false;
-  const doCadastro = o.testes.filter((t) => t.origem === "cadastro");
-  if (!doCadastro.length) return false;
-  const fim = (t: TesteDaEmpresa) => Math.min(t.expiraEm.getTime(), t.encerradoEm?.getTime() ?? Infinity);
-  return doCadastro.every((t) => fim(t) <= o.agora.getTime());
+  void o;
+  return false;
 }
 
 /** O que continua liberado em modo leitura: ler, entrar e sair, o suporte e assinar. */

@@ -17,6 +17,8 @@ export const MOTIVOS = {
   sem_fluxo: { tom: "erro", titulo: "Sem resposta: nenhum fluxo salvo nesta empresa", explicacao: "Monte e salve um fluxo no Joe Conversa (Construtor Visual) nesta mesma empresa, a do WhatsApp conectado." },
   automacao_desligada: { tom: "erro", titulo: "Sem resposta: a automação está desligada", explicacao: "Ligue no botão “Automação” no alto desta tela." },
   contato_novo_desligado: { tom: "erro", titulo: "Sem resposta: número novo", explicacao: "Para o JOE responder quem ainda não é negócio no Kanban, ligue “Responder números novos”, neste quadro." },
+  // Issue #35: pelo QR, o agente (o fluxo automático) não responde — e a tela diz o porquê, em vez de um erro mudo.
+  precisa_oficial: { tom: "erro", titulo: "Sem resposta: o agente só responde pela API oficial", explicacao: "O WhatsApp desta empresa está conectado pelo QR (não oficial), que serve só para conversas manuais. Para o fluxo e o agente de IA responderem sozinhos, conecte a API oficial da Meta em WhatsApp › API oficial." },
   erro: { tom: "erro", titulo: "Sem resposta: deu erro ao responder", explicacao: "" },
 } as const satisfies Record<string, Descricao>;
 export type Motivo = keyof typeof MOTIVOS;

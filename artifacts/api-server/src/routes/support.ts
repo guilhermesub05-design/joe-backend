@@ -5,7 +5,8 @@ import { getSupportModel, isGeminiConfigured, geminiUserError } from "../lib/gem
 import { ownerId, veTodasAsEmpresas, exigePlataforma } from "../lib/tenant";
 import { abrirChamado, slaDoChamado, mensagensDoChamado, novaMensagem, mudarStatus, mudarPrioridade, filaDoSuporte, chaveDaEmpresa } from "../lib/suporte";
 import { statusNovo, prazos, regraSla } from "../lib/suporte-sla-regras";
-import { ARTIGOS, TEMAS, buscarArtigos, baseParaIa } from "../lib/ajuda-artigos";
+import { artigosDaAjuda } from "../lib/ajuda-vigor";
+import { TEMAS, buscarArtigos, baseParaIa } from "../lib/ajuda-artigos";
 import { ehGestao } from "../lib/permissoes";
 
 const router: IRouter = Router();
@@ -170,9 +171,10 @@ router.post("/admin/suporte/:id/vincular", async (req, res): Promise<void> => {
 });
 
 // ── Base de ajuda (#12) ────────────────────────────────────────────
-router.get("/ajuda", (req, res): void => {
+router.get("/ajuda", async (req, res): Promise<void> => {
   const q = String(req.query.q ?? "");
-  res.json({ temas: TEMAS, artigos: q.trim() ? buscarArtigos(q, 8) : ARTIGOS });
+  const artigos = await artigosDaAjuda();
+  res.json({ temas: TEMAS, artigos: q.trim() ? buscarArtigos(q, 8, artigos) : artigos });
 });
 
 // ── JOE Suporte (IA) — responde dúvidas de uso da plataforma ───────
@@ -182,7 +184,7 @@ Responda de forma objetiva, passo a passo, em português do Brasil, com listas e
 Use a base de ajuda oficial abaixo como fonte: quando ela responder, siga o texto dela (planos, preços, prazos e regras da IA).
 
 # Base de ajuda oficial
-${baseParaIa()}`;
+${baseParaIa(await artigosDaAjuda())}`;
 
 router.post("/support/ai", async (req, res): Promise<void> => {
   if (!isGeminiConfigured()) {

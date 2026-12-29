@@ -3654,6 +3654,9 @@ html[data-theme="light"] .stat-mini[style*="cursor:pointer"]:hover{box-shadow:in
 .kb-col-btn{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:11px;padding:3px 5px;border-radius:5px;line-height:1}
 .kb-col-btn:hover{background:var(--bg-chip);color:var(--text-primary)}
 .kb-cards{display:flex;flex-direction:column;gap:10px;min-height:60px;flex:1;overflow-y:auto}
+.wpp-recomendado{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:9.5px;font-weight:800;letter-spacing:.03em;background:var(--tint-green-bg,rgba(47,224,138,.14));color:var(--success-text,#2fe08a);vertical-align:1px}
+.prop-vazio{text-align:center;padding:36px 12px}
+.kb-dup{display:inline-block;margin:2px 0 4px;font-size:9.5px;font-weight:700;color:var(--warning-text,#fbbf24);background:var(--tint-amber-bg,#33280b);border-radius:99px;padding:1px 7px}
 .kb-card{background:var(--bg-surface);border:1px solid var(--card-border-color);border-left:3px solid transparent;border-radius:10px;padding:13px 14px;cursor:grab;display:flex;flex-direction:column;gap:7px;transition:box-shadow .15s,border-color .15s;box-shadow:var(--shadow-surface)}
 .kb-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.32);border-color:#333}
 .kb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -4749,7 +4752,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   </div>
   <div id="dash-sem-dono"></div><div id="dash-exemplos"></div>
   <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px">
-    <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0b2522;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrows-rotate" style="color:#2dd4bf;font-size:13px"></i></div><span id="m-mrr-badge" class="badge bg">MRR</span></div><p id="m-mrr" class="kpi-num"><span id="m-mrr-val">R$0</span> <span id="m-mrr-mom" class="mom-badge"></span></p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Receita mensal <span class="kpi-par">(MRR)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip" style="left:0;transform:none">MRR (receita recorrente mensal): a receita que se repete todo mês (assinaturas e contratos). Você também pode informar o valor em Configurações. O selo ao lado compara com o mês anterior.</span></span></span></p><div class="pbar-wrap"><div id="m-mrr-bar" class="pbar" style="width:0%;background:#2dd4bf"></div></div><p id="m-mrr-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Receita que se repete todo mês</p></div>
+    <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0b2522;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrows-rotate" style="color:#2dd4bf;font-size:13px"></i></div><span id="m-mrr-badge" class="badge bg">MRR</span></div><p id="m-mrr" class="kpi-num"><span id="m-mrr-val">R$0</span> <span id="m-mrr-mom" class="mom-badge"></span></p><p id="m-mrr-base" style="font-size:10px;color:#8a8a8a;margin:0 0 7px">MRR</p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Receita mensal <span class="kpi-par">(MRR)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip" style="left:0;transform:none">MRR (receita recorrente mensal): a receita que se repete todo mês (assinaturas e contratos). Você também pode informar o valor em Configurações. O selo ao lado compara com o mês anterior.</span></span></span></p><div class="pbar-wrap"><div id="m-mrr-bar" class="pbar" style="width:0%;background:#2dd4bf"></div></div><p id="m-mrr-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Receita que se repete todo mês</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0f2327;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-trophy" style="color:#22d3ee;font-size:13px"></i></div><span id="m-wr-badge" class="badge bb">—</span></div><p id="m-wr" class="kpi-num">0%</p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Taxa de fechamento <span class="kpi-par">(Win Rate)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">Win Rate (taxa de fechamento): de cada 100 negócios, quantos viraram clientes.</span></span></span></p><div class="pbar-wrap"><div id="m-wr-bar" class="pbar" style="width:0%;background:#22d3ee"></div></div><p id="m-wr-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Meta: 30%</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#3a1220;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-arrow-trend-down" style="color:#ff5470;font-size:13px"></i></div><span id="m-cac-badge" class="badge br">—</span></div><p id="m-cac" class="kpi-num"><span id="m-cac-val">R$0</span> <span id="m-cac-mom" class="mom-badge"></span></p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Custo por cliente <span class="kpi-par">(CAC)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">CAC (custo de aquisição de cliente): quanto custa, em média, conquistar cada cliente novo (marketing e vendas). O selo ao lado compara com o mês anterior (menor é melhor).</span></span></span></p><div class="pbar-wrap"><div id="m-cac-bar" class="pbar" style="width:0%;background:#ff5470"></div></div><p id="m-cac-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Benchmark: R$8.000</p></div>
     <div class="stat-mini"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="width:32px;height:32px;background:#0c2e1e;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-coins" style="color:#2fe08a;font-size:13px"></i></div><span id="m-ltv-badge" class="badge bg">—</span></div><p id="m-ltv" class="kpi-num"><span id="m-ltv-val">R$0</span> <span id="m-ltv-mom" class="mom-badge"></span></p><p style="font-size:10px;color:#8a8a8a;margin:0 0 7px">Valor médio por cliente <span class="kpi-par">(LTV)<span class="help" tabindex="0"><i class="fa-solid fa-circle-question"></i><span class="tip">LTV (valor do cliente no tempo): quanto um cliente deixa de receita, em média, durante todo o tempo em que fica com a empresa. O selo ao lado compara com o mês anterior.</span></span></span></p><div class="pbar-wrap"><div id="m-ltv-bar" class="pbar" style="width:0%;background:#2fe08a"></div></div><p id="m-ltv-hint" style="font-size:9px;color:#8a8a8a;margin:4px 0 0">Alvo: R$50.000</p></div>
@@ -5539,7 +5542,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <div style="width:42px;height:42px;background:rgba(255,255,255,.16);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid fa-brain" style="font-size:19px"></i></div>
     <div style="flex:1;min-width:0">
       <p style="font-weight:900;font-size:15px;margin:0;letter-spacing:-.3px">JOE AI · Seu agente comercial</p>
-      <p style="font-size:11px;margin:2px 0 0;opacity:.9">Disparos em massa e tráfego pago guiados por IA, combinando os dados do seu CRM com o Gemini.</p>
+      <p style="font-size:11px;margin:2px 0 0;opacity:.9">Disparos em massa e tráfego pago guiados por IA, combinando os dados do seu CRM com a IA do JOE.</p>
     </div>
   </div>
 
@@ -5719,7 +5722,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
           <p style="color:#ededed;font-weight:800;font-size:14px;margin:0">Conexão WhatsApp Business</p>
           <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
             <div id="wpp-status-dot" style="width:8px;height:8px;border-radius:99px;background:#333333;flex-shrink:0"></div>
-            <span id="wpp-status-txt" style="color:#8a8a8a;font-size:11px;font-weight:600">Não configurado</span>
+            <span id="wpp-status-txt" style="color:#8a8a8a;font-size:11px;font-weight:600">Verificando…</span>
           </div>
         </div>
       </div>
@@ -5731,11 +5734,12 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <div class="wpp-so-gestao" data-perm="!gestao"><i class="fa-solid fa-circle-info"></i><p>O WhatsApp da empresa é conectado pelo diretor ou pelo gestor. Quando ele estiver conectado, as conversas com os clientes aparecem aqui embaixo.</p></div>
     <!-- Tabs de método -->
     <div data-perm="gestao" style="display:flex;gap:2px;margin-bottom:16px;background:#1a1a1a;border-radius:9px;padding:3px;width:fit-content;border:1px solid #262626">
-      <button id="wpp-tab-qr" class="wpp-tab-btn active" onclick="wppSwitchTab('qr')"><i class="fa-solid fa-qrcode" style="margin-right:6px"></i>QR Code</button>
-      <button id="wpp-tab-api" class="wpp-tab-btn" onclick="wppSwitchTab('api');ofiCarregar()"><i class="fa-solid fa-shield-halved" style="margin-right:6px"></i>API oficial (Meta)</button>
+      <!-- Issue #35: a API oficial vem primeiro, com o selo de recomendado; o QR é o standby não oficial. -->
+      <button id="wpp-tab-api" class="wpp-tab-btn active" onclick="wppSwitchTab('api');ofiCarregar()"><i class="fa-solid fa-shield-halved" style="margin-right:6px"></i>API oficial (Meta) <span class="wpp-recomendado">Recomendado</span></button>
+      <button id="wpp-tab-qr" class="wpp-tab-btn" onclick="wppSwitchTab('qr')"><i class="fa-solid fa-qrcode" style="margin-right:6px"></i>QR Code (não oficial)</button>
     </div>
     <!-- QR Code Panel -->
-    <div id="wpp-panel-qr" data-perm="gestao" style="display:flex;gap:20px;align-items:flex-start">
+    <div id="wpp-panel-qr" data-perm="gestao" style="display:none;gap:20px;align-items:flex-start">
       <div style="flex-shrink:0">
         <div id="wpp-qr-wrap" style="width:180px;height:180px;background:#141414;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border:2px solid #262626">
           <canvas id="wpp-qr-canvas" width="180" height="180"></canvas>
@@ -5762,7 +5766,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       </div>
     </div>
     <!-- A API oficial da Meta (ofi.js): as credenciais do app da empresa, o aviso (webhook) e o modelo de abertura. -->
-    <div id="wpp-panel-api" data-perm="gestao" style="display:none">
+    <div id="wpp-panel-api" data-perm="gestao" style="display:block">
       <div id="ofi-corpo" class="ofi"><p class="ofi-carregando">Abra esta aba para carregar a API oficial.</p></div>
     </div>
   </div>
@@ -6069,7 +6073,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <div class="cc-filtros">
       <div class="cc-busca"><i class="fa-solid fa-magnifying-glass"></i><input id="emp-busca" type="search" placeholder="Buscar por empresa, fundador ou e-mail" autocomplete="off" oninput="ccEmpresasDesenhar()"></div>
       <select class="cc-sel" id="emp-plano" aria-label="Plano" onchange="ccEmpresasDesenhar()">
-        <option value="">Todos os planos</option><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Essential</option><option value="business">Pro</option><option value="ultra">Scale</option><option value="teste">Em teste</option>
+        <option value="">Todos os planos</option><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Essential</option><option value="business">Pro</option><option value="ultra">Scale</option><option value="custom">Custom</option><option value="enterprise">Enterprise</option><option value="teste">Em teste</option>
       </select>
       <div class="cc-chips" role="group" aria-label="Situação" id="emp-situacao"></div>
       <span class="cc-conta" id="emp-conta"></span>
@@ -6438,7 +6442,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <div style="display:none"><label class="lbl">WhatsApp Phone ID</label><input id="cfg-wpp-pid" type="text" placeholder="123456789012345" class="inp"></div>
       <div style="display:none"><label class="lbl">WhatsApp Token</label><input id="cfg-wpp-token" type="password" placeholder="EAAxxxxxxx..." class="inp"></div>
       <div><label class="lbl">Meta Mensal (R$)</label><input id="cfg-meta" type="number" class="inp" placeholder="ex.: 50000" oninput="metaCotasAviso('cfg-meta')"><p id="cfg-meta-cotas" role="status" style="display:none;color:#fbbf24;font-size:10.5px;margin:5px 0 0;line-height:1.45"></p></div>
-      <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" onchange="applyPlan(this.value)"><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Essential</option><option value="business">Pro</option><option value="ultra">Scale</option></select></div>
+      <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" disabled aria-describedby="cfg-plan-nota"><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Essential</option><option value="business">Pro</option><option value="ultra">Scale</option><option value="custom">Custom</option><option value="enterprise">Enterprise</option></select><p id="cfg-plan-nota" style="font-size:11px;color:var(--text-muted);margin:4px 0 0">O plano muda em <a href="#" onclick="event.preventDefault();showTab('planos')">Planos</a>.</p></div>
     </div>
   </div>
   <div class="card" style="margin-bottom:13px">
@@ -7523,7 +7527,8 @@ function planoParaLiberarTela(r){
   return ordem.slice(ordem.indexOf(atual)+1).find(p=>tem.includes(p))||null;
 }
 function recursoLiberado(r){
-  if(currentUser&&currentUser.role==='admin')return true;
+  // Issue #35: o Master Admin tem tudo na plataforma; no portal de um cliente, vê o plano do cliente (os mesmos cadeados).
+  if(currentUser&&currentUser.role==='admin'&&!visitandoEmpresa())return true;
   return noPlanoDaEmpresa(r);
 }
 function cotaDoPlano(plano,item){
@@ -9005,6 +9010,9 @@ function apiAgora(method,url,corpo){
       // O limite da IA do JOE do plano (429 com o veredito): a tela mostra "Conectar minha IA".
       if(r.status===429&&data&&data.limiteIa)return {error:data.error,limiteIa:data.limiteIa};
       if(r.status===400&&data&&data.precisa_dados)return {error:data.error,precisa_dados:true};
+      // Issue #35: o teto de negócios do Gratuito e a porta do plano trazem o caminho (o plano que libera) para a tela.
+      if(r.status===403&&data&&data.teto!=null)return {error:data.error,teto:data.teto,ativos:data.ativos,upgrade:data.upgrade};
+      if(r.status===403&&data&&data.upgrade)return {error:data.error,upgrade:data.upgrade,recurso:data.recurso};
       if(!r.ok)return {error:(data&&data.error)||('Erro '+r.status+' ao processar a solicitação.')};
       return data||{};
     })
@@ -9232,7 +9240,7 @@ function closeModal(id){document.getElementById(id).style.display='none';}
 // ── PLAN & LOCKS ──────────────────────────────────────────────────
 function applyPlan(plan){
   currentPlan=plan;
-  const planNames={free:'Plano Gratuito',standard:'Plano Starter',pro:'Plano Essential',business:'Plano Pro',ultra:'Plano Scale'};
+  const planNames={free:'Plano Gratuito',standard:'Plano Starter',pro:'Plano Essential',business:'Plano Pro',ultra:planoUso&&planoUso.enterprise?'Plano Enterprise':'Plano Scale'};
   const lbl=document.getElementById('plan-label');
   // "em teste" no rótulo: sem isso, quem ganhou 30 dias de Pro leria "Plano
   // Pro" o mês inteiro e acharia que assinou.
@@ -9255,8 +9263,9 @@ function applyPlan(plan){
     const b=document.getElementById('dm-badge');
     if(b)b.style.display='none';
   }
+  // Issue #35: o seletor de Configurações só mostra o plano (os sete); quem muda é a tela de Planos.
   const sel=document.getElementById('cfg-plan');
-  if(sel)sel.value=plan;
+  if(sel)sel.value=planoUso&&planoUso.personalizado?'custom':planoUso&&planoUso.enterprise?'enterprise':plan;
   renderPlanos();
 }
 
@@ -9718,8 +9727,8 @@ async function marcaTirarDoAr(){
 }
 function accessGuard(tab,recurso){
   if(recursoLiberado(recurso)){showTab(tab);return;}
-  // A marca própria abre como simulador para quem ainda não tem: o "Publicar" é que leva aos planos.
-  if(tab==='marca'&&ehGestao()){showTab('marca');return;}
+  // Issue #35: a Marca própria fora do plano não abre mais como simulador (formulário e Publicar funcionando):
+  // mostra o cadeado com o plano que libera, como todo módulo.
   // Para o vendedor, o item nem aparece (applyPermissions). Se chegou aqui
   // por outro caminho, avisa sem vender: o convite é para a gestão.
   if(!ehGestao()){toast('Isso não faz parte do plano da sua empresa. Quem muda o plano é o diretor.','info');return;}
@@ -9802,7 +9811,7 @@ async function selectPlan(plan){
     }
     pedirAssinatura(plan);return;
   }
-  const sel=document.getElementById('cfg-plan');if(sel)sel.value=plan;
+  const sel=document.getElementById('cfg-plan');if(sel)sel.value=planoUso&&planoUso.personalizado?'custom':planoUso&&planoUso.enterprise?'enterprise':plan;
   try{
     const r=await api('POST','/api/settings',{plan});
     if(r&&!r.error){
@@ -12376,9 +12385,12 @@ async function loadDashboard(){
   else{setText('m-roi-val', roi.toFixed(1)+'x'); setWidth('m-roi-bar', Math.min(100,roi/3*100)+'%');
   setText('m-roi-badge', roi>=3?'✓ Meta':roi.toFixed(1)+'x'); setClass('m-roi-badge', 'badge '+(roi>=3?'bg':'ba'));}
 
-  const mrr=parseFloat(ar.mrr)||0;
-  setText('m-mrr-val', 'R$'+fmt(mrr)); setWidth('m-mrr-bar', Math.min(100, mrr>0?100:0)+'%');
-  setText('m-mrr-badge', mrr>0?'✓':'MRR'); setClass('m-mrr-badge', 'badge '+(mrr>0?'bg':'bb'));
+  // Issue #35: o MRR de uma fonte só (a Carteira), com a base rotulada; sem base, traço — nunca R$ 0 com selo verde.
+  const mrr=ar.mrr==null?null:parseFloat(ar.mrr);
+  setText('m-mrr-base', ar.mrr_rotulo?('MRR · '+ar.mrr_rotulo):'MRR');
+  if(mrr==null){setText('m-mrr-val','—');setWidth('m-mrr-bar','0%');setText('m-mrr-badge','Sem base');setClass('m-mrr-badge','badge bb');}
+  else{setText('m-mrr-val', 'R$'+fmt(mrr)); setWidth('m-mrr-bar', Math.min(100, mrr>0?100:0)+'%');
+  setText('m-mrr-badge', ar.mrr_base==='carteira'?'Carteira':'Informado'); setClass('m-mrr-badge', 'badge '+(mrr>0?'bg':'bb'));}
 
   const churn=ar.churn_rate!=null?parseFloat(ar.churn_rate):null;
   setText('m-churn-val', churn!=null?churn+'%':'—'); setWidth('m-churn-bar', churn!=null?Math.min(100,churn/3*100)+'%':'0%');
@@ -12443,9 +12455,10 @@ async function loadDashboard(){
     // um aviso e apaga um pouco o número, pra não parecer uma média sólida.
     const MIN_AMOSTRA_CONFIAVEL = 5;
     renderDiagStat('m-ciclo', insights.ciclo_medio_dias, 'd', insights.ciclo_medio_amostra,
-      n => `dias até fechar · ${n} negócio(s)`, 'negócio(s) fechado(s)', 'sem negócios fechados ainda', MIN_AMOSTRA_CONFIAVEL);
+      n => `dias, em média, da criação ao ganho · ${n} ${n===1?'negócio':'negócios'}`, 'negócios fechados', 'sem negócios fechados ainda', MIN_AMOSTRA_CONFIAVEL);
     renderDiagStat('m-resposta', insights.velocidade_resposta_horas, 'h', insights.velocidade_resposta_amostra,
-      n => `horas até o 1º contato · ${n} negócio(s)`, 'negócio(s) com histórico', 'sem histórico registrado ainda', MIN_AMOSTRA_CONFIAVEL);
+      // Issue #35: o tempo de resposta com o contexto (de onde sai e sobre quantos negócios).
+      n => `horas, em média, da entrada do negócio ao 1º contato registrado · ${n} ${n===1?'negócio':'negócios'}`, 'negócios com histórico', 'sem histórico registrado ainda', MIN_AMOSTRA_CONFIAVEL);
     setText('m-forecast', 'R$'+fmt(insights.forecast_ponderado||0));
     setText('m-parados', insights.leads_parados_count||0);
     const parEl=document.getElementById('m-parados'); if(parEl) parEl.style.color=(insights.leads_parados_count>0?'#fbbf24':'#ededed');
@@ -12484,7 +12497,7 @@ async function loadDashboard(){
         badgeEl.textContent=onTrack?'No ritmo':'Abaixo do ritmo';
         const projPct=gp.pct_projetado!=null?Math.round(gp.pct_projetado):0;
         let frase=`No ritmo atual (R$${fmt(gp.ritmo_diario)}/dia), o mês deve fechar em <b style="color:${onTrack?'#2fe08a':'#ff5470'}">R$${fmt(gp.projecao_fim_mes)}</b> (${projPct}% da meta).`;
-        if(!onTrack&&gp.dias_restantes>0) frase+=` Pra bater a meta faltam ${gp.dias_restantes} dia(s) vendendo R$${fmt(gp.ritmo_necessario_diario)}/dia.`;
+        if(!onTrack&&gp.dias_restantes>0) frase+=` Pra bater a meta faltam ${gp.dias_restantes} ${gp.dias_restantes===1?'dia':'dias'} vendendo R$${fmt(gp.ritmo_necessario_diario)}/dia.`;
         else if(!onTrack&&gp.dias_restantes===0) frase+=' O mês já fechou sem bater a meta.';
         txtEl.innerHTML=frase;
       }
@@ -13198,6 +13211,12 @@ function renderKanban(list,searchActive,sortMode){
   // resultado fica escondido atrás do "modo minimizado") — a preferência de
   // colapso do usuário não é alterada, só ignorada enquanto a busca durar.
   const matchedLists=searchActive?new Set(list.map(l=>l.list_id)):null;
+  // Issue #35: o mesmo negócio (empresa + contato) em mais de uma coluna é duplicata (em geral, da importação):
+  // o card avisa em que outra coluna ele está, para a gestão juntar ou apagar a cópia.
+  const kbChave=l=>(String(l.empresa||'').trim().toLowerCase()+'|'+String(l.nome||'').trim().toLowerCase());
+  const kbColunasDaChave=new Map();
+  (Array.isArray(leads)?leads:list).forEach(l=>{const k=kbChave(l);if(k==='|')return;if(!kbColunasDaChave.has(k))kbColunasDaChave.set(k,new Set());kbColunasDaChave.get(k).add(l.list_id);});
+  const kbTambemEm=l=>{const c=kbColunasDaChave.get(kbChave(l));if(!c||c.size<2)return '';const outras=[...c].filter(x=>x!==l.list_id).map(x=>(boardLists.find(b=>b.id===x)||{}).title).filter(Boolean);return outras.length?`<span class="kb-dup" title="O mesmo negócio está também em: ${esc(outras.join(', '))}. Junte ou apague a cópia.">Também em ${esc(outras[0])}${outras.length>1?' +'+(outras.length-1):''}</span>`:'';};
   const cols=boardLists.map(L=>{
     const allCards=list.filter(l=>l.list_id===L.id).sort((a,b)=>{
       if(sortMode==='valor')return (parseFloat(b.valor)||0)-(parseFloat(a.valor)||0);
@@ -13261,6 +13280,7 @@ function renderKanban(list,searchActive,sortMode){
                 <p class="kb-card-title" title="${esc(vm.titulo)}">${esc(vm.titulo)}</p>
                 ${vm.scoreBadge}
               </div>
+              ${kbTambemEm(l)}
               ${(vm.nomeDiferente||vm.dataCurta)?`<div class="kb-card-meta">
                 ${vm.nomeDiferente?`<span class="kb-card-meta-item" title="${esc(l.nome)}"><i class="fa-solid fa-user"></i>${esc(l.nome)}</span>`:''}
                 ${vm.dataCurta?`<span class="kb-card-meta-item"><i class="fa-solid fa-calendar"></i>${vm.dataCurta}</span>`:''}
@@ -14378,7 +14398,7 @@ async function resetFunnel(){
   const n=Number(p.n||0).toLocaleString('pt-BR');
   ov.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="rf-t" style="max-width:520px;width:100%">
     <h3 id="rf-t" style="margin:0 0 6px;font-size:16px">Limpar o funil</h3>
-    <p style="margin:0 0 14px;font-size:12.5px;color:var(--text-secondary);line-height:1.5">São <b>${n}</b> negócio(s) no Kanban.</p>
+    <p style="margin:0 0 14px;font-size:12.5px;color:var(--text-secondary);line-height:1.5">São <b>${n}</b> ${n===1?'negócio':'negócios'} no Kanban.</p>
     <div style="border:1px solid var(--border-subtle);border-radius:10px;padding:12px;margin-bottom:12px">
       <p style="margin:0 0 6px;font-weight:700;font-size:13px"><i class="fa-solid fa-box-archive" style="margin-right:6px;color:#fbbf24"></i>Arquivar todos (recomendado)</p>
       <p style="margin:0 0 10px;font-size:12px;color:var(--text-secondary);line-height:1.5">Saem do funil e das métricas e vão para o Histórico. Nada é apagado: voltam com "Desarquivar".</p>
@@ -14399,7 +14419,7 @@ async function rfArquivarTodos(btn){
   const r=await api('POST','/api/historico/arquivar-todos',{});
   if(!r||r.error){btn.disabled=false;toast((r&&r.error)||'Não deu para arquivar agora.','error');return;}
   document.getElementById('rf-modal')?.remove();
-  toast(`${Number(r.arquivados||0).toLocaleString('pt-BR')} negócio(s) foram para o Histórico (Kanban › Histórico › Desarquivar).`,'success');
+  toast(`${Number(r.arquivados||0).toLocaleString('pt-BR')} ${Number(r.arquivados||0)===1?'negócio foi':'negócios foram'} para o Histórico (Kanban › Histórico › Desarquivar).`,'success');
   loadKanban();
 }
 async function rfApagar(btn){
@@ -14409,7 +14429,7 @@ async function rfApagar(btn){
   if(!r||r.error){btn.disabled=false;toast((r&&r.error)||'Não deu para apagar agora.','error');return;}
   document.getElementById('rf-modal')?.remove();
   leads=[];renderKanban([]);document.getElementById('k-total').textContent='0';
-  toast(`${Number(r.apagados||0).toLocaleString('pt-BR')} negócio(s) apagado(s) de vez.`,'info');
+  toast(`${Number(r.apagados||0).toLocaleString('pt-BR')} ${Number(r.apagados||0)===1?'negócio apagado':'negócios apagados'} de vez.`,'info');
 }
 function importHubspot(){miAbrir('negocios','hubspot');}
 // ── LEAD DETAIL ───────────────────────────────────────────────────
@@ -14967,7 +14987,14 @@ async function createLead(){
   if(!nome||!empresa){toast('Nome e empresa são obrigatórios','error');return;}
   const r=await api('POST','/api/leads',{...(typeof prospExtrasDoNovoLead==='function'?prospExtrasDoNovoLead():{}),nome,empresa,...kbVendedorDoForm('l-seller'),email:document.getElementById('l-email').value,telefone:document.getElementById('l-telefone').value,valor:document.getElementById('l-valor').value||'5000',score:parseInt(document.getElementById('l-score').value)||70,list_id:parseInt(document.getElementById('l-estagio').value)||null,segmento:document.getElementById('l-segmento').value,origem:document.getElementById('l-origem').value||null,obs:document.getElementById('l-obs').value,contact_id:parseInt(document.getElementById('l-contact').value)||null});
   if(r.id){leads.push(r);closeModal('modal-lead');toast('Lead criado!','success');const kt=document.getElementById('k-total');if(kt)kt.textContent=leads.length;if(currentTab==='kanban')renderKanban(leads);}
+  else if(tetoDeNegociosAtingido(r))closeModal('modal-lead');
   else toast(r.error||'Erro ao criar','error');
+}
+// Issue #35: o Gratuito tem teto de negócios ativos; o 403 do teto abre o cadeado com o caminho (o Starter).
+function tetoDeNegociosAtingido(r){
+  if(!r||r.teto==null)return false;
+  if(typeof abrirCadeado==='function'&&ehGestao())abrirCadeado(null,r.error);else toast(r.error,'info');
+  return true;
 }
 
 // ── TEAM ──────────────────────────────────────────────────────────
@@ -15199,6 +15226,22 @@ document.addEventListener('click',()=>closeContactMenus());
 window.addEventListener('scroll',()=>closeContactMenus(),true);
 window.addEventListener('resize',()=>closeContactMenus());
 
+// Issue #35: o negócio é do contato pelo vínculo (contact_id) ou, sem vínculo, pelo e-mail, pelo telefone ou pela
+// empresa — a importação e a migração trazem negócios sem o id do contato, e a tela dizia "0 com negócios" com 113 no funil.
+function indiceDeNegociosPorContato(){
+  const porId=new Map(),porEmail=new Map(),porFone=new Map(),porEmpresa=new Map();
+  const n=v=>String(v||'').trim().toLowerCase(), f=v=>String(v||'').replace(/\D/g,'').slice(-10), add=(m,k,id)=>{if(!k)return;if(!m.has(k))m.set(k,new Set());m.get(k).add(id);};
+  for(const l of (Array.isArray(leads)?leads:[])){
+    if(l.contact_id){add(porId,l.contact_id,l.id);continue;}
+    add(porEmail,n(l.email),l.id);if(f(l.telefone).length>=10)add(porFone,f(l.telefone),l.id);add(porEmpresa,n(l.empresa),l.id);
+  }
+  return c=>{
+    const ids=new Set(porId.get(c.id)||[]);
+    const junta=s=>{if(s)s.forEach(i=>ids.add(i));};
+    junta(porEmail.get(n(c.email)));if(f(c.telefone).length>=10)junta(porFone.get(f(c.telefone)));junta(porEmpresa.get(n(c.empresa)));
+    return ids.size;
+  };
+}
 function renderContacts(){
   updateDupBulkBar();
   const q=(document.getElementById('contact-search')?.value||'').toLowerCase().trim();
@@ -15209,7 +15252,8 @@ function renderContacts(){
     if(q)list=list.filter(c=>[c.empresa,c.nome,c.email,c.telefone,c.documento,c.segmento].some(v=>String(v||'').toLowerCase().includes(q)));
   }else{
     list=contacts.filter(c=>!q||[c.empresa,c.nome,c.email,c.telefone,c.documento,c.segmento].some(v=>String(v||'').toLowerCase().includes(q)));
-    list=list.map(c=>({...c,_linked:leads.filter(l=>l.contact_id===c.id).length}));
+    const conta=indiceDeNegociosPorContato();
+    list=list.map(c=>({...c,_linked:conta(c)}));
     if(contactsFilter==='com')list=list.filter(c=>c._linked>0);
     else if(contactsFilter==='sem')list=list.filter(c=>c._linked===0);
   }
@@ -15338,7 +15382,7 @@ async function contactToCRM(id){
     contact_id:id,
   });
   if(r.id){toast('Negócio criado no Kanban.','success');await loadKanban();renderContacts();}
-  else toast(r.error||'Não consegui criar o negócio no Kanban.','error');
+  else if(!tetoDeNegociosAtingido(r))toast(r.error||'Não consegui criar o negócio no Kanban.','error');
 }
 function openContactModal(id){
   const t=document.getElementById('contact-modal-title');
@@ -15634,8 +15678,12 @@ async function loadWhatsapp(){
   try{const s=await pEstado;
     // Issue #6: plano sem QR (Pro, Scale) e sem a oficial ligada: o QR some e a tela leva para a API oficial.
     if(s.canal&&s.canal.qrPermitido===false&&!s.oficial){const b=document.getElementById('wpp-gen-qr-btn'),t=document.getElementById('wpp-qr-timer');if(b){b.disabled=true;b.title='Disponível só nos planos Starter, Essential e Custom';}if(t)t.textContent='Neste plano o WhatsApp é pela API oficial da Meta (aba API oficial).';}
+    // Issue #35: a tela abre na API oficial (a recomendada); só abre no QR quando é ele que está conectado.
+    // E o estado só é escrito depois de lido (antes: "Não configurado" piscava antes de "Conectado").
+    if(!(s.status==='connected'&&!s.oficial))wppSwitchTab('api');
+    if(s.status!=='connected'&&!s.oficial)wppSetStatus(false,'Não conectado');
     if(s.status==='connected'&&s.oficial){/* a API oficial: quem desenha é ofiAoAbrir() */}
-    else if(s.status==='connected'){wppSetStatus(true,'WhatsApp Web: '+(s.number||'conectado'));const ov=document.getElementById('wpp-qr-overlay');if(ov){ov.style.display='flex';ov.innerHTML='<i class="fa-solid fa-circle-check" style="font-size:40px;color:#2fe08a"></i><p style="color:#2fe08a;font-size:12px;font-weight:800;margin:0;text-align:center">Conectado!</p>';}const b=document.getElementById('wpp-gen-qr-btn');if(b)b.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Reconectar';}
+    else if(s.status==='connected'){wppSwitchTab('qr');wppSetStatus(true,'WhatsApp Web: '+(s.number||'conectado'));const ov=document.getElementById('wpp-qr-overlay');if(ov){ov.style.display='flex';ov.innerHTML='<i class="fa-solid fa-circle-check" style="font-size:40px;color:#2fe08a"></i><p style="color:#2fe08a;font-size:12px;font-weight:800;margin:0;text-align:center">Conectado!</p>';}const b=document.getElementById('wpp-gen-qr-btn');if(b)b.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Reconectar';;const bq=document.getElementById('wpp-gen-qr-btn');if(bq)bq.style.display='none';}
   }catch{}
   try{const au=await pHistorico;
     document.getElementById('wpp-history').innerHTML=(au||[]).filter(l=>l.evento==='WHATSAPP_ENVIADO').slice(0,10).map(l=>`<div style="padding:5px 0;border-bottom:1px solid #1f1f1f"><p style="color:#ededed;font-size:11px;margin:0">${esc(l.detalhes)}</p><p style="color:#8a8a8a;font-size:9.5px;margin:1px 0 0">${new Date(l.timestamp).toLocaleString('pt-BR')}</p></div>`).join('')||'<p style="color:#8a8a8a">Nenhum disparo registrado.</p>';
@@ -15833,10 +15881,10 @@ function wppSetStatus(connected,label){
 async function wppDisconnect(){
   clearInterval(wppQRTimer);clearInterval(wppStatusTimer);
   try{await api('POST','/api/whatsapp/disconnect',{operador:currentUser?.name});}catch{}
-  wppSetStatus(false,'Não configurado');
+  wppSetStatus(false,'Não conectado');
   const overlay=document.getElementById('wpp-qr-overlay'),btn=document.getElementById('wpp-gen-qr-btn'),timer=document.getElementById('wpp-qr-timer');
   if(overlay){overlay.style.display='flex';overlay.innerHTML='<i class="fa-solid fa-qrcode" style="font-size:36px;color:#2fe08a"></i><p style="color:#b3b3b3;font-size:11px;font-weight:700;margin:0;text-align:center">Clique em<br>"Gerar QR Code"</p>';}
-  if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-qrcode" style="margin-right:6px"></i>Gerar QR Code';}
+  if(btn){btn.disabled=false;btn.style.display='';btn.innerHTML='<i class="fa-solid fa-qrcode" style="margin-right:6px"></i>Gerar QR Code';}
   if(timer)timer.textContent='';
   toast('WhatsApp desconectado','info');
 }
@@ -15992,6 +16040,12 @@ function wppStartPolling(){
 let allProposals=[];
 async function loadProposals(tipo='proposta'){
   const r=await api('GET','/api/proposals');allProposals=Array.isArray(r)?r:[];
+  // Issue #35: fora do plano (ou sem acesso), a tela diz o porquê e o caminho, em vez de ficar em branco.
+  if(!Array.isArray(r)){
+    const c=document.getElementById(tipo==='proposta'?'prop-list':'contr-list');
+    if(c)c.innerHTML=`<div class="prop-vazio"><p style="font-size:13px;color:var(--text-secondary);margin:0 0 10px">${esc((r&&r.error)||'Não consegui carregar agora. Tente de novo em instantes.')}</p>${r&&r.upgrade&&ehGestao()?'<button type="button" class="btn-p" onclick="showTab(\'planos\')">Ver os planos</button>':''}</div>`;
+    return;
+  }
   if(tipo==='proposta')renderProposals(allProposals.filter(p=>p.tipo==='proposta'||!p.tipo),tipo);
   else renderProposals(allProposals.filter(p=>p.tipo==='contrato'),tipo);
 }
@@ -16025,7 +16079,7 @@ function renderProposals(list,tipo){
         <button class="btn-g" onclick="editProposal(${p.id})" style="padding:4px 8px;font-size:10px"><i class="fa-solid fa-pen"></i></button>
         <button class="btn-g" onclick="deleteProposal(${p.id})" style="padding:4px 8px;font-size:10px;color:#ff5470;border-color:#5b1a29"><i class="fa-solid fa-trash"></i></button>
       </div>
-    </div>`).join(''):`<div style="text-align:center;padding:40px 0"><p style="font-size:32px;margin:0">📄</p><p style="color:#8a8a8a;font-size:13px;margin:8px 0 0">Nenhum${tipo==='contrato'?' contrato':' proposta'} encontrado. Crie um acima.</p></div>`;
+    </div>`).join(''):`<div style="text-align:center;padding:40px 0"><p style="font-size:32px;margin:0">📄</p><p style="color:#8a8a8a;font-size:13px;margin:8px 0 0">${tipo==='contrato'?'Nenhum contrato ainda. Crie o primeiro no botão acima.':'Nenhuma proposta ainda. Crie a primeira no botão acima.'}</p></div>`;
 }
 function openProposalModal(tipo='proposta'){
   document.getElementById('prop-edit-id').value='';document.getElementById('prop-tipo-hidden').value=tipo;
@@ -16291,7 +16345,7 @@ async function loadRanking(){
         <p style="color:#ededed;font-weight:700;font-size:13px;margin:0">${esc(v.name)} ${pct>=100?'⭐':''}</p>
         <div style="display:flex;align-items:center;gap:6px;margin-top:4px"><div class="pbar-wrap" style="flex:1"><div class="pbar" style="width:${Math.min(100,pct)}%;background:${i===0?'#fbbf24':i===1?'#8a8a8a':'#22b8c4'}"></div></div><span style="font-size:10px;color:#a1a1a1;font-weight:700;white-space:nowrap">${pct}%</span></div>
       </div>
-      <div style="text-align:right;flex-shrink:0"><p style="color:#2fe08a;font-weight:900;font-size:14px;margin:0">R$${fmt(rev)}</p><p style="color:#8a8a8a;font-size:9.5px;margin:0">${v.deals_count||0} negócios</p></div>
+      <div style="text-align:right;flex-shrink:0"><p style="color:#2fe08a;font-weight:900;font-size:14px;margin:0">R$${fmt(rev)}</p><p style="color:#8a8a8a;font-size:9.5px;margin:0">${v.deals_count||0} ${(v.deals_count||0)===1?'negócio':'negócios'}</p></div>
     </div>`;
   }).join('')||'<p style="color:#8a8a8a">Nenhum vendedor.</p>';
   // Prizes
@@ -16478,7 +16532,8 @@ async function loadSettings(){
     preencherSegredo('cfg-openai-key',!!s.openai_configured);
     preencherSegredo('cfg-anthropic-key',!!s.anthropic_configured);
     const origem=document.getElementById('ia-origem');
-    if(origem)origem.textContent=s.ia_origem||'';
+    // Issue #35: em Configurações o status da IA é uma frase só (a do cartão Minha IA); esta linha não repete.
+    if(origem)origem.textContent=document.getElementById('mia-status')?'':(s.ia_origem||'');
     preencherSegredo('cfg-gemini-key',!!s.gemini_configured);
     preencherSegredo('cfg-gemini-fallback',!!s.gemini_fallback_configured);
     if(s.mrr!=null)document.getElementById('cfg-mrr').value=s.mrr;
@@ -20598,8 +20653,27 @@ function mktGrafico(){
 function mktTemaMudou(){if(currentTab==='marketing'&&MKT.dados)mktDesenhar();}
 
 // ── As fontes: Google Ads, Meta Ads, o site e o link com UTM ──
+// Issue #35: o código mostra a chave mascarada; "Copiar o código" pede a completa (auditada) e copia.
+function mktSnippet(cap,chave){
+  return `<script src="${cap.script}" data-chave="${chave}" defer><\/script>
+<form data-joe>
+  <input name="nome" placeholder="Seu nome" required>
+  <input name="email" type="email" placeholder="E-mail">
+  <input name="telefone" placeholder="WhatsApp">
+  <input name="empresa" placeholder="Empresa">
+  <input name="website" style="display:none" tabindex="-1" autocomplete="off">
+  <button type="submit">Quero falar com vocês</button>
+  <p data-joe-msg></p>
+</form>`;
+}
+async function mktCopiarCodigo(){
+  const r=await api('POST','/api/marketing/captura/revelar');
+  if(!r||r.error||!r.chave){toast((r&&r.error)||'Não deu para copiar agora.','error');return;}
+  const t=mktSnippet(r,r.chave);
+  try{await navigator.clipboard.writeText(t);toast('Código copiado (com a chave completa). Cole no site.','success');}catch(_){toast('O navegador não deixou copiar: tente de novo.','info');}
+}
 function mktFontesHtml(){
-  const cap=MKT.captura,chave=cap?cap.chave:'';
+  const cap=MKT.captura,chave=cap?(cap.chave_mascarada||'••••'):'';
   const snippet=cap?`<script src="${cap.script}" data-chave="${chave}" defer><\/script>
 <form data-joe>
   <input name="nome" placeholder="Seu nome" required>
@@ -20622,7 +20696,7 @@ function mktFontesHtml(){
       <section class="mkt-fonte mkt-fonte-site"><h4><i class="fa-solid fa-globe" aria-hidden="true"></i>Site e páginas de anúncio (landing pages)</h4>
         <p>Cole no site o formulário abaixo: cada negócio chega no funil com as etiquetas (UTMs) do anúncio que o trouxe, sem vendedor (a gestão distribui no Kanban).</p>
         ${cap?`<pre class="mkt-snippet" id="mkt-snippet">${esc(snippet)}</pre>
-        <div class="mkt-fonte-acoes"><button type="button" class="btn-s fin-btn-sec" onclick="mktCopiar('mkt-snippet')"><i class="fa-regular fa-copy" aria-hidden="true"></i>Copiar o código</button><button type="button" class="btn-s btn-g" onclick="mktNovaChave()">Trocar a chave</button></div>`:'<p class="fin-card-sub">Carregando a chave da captura…</p>'}</section>
+        <div class="mkt-fonte-acoes"><button type="button" class="btn-s fin-btn-sec" onclick="mktCopiarCodigo()"><i class="fa-regular fa-copy" aria-hidden="true"></i>Copiar o código</button><button type="button" class="btn-s btn-g" onclick="mktNovaChave()">Trocar a chave</button></div>`:'<p class="fin-card-sub">Carregando a chave da captura…</p>'}</section>
       <section class="mkt-fonte"><h4><i class="fa-solid fa-link" aria-hidden="true"></i>Link com UTM<button type="button" class="prc-ajuda sigla" data-dica="UTM = etiquetas no fim do link do anúncio (utm_source, utm_medium e utm_campaign) que dizem de qual anúncio o negócio veio. Com elas, o JOE liga cada negócio à campanha e calcula o custo por negócio novo (CPL), o custo por cliente (CAC) e o retorno (ROAS)." aria-label="O que é UTM?">?</button></h4>
         <p>Monte o endereço que vai no anúncio: o negócio que entrar por ele chega com a campanha certa.</p>
         <label class="fin-rot" for="mkt-url">Página de destino</label><input id="mkt-url" class="inp" type="url" placeholder="https://suaempresa.com.br/oferta" oninput="mktLink()">
@@ -20651,7 +20725,7 @@ async function mktNovaChave(){
 async function mktTrocarChave(b){
   b.disabled=true;const r=await api('POST','/api/marketing/captura/nova-chave');b.disabled=false;
   if(!r||r.error){toast((r&&r.error)||'Não deu para trocar agora.','error');return;}
-  MKT.captura=r;finFecharModal(1);toast('Chave trocada: copie o código novo para o site.','success');mktDesenhar();
+  MKT.captura={...r,chave:null,chave_mascarada:r.chave_mascarada||'••••'};finFecharModal(1);toast('Chave trocada: copie o código novo para o site.','success');mktDesenhar();
 }
 
 // ── Campanha: nova e editar ──
@@ -21007,10 +21081,11 @@ function cartRenovTxt(r){return r.dias<0?`vencida há ${-r.dias} ${r.dias===-1?'
 function cartEngajHtml(e){const v=CART_ENGAJ[e.nivel];return `<span class="cart-chip ${v.c}"><i class="fa-solid ${v.i}" aria-hidden="true"></i>${v.n}</span><small>${e.dias===null?'sem contato registrado':e.dias===0?'contato hoje':`há ${e.dias} ${e.dias===1?'dia':'dias'}`}</small>`;}
 function cartSinalHtml(c){
   if(c.status==='cancelado')return '<span class="cart-chip"><i class="fa-solid fa-flag" aria-hidden="true"></i>Cancelou</span>';
-  if(c.risco.nivel==='alto')return '<span class="cart-chip ri"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Risco alto</span>';
-  if(c.risco.nivel==='medio')return '<span class="cart-chip at"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Risco médio</span>';
+  // Issue #35: a régua única (a da Implantação): Em risco, Atenção, Saudável — as mesmas palavras nas duas telas.
+  if(c.risco.nivel==='alto')return '<span class="cart-chip ri"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>'+CS_NIVEL.risco.n+'</span>';
+  if(c.risco.nivel==='medio')return '<span class="cart-chip at"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>'+CS_NIVEL.atencao.n+'</span>';
   if(c.upsell.nivel==='alta')return '<span class="cart-chip ok"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i>Upsell</span>';
-  return '<span class="cart-chip"><i class="fa-solid fa-check" aria-hidden="true"></i>Estável</span>';
+  return '<span class="cart-chip"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i>'+CS_NIVEL.saudavel.n+'</span>';
 }
 function cartDesenhar(){
   const corpo=document.getElementById('cart-corpo'),r=CART.dados;if(!corpo||!r)return;
@@ -21816,8 +21891,8 @@ function ofiDesenhar(){
     :`<div class="ofi-topo"><div><b>API oficial do WhatsApp (Meta)</b><small>O número da empresa direto na Meta: sem risco de bloqueio por automação, com nome verificado e modelos aprovados. Enquanto ela estiver desligada, o JOE usa a conexão por QR Code.</small></div><span class="ofi-pilula desligada">Desligada</span></div>`;
   const cred=`<div class="ofi-sec"><h4><span>1</span>As credenciais do app da empresa</h4><p>Do app da sua empresa na Meta (o passo a passo está no fim). O token e a chave secreta ficam guardados no servidor e não aparecem de novo.</p>
     <div class="ofi-grade" oninput="ofiErro('')">
-      ${ofiCampo('ofi-pnid','ID do número de telefone',d.phone_number_id,{num:true,ph:'109876543210987',max:25})}
-      ${ofiCampo('ofi-waba','ID da conta do WhatsApp Business',d.waba_id,{num:true,ph:'102938475610293',max:25})}
+      ${ofiCampo('ofi-pnid','ID do número de telefone',d.phone_number_id,{num:true,ph:'só números: o ID do número no Gerenciador do WhatsApp',max:25})}
+      ${ofiCampo('ofi-waba','ID da conta do WhatsApp Business',d.waba_id,{num:true,ph:'só números: o ID da conta no Gerenciador do WhatsApp',max:25})}
       ${ofiCampo('ofi-token','Token de acesso permanente','',{senha:true,largo:true,ph:d.tem_token?'•••••••• guardado — cole outro só para trocar':'EAAG…'})}
       ${ofiCampo('ofi-segredo','Chave secreta do app','',{senha:true,largo:true,max:64,ph:d.tem_segredo?'•••••••• guardada — cole outra só para trocar':'32 letras e números'})}
     </div>
@@ -33727,6 +33802,7 @@ function aprCopiar(){
         '.pl54-cfg table{border-collapse:collapse;font-size:12.5px;width:100%}.pl54-cfg td,.pl54-cfg th{padding:5px 6px;text-align:left;vertical-align:top}',
         '.pl54-cfg th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);font-weight:700}',
         '.pl54-rolar{overflow-x:auto}',
+        '.pl54-fora-tit{margin:10px 0 2px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);text-align:left}',
         '.pl54-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}',
         '.pl54-cards fieldset{border:1px solid var(--border-default);border-radius:12px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:6px}',
         '.pl54-cards legend{font-size:12px;font-weight:800;padding:0 4px}.pl54-cards label{font-size:11px;color:var(--text-muted);display:flex;flex-direction:column;gap:3px}',
@@ -33766,7 +33842,8 @@ function aprCopiar(){
         const nota = typeof anuNota === 'function' ? anuNota(p, dd) : dd.nota;
         const avulso = typeof anuAvulsoNoCard === 'function' ? anuAvulsoNoCard(p) : '';
         const dentro = (d.itens || []).map(function (it) { return itemHtml(p, it, ui.cor, ctx.vigente); }).join('');
-        const fora = (d.fora || []).map(function (t) { return '<div class="plan-feat"><i class="fa-solid fa-xmark no"></i><span style="opacity:.4;text-decoration:line-through">' + escH(t) + '</span></div>'; }).join('');
+        // Issue #35: o riscado ganha um título ("Não inclui — vem no Pro"): lido sem o risco, parecia promessa.
+        const fora = (d.fora || []).length ? '<p class="pl54-fora-tit">Não inclui' + (d.fora_no ? ' (vem no ' + escH(d.fora_no) + ')' : '') + ':</p>' + d.fora.map(function (t) { return '<div class="plan-feat"><i class="fa-solid fa-xmark no" aria-hidden="true"></i><span style="opacity:.4;text-decoration:line-through">' + escH(t) + '</span></div>'; }).join('') : '';
         const btnEst = ui.btnCor ? ';background:' + ui.btnCor + (ui.btnTxt ? ';color:' + ui.btnTxt : '') : '';
         return '<div class="plan-card' + classes + '" id="plan-card-' + p + '">' + selo(p, d, ctx)
             + '<div style="width:44px;height:44px;background:' + ui.fundo + ';border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid ' + ui.ico + '" style="color:' + ui.cor + ';font-size:18px"></i></div>'
@@ -33798,6 +33875,8 @@ function aprCopiar(){
             + '<div class="plan-feat"><i class="fa-solid fa-star" style="color:#22d3ee"></i><span style="color:#22d3ee;font-weight:700">' + (pers.itens || []).filter(function (i) { return i.chave !== 'ia'; }).length + ' funcionalidades avulsas: marque só as que usa</span></div>'
             + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Até ' + pers.vendedores + ' usuários (+ ' + escH(reais(noCiclo(pers.avulso))) + '/' + (anual ? 'ano' : 'mês') + ' por usuário extra)</span></div>'
             + (pers.base_itens || []).map(function (t) { return '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>' + escH(t) + '</span></div>'; }).join('')
+            // Issue #35: a franquia do Custom (B5): 500 conversas de IA por mês.
+            + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span data-pers-ia>IA do JOE: ' + Number(pers.conversas || 500).toLocaleString('pt-BR') + ' conversas por mês</span></div>'
             + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Implantação de ' + escH(reais(pers.implantacao || 1497)) + ', única (abatida no anual)</span></div>'
             + (meu ? '<div class="plan-feat"><i class="fa-solid fa-star" style="color:#22d3ee"></i><span style="color:#22d3ee;font-weight:700">Hoje você tem ' + n + (n === 1 ? ' item' : ' itens') + '</span></div>' : '')
             + '</div>'
@@ -34146,10 +34225,9 @@ function aprCopiar(){
         if (!r || r.error) { st.className = 'mia-status'; st.textContent = 'Não consegui ler a conta de IA agora.'; return null; }
         st.className = 'mia-status' + (r.conectada ? ' ok' : r.cliente ? ' off' : '');
         if (typeof iaPacoteCarregar === 'function') iaPacoteCarregar(r);
-        st.textContent = r.conectada ? 'Conectada: ' + r.nome + '. A IA do JOE sai pela conta de vocês.'
-            : r.chave_invalida ? 'A chave salva não é uma chave de API. Conecte de novo.'
-            : r.cliente ? 'IA da empresa não conectada: vocês usam a IA do JOE, com as conversas do plano (conectar a conta de vocês é opcional).'
-            : 'A sua empresa usa a IA da plataforma (conectar uma conta é opcional).';
+        // Issue #35: a frase única do status da IA (a mesma de Configurações e da aba do JOE).
+        st.textContent = r.conectada ? 'Vocês usam a conta de IA da empresa (' + r.nome + '): o consumo é cobrado direto lá.'
+            : (r.chave_invalida ? 'A chave salva não é uma chave de API. ' : '') + 'Vocês usam a IA do JOE, com as conversas do plano (o consumo está em Minha IA). Conectar a conta de IA da empresa é opcional.';
         const c = $('mia-conectar'), d = $('mia-desconectar');
         ver(c, !!r.pode_conectar);
         if (c) c.innerHTML = '<i class="fa-solid fa-plug" style="margin-right:6px"></i>' + (r.conectada ? 'Conectar de novo' : 'Conectar com a OpenRouter (1 clique)');
@@ -34254,7 +34332,7 @@ function aprCopiar(){
         ver($('cfg-ia-uso'), false);
         const linha = $('joe-ia-uso');
         if (!linha) return;
-        linha.textContent = r.conectada ? 'IA: a conta de IA da sua empresa' + (r.conta ? ' (' + r.conta + ')' : '') : 'IA do JOE, com as conversas do plano (conectar a IA da empresa é opcional)';
+        linha.textContent = r.conectada ? 'Vocês usam a conta de IA da empresa' + (r.conta ? ' (' + r.conta + ')' : '') + ': o consumo é cobrado direto lá.' : 'Vocês usam a IA do JOE, com as conversas do plano (o consumo está em Minha IA). Conectar a conta de IA da empresa é opcional.';
         linha.classList.toggle('alerta', false);
         if (!r.conectada) {
             const a = document.createElement('a'); a.href = '#'; a.textContent = 'Conectar';
@@ -38197,7 +38275,8 @@ function ccEmpresasDesenhar(){
   const chips=document.getElementById('emp-situacao');
   if(chips)chips.innerHTML=CC_SITUACOES.map(([k,n])=>`<button type="button" class="cc-chip${CC.situacao===k?' ativo':''}" aria-pressed="${CC.situacao===k}" onclick="CC.situacao='${k}';ccEmpresasDesenhar()">${n}<span class="q">${todas.filter(e=>ccEmpresasFiltro(e,k)).length}</span></button>`).join('');
   const lista=todas.filter(e=>ccEmpresasFiltro(e,CC.situacao))
-    .filter(e=>!plano||(plano==='teste'?e.em_teste:e.plano===plano))
+    // Issue #35: os sete planos (o Custom é o Gratuito com módulos; o Enterprise, o Scale com a marca): pelo nome em vigor.
+    .filter(e=>!plano||(plano==='teste'?e.em_teste:plano==='custom'?e.plano_nome==='Custom':plano==='enterprise'?e.plano_nome==='Enterprise':(e.plano===plano&&!['Custom','Enterprise'].includes(e.plano_nome))))
     .filter(e=>!busca||[e.nome,e.fundador,e.email].some(x=>String(x||'').toLocaleLowerCase('pt-BR').includes(busca)));
   const conta=document.getElementById('emp-conta');if(conta)conta.textContent=`${lista.length} de ${todas.length}`;
   if(!todas.length){tab.innerHTML=`<tbody><tr><td class="cc-vazio">Nenhuma empresa assinante ainda. Quando alguém criar uma conta no JOE, ela aparece aqui.</td></tr></tbody>`;return;}

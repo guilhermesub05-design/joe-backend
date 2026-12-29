@@ -5,6 +5,7 @@ import { ownerId, veTodasAsEmpresas } from "../lib/tenant";
 import { fraseDeConfirmacao, confirmacaoBate, podeApagarEmMassa } from "../lib/confirmacao-regras";
 import { alcance, condDoAlcance, vendedorDoQueSeCria } from "../lib/alcance";
 import { notificar } from "../lib/push";
+import { bloqueioDoTetoDeNegocios, entraAtivo } from "../lib/plano";
 import { dadosDaRua, textoDoEndereco } from "../lib/prospeccao-regras";
 import { desfazerAoSairDoGanho, type DesfeitoNoGanho } from "../lib/negocio-financeiro";
 
@@ -138,6 +139,7 @@ router.post("/leads", async (req, res): Promise<void> => {
 
   let estagioFinal: "prospeccao" | "qualificado" | "negociacao" | "ganho" = estagio ?? "prospeccao";
   let listaTitulo: string | undefined;
+  let entraPerdido = false;
   if (list_id != null) {
     const r = await resolveList(oid, Number(list_id));
     if (!r.ok) {
@@ -146,6 +148,12 @@ router.post("/leads", async (req, res): Promise<void> => {
     }
     estagioFinal = r.estagio!;
     listaTitulo = r.title;
+    entraPerdido = r.isLost === true;
+  }
+  // Issue #35: o Gratuito tem teto de negócios ativos; o que entra ganho ou perdido não conta (revisão do #36).
+  if (entraAtivo({ estagio: estagioFinal, perdido: entraPerdido })) {
+    const teto = await bloqueioDoTetoDeNegocios(req);
+    if (teto) { res.status(403).json(teto); return; }
   }
 
   const [lead] = await db.insert(leadsTable).values({

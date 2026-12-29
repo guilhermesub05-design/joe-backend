@@ -14,11 +14,16 @@ describe("a vitrine dos planos (a tela de Planos e o site)", () => {
   test("a escada (reformulação PME, #17): Starter, Essential, Pro e Scale à venda, cada um com o que o de baixo tem", () => {
     const [free, std, pro, bus, ultra] = cards(MATRIZ_PADRAO);
     assert.deepEqual([free!.preco, std!.preco, pro!.preco, bus!.preco, ultra!.preco], [0, 99, 297, 497, 897]);
-    assert.deepEqual([free!.na_vitrine, std!.na_vitrine, pro!.na_vitrine, bus!.na_vitrine, ultra!.na_vitrine], [false, true, true, true, true]);
+    // Issue #35: o Gratuito volta à vitrine como isca (a conta grátis); os pagos continuam à venda.
+    assert.deepEqual([free!.na_vitrine, std!.na_vitrine, pro!.na_vitrine, bus!.na_vitrine, ultra!.na_vitrine], [true, true, true, true, true]);
     assert.deepEqual([std!.nome, pro!.nome, bus!.nome, ultra!.nome], ["Starter", "Essential", "Pro", "Scale"]);
-    assert.deepEqual(free!.novos, ["Kanban CRM", "Agenda"], "o Gratuito: só o Kanban e a Agenda");
-    assert.equal(std!.base, null, "o Standard é o primeiro à venda: lista tudo o que tem");
-    assert.ok(std!.novos.includes("Kanban CRM") && std!.novos.includes("Contatos") && std!.novos.includes("Disparo por WhatsApp"));
+    assert.deepEqual(free!.novos, ["Kanban CRM", "Contatos", "Agenda"], "o Gratuito (#35): Kanban, Contatos e Agenda");
+    assert.equal(free!.teto_negocios, 30);
+    assert.equal(std!.base, "free", "o Starter tem tudo o que o Gratuito tem");
+    assert.ok(std!.novos.includes("Disparo por WhatsApp") && std!.novos.includes("Suporte") && !std!.novos.includes("Contatos"));
+    // O riscado diz de onde vem: "Não inclui (vem no Starter)".
+    assert.equal(free!.fora_no, "Starter");
+    assert.ok(free!.fora.length > 0);
     assert.equal(pro!.base, "standard");
     assert.ok(pro!.novos.includes("Módulo JOE AI") && pro!.novos.includes("Propostas") && pro!.novos.includes("E-mail"));
     assert.equal(bus!.base, "pro");
@@ -33,8 +38,12 @@ describe("a vitrine dos planos (a tela de Planos e o site)", () => {
 
   test("o card pronto: os usuários, as conversas de IA (nunca tokens), o Copilot e as linhas livres (com destaque)", () => {
     const [free, std, pro, bus, ultra] = cards(MATRIZ_PADRAO);
-    assert.deepEqual(linhas(free!), ["Até 1 vendedor", "Kanban CRM — 4 estágios", "Agenda de reuniões e compromissos"], "plano antigo: como era");
-    assert.deepEqual(linhas(std!).slice(0, 2), ["Até 2 usuários", "Sem o agente de IA"]);
+    assert.deepEqual(linhas(free!).slice(0, 3), ["Até 1 usuário", "Sem o agente de IA", "Até 30 negócios ativos no funil"], "o Gratuito (#35): 1 usuário, sem IA, até 30 negócios ativos");
+    assert.ok(linhas(free!).includes("Follow-ups com lembrete na Agenda"));
+    assert.deepEqual(linhas(std!).slice(0, 1), ["Tudo do Gratuito"]);
+    assert.deepEqual(linhas(std!).slice(1, 3), ["Até 2 usuários", "Sem o agente de IA"]);
+    // O teste do cadastro (o Pro) rotula as conversas do teste à parte da franquia.
+    assert.deepEqual([bus!.conversas_no_teste, std!.conversas_no_teste], [100, null]);
     assert.deepEqual(linhas(pro!).slice(0, 3), ["Tudo do Starter", "Até 3 usuários", "IA do JOE: 300 conversas por mês"]);
     for (const c of [free, std, pro, bus, ultra]) assert.ok(!linhas(c!).some((l) => /tokens/.test(l)), `${c!.chave}: o card não fala de tokens`);
     assert.ok(linhas(pro!).includes("Score de qualificação de leads"));
@@ -88,9 +97,10 @@ describe("a configuração dos planos (o Command Center)", () => {
   test("o Custom: a base (o Gratuito com o Suporte) e cada funcionalidade avulsa com o preço, em ordem; sem preço, fora da tabela", () => {
     const { config } = lerConfigDosPlanos({ precos: { marketing: null, dashboard: 25 } });
     const pers = vitrineDoPersonalizado(MATRIZ_PADRAO, catalogoDaConfig(config), { base: 49, vendedores: 5, avulso: 29, requisitos: REQUISITO_DO_MODULO, inclui: INCLUI_O_MODULO }, config);
-    assert.deepEqual(pers.base_itens, ["Kanban CRM — 4 estágios", "Agenda de reuniões e compromissos", "Suporte em português"]);
+    assert.deepEqual(pers.base_itens, ["Kanban CRM — 4 estágios", "Contatos e clientes", "Agenda de reuniões e compromissos", "Suporte em português"]);
+    assert.equal(pers.conversas, 500, "issue #35: o Custom tem 500 conversas de IA (decisão do B5)");
     const chaves = pers.itens.map((i) => i.chave);
-    assert.ok(!chaves.includes("kanban") && !chaves.includes("suporte") && !chaves.includes("marketing"));
+    assert.ok(!chaves.includes("kanban") && !chaves.includes("contatos") && !chaves.includes("suporte") && !chaves.includes("marketing"));
     assert.ok(!chaves.includes("ia"), "melhorias-101: o Pacote de IA não se vende mais");
     assert.equal(pers.itens.find((i) => i.chave === "dashboard")!.preco, 25);
     assert.deepEqual(pers.itens.find((i) => i.chave === "contratos")!.requisito, "propostas");

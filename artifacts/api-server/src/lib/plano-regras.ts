@@ -89,8 +89,9 @@ export type Recurso =
 /**
  * O CARDÁPIO DO GRATUITO, definido por subtração.
  *
- * O que o Gratuito abre é: Kanban, Contatos, Equipe, Agenda, Ranking &
- * Prêmios, E-mail, Usuários & Acessos, Suporte e Configurações.
+ * O que o Gratuito abre é (issue #35): Kanban, Contatos, Agenda (com os
+ * follow-ups), Usuários & Acessos e Configurações — 1 usuário e até 30
+ * negócios ativos (TETO_DE_NEGOCIOS_ATIVOS). Sem WhatsApp, IA, Ranking nem Propostas.
  * Tudo que não está nessa lista tem entrada aqui com `minimo` acima de "free".
  *
  * Um item do menu sem entrada aqui é um item que TODO plano abre, sempre:
@@ -108,7 +109,8 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   // é /api/leads, que o Dashboard, o Funil e a Carteira também leem). Tirar um
   // deles de um plano tranca o item no menu e a tela; não fecha a rota.
   kanban:       { minimo: "free",     nome: "Kanban CRM", vitrine: true },
-  contatos:     { minimo: "standard", nome: "Contatos", vitrine: true },
+  // Issue #35: o Gratuito volta como isca (Kanban, Contatos, Agenda e follow-ups, até 30 negócios ativos).
+  contatos:     { minimo: "free",     nome: "Contatos", vitrine: true },
   team:         { minimo: "pro", nome: "Equipe", vitrine: true },
   agenda:       { minimo: "free",     nome: "Agenda", vitrine: true },
   caixa:        { minimo: "pro", nome: "E-mail", vitrine: true },
@@ -222,6 +224,39 @@ export const COTAS: Record<Plano, Cotas> = {
 let cotasVigentes: Record<Plano, Cotas> = COTAS;
 export function definirCotasVigentes(t: Record<Plano, Cotas> | null): void { cotasVigentes = t ?? COTAS; }
 export function cotasVigentesAgora(): Record<Plano, Cotas> { return cotasVigentes; }
+
+/**
+ * Issue #35: o teto de negócios ATIVOS (abertos, fora do Histórico) por plano. null = sem teto.
+ * O Gratuito é a isca: cabe o funil de quem está começando; o 31º negócio leva ao Starter.
+ * Fica fora de Cotas de propósito: não é editável no Command Center nem entra na matriz.
+ */
+export const TETO_DE_NEGOCIOS_ATIVOS: Readonly<Record<Plano, number | null>> = {
+  free: 30, standard: null, pro: null, business: null, ultra: null,
+};
+
+/** Cabem mais `novos` negócios ativos no plano? (o Custom, que é o Gratuito com módulos, não tem teto.) */
+export function cabeNegocioAtivo(plano: Plano, ativos: number, novos = 1, personalizado = false): boolean {
+  const teto = personalizado ? null : TETO_DE_NEGOCIOS_ATIVOS[plano];
+  return teto === null || ativos + novos <= teto;
+}
+
+/**
+ * Revisão do #36: o negócio que ENTRA conta no teto? Só o ativo — o ganho, o perdido (coluna de perda) e o que vai
+ * direto para o Histórico não contam. A mesma regra na criação pela tela e na importação da planilha.
+ */
+export function entraAtivo(n: { estagio?: string | null; perdido?: boolean; arquivado?: boolean }): boolean {
+  return n.estagio !== "ganho" && !n.perdido && !n.arquivado;
+}
+
+/** Quantos dos negócios que entram contam no teto (a planilha inteira, ou o card da tela). */
+export function ativosQueEntram(novos: readonly { estagio?: string | null; perdido?: boolean; arquivado?: boolean }[]): number {
+  return novos.filter(entraAtivo).length;
+}
+
+/** A frase do bloqueio, com o caminho: o Starter libera o funil sem teto. */
+export function fraseDoTetoDeNegocios(teto: number, precoStarter: number): string {
+  return `O plano Gratuito tem até ${teto} negócios ativos. Para abrir mais, assine o Starter (R$ ${precoStarter}/mês): o funil fica sem teto e nada do que você já tem se perde. Negócios ganhos, perdidos ou no Histórico não contam.`;
+}
 
 export function planoAtende(plano: Plano, minimo: Plano): boolean {
   return PLANOS.indexOf(plano) >= PLANOS.indexOf(minimo);

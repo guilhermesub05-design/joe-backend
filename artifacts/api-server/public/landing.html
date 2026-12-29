@@ -95,6 +95,7 @@
     .pc-grade .pc-selo { left: 16px; }
     .pc-grade .pc-ent .pc-cta { margin-top: 10px; }
     .pc-lista li.pc-dest { color: #67e8f9; font-weight: 700; }
+    .pc-fora-tit { margin: 12px 0 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8a96a3; }
     .pc-fora li { color: #5d6977; text-decoration: line-through; }
     .pc-fora li::before { content: "×"; color: #5d6977; }
     .pc-pers { border-color: rgba(34, 211, 238, .35); }
@@ -714,8 +715,9 @@
             <p class="pc-preco"><b>${esc(reais(preco))}</b>${pago ? `<span>/${por()}</span>` : ""}</p>
             <p class="pc-nota">${esc(nota)}</p>${avulso}
             <a class="pc-cta" href="/login#cadastro">${d.teste && p.chave === d.teste.plano ? `Testar ${d.teste.dias} dias grátis` : pago ? "Criar conta" : "Criar conta grátis"}</a>
+            ${p.conversas_no_teste ? `<p class="pc-nota">No teste de ${d.teste ? d.teste.dias : 14} dias: ${Number(p.conversas_no_teste).toLocaleString("pt-BR")} conversas de IA; assinando, ${Number(p.conversas).toLocaleString("pt-BR")} por mês.</p>` : ""}
             <ul class="pc-lista">${(p.itens || []).map((it) => `<li${it.destaque ? ' class="pc-dest"' : ""}>${esc(it.t)}</li>`).join("")}</ul>
-            ${fora ? `<ul class="pc-lista pc-fora">${fora}</ul>` : ""}
+            ${fora ? `<p class="pc-fora-tit">Não inclui${p.fora_no ? ` (vem no ${esc(p.fora_no)})` : ""}:</p><ul class="pc-lista pc-fora" aria-label="Não inclui">${fora}</ul>` : ""}
           </article>`;
       };
       const cardDoPersonalizado = (d) => {
@@ -728,7 +730,7 @@
             <p class="pc-preco"><b>${esc(reais(noCiclo(pers.piso || pers.base)))}</b><span>/${por()}</span></p>
             <p class="pc-nota">a partir de · base de ${esc(reais(noCiclo(pers.base)))} + os módulos</p>
             <button type="button" class="pc-cta" data-abrir="pers">Montar o meu plano</button>
-            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} usuários (+ ${esc(reais(noCiclo(pers.avulso || 39)))}/${por()} por usuário extra)</li><li>Mínimo de ${esc(reais(noCiclo(pers.piso || 347)))}/${por()}</li><li>Implantação de ${esc(reais(pers.implantacao || 1497))}, única (abatida no plano anual)</li><li>${n} funcionalidades avulsas para escolher</li><li>A IA pela conta de IA da sua empresa (a OpenRouter, em 1 clique)</li></ul>
+            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} usuários (+ ${esc(reais(noCiclo(pers.avulso || 39)))}/${por()} por usuário extra)</li><li>Mínimo de ${esc(reais(noCiclo(pers.piso || 347)))}/${por()}</li><li>Implantação de ${esc(reais(pers.implantacao || 1497))}, única (abatida no plano anual)</li><li>${n} funcionalidades avulsas para escolher</li><li>IA do JOE: ${Number(pers.conversas || 500).toLocaleString("pt-BR")} conversas por mês</li></ul>
           </article>`;
       };
       const cardDoEnterprise = (d) => {
@@ -849,7 +851,7 @@
       fetch("/api/publico/planos").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
         if (d.teste) {
           const t = document.getElementById("planos-teste");
-          if (t) t.textContent = `Crie sua conta grátis, sem cartão, e teste o ${d.teste.nome} por ${d.teste.dias} dias. No fim, você escolhe o plano: seus dados continuam guardados.`;
+          if (t) t.textContent = `Crie sua conta grátis, sem cartão, e teste o ${d.teste.nome} por ${d.teste.dias} dias. No fim, você escolhe o plano ou segue no Gratuito: seus dados continuam guardados.`;
         }
         dados = d;
         desenhar();

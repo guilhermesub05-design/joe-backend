@@ -9,7 +9,8 @@ import { db, usersTable } from "@workspace/db";
 import { Limitador } from "../lib/esqueci-senha";
 import { ipDoPedido } from "../lib/trilha-regras";
 import { abrirChamado } from "../lib/suporte";
-import { ARTIGOS, TEMAS, buscarArtigos } from "../lib/ajuda-artigos";
+import { artigosDaAjuda } from "../lib/ajuda-vigor";
+import { TEMAS, buscarArtigos } from "../lib/ajuda-artigos";
 
 const router: IRouter = Router();
 export const chamadosPorIp = new Limitador(5, 60 * 60_000);
@@ -41,9 +42,10 @@ router.post("/publico/suporte", async (req, res): Promise<void> => {
   res.status(201).json({ ok: true });
 });
 
-router.get("/publico/ajuda", (req, res): void => {
+router.get("/publico/ajuda", async (req, res): Promise<void> => {
   const q = String(req.query.q ?? "");
-  res.json({ temas: TEMAS, artigos: q.trim() ? buscarArtigos(q, 8) : ARTIGOS });
+  const artigos = await artigosDaAjuda();
+  res.json({ temas: TEMAS, artigos: q.trim() ? buscarArtigos(q, 8, artigos) : artigos });
 });
 
 export default router;

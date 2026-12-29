@@ -83,7 +83,8 @@ export function lerSinais(c: ContaParaSinais, hoje: string, medianaMrr: number):
   if (c.csNivel === "risco" && c.csFase !== "adocao") r.push({ texto: `Implantação em risco (health ${c.csScore ?? 0}).`, pontos: 20 });
   const rp = Math.min(100, r.reduce((s, x) => s + x.pontos, 0));
   const risco = { pontos: rp, nivel: (rp >= 50 ? "alto" : rp >= 25 ? "medio" : "baixo") as Leitura["risco"]["nivel"], sinais: r };
-  if (risco.nivel === "alto") return { risco, upsell: nada.upsell };
+  // Issue #35: uma régua só — conta em risco ou em atenção não é oportunidade de upsell (nunca churn e upsell juntos).
+  if (risco.nivel !== "baixo") return { risco, upsell: nada.upsell };
   const u: Sinal[] = [];
   if (c.sentimento === "positivo") u.push({ texto: "Cliente satisfeito (sentimento positivo).", pontos: 30 });
   const meses = mesesDeCasa(c.ganhoDia, hoje);
@@ -93,6 +94,16 @@ export function lerSinais(c: ContaParaSinais, hoje: string, medianaMrr: number):
   if (c.csFase === "adocao") u.push({ texto: "Implantação concluída: o cliente já usa sozinho.", pontos: 10 });
   const up = Math.min(100, u.reduce((s, x) => s + x.pontos, 0));
   return { risco, upsell: { pontos: up, nivel: up >= 60 ? "alta" : up >= 40 ? "media" : "baixa", sinais: u } };
+}
+
+/**
+ * Issue #35: a régua única de risco (a mesma da Implantação, lib/cs-regras.ts): Saudável, Atenção, Em risco.
+ * A Carteira mede por pontos de risco (mais é pior); a Implantação, por health score (mais é melhor) — a tela
+ * mostra as duas com as mesmas três palavras.
+ */
+export type NivelDaRegua = "saudavel" | "atencao" | "risco";
+export function reguaDoRisco(nivel: Leitura["risco"]["nivel"]): NivelDaRegua {
+  return nivel === "alto" ? "risco" : nivel === "medio" ? "atencao" : "saudavel";
 }
 
 export function mediana(valores: number[]): number {

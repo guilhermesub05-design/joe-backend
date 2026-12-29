@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, eq, gt, like } from "drizzle-orm";
 import { db, notificationsTable, auditLogsTable, companiesTable } from "@workspace/db";
-import { ownerId, isAdmin, veTodasAsEmpresas } from "../lib/tenant";
+import { ownerId, veTodasAsEmpresas } from "../lib/tenant";
 import { segmentosDaTela, segmentosQueVe } from "../lib/servicos-segmentos-regras";
 import { segmentosGuardados } from "../lib/servicos-segmentos";
 import { ENTERPRISE, escolhaDaEmpresa, nomeDaEscolha } from "../lib/enterprise-regras";
@@ -11,7 +11,7 @@ import { ehDiretoria, ehGestao, type Papel } from "../lib/permissoes";
 import {
   NOME_PLANO, PLANOS, RECURSOS,
   cotasEfetivasPorPlano, diasAteRenovar, matrizDePlanos, minimoNaMatriz,
-  planoEfetivo, planoParaLiberar, planosDoRecurso, temNoPlano, usoDoDono, vereditoDeUso,
+  planoEfetivo, planoParaLiberar, planosDoRecurso, temNoPlano, usoDoDono, vereditoDeUso, negociosAtivos, TETO_DE_NEGOCIOS_ATIVOS,
   type Plano, type Recurso,
 } from "../lib/plano";
 import { cotasComSobMedida, recursoComLicenca, sobMedidaDaEmpresa } from "../lib/licenca-sob-medida";
@@ -74,8 +74,8 @@ router.get("/plano/uso", async (req, res): Promise<void> => {
     ]);
     const marca = empresa.enterprise;
     const plano = vigor.plano as Plano;
-    // O Master Admin tem tudo liberado (melhorias-69): o menu dele não mostra cadeado.
-    const admin = isAdmin(req);
+    // O Master Admin tem tudo liberado (melhorias-69) na plataforma; no portal de um cliente (issue #35), vê o plano dele.
+    const admin = veTodasAsEmpresas(req);
     // O Enterprise é o Ultra com a marca (lib/enterprise-regras.ts).
     const escolha = escolhaDaEmpresa(vigor.contratado as Plano, marca);
     const cotasPorPlano = cotasEfetivasPorPlano(matriz);
@@ -154,6 +154,8 @@ router.get("/plano/uso", async (req, res): Promise<void> => {
       aviso_teste: vigor.aviso,
       // melhorias-54: os cards prontos (o que o Master Admin editou no Command Center).
       vitrine: await vitrineCompleta(matriz),
+      // Issue #35: o teto de negócios ativos (o Gratuito): a tela mostra "N de 30" e o caminho para o Starter.
+      negocios: { ativos: await negociosAtivos(dono), teto: admin || pers ? null : TETO_DE_NEGOCIOS_ATIVOS[plano] },
       ...veredito,
     });
   } catch (err) {

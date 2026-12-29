@@ -6,7 +6,7 @@ import { lerDecimal } from "../lib/precificacao-regras";
 import { saudeDaImplantacao, nomeDaFase, SENTIMENTOS } from "../lib/cs-regras";
 import {
   proximaRenovacao, engajamento, lerSinais, mediana, mesesDeCasa, diasEntreDatas, dataBr, lerAtualizacaoConta, lerContato,
-  resumoDaCarteira, textoDoRadar, lerRadarDaIa, RADAR_SISTEMA, ESQUEMA_DO_RADAR, type ContaParaIa,
+  resumoDaCarteira, textoDoRadar, lerRadarDaIa, RADAR_SISTEMA, ESQUEMA_DO_RADAR, type ContaParaIa, reguaDoRisco,
 } from "../lib/carteira-regras";
 import { generateJsonFromParts, geminiUserError, isGeminiConfigured } from "../lib/gemini";
 import { comBatimento } from "../lib/batimentos";
@@ -32,12 +32,16 @@ const CONTAS_NO_RADAR = 60;
 
 const GANHO = (l: string) => `(CASE WHEN EXISTS (SELECT 1 FROM board_lists WHERE owner_id = $1 AND is_won) THEN ${l}.list_id IN (SELECT id FROM board_lists WHERE owner_id = $1 AND is_won) ELSE ${l}.estagio = 'ganho' END)`;
 
+// Issue #35: a data do ganho é a ORIGINAL. O importado sem data de fechamento usava a da importação (o
+// updated_at), e um cliente de 2022 aparecia "desde 2026", com renovação em 2027.
+export const DATA_DO_GANHO = (l: string) => `COALESCE(${l}.closed_at, CASE WHEN ${l}.importado_em IS NOT NULL THEN ${l}.data_criacao END, ${l}.updated_at, ${l}.data_criacao)`;
+
 const SQL_SINCRONIZAR = `
 WITH novos AS (
   INSERT INTO cart_contas (owner_id, lead_id, cliente, contato, mrr, ganho_em)
-  SELECT l.owner_id, l.id, l.empresa, l.nome, GREATEST(l.valor, 0), COALESCE(l.closed_at, l.updated_at, l.data_criacao)
+  SELECT l.owner_id, l.id, l.empresa, l.nome, GREATEST(l.valor, 0), ${DATA_DO_GANHO("l")}
   FROM leads l
-  WHERE l.owner_id = $1 AND ${GANHO("l")}
+  WHERE l.owner_id = $1 AND l.arquivado_em IS NULL AND ${GANHO("l")}
   ON CONFLICT (owner_id, lead_id) DO NOTHING
   RETURNING id, owner_id, ganho_em
 )
@@ -88,7 +92,7 @@ function paraTela(l: Linha, hoje: string, agora: Date, med: number) {
     renovacao: { ...renovacao, dias: diasEntreDatas(hoje, renovacao.data), combinada: l.renovacao_em },
     engajamento: engaj, sentimento: l.sentimento, status: l.status, cancelado_dia: l.cancelado_dia, motivo_cancelamento: l.motivo_cancelamento, notas: l.notas,
     implantacao: l.cs_id && l.cs_fase ? { id: l.cs_id, fase: l.cs_fase, nome: nomeDaFase(l.cs_fase), score: cs?.score ?? null, nivel: cs?.nivel ?? null } : null,
-    reaberto: l.reaberto, sem_negocio: l.sem_negocio, risco: leitura.risco, upsell: leitura.upsell,
+    reaberto: l.reaberto, sem_negocio: l.sem_negocio, risco: leitura.risco, upsell: leitura.upsell, regua: reguaDoRisco(leitura.risco.nivel),
   };
 }
 type Conta = ReturnType<typeof paraTela>;

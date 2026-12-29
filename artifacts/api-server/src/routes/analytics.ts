@@ -8,6 +8,8 @@ import { lerCentavos } from "../lib/precificacao-regras";
 import { margemDoMes } from "../lib/margem-dashboard-regras";
 import { carregarMetricas, serieDaReceita } from "../lib/metricas";
 import { ownerId } from "../lib/tenant";
+import { mrrUnico } from "../lib/mrr-regras";
+import { pool } from "@workspace/db";
 import { ritmoDoMes, ehGanho, noMesDe } from "../lib/painel";
 
 const router: IRouter = Router();
@@ -110,7 +112,11 @@ router.get("/analytics", async (req, res): Promise<void> => {
   // schema/settings.ts): o número com que a coluna nasce não é dela.
   const metaDefinida = cfg?.metaDefinida === true;
   const custoDefinido = cfg?.custoDefinido === true;
-  const mrr = cfg ? parseFloat(cfg.mrr) : 0;
+  // Issue #35: o MRR de uma fonte só — a Carteira (clientes ativos); o de Configurações só sem cliente nela.
+  const carteiraMrr = await pool.query(`SELECT count(*)::int AS n, coalesce(sum(round(mrr * 100)), 0)::bigint AS centavos FROM cart_contas WHERE owner_id = $1 AND status = 'ativo'`, [oid])
+    .then((r) => ({ clientes: Number(r.rows[0]?.n ?? 0), totalCentavos: Number(r.rows[0]?.centavos ?? 0) })).catch(() => ({ clientes: 0, totalCentavos: 0 }));
+  const mrrInfo = mrrUnico({ carteira: carteiraMrr, manual: cfg ? parseFloat(cfg.mrr) : null });
+  const mrr = mrrInfo.valor ?? 0;
   const metaLeads = cfg?.metaLeads ?? 0;
   const metaReunioes = cfg?.metaReunioes ?? 0;
   const churnRate = cfg?.churnRate != null ? parseFloat(cfg.churnRate) : null;
@@ -174,7 +180,9 @@ router.get("/analytics", async (req, res): Promise<void> => {
     ltv: ltvArredondado,
     roi: custoDefinido ? roiArredondado : null,
     custo_definido: custoDefinido,
-    mrr,
+    mrr: mrrInfo.valor,
+    mrr_base: mrrInfo.base,
+    mrr_rotulo: mrrInfo.rotulo,
     churn_rate: churnRate,
     mom,
     // Nenhuma lista do Kanban está marcada como "Ganho" ainda — win rate, CAC,

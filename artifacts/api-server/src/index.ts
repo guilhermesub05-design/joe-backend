@@ -5,6 +5,7 @@ import { ligarDominios } from "./lib/dominio";
 import { contextoIa } from "./lib/ia-carteira";
 import { migrarPlanosM54 } from "./lib/planos-m54";
 import { migrarPlanosPme } from "./lib/planos-pme";
+import { migrarGratuitoIsca, corrigirDatasDaCarteira } from "./lib/planos-coerencia";
 import { migrarHistoricoB2 } from "./lib/historico-b2";
 import { migrarSuporteB10, ligarChecadorDoSuporte } from "./lib/suporte";
 import { aposentarAvisoAntigoDaIa } from "./lib/ia-carteira";
@@ -206,6 +207,9 @@ const httpServer = app.listen(port, async (err) => {
         await migrarPlanosM54();
         // Reformulação PME (#17): a matriz passa à tabela nova e quem já paga mantém o que tinha (uma vez só).
         await migrarPlanosPme();
+        // Issue #35: o Gratuito volta como isca (os Contatos entram nele na matriz gravada; uma vez só).
+        await migrarGratuitoIsca();
+        await corrigirDatasDaCarteira().catch(() => 0);
         // Issue #4 (B2): o importado aberto e antigo vai para o Histórico, com aviso e desfazer (uma vez só).
         await migrarHistoricoB2();
         // Issue #12 (B10): os chamados de antes ganham prazo e conversa (só onde falta). Não segura o boot.

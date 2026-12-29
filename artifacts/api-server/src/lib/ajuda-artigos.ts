@@ -35,7 +35,7 @@ export const ARTIGOS: readonly Artigo[] = [
   },
   {
     id: "teste", tema: "planos", titulo: "Teste grátis de 14 dias",
-    texto: "O teste libera o Pro por 14 dias, com até 100 conversas de IA. No fim, a empresa segue no plano que assinar; nada do que foi cadastrado é apagado.",
+    texto: "O teste libera o Pro por 14 dias, com até 100 conversas de IA (assinando o Pro, são 1.000 por mês). No fim, a empresa segue no plano que assinar ou volta ao Gratuito; nada do que foi cadastrado é apagado. O que não cabe no Gratuito fica com cadeado, mostrando o plano que libera.",
   },
   {
     id: "limites", tema: "planos", titulo: "Bati o limite do plano. E agora?",
@@ -63,10 +63,10 @@ const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 const PARADAS = new Set(["a", "o", "e", "de", "da", "do", "das", "dos", "em", "no", "na", "um", "uma", "para", "por", "com", "que", "como", "meu", "minha", "eu", "nao", "se", "os", "as"]);
 
 /** Busca sem acento: cada palavra da busca que aparece no título vale 3, no texto vale 1. */
-export function buscarArtigos(q: string, max = 5): Artigo[] {
+export function buscarArtigos(q: string, max = 5, base: readonly Artigo[] = ARTIGOS): Artigo[] {
   const termos = norm(q).split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !PARADAS.has(t));
-  if (!termos.length) return ARTIGOS.slice(0, max);
-  const pontos = ARTIGOS.map((a) => {
+  if (!termos.length) return base.slice(0, max);
+  const pontos = base.map((a) => {
     const ti = norm(a.titulo), tx = norm(a.texto);
     let p = 0;
     for (const t of termos) { if (ti.includes(t)) p += 3; else if (tx.includes(t)) p += 1; }
@@ -76,6 +76,23 @@ export function buscarArtigos(q: string, max = 5): Artigo[] {
 }
 
 /** O texto da base, para o prompt do JOE Suporte. */
-export function baseParaIa(): string {
-  return ARTIGOS.map((a) => `## ${a.titulo}\n${a.texto}`).join("\n\n");
+export function baseParaIa(base: readonly Artigo[] = ARTIGOS): string {
+  return base.map((a) => `## ${a.titulo}\n${a.texto}`).join("\n\n");
+}
+
+// ── Issue #35: o artigo dos planos sai da MESMA vitrine que a landing e a tela de Planos ──
+type CardParaAjuda = { chave: string; nome: string; preco: number; itens: readonly { t: string }[] };
+type CustomParaAjuda = { base: number; vendedores: number; conversas?: number; piso?: number } | null | undefined;
+const reais = (v: number) => `R$ ${Number(v).toLocaleString("pt-BR")}`;
+
+/** "Starter (R$ 99): Tudo do Gratuito, Até 2 usuários, …" — uma linha por plano, com as linhas do card. */
+export function textoDosPlanos(cards: readonly CardParaAjuda[], custom?: CustomParaAjuda): string {
+  const linhas = cards.map((c) => `${c.nome} (${c.preco ? `${reais(c.preco)}/mês` : "grátis"}): ${c.itens.map((i) => i.t).join("; ")}.`);
+  if (custom) linhas.push(`Custom (a partir de ${reais(custom.piso ?? custom.base)}/mês): base de ${reais(custom.base)} com até ${custom.vendedores} usuários, mais os módulos que você escolher, com ${(custom.conversas ?? 500).toLocaleString("pt-BR")} conversas de IA por mês.`);
+  return linhas.join("\n");
+}
+
+/** Os artigos com o dos planos montado da vitrine em vigor (o resto é fixo). */
+export function artigosEmVigor(vitrine: { planos: readonly CardParaAjuda[]; personalizado?: CustomParaAjuda }): Artigo[] {
+  return ARTIGOS.map((a) => (a.id === "planos" ? { ...a, texto: textoDosPlanos(vitrine.planos, vitrine.personalizado) } : a));
 }
