@@ -81,7 +81,10 @@ describe("descreverOrigemDaIA — o que a tela conta ao usuário", () => {
     const t = descreverOrigemDaIA(null);
     assert.match(t, /desligada/i);
     assert.match(t, /OpenRouter/);
-    assert.match(descreverOrigemDaIA(null, true), /plataforma/i);
+    // Issue #33: o mesmo modo que a Minha IA mostra — a IA do JOE, com as conversas do plano.
+    assert.match(descreverOrigemDaIA(null, true), /IA do JOE, com as conversas do plano/);
+    assert.doesNotMatch(descreverOrigemDaIA(null, true), /desligada|plataforma/i);
+    assert.match(descreverOrigemDaIA("nao-e-chave", true), /continua sendo a do JOE, com as conversas do plano/);
   });
 
   test("com chave boa, confirma de qual conta e que o custo é direto lá", () => {
@@ -92,7 +95,7 @@ describe("descreverOrigemDaIA — o que a tela conta ao usuário", () => {
   test("com chave torta, diz que não pegou — em vez de fingir que pegou", () => {
     const t = descreverOrigemDaIA("minhasenha123");
     assert.match(t, /não parece/i);
-    assert.match(descreverOrigemDaIA("minhasenha123", true), /plataforma/i);
+    assert.match(descreverOrigemDaIA("minhasenha123", true), /não parece.*a do JOE, com as conversas do plano/);
   });
 
   test("as três mensagens são diferentes entre si", () => {

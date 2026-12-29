@@ -7,6 +7,7 @@ import { migrarPlanosM54 } from "./lib/planos-m54";
 import { migrarPlanosPme } from "./lib/planos-pme";
 import { migrarHistoricoB2 } from "./lib/historico-b2";
 import { migrarSuporteB10, ligarChecadorDoSuporte } from "./lib/suporte";
+import { aposentarAvisoAntigoDaIa } from "./lib/ia-carteira";
 import { configDosPlanos } from "./lib/planos-config";
 import { rastro } from "./lib/rastro-local";
 import app from "./app";
@@ -209,6 +210,8 @@ const httpServer = app.listen(port, async (err) => {
         await migrarHistoricoB2();
         // Issue #12 (B10): os chamados de antes ganham prazo e conversa (só onde falta). Não segura o boot.
         await migrarSuporteB10().catch((err) => logger.warn({ msg: err instanceof Error ? err.message : String(err) }, "[suporte] a migração B10 falhou"));
+        // Issue #33: o aviso antigo "Conecte a IA da sua empresa" (de antes da IA inclusa) sai do sino como lido.
+        await aposentarAvisoAntigoDaIa().catch(() => 0);
         // As objeções das reuniões do Copilot de antes da memória de objeções (uma vez só).
         await migrarObjecoesDasReunioes();
         await seed();

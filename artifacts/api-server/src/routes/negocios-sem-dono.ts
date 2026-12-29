@@ -2,6 +2,7 @@
 // ou de um vendedor removido) e ainda não foi perdido. A gestão vê a lista e
 // atribui; nada é atribuído sozinho, e quem já tem dono não é tirado de ninguém.
 import { negocioOperacional } from "../lib/operacional";
+import { separarSemDono } from "../lib/metricas-regras";
 import { Router, type IRouter } from "express";
 import { and, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { db, leadsTable, sellersTable, boardListsTable, leadHistoryTable, auditLogsTable } from "@workspace/db";
@@ -29,16 +30,24 @@ async function condSemDono(oid: number) {
 router.get("/leads/sem-dono", soGestao, async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const cond = await condSemDono(oid);
-  const [[tot], itens, colunas, vendedores] = await Promise.all([
+  const [[tot], itens, colunas, vendedores, todos] = await Promise.all([
     db.select({ n: sql<number>`count(*)::int`, valor: sql<string>`coalesce(sum(${leadsTable.valor}), 0)` }).from(leadsTable).where(cond),
     db.select({ id: leadsTable.id, nome: leadsTable.nome, empresa: leadsTable.empresa, valor: leadsTable.valor, listId: leadsTable.listId, criado: leadsTable.dataCriacao })
       .from(leadsTable).where(cond).orderBy(sql`${leadsTable.valor} desc`, leadsTable.id).limit(MAX_ITENS),
     db.select({ id: boardListsTable.id, title: boardListsTable.title }).from(boardListsTable).where(eq(boardListsTable.ownerId, oid)),
     db.select({ id: sellersTable.id, nome: sellersTable.name }).from(sellersTable).where(eq(sellersTable.ownerId, oid)).orderBy(sellersTable.name),
+    db.select({ sellerId: leadsTable.sellerId, listId: leadsTable.listId, estagio: leadsTable.estagio }).from(leadsTable).where(cond),
   ]);
   const titulo = new Map(colunas.map((c) => [c.id, c.title]));
+  // Issue #33: a mesma separação do Ranking (abertos, ganhos, sem etapa), para os dois números baterem.
+  const [ganhas, perdidas] = await Promise.all([
+    db.select({ id: boardListsTable.id }).from(boardListsTable).where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isWon, true))),
+    db.select({ id: boardListsTable.id }).from(boardListsTable).where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isLost, true))),
+  ]);
+  const partes = separarSemDono(todos.map((l) => ({ ...l, sellerId: null })), new Set(), new Set(ganhas.map((x) => x.id)), new Set(perdidas.map((x) => x.id)));
   res.json({
     n: tot?.n ?? 0,
+    abertos: partes.abertos, ganhos: partes.ganhos, sem_etapa: partes.sem_etapa,
     valor: Math.round((Number(tot?.valor) || 0) * 100) / 100,
     itens: itens.map((l) => ({ id: l.id, nome: l.nome, empresa: l.empresa, valor: Number(l.valor) || 0, lista: l.listId != null ? titulo.get(l.listId) ?? "" : "", criado_em: l.criado })),
     mostrando: itens.length,

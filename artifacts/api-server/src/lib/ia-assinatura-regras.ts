@@ -98,12 +98,12 @@ export function escolherProvedor(opts: {
 export function descreverOrigemDaIA(chaveOpenAi?: string | null, plataforma = false): string {
   if (!chaveOpenAi || !String(chaveOpenAi).trim()) {
     return plataforma
-      ? "Usando a IA da plataforma. Conecte uma conta aqui para a sua empresa usar a dela."
+      ? "Vocês usam a IA do JOE, com as conversas do plano (o consumo está em Minha IA). Conectar a conta de IA da empresa é opcional."
       : "Sem conta de IA conectada: a IA do JOE fica desligada até você conectar a OpenRouter (1 clique) aqui embaixo.";
   }
   if (!chaveOpenAiParecePlausivel(chaveOpenAi)) {
     return plataforma
-      ? "A chave salva não parece uma chave de API — as chamadas continuam saindo pela IA da plataforma."
+      ? "A chave salva não parece uma chave de API: a IA continua sendo a do JOE, com as conversas do plano."
       : "A chave salva não parece uma chave de API: a IA do JOE fica desligada até você conectar a OpenRouter (1 clique) aqui embaixo.";
   }
   const conta = NOME_DA_CONTA[contaDaChave(chaveOpenAi) ?? "openai"];

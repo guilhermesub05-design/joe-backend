@@ -61,3 +61,10 @@ describe("os créditos de IA", () => {
     assert.match(r, /continua funcionando/);
   });
 });
+
+it("issue #33: o pacote confirmado fala em conversas, não em tokens", async () => {
+  const { textoDaRecargaConfirmada, TOKENS_POR_CONVERSA } = await import("./ia-carteira-regras.ts");
+  assert.equal(textoDaRecargaConfirmada(250 * TOKENS_POR_CONVERSA), "+250 conversas de IA na conta da empresa (não expiram).");
+  assert.equal(textoDaRecargaConfirmada(TOKENS_POR_CONVERSA), "+1 conversa de IA na conta da empresa (não expiram).");
+  assert.doesNotMatch(textoDaRecargaConfirmada(1_000_000), /token/i);
+});

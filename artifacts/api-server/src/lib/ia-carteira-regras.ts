@@ -160,3 +160,12 @@ export function recadoDoAlerta(s: Situacao, p: Pacote = pacoteDeRecarga()): stri
   return `Vocês já usaram 80% das conversas de IA do mês: restam ${conversasParaTexto(s.disponivel)}. Para não parar, compre +${conversasParaTexto(p.tokens)} por ${reaisDe(p.centavos)} ` +
     "(não expira) ou faça upgrade do plano.";
 }
+
+/** Issue #33: o aviso de pacote/recarga confirmada fala em conversas (a unidade da tela), não em tokens. */
+export function textoDaRecargaConfirmada(tokens: number): string {
+  const n = Math.max(0, Math.round(tokens / TOKENS_POR_CONVERSA));
+  return `+${n.toLocaleString("pt-BR")} ${n === 1 ? "conversa" : "conversas"} de IA na conta da empresa (não expiram).`;
+}
+
+/** Issue #33: o aviso antigo "Conecte a IA da sua empresa" é de antes da IA inclusa no plano (#7). */
+export const TITULO_DO_AVISO_ANTIGO = "Conecte a IA da sua empresa";

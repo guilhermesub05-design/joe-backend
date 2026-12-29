@@ -43,7 +43,7 @@ import type { Plano } from "./plano-regras";
 import {
   cicloDe, renovaEm, tokensPorPlano, situacao, TOKENS_POR_CONVERSA, CONVERSAS_DO_PERSONALIZADO,
   cotaComTeste, bateuTetoDaGestao, recadoDoTeto, conversasDeTokens, conversasRestantes, conversasParaTexto, REGRA_DA_CONVERSA, MAX_PACOTES_NO_MES, recadoSemSaldo, recadoDoAlerta, pacoteDeRecarga, referenciaDaRecarga,
-  tokensParaTexto, reaisDe, MAX_PACOTES, type Situacao,
+  tokensParaTexto, reaisDe, MAX_PACOTES, type Situacao, textoDaRecargaConfirmada, TITULO_DO_AVISO_ANTIGO,
 } from "./ia-carteira-regras";
 
 /**
@@ -102,19 +102,6 @@ export class IaSemConta extends Error {
   }
 }
 export const ehSemConta = (e: unknown): e is IaSemConta => !!e && typeof e === "object" && (e as { iaSemConta?: unknown }).iaSemConta === true;
-
-// A empresa cliente sem conta conectada: a diretoria fica sabendo (no máximo um aviso a cada 6 horas por
-// empresa e por processo) — o Agente no WhatsApp, por exemplo, para de responder sem ninguém olhar a tela.
-const avisadasSemConta = new Map<number, number>();
-function avisarSemConta(ownerId: number): void {
-  const agora = Date.now();
-  if (agora - (avisadasSemConta.get(ownerId) ?? 0) < 6 * 60 * 60_000) return;
-  avisadasSemConta.set(ownerId, agora);
-  void notificar({
-    empresaId: ownerId, paraDiretoria: true, tipo: "ia_creditos", titulo: "Conecte a IA da sua empresa", dados: { aba: "settings" },
-    mensagem: "O JOE tentou usar a IA e a empresa ainda não tem a conta de IA conectada. Em Configurações › Minha IA, conecte a OpenRouter em 1 clique: os tokens são cobrados direto na conta de vocês.",
-  }).catch(() => undefined);
-}
 
 export class IaSemSaldo extends Error {
   readonly iaSemSaldo = true;
@@ -434,7 +421,17 @@ export async function creditarRecarga(
   lembrada.delete(empresa);
   void notificar({
     empresaId: empresa, paraDiretoria: true, tipo: "ia_creditos",
-    titulo: "Recarga de IA confirmada", mensagem: `+${tokensParaTexto(tokens)} de tokens de IA na carteira da empresa (não expira).`,
+    titulo: "Pacote de IA confirmado", mensagem: textoDaRecargaConfirmada(tokens),
   }).catch(() => undefined);
   return { texto: `recarga de IA ${o.recargaId} creditada (+${tokens} tokens)`, empresaId: empresa };
+}
+
+/**
+ * Issue #33: o aviso antigo "Conecte a IA da sua empresa" (de antes da IA
+ * inclusa no plano) dizia que a IA estava desligada. Os que ainda estão sem
+ * ler saem do sino como lidos — nada é apagado. Roda no boot; repetir não muda nada.
+ */
+export async function aposentarAvisoAntigoDaIa(): Promise<number> {
+  const r = await pool.query(`UPDATE notifications SET lida = true WHERE tipo = 'ia_creditos' AND titulo = $1 AND lida = false`, [TITULO_DO_AVISO_ANTIGO]);
+  return r.rowCount ?? 0;
 }
