@@ -39,10 +39,14 @@ import {
 import { moverLeadParaLista } from "../kanban";
 import { condDoAlcance, type Alcance } from "../alcance";
 import { memoriaDoLead } from "../objecoes-banco";
-import { isWppConnected, sendWppText } from "../whatsapp";
+import { isWppConnected, sendWppText as sendWppTextBruto } from "../whatsapp";
+import { comTipoDeEnvio } from "../whatsapp-canal";
 import { logger } from "../logger";
 import type { Ferramenta, Nivel } from "./politica";
 import { TELAS_DO_JOE } from "./voz";
+// Issue #6: todo envio deste arquivo é do tipo "agente" (lib/whatsapp-canal.ts).
+const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("agente", () => sendWppTextBruto(...a));
+
 import { FERRAMENTAS_DO_NEGOCIO } from "./ferramentas-negocio"; // melhorias-114
 
 /** Quanto cabe numa resposta de ferramenta antes de virar desperdício. */

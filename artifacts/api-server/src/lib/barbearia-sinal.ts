@@ -159,7 +159,7 @@ async function baixarSinal(s: typeof S.$inferSelect, pagamentoId: string): Promi
     } else if (a.origem === "whatsapp" && a.clienteTelefone) {
       try {
         const { sendWppText } = await import("./whatsapp");
-        await sendWppText(s.ownerId, a.clienteTelefone, msgSinalPago(a.servicoNome, a.barbeiroNome, a.data, a.inicioMin));
+        { const { comTipoDeEnvio } = await import("./whatsapp-canal"); await comTipoDeEnvio("lembrete", () => sendWppText(s.ownerId, a.clienteTelefone!, msgSinalPago(a.servicoNome, a.barbeiroNome, a.data, a.inicioMin))); }
       } catch (err) { logger.warn({ err }, "[sinal] não consegui avisar o cliente do sinal recebido"); }
     }
   }

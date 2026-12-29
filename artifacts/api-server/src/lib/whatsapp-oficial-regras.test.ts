@@ -117,3 +117,21 @@ test("os erros da Meta em português", () => {
   assert.match(mensagemDoErroDaMeta(132001, ""), /modelo/);
   assert.match(mensagemDoErroDaMeta(999, "Algo"), /A Meta recusou: Algo \(código 999\)/);
 });
+
+test("issue #6: modelo novo pelo JOE — nome normalizado, variáveis em ordem e com exemplo", async () => {
+  const { lerNovoModelo } = await import("./whatsapp-oficial-regras.ts");
+  const ok = lerNovoModelo({ nome: "Lembrete de Reunião", categoria: "utility", texto: "Olá {{1}}, sua reunião é amanhã às {{2}}.", exemplos: ["Ana", "10h"] });
+  assert.ok(ok.ok);
+  if (ok.ok) { assert.equal(ok.m.name, "lembrete_de_reuniao"); assert.equal(ok.m.category, "UTILITY"); assert.deepEqual(ok.m.components[0].example, { body_text: [["Ana", "10h"]] }); }
+  assert.equal(lerNovoModelo({ nome: "x1", categoria: "MARKETING", texto: "Oi {{2}} tudo bem" }).ok, false, "falta a {{1}}");
+  assert.equal(lerNovoModelo({ nome: "abc", categoria: "MARKETING", texto: "Oi {{1}} tudo bem" }).ok, false, "sem exemplo");
+  assert.equal(lerNovoModelo({ nome: "abc", categoria: "AUTENTICACAO", texto: "Oi tudo bem" }).ok, false);
+  assert.equal(lerNovoModelo({ nome: "abc", categoria: "MARKETING", texto: "Oi tudo {{1}}", exemplos: ["a"] }).ok, false, "termina com variável");
+});
+
+test("issue #6: Embedded Signup só liga com as três chaves do app da Meta", async () => {
+  const { configDoEmbedded } = await import("./whatsapp-oficial-regras.ts");
+  assert.equal(configDoEmbedded({}).ligado, false);
+  assert.equal(configDoEmbedded({ META_APP_ID: "1", META_ES_CONFIG_ID: "2" }).ligado, false);
+  assert.deepEqual(configDoEmbedded({ META_APP_ID: "1", META_ES_CONFIG_ID: "2", META_APP_SECRET: "s" }), { ligado: true, appId: "1", configId: "2" });
+});

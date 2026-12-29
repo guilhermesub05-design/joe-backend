@@ -24,6 +24,8 @@ import {
   markWppChatRead,
 } from "../lib/whatsapp";
 import { oficialAtiva } from "../lib/whatsapp-oficial";
+import { qrNoPlano, canalDaEmpresa, AVISO_RISCO_QR } from "../lib/whatsapp-canal";
+import { MENSAGENS } from "../lib/whatsapp-canal-regras";
 import { souDono } from "../lib/processos";
 import { estadoNoBanco, marcarDesconectada, pedirAoDono } from "../lib/whatsapp-ponte";
 import { signMediaToken, MEDIA_TOKEN_TTL_MS } from "../lib/media-token";
@@ -134,6 +136,16 @@ router.post("/integrations/hubspot/contacts", (_req, res): void => {
 // ── WhatsApp Web (QR / Baileys): start session & get QR ───────────
 router.post("/whatsapp/connect", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
   const oid = ownerId(req);
+  // Issue #6: o QR só nos planos de entrada e no Custom, e só depois de aceito o aviso de risco.
+  if (!oficialAtiva(oid) && !(await qrNoPlano(oid))) {
+    res.status(409).json({ error: MENSAGENS.qr_fora_do_plano, oficialNecessaria: true });
+    return;
+  }
+  if ((req.body ?? {}).aceiteRisco !== true) {
+    res.status(400).json({ error: "Leia e aceite o aviso da conexão por QR antes de gerar o código.", aviso: AVISO_RISCO_QR, precisaAceite: true });
+    return;
+  }
+  await db.insert(auditLogsTable).values({ ownerId: oid, operador: req.user?.name ?? "Sistema", evento: "WHATSAPP_QR_RISCO_ACEITO", detalhes: `Aceitou o aviso da conexão por QR: ${AVISO_RISCO_QR}` }).catch(() => undefined);
   // Este processo não tem o WhatsApp (e não alcança o dono): o pedido vai pelo
   // banco, o dono conecta em segundos, e a tela acompanha pelo status.
   if (!souDono()) {
@@ -148,15 +160,18 @@ router.post("/whatsapp/connect", exigeRecurso("whatsapp"), async (req, res): Pro
 // ── WhatsApp Web: connection status (poll target) ─────────────────
 router.get("/whatsapp/status", async (req, res): Promise<void> => {
   const oid = ownerId(req);
+  // Issue #6: junto do estado, o que a empresa pode fazer (QR no plano? agente e campanha exigem a oficial).
+  const canal = await canalDaEmpresa(oid, oficialAtiva(oid)).then((c) => ({ ...c, avisoRisco: AVISO_RISCO_QR })).catch(() => null);
   // A API oficial ligada: conectada, de qualquer processo (não depende da sessão do QR).
-  if (oficialAtiva(oid)) { res.json(getWppState(oid)); return; }
+  if (oficialAtiva(oid)) { res.json({ ...getWppState(oid), canal }); return; }
   // Este processo não é o dono do WhatsApp: o estado vem do que o dono publicou
   // no banco (whatsapp-ponte.ts) — o QR code aparece não importa quem atenda.
   if (!souDono()) {
-    res.json(await estadoNoBanco(oid).catch(() => ({ status: "connecting", qr: null, number: null, name: null, lastError: null })));
+    const st = await estadoNoBanco(oid).catch(() => ({ status: "connecting", qr: null, number: null, name: null, lastError: null }));
+    res.json({ ...st, canal });
     return;
   }
-  res.json(getWppState(oid));
+  res.json({ ...getWppState(oid), canal });
 });
 
 // ── WhatsApp Web: disconnect / logout ─────────────────────────────

@@ -157,7 +157,7 @@ export async function oferecerVaga(dono: number, livre: Livre): Promise<void> {
     const link = c?.endereco ? `${base}/agendar/${c.endereco}?vaga=${t}` : null;
     const msg = msgDaVaga({ nome: l.clienteNome, barbearia: c?.nome ?? "barbearia", data: livre.data, inicio: livre.inicio, barbeiro, servico: l.servicoNome, link });
     let envio = "whatsapp";
-    try { const { sendWppText } = await import("./whatsapp"); await sendWppText(dono, l.clienteTelefone, msg); }
+    try { const { sendWppText } = await import("./whatsapp"); const { comTipoDeEnvio } = await import("./whatsapp-canal"); await comTipoDeEnvio("lembrete", () => sendWppText(dono, l.clienteTelefone, msg)); }
     catch (err) { envio = "falhou"; semZap++; logger.info({ motivo: (err as Error)?.message }, "[espera] a vaga não foi pelo WhatsApp"); }
     await db.insert(O).values({
       ownerId: dono, esperaId: l.id, data: livre.data, barbeiroId: livre.barbeiroId, barbeiroNome: barbeiro, inicioMin: livre.inicio,

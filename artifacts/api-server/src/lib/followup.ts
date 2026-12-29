@@ -12,7 +12,8 @@ import { pool } from "@workspace/db";
 import { logger } from "./logger";
 import { soNoDono } from "./processos";
 import { notificar } from "./push";
-import { sendWppText, wppTextoLivre } from "./whatsapp";
+import { sendWppText as sendWppTextBruto, wppTextoLivre } from "./whatsapp";
+import { comTipoDeEnvio } from "./whatsapp-canal";
 import { isEmailConfiguredForOwner, sendEmailForOwner } from "./email";
 import { generateTextFromParts } from "./gemini";
 import { comEmpresa } from "./ia-carteira";
@@ -22,6 +23,9 @@ import {
   cadenciaDoTexto, situacaoDoFollowup, canalDoFollowup, mensagemPadrao, textoFinal, horarioComercial,
   type Canal,
 } from "./followup-regras";
+
+// Issue #6: todo envio deste arquivo é do tipo "lembrete" (lib/whatsapp-canal.ts).
+const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("lembrete", () => sendWppTextBruto(...a));
 
 const DIA = 86_400_000;
 const site = () => (process.env.APP_URL || "https://joeapp.com.br").replace(/\/+$/, "");

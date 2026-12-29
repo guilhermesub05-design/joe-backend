@@ -37,7 +37,8 @@ import {
   type FunilLeadState,
 } from "@workspace/db";
 import { logger } from "../logger";
-import { sendWppText, sendWppAudio, sendWppButtonsOuFallback, sendWppPresence, onInboundText, nomeNaAgendaWpp } from "../whatsapp";
+import { sendWppText as sendWppTextBruto, sendWppAudio as sendWppAudioBruto, sendWppButtonsOuFallback as sendWppButtonsOuFallbackBruto, sendWppPresence, onInboundText, nomeNaAgendaWpp } from "../whatsapp";
+import { comTipoDeEnvio } from "../whatsapp-canal";
 import { moverLeadParaLista } from "../kanban";
 import { getModel } from "../gemini";
 import { isFeatureEnabled } from "../feature-flags";
@@ -52,6 +53,13 @@ import { ErroDaAgenda, barbeirosDe, diasComVaga, gradeDoDia, servicosDaAgenda } 
 import { msgBarbeiros, msgConfirmado, msgDias, msgHorarios, msgServicos, msgSinal, ateQuando, agoraEmBrasilia as agoraNaBarbearia } from "../barbearia-agenda-regras";
 import { marcarComSinal } from "../barbearia-sinal"; // melhorias-105: quem já faltou paga o sinal pelo Pix
 import { evaluateJsonLogic, type FlowDefinition, type FlowNode, type ConditionRule, type AiAssistantNode, type ScheduleMeetingNode, type BookingSlotsNode, type AskOrigemNode } from "./flow-types";
+
+// Issue #6: todo envio deste arquivo é do tipo "agente" (lib/whatsapp-canal.ts).
+const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("agente", () => sendWppTextBruto(...a));
+// Issue #6: todo envio deste arquivo é do tipo "agente" (lib/whatsapp-canal.ts).
+const sendWppAudio = (...a: Parameters<typeof sendWppAudioBruto>) => comTipoDeEnvio("agente", () => sendWppAudioBruto(...a));
+// Issue #6: todo envio deste arquivo é do tipo "agente" (lib/whatsapp-canal.ts).
+const sendWppButtonsOuFallback = (...a: Parameters<typeof sendWppButtonsOuFallbackBruto>) => comTipoDeEnvio("agente", () => sendWppButtonsOuFallbackBruto(...a));
 
 // ── Telefone: casar o dígitos do JID recebido com o telefone salvo no lead ──
 // BR: remove o "55" de país se sobrar dígito demais, e compara só os últimos

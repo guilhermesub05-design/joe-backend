@@ -18,6 +18,7 @@ import { exigeRecurso } from "../lib/plano";
 import { enderecoDoLink } from "../lib/esqueci-senha";
 import {
   ErroDaMeta, configurar, desligar, enviarTeste, escolherModelo, receberAvisoOficial, statusDaEmpresa, verificarEndereco,
+  criarModelo, embeddedSignup, concluirEmbedded,
 } from "../lib/whatsapp-oficial";
 
 // ── O aviso da Meta: público; quem prova que veio dela é a assinatura ───────
@@ -80,6 +81,28 @@ router.put("/whatsapp/oficial/modelo", exigeRecurso("whatsapp"), async (req, res
   const nome = typeof b.nome === "string" && b.nome.trim() ? b.nome.trim().slice(0, 512) : null;
   const idioma = typeof b.idioma === "string" && b.idioma.trim() ? b.idioma.trim().slice(0, 20) : null;
   try { res.json(await escolherModelo({ empresa: ownerId(req), operador: operador(req), nome, idioma, base: base(req) })); }
+  catch (err) { responderErro(res, err); }
+});
+
+// Issue #6: criar um modelo de texto (vai para aprovação da Meta).
+router.post("/whatsapp/oficial/modelos", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  try { res.json(await criarModelo({ empresa: ownerId(req), operador: operador(req), dados: (req.body ?? {}) as Record<string, unknown>, base: base(req) })); }
+  catch (err) { responderErro(res, err); }
+});
+
+// Issue #6: a conexão com um clique (Embedded Signup), atrás de chave: só com o app da Meta aprovado.
+router.get("/whatsapp/oficial/embedded", exigeRecurso("whatsapp"), (req, res): void => {
+  if (!daGestao(req, res)) return;
+  const c = embeddedSignup();
+  res.json({ ligado: c.ligado, appId: c.ligado ? c.appId : null, configId: c.ligado ? c.configId : null });
+});
+router.post("/whatsapp/oficial/embedded", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const code = String(b.code ?? "").trim(), wabaId = String(b.waba_id ?? "").replace(/\D/g, ""), phoneNumberId = String(b.phone_number_id ?? "").replace(/\D/g, "");
+  if (!code || !wabaId || !phoneNumberId) { res.status(400).json({ error: "A Meta não devolveu os dados da conta. Tente de novo." }); return; }
+  try { res.json(await concluirEmbedded({ empresa: ownerId(req), operador: operador(req), code, wabaId, phoneNumberId, base: base(req) })); }
   catch (err) { responderErro(res, err); }
 });
 
