@@ -18,6 +18,7 @@ import QRCode from "qrcode";
 import { logger } from "./logger";
 import { empresaEhDemo, registrarSuprimido } from "./envio-demo";
 import { conferirEnvio, qrNoPlano } from "./whatsapp-canal";
+import { conversouPeloTelefone } from "./whatsapp-canal-regras";
 import { Agenda } from "./agenda-contatos";
 import { bater, falhou } from "./batimentos";
 import { exigirModuloLigado } from "./pausas";
@@ -1013,7 +1014,7 @@ async function startWppSession(naTela = false): Promise<WppState> {
               if (generation !== genAgora) return;
               state.status = "disconnected";
               logger.info("[whatsapp] o WhatsApp recusou a sessão guardada — gerando um QR novo para quem pediu");
-              startWppSession().catch((err) => logger.error({ err }, "Falha ao gerar o QR novo"));
+              reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao gerar o QR novo"));
             });
           }
         } else if (statusCode === 440 && decisao.acao === "reconectar") {
@@ -1026,7 +1027,7 @@ async function startWppSession(naTela = false): Promise<WppState> {
           const genAgora = generation;
           setTimeout(() => {
             if (generation !== genAgora || state.status !== "disconnected") return;
-            startWppSession().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
+            reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
           }, decisao.esperaMs).unref?.();
         } else if (decisao.acao === "parar") {
           // Issue #6: parou de tentar. A tela mostra o aviso com o código; "Tentar de novo" recomeça do zero.
@@ -1040,7 +1041,7 @@ async function startWppSession(naTela = false): Promise<WppState> {
           if (decisao.esperaMs <= 0) {
             logger.warn({ statusCode }, `WhatsApp Web caiu (código ${statusCode ?? "?"}) — reconectando`);
             // Attempt reconnect using persisted creds.
-            startWppSession().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
+            reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
           } else {
             // Caiu de novo sem chegar a abrir: espera antes de tentar (a rede ou
             // o WhatsApp fora do ar não viram centenas de tentativas por minuto).
@@ -1048,7 +1049,7 @@ async function startWppSession(naTela = false): Promise<WppState> {
             const genAgora = generation;
             setTimeout(() => {
               if (generation !== genAgora || state.status !== "disconnected") return;
-              startWppSession().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
+              reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
             }, decisao.esperaMs).unref?.();
           }
         }
@@ -1232,15 +1233,21 @@ function toJid(to: string): string {
 // Issue #6: o contato já mandou mensagem para a empresa por este QR? (o lembrete
 // automático pelo QR só vai para quem já conversou). Procura pelo chat do
 // número (o JID do telefone) e pelos 8 últimos dígitos de qualquer conversa.
-function conversouCom(to: string): boolean {
-  const alvo = toJid(to);
-  const fim = to.replace(/\D/g, "").slice(-8);
-  for (const [jid, lista] of messages) {
-    if (jid.endsWith("@g.us")) continue;
-    const mesmo = jid === alvo || (fim.length === 8 && jid.split("@")[0].replace(/\D/g, "").slice(-8) === fim);
-    if (mesmo && lista.some((m) => !m.fromMe)) return true;
+// Revisão do #32: toda reconexão automática confere o plano de novo — quem
+// passou para Pro ou Scale não volta a abrir o QR sozinho.
+async function reconectarSePuder(): Promise<WppState> {
+  if (!(await qrNoPlano(ownerId))) {
+    reset();
+    state.lastError = "A conexão por QR não está disponível neste plano. Use a API oficial da Meta.";
+    logger.info({ empresa: ownerId }, "[whatsapp] reconexão do QR cancelada: o plano usa só a API oficial");
+    return getWppState();
   }
-  return false;
+  return startWppSession();
+}
+
+function conversouCom(to: string): boolean {
+  // Revisão do #32: casa pelo telefone canônico inteiro (país + DDD + número), nunca só pelo final.
+  return conversouPeloTelefone(to, messages);
 }
 
 async function sendWppText(to: string, message: string): Promise<string> {
@@ -1465,8 +1472,9 @@ export async function resumeWppSessions(): Promise<number[]> {
   for (const dono of donos) {
     try {
       // Issue #6: plano sem QR (Pro, Scale) não retoma a sessão do QR; a tela pede a API oficial.
-      if (!oficial.oficialAtiva(dono) && !(await qrNoPlano(dono))) {
-        logger.info({ dono }, "[whatsapp] sessão do QR não retomada: o plano usa a API oficial");
+      // Revisão do #32: plano sem QR (Pro, Scale) não retoma em hipótese nenhuma, mesmo com a oficial ligada.
+      if (!(await qrNoPlano(dono))) {
+        logger.info({ dono }, "[whatsapp] sessão do QR não retomada: o plano usa só a API oficial");
         continue;
       }
       await sessaoDe(dono).resumeWppSession();
@@ -1571,7 +1579,13 @@ export function nomeNaAgendaWpp(ownerId: number, telefoneOuJid: string): string 
   return sessaoDe(ownerId).nomeNaAgendaWpp(telefoneOuJid);
 }
 export function ressincronizarAgenda(ownerId: number) { return sessaoDe(ownerId).ressincronizarAgenda(); }
-export function startWppSession(ownerId: number, naTela = false) { return sessaoDe(ownerId).startWppSession(naTela); }
+// Revisão do #32: o QR não abre em plano sem QR (Pro, Scale), por caminho nenhum — nem com a oficial ligada.
+export async function startWppSession(ownerId: number, naTela = false) {
+  if (!(await qrNoPlano(ownerId))) {
+    return { status: "disconnected", qr: null, number: null, name: null, lastError: "A conexão por QR não está disponível neste plano. Use a API oficial da Meta." } as ReturnType<ReturnType<typeof criarSessao>["getWppState"]>;
+  }
+  return sessaoDe(ownerId).startWppSession(naTela);
+}
 export function disconnectWppSession(ownerId: number) { return sessaoDe(ownerId).disconnectWppSession(); }
 // ── Toda mensagem que sai passa por aqui ────────────────────────────────────
 // O interruptor global do Command Center ("Envio pelo WhatsApp", lib/pausas.ts)

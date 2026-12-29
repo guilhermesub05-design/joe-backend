@@ -137,7 +137,8 @@ router.post("/integrations/hubspot/contacts", (_req, res): void => {
 router.post("/whatsapp/connect", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
   const oid = ownerId(req);
   // Issue #6: o QR só nos planos de entrada e no Custom, e só depois de aceito o aviso de risco.
-  if (!oficialAtiva(oid) && !(await qrNoPlano(oid))) {
+  // Revisão do #32: Pro e Scale não abrem QR em hipótese nenhuma (nem com a oficial ligada).
+  if (!(await qrNoPlano(oid))) {
     res.status(409).json({ error: MENSAGENS.qr_fora_do_plano, oficialNecessaria: true });
     return;
   }

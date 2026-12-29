@@ -46,3 +46,26 @@ export function decidirEnvio(o: { tipo: TipoDeEnvio; oficial: boolean; qrNoPlano
 
 /** O aviso de risco do QR, mostrado (e aceito) antes de gerar o código. */
 export const AVISO_RISCO_QR = "Conexão não oficial. O WhatsApp pode bloquear o número, e a conexão pode cair sem aviso. Use para conversas manuais. Agente de IA e campanhas só funcionam pela API oficial da Meta.";
+
+/**
+ * Revisão do #32: a chave do telefone para "já conversou": o número canônico
+ * inteiro, com país e DDD (o 55 entra quando vem só com DDD; o 9 do celular
+ * também). Menos de 12 dígitos não identifica ninguém.
+ */
+export function chaveDoTelefone(v: string): string | null {
+  const d = String(v ?? "").replace(/@.*$/, "").replace(/\D/g, "");
+  const comPais = d.length === 10 || d.length === 11 ? `55${d}` : d;
+  const canon = comPais.length === 12 && comPais.startsWith("55") && /[6-9]/.test(comPais[4] ?? "") ? `${comPais.slice(0, 4)}9${comPais.slice(4)}` : comPais;
+  return canon.length >= 12 ? canon : null;
+}
+
+/** O contato (pelo telefone canônico) mandou alguma mensagem nas conversas desta sessão? Só conversas por telefone (@s.whatsapp.net). */
+export function conversouPeloTelefone(to: string, conversas: ReadonlyMap<string, readonly { fromMe: boolean }[]>): boolean {
+  const alvo = chaveDoTelefone(to);
+  if (!alvo) return false;
+  for (const [jid, lista] of conversas) {
+    if (!jid.endsWith("@s.whatsapp.net")) continue;
+    if (chaveDoTelefone(jid) === alvo && lista.some((m) => !m.fromMe)) return true;
+  }
+  return false;
+}

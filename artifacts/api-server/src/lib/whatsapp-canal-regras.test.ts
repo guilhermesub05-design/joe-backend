@@ -31,3 +31,15 @@ test("lembrete pelo QR: só para quem já conversou e dentro do ritmo", () => {
   assert.equal(ritmoPermite(Array(3).fill(agora - 1_000), agora), true);
   assert.equal(ritmoPermite(Array(RITMO_DO_LEMBRETE.porHora).fill(agora - 120_000), agora), false);
 });
+
+test("revisão do #32: 'já conversou' casa pelo telefone canônico com DDD, nunca só pelo final", async () => {
+  const { conversouPeloTelefone, chaveDoTelefone } = await import("./whatsapp-canal-regras.ts");
+  const conversas = new Map([["5531988887777@s.whatsapp.net", [{ fromMe: false }]], ["5511900001111@s.whatsapp.net", [{ fromMe: true }]]]);
+  assert.equal(conversouPeloTelefone("(31) 98888-7777", conversas), true, "mesmo número com DDD");
+  assert.equal(conversouPeloTelefone("+55 31 98888-7777", conversas), true);
+  assert.equal(conversouPeloTelefone("(21) 98888-7777", conversas), false, "mesmo final-8 em outro DDD não casa");
+  assert.equal(conversouPeloTelefone("98888-7777", conversas), false, "sem DDD não identifica ninguém");
+  assert.equal(conversouPeloTelefone("(11) 90000-1111", conversas), false, "só mensagem nossa não conta");
+  assert.equal(chaveDoTelefone("31 8888-7777"), "5531988887777", "celular de 8 dígitos ganha o 9");
+  assert.equal(conversouPeloTelefone("(31) 98888-7777", new Map([["5531988887777@lid", [{ fromMe: false }]]])), false, "conversa sem telefone (lid) não casa");
+});
