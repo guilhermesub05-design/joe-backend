@@ -106,6 +106,17 @@ export function reguaDoRisco(nivel: Leitura["risco"]["nivel"]): NivelDaRegua {
   return nivel === "alto" ? "risco" : nivel === "medio" ? "atencao" : "saudavel";
 }
 
+/**
+ * Issue #37: o cliente ainda em implantação tem UMA leitura de risco — a da Implantação (o health score).
+ * Antes, a Carteira somava os próprios sinais e o mesmo cliente aparecia "em risco" lá e "em atenção" no quadro.
+ */
+export function alinharComImplantacao(l: Leitura, nivelDaImplantacao: NivelDaRegua | string | null): Leitura {
+  if (!nivelDaImplantacao) return l;
+  const nivel: Leitura["risco"]["nivel"] = nivelDaImplantacao === "risco" ? "alto" : nivelDaImplantacao === "atencao" ? "medio" : "baixo";
+  const sinais = nivel === "baixo" ? l.risco.sinais : [...l.risco.sinais, { texto: `Em implantação: a saúde do quadro de Implantação manda (${nivelDaImplantacao === "risco" ? "em risco" : "em atenção"}).`, pontos: 0 }];
+  return { risco: { ...l.risco, nivel, sinais }, upsell: nivel === "baixo" ? l.upsell : { pontos: 0, nivel: "baixa", sinais: [] } };
+}
+
 export function mediana(valores: number[]): number {
   if (!valores.length) return 0;
   const v = [...valores].sort((a, b) => a - b);

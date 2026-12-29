@@ -156,6 +156,10 @@ router.get("/plano/uso", async (req, res): Promise<void> => {
       vitrine: await vitrineCompleta(matriz),
       // Issue #35: o teto de negócios ativos (o Gratuito): a tela mostra "N de 30" e o caminho para o Starter.
       negocios: { ativos: await negociosAtivos(dono), teto: admin || pers ? null : TETO_DE_NEGOCIOS_ATIVOS[plano] },
+      // Issue #37: o que abre só pela herança do plano antigo (quem já pagava) — a tela de Planos diz isso.
+      herdados: admin || pers ? [] : (Object.keys(RECURSOS) as Recurso[])
+        .filter((r) => !temNoPlano(plano, r, matriz) && recursoComLicenca(r, plano, matriz, sob) && sob.recursos[r] !== true && !(r === "marca_propria" && escolha === ENTERPRISE))
+        .map((r) => ({ chave: r, nome: RECURSOS[r].nome })),
       ...veredito,
     });
   } catch (err) {

@@ -178,7 +178,9 @@ router.get("/ajuda", async (req, res): Promise<void> => {
 });
 
 // ── JOE Suporte (IA) — responde dúvidas de uso da plataforma ───────
-const SUPPORT_PROMPT = `Você é o JOE Suporte, o assistente de ajuda da plataforma B2B App — um CRM de inteligência comercial B2B em português do Brasil.
+// Melhorias-127: o prompt é montado a cada pergunta (a base de planos sai da vitrine em vigor). Antes ele era uma
+// constante com `await` no topo do módulo, e a Hostinger (que carrega o servidor com require) não ligava.
+const promptDoSuporte = async (): Promise<string> => `Você é o JOE Suporte, o assistente de ajuda da plataforma B2B App — um CRM de inteligência comercial B2B em português do Brasil.
 Ajude o usuário a USAR a plataforma. Você conhece os módulos: Dashboard (métricas CAC, LTV, ROI, win rate, MRR, metas), Funil Kanban (estágios Prospecção → Qualificado → Negociação → Ganho), Contatos (base de clientes + importação HubSpot), Equipe (vendedores, comissões, perfil DISC), Produtos, Vendas, Propostas e Contratos, Agenda (reuniões com lembretes por e-mail/WhatsApp), Chat da equipe (War Room), Analytics/BI, JOE (copiloto de vendas), módulo JOE AI (Plano Pro: segmentação, copy, tráfego pago, disparo em massa, distribuição por DISC) e Configurações.
 Responda de forma objetiva, passo a passo, em português do Brasil, com listas em markdown quando ajudar. Se a dúvida não for sobre a plataforma, oriente o usuário a abrir um chamado de suporte. Seja gentil e direto.
 Use a base de ajuda oficial abaixo como fonte: quando ela responder, siga o texto dela (planos, preços, prazos e regras da IA).
@@ -198,7 +200,7 @@ router.post("/support/ai", async (req, res): Promise<void> => {
     return;
   }
 
-  const model = getSupportModel(SUPPORT_PROMPT, req.iaChaveOpenAi);
+  const model = getSupportModel(await promptDoSuporte(), req.iaChaveOpenAi);
   if (!model) {
     res.status(503).json({ error: "Suporte por IA indisponível." });
     return;

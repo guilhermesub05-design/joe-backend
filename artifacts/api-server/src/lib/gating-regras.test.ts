@@ -15,8 +15,9 @@ test("a matriz por plano (reformulação PME, #17): Standard, Essential, Pro e S
   assert.deepEqual([std.conversas, ess.conversas, pro.conversas, sca.conversas], [0, 300, 1000, 2500]);
   const MATRIZ: Record<string, string[]> = {
     standard: ["kanban", "agenda", "contatos", "suporte", "whatsapp"],
-    pro: ["b2bai", "propostas", "caixa", "dashboard", "ranking", "chat", "produtos", "prospeccao", "team"],
-    business: ["financeiro", "governanca", "comissoes", "carteira", "analytics_bi", "marketing", "integracoes", "funil"],
+    // Grade enxuta (#37): o agente (funil) no Essential; as campanhas (b2bai) no Pro.
+    pro: ["funil", "propostas", "caixa", "dashboard", "ranking", "chat", "produtos", "prospeccao", "team"],
+    business: ["financeiro", "governanca", "comissoes", "carteira", "analytics_bi", "marketing", "integracoes", "b2bai"],
     ultra: ["copilot", "copilot_vivo", "cs", "contratos", "marca_propria", "portais"],
   };
   const ordem = ["standard", "pro", "business", "ultra"];

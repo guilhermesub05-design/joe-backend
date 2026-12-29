@@ -118,7 +118,8 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   whatsapp:     { minimo: "standard",      nome: "Disparo por WhatsApp" },
   contratos:    { minimo: "ultra",      nome: "Contratos com assinatura" },
   analytics_bi: { minimo: "business",      nome: "Analytics BI", vitrine: true },
-  b2bai:        { minimo: "pro", nome: "Módulo JOE AI" },
+  // Grade enxuta (#37): as campanhas (o módulo JOE AI: disparo inteligente e tráfego) são do Pro.
+  b2bai:        { minimo: "business", nome: "Módulo JOE AI" },
   // Ranking desce para o Gratuito. Era o caso mais claro de "trava de
   // vitrine": recusar ao cliente a comparação entre os vendedores DELE, com os
   // dados DELE, nunca segurou ninguém — quem quisesse remontava a tabela com
@@ -154,7 +155,8 @@ export const RECURSOS: Record<Recurso, { minimo: Plano; nome: string; vitrine?: 
   // dado, nenhum é releitura do que o cliente já tem na tela.
   produtos:     { minimo: "pro",      nome: "Catálogo de Produtos" },
   chat:         { minimo: "pro",      nome: "Chat da equipe (War Room)" },
-  funil:        { minimo: "business",      nome: "Funil de Vendas" },
+  // Grade enxuta (#37): o agente na API oficial (e as automações do funil) é do Essential, o plano principal.
+  funil:        { minimo: "pro",      nome: "Funil de Vendas" },
   propostas:    { minimo: "pro",      nome: "Propostas" },
   integracoes:  { minimo: "business",      nome: "Integrações" },
   // O Hub Financeiro é do Pro: é o gestor olhando o caixa da empresa, o split
