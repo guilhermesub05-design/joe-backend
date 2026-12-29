@@ -6058,6 +6058,8 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   <div id="anu-ciclo" class="anu-ciclo" role="group" aria-label="Forma de cobrança"><button type="button" data-ciclo="mensal" aria-pressed="true" onclick="anuCiclo('mensal')">Mensal</button><button type="button" data-ciclo="anual" aria-pressed="false" onclick="anuCiclo('anual')">Anual <span>2 meses grátis</span></button></div>
   <!-- Issue #37: a herança do plano antigo, dita na tela (o que abre fora do plano atual, e por quê). -->
   <p id="plan-heranca" role="note" style="display:none;max-width:920px;margin:0 auto 14px;padding:10px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;background:var(--tint-amber-bg,#33280b);color:var(--warning-text,#fbbf24)"></p>
+  <!-- Issue #38: a compra direta do provedor, apontada de Planos (a Minha IA tem o passo a passo). -->
+  <p id="plan-ia-direta" role="note" style="max-width:920px;margin:0 auto 14px;font-size:12.5px;line-height:1.5;color:var(--text-muted,#94a3b8)">Prefere pagar a IA direto ao provedor? Compre créditos na Anthropic, OpenAI, Google ou Meta e conecte a chave em <a href="#" onclick="if(typeof showTab==='function')showTab('minha-ia');return false" style="color:var(--accent,#60a5fa)">Minha IA</a>: o agente usa a sua conta, com o custo estimado por conversa e o teste de conexão.</p>
   <div id="plan-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:920px;margin:0 auto"></div>
   <!-- O Custom (o simulador) e o Enterprise: planos51.js (melhorias-51). -->
   <div id="plan-extras"></div>
@@ -9370,11 +9372,11 @@ function miNavUso(pct){const el=document.getElementById('nav-mi-uso');if(!el)ret
 function miDesenharProvedores(){
   const box=document.getElementById('mi-provedores');if(!box)return;
   const d=MIA_TELA.dados,pode=d.conta&&d.conta.pode_conectar;
-  box.innerHTML=d.provedores.map(p=>`<details class="mi-prov"><summary><b>${esc(p.nome)}</b><span>${esc(p.modelos[0]?p.modelos[0].nome:p.modelo)} · ~${miReais(p.custo.brl)} por conversa</span></summary>
+  box.innerHTML=d.provedores.map(p=>`<details class="mi-prov"><summary><b>${esc(p.nome)}</b><span>${esc(p.modelos[0]?p.modelos[0].nome:p.modelo)} · ~${miReais(p.custo.brl)} por conversa (tabela de ${esc(p.tabela||'')})</span></summary>
     <ol class="mi-passos">${p.passos.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     <p class="mi-links"><a href="${esc(p.creditos)}" target="_blank" rel="noopener noreferrer">Comprar créditos</a> · <a href="${esc(p.chaves)}" target="_blank" rel="noopener noreferrer">Criar a chave</a> · <a href="${esc(p.precos)}" target="_blank" rel="noopener noreferrer">Tabela de preços</a></p>
     <p class="mi-p">Modelos recomendados e testados: ${p.modelos.map(m=>`<b>${esc(m.nome)}</b> (${esc(m.nota)})`).join('; ')}.</p>
-    <p class="mi-p mi-nota">Custo estimado: ${miUsd(p.custo.usd)} (~${miReais(p.custo.brl)}) por conversa de 4.000 tokens, pelo preço de tabela do modelo recomendado. Confira no provedor: o preço muda lá.${p.audio?'':' A voz e a transcrição seguem pela IA do JOE.'}</p>
+    <p class="mi-p mi-nota">Custo estimado: ${miUsd(p.custo.usd)} (~${miReais(p.custo.brl)}) por conversa de 4.000 tokens, pelo preço de tabela do modelo recomendado (tabela de ${esc(p.tabela||'')}). Confira no provedor: o preço muda lá.${p.audio?'':' A voz e a transcrição seguem pela IA do JOE.'}</p>
     ${pode?`<div class="mi-chave"><label class="lbl" for="mi-k-${p.chave}">Chave da ${esc(p.nome)}</label><input id="mi-k-${p.chave}" class="inp" type="password" autocomplete="off" spellcheck="false">
       <div class="mi-acoes"><button type="button" class="btn-g" onclick="miTestar('${p.chave}')">Testar conexão</button><button type="button" class="btn-p" onclick="miSalvar('${p.chave}')">Testar e conectar</button></div><p id="mi-r-${p.chave}" class="mi-res" role="status"></p></div>`:'<p class="mi-p">Quem conecta é o diretor da empresa.</p>'}
   </details>`).join('');

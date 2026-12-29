@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   PROVEDORES, ORDEM_DOS_PROVEDORES, provedorDaChave, mascararChave, custoPorConversa, baseDoProvedor, modeloDoProvedor,
-  pedidoDeTeste, resultadoDoTeste, catalogoParaTela, consumoPorProvedor,
+  pedidoDeTeste, resultadoDoTeste, catalogoParaTela, consumoPorProvedor, TABELA_DE_PRECOS_EM, mesDaTabela,
 } from "./ia-provedores-regras.ts";
 import { contaDaChave, chaveOpenAiParecePlausivel, NOME_DA_CONTA } from "./ia-assinatura-regras.ts";
 
@@ -41,6 +41,8 @@ test("#38: cada provedor com endereço compatível, modelo recomendado e testado
 test("#38: custo estimado por conversa (3.000 de entrada + 1.000 de saída, preço de tabela)", () => {
   assert.deepEqual(custoPorConversa({ precoUsd: { entrada: 1, saida: 5 } }, 5), { usd: 0.008, brl: 0.04 });
   assert.equal(custoPorConversa(PROVEDORES.openai).usd, 0.00105);
+  assert.equal(mesDaTabela("2026-12"), "dez/2026");
+  assert.ok(catalogoParaTela().every((p) => p.tabela === mesDaTabela(TABELA_DE_PRECOS_EM)), "cada custo diz de quando é a tabela");
 });
 
 test("#38: o teste de conexão — 1 token no modelo recomendado, e a frase pelo status (sem a chave)", () => {

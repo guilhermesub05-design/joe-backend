@@ -148,10 +148,19 @@ export function resultadoDoTeste(nome: string, status: number | null): { ok: boo
 }
 
 /** O catálogo para a tela: tudo menos segredo. */
+/** De quando é a tabela de preços acima (o custo por conversa diz isso na tela; o preço muda no provedor). */
+export const TABELA_DE_PRECOS_EM = "2026-12";
+/** "dez/2026" — para a frase do custo. */
+export function mesDaTabela(m: string = TABELA_DE_PRECOS_EM): string {
+  const [a, mm] = m.split("-").map(Number);
+  const nomes = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  return a && mm >= 1 && mm <= 12 ? `${nomes[mm - 1]}/${a}` : m;
+}
+
 export function catalogoParaTela(dolar = 5.5) {
   return ORDEM_DOS_PROVEDORES.map((k) => {
     const p = PROVEDORES[k];
-    return { chave: p.chave, nome: p.nome, modelo: p.modelo, modelos: p.modelos, custo: custoPorConversa(p, dolar), creditos: p.creditos, chaves: p.chaves, precos: p.precos, passos: p.passos, audio: p.audio };
+    return { chave: p.chave, nome: p.nome, modelo: p.modelo, modelos: p.modelos, custo: custoPorConversa(p, dolar), creditos: p.creditos, chaves: p.chaves, precos: p.precos, passos: p.passos, audio: p.audio, tabela: mesDaTabela() };
   });
 }
 
