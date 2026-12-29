@@ -27,7 +27,7 @@ import {
   lerValor, lerEstagio, lerData, depoisDeHoje, chavesDoContato, chaveDoNegocio, acharVendedor, colunaDoEstagio,
 } from "../lib/planilha";
 import { ESTAGIO_TO_TITLE } from "./board";
-import { bloqueioDoTetoDeNegocios } from "../lib/plano";
+import { bloqueioDoTetoDeNegocios, ativosQueEntram } from "../lib/plano";
 
 const router: IRouter = Router();
 
@@ -312,7 +312,7 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
     // Revisão do #36: o perdido (na coluna de perda) também não conta — só bloqueia quem entra ativo.
     const colunasDePerda = new Set((await tx.select({ id: boardListsTable.id }).from(boardListsTable)
       .where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isLost, true)))).map((c) => c.id));
-    const ativosNovos = novos.filter((n) => !n.arquivadoEm && n.estagio !== "ganho" && !(n.listId != null && colunasDePerda.has(n.listId))).length;
+    const ativosNovos = ativosQueEntram(novos.map((n) => ({ estagio: n.estagio, arquivado: !!n.arquivadoEm, perdido: n.listId != null && colunasDePerda.has(n.listId) })));
     if (ativosNovos) {
       const teto = await bloqueioDoTetoDeNegocios(req, ativosNovos);
       if (teto) throw new TetoDeNegocios(teto);

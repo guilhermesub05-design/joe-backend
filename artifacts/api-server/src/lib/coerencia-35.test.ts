@@ -1,7 +1,7 @@
 // Issue #35 (pacote de coerência): uma verdade só por assunto.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TETO_DE_NEGOCIOS_ATIVOS, cabeNegocioAtivo, fraseDoTetoDeNegocios, MATRIZ_PADRAO, COTAS } from "./plano-regras.ts";
+import { TETO_DE_NEGOCIOS_ATIVOS, cabeNegocioAtivo, entraAtivo, ativosQueEntram, fraseDoTetoDeNegocios, MATRIZ_PADRAO, COTAS } from "./plano-regras.ts";
 import { comOGratuito } from "./planos-coerencia-regras.ts";
 import { artigosEmVigor, textoDosPlanos, buscarArtigos, ARTIGOS } from "./ajuda-artigos.ts";
 import { vitrineDosPlanos, vitrineDoPersonalizado } from "./vitrine-regras.ts";
@@ -64,4 +64,20 @@ test("o fluxo segurado pelo QR diz o motivo (o agente só responde pela API ofic
   assert.equal(d.tom, "erro");
   assert.match(d.titulo, /só responde pela API oficial/);
   assert.match(d.explicacao, /WhatsApp › API oficial/);
+});
+
+test("revisão do #36: com 30 ativos, o perdido entra (tela e planilha); o 31º ativo continua bloqueado", () => {
+  const ativos = 30;
+  // Tela: o card criado na coluna de perda não conta; o ativo conta e não cabe.
+  const cardPerdido = { estagio: "prospeccao", perdido: true };
+  assert.equal(entraAtivo(cardPerdido), false);
+  assert.ok(!entraAtivo(cardPerdido) || cabeNegocioAtivo("free", ativos), "o perdido não passa pela porta do teto");
+  const cardAtivo = { estagio: "prospeccao" };
+  assert.ok(entraAtivo(cardAtivo) && !cabeNegocioAtivo("free", ativos, 1), "o 31º ativo pela tela: bloqueado");
+  // Planilha: só perdidos (e ganho/Histórico) → 0 contam, entra; com 1 ativo junto → bloqueia a planilha.
+  const soPerdidos = [{ estagio: "prospeccao", perdido: true }, { estagio: "prospeccao", perdido: true }, { estagio: "ganho" }, { estagio: "prospeccao", arquivado: true }];
+  assert.equal(ativosQueEntram(soPerdidos), 0);
+  const comUmAtivo = [...soPerdidos, { estagio: "prospeccao" }];
+  assert.equal(ativosQueEntram(comUmAtivo), 1);
+  assert.ok(!cabeNegocioAtivo("free", ativos, ativosQueEntram(comUmAtivo)), "o 31º ativo pela planilha: bloqueado");
 });

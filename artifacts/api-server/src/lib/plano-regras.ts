@@ -240,6 +240,19 @@ export function cabeNegocioAtivo(plano: Plano, ativos: number, novos = 1, person
   return teto === null || ativos + novos <= teto;
 }
 
+/**
+ * Revisão do #36: o negócio que ENTRA conta no teto? Só o ativo — o ganho, o perdido (coluna de perda) e o que vai
+ * direto para o Histórico não contam. A mesma regra na criação pela tela e na importação da planilha.
+ */
+export function entraAtivo(n: { estagio?: string | null; perdido?: boolean; arquivado?: boolean }): boolean {
+  return n.estagio !== "ganho" && !n.perdido && !n.arquivado;
+}
+
+/** Quantos dos negócios que entram contam no teto (a planilha inteira, ou o card da tela). */
+export function ativosQueEntram(novos: readonly { estagio?: string | null; perdido?: boolean; arquivado?: boolean }[]): number {
+  return novos.filter(entraAtivo).length;
+}
+
 /** A frase do bloqueio, com o caminho: o Starter libera o funil sem teto. */
 export function fraseDoTetoDeNegocios(teto: number, precoStarter: number): string {
   return `O plano Gratuito tem até ${teto} negócios ativos. Para abrir mais, assine o Starter (R$ ${precoStarter}/mês): o funil fica sem teto e nada do que você já tem se perde. Negócios ganhos, perdidos ou no Histórico não contam.`;
