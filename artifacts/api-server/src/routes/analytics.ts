@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { conversaoPorEtapa } from "../lib/funil-conversao-regras";
 import { negocioOperacional } from "../lib/operacional";
 import { eq, and, asc, desc, gte, isNull } from "drizzle-orm";
 import { db, leadsTable, sellersTable, settingsTable, boardListsTable, leadHistoryTable, metricSnapshotsTable, salesTable, productsTable } from "@workspace/db";
@@ -630,44 +631,29 @@ router.get("/analytics/funnel", async (req, res): Promise<void> => {
   if (lists.length === 0) {
     const estagios = ["prospeccao", "qualificado", "negociacao", "ganho"] as const;
     const nomes: Record<string, string> = { prospeccao: "Prospecção", qualificado: "Qualificado", negociacao: "Negociação", ganho: "WIN" };
-    let prevCountLegado: number | null = null;
-    res.json(estagios.map((estagio) => {
-      const grp = leads.filter((l) => l.estagio === estagio);
-      const count = grp.length;
-      const conversao_pct = prevCountLegado == null || prevCountLegado === 0 ? null : Math.round((count / prevCountLegado) * 1000) / 10;
-      prevCountLegado = count;
-      return { list_id: null, estagio, title: nomes[estagio], color: "#00e5ff", is_won: estagio === "ganho", is_lost: false, count, valor_total: grp.reduce((a, l) => a + parseFloat(l.valor), 0), conversao_pct };
-    }));
+    const grpsLegado = estagios.map((estagio) => ({ estagio, grp: leads.filter((l) => l.estagio === estagio) }));
+    const pctLegado = conversaoPorEtapa(grpsLegado.map(({ estagio, grp }) => ({ count: grp.length, terminal: estagio === "ganho", ganho: estagio === "ganho" })));
+    res.json(grpsLegado.map(({ estagio, grp }, i) => (
+      { list_id: null, estagio, title: nomes[estagio], color: "#00e5ff", is_won: estagio === "ganho", is_lost: false, count: grp.length, valor_total: grp.reduce((a, l) => a + parseFloat(l.valor), 0), conversao_pct: pctLegado[i] })));
     return;
   }
 
-  // Conversão por etapa: % de leads na etapa atual em relação à etapa anterior
-  // (mesma ordem visual do Kanban, por position). Propositalmente NÃO é sobre o
-  // total do funil (isso já existe na tela como "% Funil") — é o "quanto passa
-  // de uma coluna pra próxima", pedido separado. null na 1ª etapa (não há
-  // "anterior") e quando a etapa anterior está vazia (divisão por zero).
-  // Listas terminais/de desfecho (Ganho, Perdido) NÃO entram na cadeia de
-  // "etapa anterior" — elas não são um passo sequencial do funil, e misturá-las
-  // por posição gera proporções sem sentido (ex.: Perdido/No-Show > 100%).
-  let prevCount: number | null = null;
-  const funnel = lists.map((list) => {
-    const grp = leads.filter((l) => l.listId === list.id);
-    const count = grp.length;
-    const isTerminal = !!list.isWon || !!list.isLost;
-    const conversao_pct = isTerminal || prevCount == null || prevCount === 0 ? null : Math.round((count / prevCount) * 1000) / 10;
-    if (!isTerminal) prevCount = count;
-    return {
-      list_id: list.id,
-      estagio: list.title,
-      title: list.title,
-      color: list.color,
-      is_won: list.isWon,
-      is_lost: list.isLost,
-      count,
-      valor_total: grp.reduce((acc, l) => acc + parseFloat(l.valor), 0),
-      conversao_pct,
-    };
-  });
+  // Issue #33: "% avançaram" pelo funil acumulado (lib/funil-conversao-regras.ts):
+  // dos que chegaram à etapa anterior, quantos chegaram a esta. Nunca passa de
+  // 100%; terminais (ganho, perdido), a 1ª etapa e etapa sem base ficam sem número.
+  const grupos = lists.map((list) => ({ list, grp: leads.filter((l) => l.listId === list.id) }));
+  const pcts = conversaoPorEtapa(grupos.map(({ list, grp }) => ({ count: grp.length, terminal: !!list.isWon || !!list.isLost, ganho: !!list.isWon })));
+  const funnel = grupos.map(({ list, grp }, i) => ({
+    list_id: list.id,
+    estagio: list.title,
+    title: list.title,
+    color: list.color,
+    is_won: list.isWon,
+    is_lost: list.isLost,
+    count: grp.length,
+    valor_total: grp.reduce((acc, l) => acc + parseFloat(l.valor), 0),
+    conversao_pct: pcts[i],
+  }));
 
   res.json(funnel);
 });

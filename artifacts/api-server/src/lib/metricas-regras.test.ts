@@ -116,3 +116,18 @@ test("validação do Charlie: a linha 'Sem dono' aparece com negócio aberto sem
   assert.equal(sem!.receita_mes, 0);
   assert.equal(sem!.negocios_sem_dono, 1);
 });
+
+test("issue #33: 'sem dono' com uma regra só — total = abertos + ganhos + sem etapa; perdido e da Equipe ficam fora", async () => {
+  const { separarSemDono } = await import("./metricas-regras.ts");
+  const equipe = new Set([7]), ganho = new Set([30]), perda = new Set([40]);
+  const n = (sellerId: number | null, listId: number | null, estagio = "") => ({ sellerId, listId, estagio });
+  const r = separarSemDono([
+    n(null, 10), n(null, 10), n(99, 20), // 3 abertos (99 saiu da Equipe)
+    n(null, 30), // ganho
+    n(null, null), // sem etapa
+    n(null, 40), // perdido: fora
+    n(7, 10), // da Equipe: fora
+  ], equipe, ganho, perda);
+  assert.deepEqual(r, { total: 5, abertos: 3, ganhos: 1, sem_etapa: 1 });
+  assert.equal(r.total, r.abertos + r.ganhos + r.sem_etapa);
+});

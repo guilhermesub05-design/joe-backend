@@ -6437,7 +6437,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <div><label class="lbl">HubSpot Token</label><input id="cfg-hs" type="password" placeholder="pat-na1-..." class="inp"></div>
       <div style="display:none"><label class="lbl">WhatsApp Phone ID</label><input id="cfg-wpp-pid" type="text" placeholder="123456789012345" class="inp"></div>
       <div style="display:none"><label class="lbl">WhatsApp Token</label><input id="cfg-wpp-token" type="password" placeholder="EAAxxxxxxx..." class="inp"></div>
-      <div><label class="lbl">Meta Mensal (R$)</label><input id="cfg-meta" type="number" class="inp" placeholder="ex.: 50000"></div>
+      <div><label class="lbl">Meta Mensal (R$)</label><input id="cfg-meta" type="number" class="inp" placeholder="ex.: 50000" oninput="metaCotasAviso('cfg-meta')"><p id="cfg-meta-cotas" role="status" style="display:none;color:#fbbf24;font-size:10.5px;margin:5px 0 0;line-height:1.45"></p></div>
       <div><label class="lbl">Plano Atual</label><select id="cfg-plan" class="inp" onchange="applyPlan(this.value)"><option value="free">Gratuito</option><option value="standard">Starter</option><option value="pro">Essential</option><option value="business">Pro</option><option value="ultra">Scale</option></select></div>
     </div>
   </div>
@@ -6928,7 +6928,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   <p style="color:#8a8a8a;font-size:11px;margin:0 0 14px">Insira manualmente os indicadores que aparecem no Dashboard. Deixe em branco para o cálculo automático pelos negócios.</p>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
     <div><label class="lbl">MRR — Receita Recorrente (R$)</label><input id="mx-mrr" type="number" class="inp" placeholder="0"></div>
-    <div><label class="lbl">Meta Mensal (R$)</label><input id="mx-meta" type="number" class="inp" placeholder="ex.: 50000"></div>
+    <div><label class="lbl">Meta Mensal (R$)</label><input id="mx-meta" type="number" class="inp" placeholder="ex.: 50000" oninput="metaCotasAviso('mx-meta')"><p id="mx-meta-cotas" role="status" style="display:none;color:#fbbf24;font-size:10.5px;margin:5px 0 0;line-height:1.45"></p></div>
     <div><label class="lbl">Custo de Marketing / mês (R$)</label><input id="mx-custo" type="number" class="inp" placeholder="ex.: 5000"></div>
     <div><label class="lbl">Meta de Leads / mês</label><input id="mx-meta-leads" type="number" class="inp" placeholder="0"></div>
     <div><label class="lbl">Meta de Reuniões / mês</label><input id="mx-meta-reunioes" type="number" class="inp" placeholder="0"></div>
@@ -12266,13 +12266,21 @@ async function exemplosTirar(btn){
   if(!r||r.error){btn.disabled=false;toast((r&&r.error)||'Não deu para tirar agora.','error');return;}
   toast('Os dados de exemplo saíram da conta.','success');exemplosAviso();if(currentTab==='kanban')loadKanban();
 }
+// Issue #33: o total e as partes, com a mesma regra do Ranking (que mostra só os abertos).
+function sdPartes(d){
+  if(!d||d.abertos==null)return'';
+  const p=[`${d.abertos} ${d.abertos===1?'aberto':'abertos'}`];
+  if(d.ganhos)p.push(`${d.ganhos} ${d.ganhos===1?'ganho':'ganhos'}`);
+  if(d.sem_etapa)p.push(`${d.sem_etapa} sem etapa`);
+  return ` (${p.join(' · ')})`;
+}
 async function semDonoAlerta(){
   const alvos=['dash-sem-dono','k-sem-dono'].map(id=>document.getElementById(id)).filter(Boolean);
   if(!alvos.length)return;
   if(currentUser?.role==='vendedor'){alvos.forEach(a=>a.innerHTML='');return;}
   let d=null;try{const r=await fetch('/api/leads/sem-dono');if(r.ok)d=await r.json();}catch(_){}
   SD.dados=d;
-  const html=d&&d.n>0?`<div role="status" style="display:flex;align-items:center;gap:11px;background:#33280b;border:1px solid #fde68a;border-radius:9px;padding:10px 14px;margin-bottom:12px"><i class="fa-solid fa-user-tag" style="color:#fbbf24" aria-hidden="true"></i><p style="color:#fbbf24;font-size:12px;margin:0;flex:1"><b>${d.n} ${d.n===1?'negócio sem dono':'negócios sem dono'}</b> (R$${fmt(d.valor)}): ${d.n===1?'não está na carteira de ninguém e entra':'não estão na carteira de ninguém e entram'} no Ranking como "Sem dono".</p><button type="button" class="btn-s" onclick="semDonoAbrir()" style="background:#3d2f0e;color:#fbbf24;border:none;flex-shrink:0">Atribuir →</button></div>`:'';
+  const html=d&&d.n>0?`<div role="status" style="display:flex;align-items:center;gap:11px;background:#33280b;border:1px solid #fde68a;border-radius:9px;padding:10px 14px;margin-bottom:12px"><i class="fa-solid fa-user-tag" style="color:#fbbf24" aria-hidden="true"></i><p style="color:#fbbf24;font-size:12px;margin:0;flex:1"><b>${d.n} ${d.n===1?'negócio sem dono':'negócios sem dono'}</b>${sdPartes(d)} (R$${fmt(d.valor)}): ${d.n===1?'não está na carteira de ninguém e entra':'não estão na carteira de ninguém e entram'} no Ranking como "Sem dono".</p><button type="button" class="btn-s" onclick="semDonoAbrir()" style="background:#3d2f0e;color:#fbbf24;border:none;flex-shrink:0">Atribuir →</button></div>`:'';
   alvos.forEach(a=>a.innerHTML=html);
 }
 async function semDonoAbrir(){
@@ -12302,7 +12310,7 @@ async function rankSemDono(){
   if(currentUser?.role==='vendedor'){el.innerHTML='';return;}
   let m=null;try{const r=await fetch('/api/metricas');if(r.ok)m=await r.json();}catch(_){}
   const sem=m&&(m.por_vendedor||[]).find(v=>v.id===null);
-  el.innerHTML=m?`<p style="color:#8a8a8a;font-size:11.5px;margin:0 0 10px">Receita do mês da empresa: <b style="color:#ededed">R$${fmt(m.receita_mes)}</b>${sem?` · <span style="color:#fbbf24">Sem dono: R$${fmt(sem.receita_mes)}${sem.negocios_sem_dono?` (${sem.negocios_sem_dono} ${sem.negocios_sem_dono===1?'negócio aberto':'negócios abertos'} sem dono)`:''}</span> <button type="button" class="pp-link" onclick="semDonoAbrir()">Atribuir</button>`:''} · a soma do Ranking${sem?' com o "Sem dono"':''} fecha com ela.</p>`:'';
+  el.innerHTML=m?`<p style="color:#8a8a8a;font-size:11.5px;margin:0 0 10px">Receita do mês da empresa: <b style="color:#ededed">R$${fmt(m.receita_mes)}</b>${sem?` · <span style="color:#fbbf24">Sem dono: R$${fmt(sem.receita_mes)}${sem.negocios_sem_dono?` (${sem.negocios_sem_dono} ${sem.negocios_sem_dono===1?'negócio aberto':'negócios abertos'} sem dono${sem.negocios_sem_dono_total&&sem.negocios_sem_dono_total!==sem.negocios_sem_dono?`, de ${sem.negocios_sem_dono_total} sem dono no total`:''})`:''}</span> <button type="button" class="pp-link" onclick="semDonoAbrir()">Atribuir</button>`:''} · a soma do Ranking${sem?' com o "Sem dono"':''} fecha com ela.</p>`:'';
 }
 async function loadDashboard(){
   // O vendedor tem o painel DELE: os números da empresa são da gestão (a rota
@@ -12455,7 +12463,7 @@ async function loadDashboard(){
     const conv=(row.conversao_pct==null)?null:Math.round(row.conversao_pct);
     const convColor=conv==null?null:(conv>=50?'#2fe08a':conv>=25?'#fbbf24':'#ff5470');
     const convBg=conv==null?null:(conv>=50?'#0c2e1e':conv>=25?'#33280b':'#3a1220');
-    const convBadge=conv!=null?`<span style="font-size:9px;font-weight:700;color:${convColor};background:${convBg};border-radius:99px;padding:1px 6px;margin-left:6px">${conv}% avançaram</span>`:'';
+    const convBadge=conv!=null?`<span title="Dos negócios que chegaram à etapa anterior (estão nela, nas seguintes ou ganharam), quantos chegaram até esta. Perdidos ficam de fora; com menos de 5 na etapa anterior, não mostramos." style="font-size:9px;font-weight:700;color:${convColor};background:${convBg};border-radius:99px;padding:1px 6px;margin-left:6px">${conv}% chegaram aqui</span>`:'';
     return`<div><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11.5px;color:#b3b3b3;font-weight:600">${esc(row.title||row.estagio)}${convBadge}</span><span style="font-size:11px;color:#ededed;font-weight:700">${cnt} <span style="color:#8a8a8a;font-weight:400">(R$${fmt(val)})</span></span></div><div class="pbar-wrap"><div class="pbar" style="width:${Math.round(cnt/total*100)}%;background:${esc(col)}"></div></div></div>`;
   }).join(''));
 
@@ -12911,6 +12919,7 @@ function openMetricsModal(){
   // Meta e investimento que a empresa ainda não informou aparecem vazios (o
   // número guardado é só o de nascença da coluna).
   const metaEl = document.getElementById('mx-meta'); if(metaEl) metaEl.value=sysSettings.meta_definida===false?'':g('meta_mensal');
+  MC_SOMA=undefined;metaCotasAviso('mx-meta');
   const custoEl = document.getElementById('mx-custo'); if(custoEl) custoEl.value=sysSettings.custo_definido===false?'':g('custo_marketing');
   const leadsEl = document.getElementById('mx-meta-leads'); if(leadsEl) leadsEl.value=g('meta_leads');
   const reuEl = document.getElementById('mx-meta-reunioes'); if(reuEl) reuEl.value=g('meta_reunioes');
@@ -16412,11 +16421,26 @@ function showPBIPreview(url){
 }
 
 // ── SETTINGS ──────────────────────────────────────────────────────
+// Issue #33: na tela onde a meta é editada, o aviso quando a soma das cotas da Equipe não bate com ela.
+let MC_SOMA=undefined;
+function metaCotasTexto(soma,meta){
+  if(soma==null||!(meta>0))return '';
+  if(Math.abs(soma-meta)<0.01)return '';
+  return `As cotas dos vendedores (Equipe) somam R$${fmt(soma)}; esta meta é R$${fmt(meta)} (${soma>meta?'cotas acima':'cotas abaixo'} em R$${fmt(Math.abs(soma-meta))}). O Dashboard usa a meta da empresa.`;
+}
+async function metaCotasAviso(campo){
+  const el=document.getElementById(campo+'-cotas'),inp=document.getElementById(campo);if(!el||!inp)return;
+  if(currentUser?.role==='vendedor'){el.style.display='none';return;}
+  if(MC_SOMA===undefined){MC_SOMA=null;try{const r=await fetch('/api/metricas');if(r.ok){const m=await r.json();MC_SOMA=m&&m.meta?m.meta.soma_das_cotas:null;}}catch(_){}}
+  const t=metaCotasTexto(MC_SOMA,Number(String(inp.value).replace(',','.')));
+  el.textContent=t;el.style.display=t?'':'none';
+}
 async function loadSettings(){
   try{
     const s=await api('GET','/api/settings');
     if(s.pbi_url)document.getElementById('cfg-pbi').value=s.pbi_url;
     if(s.meta_mensal&&s.meta_definida!==false)document.getElementById('cfg-meta').value=s.meta_mensal;
+    MC_SOMA=undefined;metaCotasAviso('cfg-meta');
     if(s.wpp_phone_id)document.getElementById('cfg-wpp-pid').value=s.wpp_phone_id;
     preencherSegredo('cfg-wpp-token',!!s.wpp_token);
     preencherSegredo('cfg-hs',!!s.hubspot_token);
@@ -33680,13 +33704,15 @@ function aprCopiar(){
             + '<div style="width:44px;height:44px;background:#0c2a33;border-radius:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px"><i class="fa-solid fa-sliders" style="color:#22d3ee;font-size:18px"></i></div>'
             + '<p style="color:#22d3ee;font-weight:700;font-size:11px;letter-spacing:.1em;margin:0">CUSTOM</p>'
             + '<p style="color:var(--text-secondary);font-size:11.5px;margin:6px auto 10px;line-height:1.45" class="pl54-para">Monte o seu: marque só as funcionalidades que a sua operação usa.</p>'
-            + '<p class="pl54-preco">' + precoCurto(noCiclo(pers.base)) + '<span style="font-size:14px;font-weight:700">/' + (anual ? 'ano' : 'mês') + '</span></p>'
-            + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px">a partir de · a base, sem fidelidade</p>'
+            // Issue #33: o destaque é o piso (o mínimo que se paga por mês); a base aparece só como parte da conta.
+            + '<p style="color:var(--text-muted);font-size:11px;margin:0">a partir de</p>'
+            + '<p class="pl54-preco" data-pers-piso>' + precoCurto(noCiclo(pers.piso || 347)) + '<span style="font-size:14px;font-weight:700">/' + (anual ? 'ano' : 'mês') + '</span></p>'
+            + '<p style="color:var(--text-muted);font-size:11px;margin:0 0 16px" data-pers-base>base de ' + escH(reais(noCiclo(pers.base))) + ' (até ' + pers.vendedores + ' usuários) + os módulos que marcar · sem fidelidade</p>'
             + '<div class="pl54-feats">'
             + '<div class="plan-feat"><i class="fa-solid fa-star" style="color:#22d3ee"></i><span style="color:#22d3ee;font-weight:700">' + (pers.itens || []).filter(function (i) { return i.chave !== 'ia'; }).length + ' funcionalidades avulsas: marque só as que usa</span></div>'
             + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Até ' + pers.vendedores + ' usuários (+ ' + escH(reais(noCiclo(pers.avulso))) + '/' + (anual ? 'ano' : 'mês') + ' por usuário extra)</span></div>'
             + (pers.base_itens || []).map(function (t) { return '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>' + escH(t) + '</span></div>'; }).join('')
-            + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Mínimo de ' + escH(reais(noCiclo(pers.piso || 347))) + '/' + (anual ? 'ano' : 'mês') + ' · implantação de ' + escH(reais(pers.implantacao || 1497)) + ', única (abatida no anual)</span></div>'
+            + '<div class="plan-feat"><i class="fa-solid fa-check ok"></i><span>Implantação de ' + escH(reais(pers.implantacao || 1497)) + ', única (abatida no anual)</span></div>'
             + (meu ? '<div class="plan-feat"><i class="fa-solid fa-star" style="color:#22d3ee"></i><span style="color:#22d3ee;font-weight:700">Hoje você tem ' + n + (n === 1 ? ' item' : ' itens') + '</span></div>' : '')
             + '</div>'
             + '<button class="btn-p" id="plan-personalizado-btn" style="width:100%;padding:10px;justify-content:center" onclick="pl54AbrirTabela()">' + (meu ? 'Mudar o meu Custom' : 'Montar o meu plano') + '</button>'
@@ -34142,8 +34168,8 @@ function aprCopiar(){
         ver($('cfg-ia-uso'), false);
         const linha = $('joe-ia-uso');
         if (!linha) return;
-        linha.textContent = r.conectada ? 'IA: a conta de IA da sua empresa' + (r.conta ? ' (' + r.conta + ')' : '') : 'IA desligada: falta conectar a conta de IA da empresa';
-        linha.classList.toggle('alerta', !r.conectada);
+        linha.textContent = r.conectada ? 'IA: a conta de IA da sua empresa' + (r.conta ? ' (' + r.conta + ')' : '') : 'IA do JOE, com as conversas do plano (conectar a IA da empresa é opcional)';
+        linha.classList.toggle('alerta', false);
         if (!r.conectada) {
             const a = document.createElement('a'); a.href = '#'; a.textContent = 'Conectar';
             a.addEventListener('click', function (e) { e.preventDefault(); window.joeConectarMinhaIa(); });

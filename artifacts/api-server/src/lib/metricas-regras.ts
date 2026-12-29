@@ -47,11 +47,33 @@ export type Metricas = {
   ritmo: Ritmo;
   projecao: { no_ritmo: number; com_funil: number; funil_aberto_ponderado: number };
   /** Um por vendedor da Equipe e, na visão da empresa, a linha "Sem dono" (id null) com o que não é de ninguém da Equipe: a soma fecha com a receita do mês. */
-  por_vendedor: { id: number | null; nome: string; receita_mes: number; fechado_crm: number; vendas_avulsas: number; cota: number | null; pct_da_cota: number | null; negocios_sem_dono?: number }[];
+  por_vendedor: { id: number | null; nome: string; receita_mes: number; fechado_crm: number; vendas_avulsas: number; cota: number | null; pct_da_cota: number | null; negocios_sem_dono?: number; negocios_sem_dono_total?: number }[];
   mrr: { valor: number; rotulo: string; informado_em: string | null } | null;
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Issue #33: a regra única de "sem dono", a mesma no Ranking, no Dashboard e
+ * no Kanban. Sem dono = sem vendedor, ou de quem saiu da Equipe; o perdido
+ * não conta. Separa em abertos (numa etapa que não é ganho nem perda), ganhos
+ * e sem etapa — o total é a soma dos três.
+ */
+export function separarSemDono(
+  negocios: readonly { sellerId: number | null; listId: number | null; estagio: string }[],
+  daEquipe: ReadonlySet<number>, ganhoIds: ReadonlySet<number>, perdaIds: ReadonlySet<number>,
+): { total: number; abertos: number; ganhos: number; sem_etapa: number } {
+  const out = { total: 0, abertos: 0, ganhos: 0, sem_etapa: 0 };
+  for (const l of negocios) {
+    if (l.sellerId != null && daEquipe.has(l.sellerId)) continue;
+    if (l.listId != null && perdaIds.has(l.listId)) continue;
+    out.total++;
+    if (ehGanho(l, ganhoIds)) out.ganhos++;
+    else if (l.listId == null) out.sem_etapa++;
+    else out.abertos++;
+  }
+  return out;
+}
 const chaveDoMes = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 
 /** "2026-12" → o mês; inválido → null. */
@@ -149,8 +171,8 @@ export function metricasDoMes(e: {
     const f = r2(ganhosDoMes.filter((l) => l.sellerId == null || !daEquipe.has(l.sellerId)).reduce((s, l) => s + l.valor, 0));
     const a = r2(vendasDoMes.filter((x) => !daEquipe.has(x.sellerId)).reduce((s, x) => s + x.valor, 0));
     // Validação do Charlie: a linha aparece sempre que houver negócio aberto sem dono, mesmo com a receita do mês zerada.
-    const semDonoAbertos = negocios.filter((l) => (l.sellerId == null || !daEquipe.has(l.sellerId)) && l.listId != null && !ganhoIds.has(l.listId) && !perdaIds.has(l.listId) && !ehGanho(l, ganhoIds)).length;
-    if (f + a > 0 || semDonoAbertos > 0) porVendedor.push({ id: null, nome: "Sem dono", receita_mes: r2(f + a), fechado_crm: f, vendas_avulsas: a, cota: null, pct_da_cota: null, negocios_sem_dono: semDonoAbertos });
+    const sd = separarSemDono(negocios, daEquipe, ganhoIds, perdaIds);
+    if (f + a > 0 || sd.abertos > 0) porVendedor.push({ id: null, nome: "Sem dono", receita_mes: r2(f + a), fechado_crm: f, vendas_avulsas: a, cota: null, pct_da_cota: null, negocios_sem_dono: sd.abertos, negocios_sem_dono_total: sd.total });
   }
 
   return {
