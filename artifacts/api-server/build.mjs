@@ -19,6 +19,10 @@ async function buildAll() {
     platform: "node",
     bundle: true,
     format: "esm",
+    // Melhorias-127: a Hostinger (LiteSpeed) carrega o server.js com require(), e require() não aceita
+    // um bundle com await no topo do módulo (ERR_REQUIRE_ASYNC_MODULE: o site não liga). Com isto,
+    // um await no topo de qualquer arquivo quebra o BUILD, antes de chegar ao hPanel.
+    supported: { "top-level-await": false },
     outdir: distDir,
     outExtension: { ".js": ".mjs" },
     logLevel: "info",
