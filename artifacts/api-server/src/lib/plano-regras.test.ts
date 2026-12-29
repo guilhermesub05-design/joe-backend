@@ -215,7 +215,7 @@ const MENU: { aba: string; recurso: string | null; minimo: "free" | "standard" |
   { aba: "suporte",   recurso: "suporte",      minimo: "standard" },
   { aba: "whatsapp",  recurso: "whatsapp",     minimo: "standard" },
   // Essential R$ 297: o JOE AI, Propostas, E-mail, Equipe e metas.
-  { aba: "b2bai",     recurso: "b2bai",        minimo: "pro" },
+  { aba: "b2bai",     recurso: "b2bai",        minimo: "business" },  // #37: campanhas no Pro
   { aba: "team",      recurso: "team",         minimo: "pro" },
   { aba: "ranking",   recurso: "ranking",      minimo: "pro" },
   { aba: "caixa",     recurso: "caixa",        minimo: "pro" },
@@ -233,7 +233,7 @@ const MENU: { aba: string; recurso: string | null; minimo: "free" | "standard" |
   { aba: "analytics",  recurso: "analytics_bi", minimo: "business" },
   { aba: "marketing",  recurso: "marketing",   minimo: "business" },
   { aba: "hubspot",    recurso: "integracoes", minimo: "business" },
-  { aba: "funil",      recurso: "funil",       minimo: "business" },
+  { aba: "funil",      recurso: "funil",       minimo: "pro" },  // #37: o agente no Essential
   // Scale R$ 897: Copilot, CS, Contratos, a marca própria e o portal do cliente.
   { aba: "copilot",    recurso: "copilot",     minimo: "ultra" },
   { aba: "cs",         recurso: "cs",          minimo: "ultra" },

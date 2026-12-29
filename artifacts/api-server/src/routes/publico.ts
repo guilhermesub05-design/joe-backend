@@ -39,7 +39,12 @@ router.get("/publico/planos", async (_req, res): Promise<void> => {
     teste: { plano: TESTE_DO_CADASTRO.plano, nome: NOME_PLANO[TESTE_DO_CADASTRO.plano], dias: TESTE_DO_CADASTRO.dias },
     anual: { meses_pagos: MESES_PAGOS_NO_ANUAL },
     tokens_por_plano: tokensPorPlano(),
-    personalizado: v.personalizado,
+    // Grade enxuta (#37): o Custom é sob consulta — sem preço público (base, piso, módulos e implantação ficam
+    // na negociação interna, no app e no Command Center).
+    personalizado: v.personalizado ? {
+      sob_consulta: true, vendedores: v.personalizado.vendedores, conversas: v.personalizado.conversas,
+      base_itens: v.personalizado.base_itens, modulos: v.personalizado.itens.map((i) => ({ chave: i.chave, nome: i.nome, detalhe: i.detalhe })),
+    } : null,
     enterprise: v.enterprise,
   });
 });
@@ -188,6 +193,8 @@ router.get("/publico/dominio/eco", (_req, res): void => {
 // Issue #17: o montador do Custom com o preço em tempo real, o piso, a sugestão de plano fechado e a
 // implantação. Sem login: o site e a tela de Planos usam o mesmo cálculo da cobrança.
 router.post("/publico/personalizado/preco", async (req, res): Promise<void> => {
+  // Grade enxuta (#37): sem preço público do Custom — o cálculo continua na cobrança e no app, para o consultor.
+  if (!req.user) { res.status(410).json({ error: "O Custom é sob consulta: fale com o consultor do JOE.", sob_consulta: true }); return; }
   const matriz = await matrizDePlanos().catch(() => undefined);
   const modulos = lerModulos(req.body?.modulos, false) ?? {};
   const extras = lerAvulsos(req.body?.extras) ?? 0;

@@ -35,8 +35,8 @@ test("avisos aos 80% e aos 100%: o nível da carteira", () => {
 });
 
 test("teto: acabou a franquia, a IA para com a frase do pacote extra; o teto da gestão segura o mês", () => {
-  assert.match(recadoSemSaldo(), /compre \+250 conversas por R\$\s30,00/u); assert.match(recadoSemSaldo(), /resto do JOE continua/);
-  assert.deepEqual(pacoteDeRecarga(), { tokens: 1_000_000, centavos: 3000 }, "+250 conversas por R$ 30");
+  assert.match(recadoSemSaldo(), /compre \+250 conversas por R\$\s39,00/u); assert.match(recadoSemSaldo(), /resto do JOE continua/);
+  assert.deepEqual(pacoteDeRecarga(), { tokens: 1_000_000, centavos: 3900 }, "+250 conversas por R$ 39 (#37)");
   assert.equal(MAX_PACOTES_NO_MES, 10);
   assert.equal(bateuTetoDaGestao(399 * 4000, 400), false);
   assert.equal(bateuTetoDaGestao(400 * 4000, 400), true);

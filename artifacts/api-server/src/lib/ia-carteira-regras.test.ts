@@ -14,10 +14,10 @@ describe("os créditos de IA", () => {
     assert.deepEqual(tokensPorPlano("standard=2000000, pro=abc,xyz=5"), { free: 0, standard: 2_000_000, pro: 1_200_000, business: 4_000_000, ultra: 10_000_000 });
     assert.deepEqual(tokensPorPlano(undefined), TOKENS_POR_PLANO);
   });
-  it("o pacote: +1 milhão por R$ 30, ou o da variável", () => {
-    assert.deepEqual(pacoteDeRecarga(undefined), { tokens: 1_000_000, centavos: 3000 });
+  it("o pacote (grade enxuta, #37): +1 milhão (250 conversas) por R$ 39, ou o da variável", () => {
+    assert.deepEqual(pacoteDeRecarga(undefined), { tokens: 1_000_000, centavos: 3900 });
     assert.deepEqual(pacoteDeRecarga("2000000:5000"), { tokens: 2_000_000, centavos: 5000 });
-    assert.deepEqual(pacoteDeRecarga("0:10"), { tokens: 1_000_000, centavos: 3000 });
+    assert.deepEqual(pacoteDeRecarga("0:10"), { tokens: 1_000_000, centavos: 3900 });
   });
   it("o ciclo é o mês de Brasília, e renova no dia 1º", () => {
     assert.equal(cicloDe(new Date("2026-12-01T02:00:00Z")), "2026-11");
@@ -57,7 +57,7 @@ describe("os créditos de IA", () => {
   });
   it("o recado do bloqueio diz o que fazer e que o resto continua", () => {
     const r = recadoSemSaldo();
-    assert.match(r, /\+250 conversas por R\$\s?30,00/);
+    assert.match(r, /\+250 conversas por R\$\s?39,00/);
     assert.match(r, /continua funcionando/);
   });
 });

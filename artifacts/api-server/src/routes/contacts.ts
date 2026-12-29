@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
 import { db, contactsTable, leadsTable, auditLogsTable, sellersTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
+import { negociosPorContato } from "../lib/contatos-negocios-regras";
 import { alcance, condDoAlcance, vendedorDoQueSeCria } from "../lib/alcance";
 
 // A base de clientes é da empresa: todo mundo consulta. Mudar e apagar, o
@@ -30,7 +31,11 @@ function formatContact(c: typeof contactsTable.$inferSelect) {
 router.get("/contacts", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const contacts = await db.select().from(contactsTable).where(eq(contactsTable.ownerId, oid)).orderBy(desc(contactsTable.createdAt));
-  res.json(contacts.map(formatContact));
+  // Issue #37: os negócios de cada contato contados aqui, de uma vez (vínculo, e-mail, telefone ou empresa).
+  const negocios = await db.select({ id: leadsTable.id, contactId: leadsTable.contactId, email: leadsTable.email, telefone: leadsTable.telefone, empresa: leadsTable.empresa })
+    .from(leadsTable).where(eq(leadsTable.ownerId, oid));
+  const conta = negociosPorContato(contacts, negocios);
+  res.json(contacts.map((c) => ({ ...formatContact(c), negocios: conta.get(c.id) ?? 0 })));
 });
 
 // POST /contacts — cadastrar cliente

@@ -6,7 +6,7 @@ import { lerDecimal } from "../lib/precificacao-regras";
 import { saudeDaImplantacao, nomeDaFase, SENTIMENTOS } from "../lib/cs-regras";
 import {
   proximaRenovacao, engajamento, lerSinais, mediana, mesesDeCasa, diasEntreDatas, dataBr, lerAtualizacaoConta, lerContato,
-  resumoDaCarteira, textoDoRadar, lerRadarDaIa, RADAR_SISTEMA, ESQUEMA_DO_RADAR, type ContaParaIa, reguaDoRisco,
+  resumoDaCarteira, textoDoRadar, lerRadarDaIa, RADAR_SISTEMA, ESQUEMA_DO_RADAR, type ContaParaIa, reguaDoRisco, alinharComImplantacao,
 } from "../lib/carteira-regras";
 import { generateJsonFromParts, geminiUserError, isGeminiConfigured } from "../lib/gemini";
 import { comBatimento } from "../lib/batimentos";
@@ -84,7 +84,9 @@ function paraTela(l: Linha, hoje: string, agora: Date, med: number) {
   const cs = l.cs_id && l.cs_fase && l.cs_fase_desde && l.cs_ganho_em
     ? saudeDaImplantacao({ fase: l.cs_fase, faseDesde: l.cs_fase_desde, ganhoEm: l.cs_ganho_em, ultimoContatoEm: l.cs_ultimo, sentimento: l.cs_sentimento, kickoffEm: l.cs_kickoff }, agora)
     : null;
-  const leitura = lerSinais({ status: l.status, sentimento: l.sentimento, mrrCentavos, ganhoDia: l.ganho_dia, renovacao, engaj, csFase: l.cs_fase, csNivel: cs?.nivel ?? null, csScore: cs?.score ?? null }, hoje, med);
+  const leitura = alinharComImplantacao(
+    lerSinais({ status: l.status, sentimento: l.sentimento, mrrCentavos, ganhoDia: l.ganho_dia, renovacao, engaj, csFase: l.cs_fase, csNivel: cs?.nivel ?? null, csScore: cs?.score ?? null }, hoje, med),
+    l.status === "ativo" && cs && l.cs_fase !== "adocao" ? cs.nivel : null);
   return {
     id: l.id, lead_id: l.lead_id, cliente: l.cliente, contato: l.contato, mrr_centavos: mrrCentavos,
     responsavel: l.responsavel_id && l.responsavel_nome ? { id: l.responsavel_id, nome: l.responsavel_nome } : null,

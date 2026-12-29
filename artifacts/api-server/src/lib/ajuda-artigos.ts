@@ -47,7 +47,7 @@ export const ARTIGOS: readonly Artigo[] = [
   },
   {
     id: "ia-pacote", tema: "ia", titulo: "Acabou a franquia de IA: pacote extra",
-    texto: "Na tela Minha IA, compre o pacote extra: +250 conversas por R$ 30, até 10 pacotes por mês. Ao bater o teto, a IA para de responder com aviso, e o atendimento humano continua normal.",
+    texto: "Na tela Minha IA, compre o pacote extra: +250 conversas por R$ 39, até 10 pacotes por mês. Ao bater o teto, a IA para de responder com aviso, e o atendimento humano continua normal.",
   },
   {
     id: "ia-propria", tema: "ia", titulo: "Usar a chave de IA da própria empresa",
@@ -86,13 +86,22 @@ type CustomParaAjuda = { base: number; vendedores: number; conversas?: number; p
 const reais = (v: number) => `R$ ${Number(v).toLocaleString("pt-BR")}`;
 
 /** "Starter (R$ 99): Tudo do Gratuito, Até 2 usuários, …" — uma linha por plano, com as linhas do card. */
-export function textoDosPlanos(cards: readonly CardParaAjuda[], custom?: CustomParaAjuda): string {
+export type ExtrasParaAjuda = { usuario: number; pacote: number; mesesAnual: number };
+export function textoDosPlanos(cards: readonly CardParaAjuda[], custom?: CustomParaAjuda, extras?: ExtrasParaAjuda): string {
   const linhas = cards.map((c) => `${c.nome} (${c.preco ? `${reais(c.preco)}/mês` : "grátis"}): ${c.itens.map((i) => i.t).join("; ")}.`);
-  if (custom) linhas.push(`Custom (a partir de ${reais(custom.piso ?? custom.base)}/mês): base de ${reais(custom.base)} com até ${custom.vendedores} usuários, mais os módulos que você escolher, com ${(custom.conversas ?? 500).toLocaleString("pt-BR")} conversas de IA por mês.`);
+  // Grade enxuta (#37): o Custom e o Enterprise são sob consulta (sem preço público); os extras valem para todos.
+  if (custom) linhas.push(`Custom (sob consulta, com o consultor): montado por módulos, até ${custom.vendedores} usuários na base, com ${(custom.conversas ?? 500).toLocaleString("pt-BR")} conversas de IA por mês.`);
+  linhas.push("Enterprise (sob consulta): acima do Scale, combinado com a equipe do JOE.");
+  if (extras) linhas.push(`Extras: usuário extra ${reais(extras.usuario)}/mês; pacote extra de IA +250 conversas por ${reais(extras.pacote)}; no anual, 12 meses pelo preço de ${extras.mesesAnual}; o custo da Meta (WhatsApp oficial) é sempre repassado, com estimativa antes.`);
   return linhas.join("\n");
 }
 
 /** Os artigos com o dos planos montado da vitrine em vigor (o resto é fixo). */
-export function artigosEmVigor(vitrine: { planos: readonly CardParaAjuda[]; personalizado?: CustomParaAjuda }): Artigo[] {
-  return ARTIGOS.map((a) => (a.id === "planos" ? { ...a, texto: textoDosPlanos(vitrine.planos, vitrine.personalizado) } : a));
+export function artigosEmVigor(vitrine: { planos: readonly CardParaAjuda[]; personalizado?: CustomParaAjuda }, extras?: ExtrasParaAjuda): Artigo[] {
+  return ARTIGOS.map((a) => {
+    if (a.id === "planos") return { ...a, texto: textoDosPlanos(vitrine.planos, vitrine.personalizado, extras) };
+    // O preço do pacote extra é o da cobrança (não um número escrito à mão).
+    if (a.id === "ia-pacote" && extras) return { ...a, texto: a.texto.replace(/R\$ \d+(,\d{2})?/, reais(extras.pacote)) };
+    return a;
+  });
 }

@@ -56,8 +56,8 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
   propostas: "Propostas comerciais ilimitadas",
   contratos: "Contratos com assinatura",
   produtos: "Catálogo de produtos com a Precificação Dinâmica",
-  whatsapp: "Disparo por WhatsApp (conexão real via QR)",
-  funil: "Automações do funil e o Agente no WhatsApp",
+  whatsapp: "WhatsApp manual (conexão por QR de reserva, com aviso de risco)",
+  funil: "Agente de IA no WhatsApp (API oficial) e as automações do funil",
   chat: "Chat da equipe (War Room)",
   integracoes: "Integração HubSpot",
   analytics_bi: "Analytics BI: CAC, LTV, ROI e Win Rate",
@@ -79,12 +79,13 @@ export const TEXTOS_PADRAO: Record<Recurso, string> = {
 // Issue #17 (tabela 2027): os cards de venda são Essential (chave "pro"), Pro ("business") e Scale ("ultra").
 export const PLANOS_PADRAO: Record<Plano, TextoDoCard> = {
   // Reformulação PME (#17, 26/12/2026).
-  free: { para: "Para conhecer o JOE: o funil e a agenda.", extras: [] },
-  standard: { para: "O básico para organizar as vendas: até 2 usuários.", extras: ["Follow-ups com lembrete na Agenda"] },
-  pro: { para: "Para o time vender com processo e a IA junto: até 3 usuários.", extras: ["Score de qualificação de leads", "Perfil DISC da equipe"] },
+  // Grade enxuta (#37, 29/12/2026).
+  free: { para: "Para começar de graça: o funil, os contatos e a agenda.", extras: [] },
+  standard: { para: "O básico para organizar as vendas: até 2 usuários e o WhatsApp manual.", extras: [] },
+  pro: { para: "O plano principal: o time vendendo com processo e o agente de IA junto, até 3 usuários.", extras: ["Score de qualificação de leads", "Perfil DISC da equipe"] },
   business: {
-    para: "Para a empresa em crescimento que quer o caixa e a margem à vista: até 8 usuários.",
-    extras: ["*14 dias grátis para testar", "*Agente WhatsApp: o JOE conversa com o lead e passa para o vendedor", "Power BI Dashboard", "Auditoria LGPD completa"],
+    para: "Para a empresa em crescimento que quer o caixa, a margem e as campanhas à vista: até 8 usuários.",
+    extras: ["*14 dias grátis para testar", "Power BI Dashboard", "Auditoria LGPD completa"],
   },
   ultra: {
     para: "Para a operação estruturada, com a sua marca: até 15 usuários.",
@@ -109,7 +110,9 @@ export const PRECOS_DOS_PLANOS_PADRAO: PrecosDosPlanos = {
  * funcionalidades e os preços dos módulos) continua o que foi gravado.
  */
 // Reformulação PME (#17, 26/12/2026): "2027b" — a configuração gravada antes (preços, cotas, tokens, cards) não vale mais.
-export const TABELA_DOS_PRECOS = "2027b";
+// Grade enxuta (#37, "2027c"): a configuração gravada antes dela deixa de valer para os preços, cotas, destaque,
+// frases dos cards e franquias — passam à grade aprovada (os preços avulsos do Custom e as linhas de funcionalidade ficam).
+export const TABELA_DOS_PRECOS = "2027c";
 /** A configuração GRAVADA antes da tabela 2027: sem os preços, as cotas, o destaque e as frases dos cards de antes. */
 export const IA_EM_CONVERSAS = "conversas";
 export function semATabelaAntiga(v: unknown): unknown {
@@ -120,7 +123,7 @@ export function semATabelaAntiga(v: unknown): unknown {
 }
 
 export const CONFIG_PADRAO: ConfigDosPlanos = {
-  cotas: COTAS, tokens: { ...TOKENS_POR_PLANO }, textos: TEXTOS_PADRAO, planos: PLANOS_PADRAO, popular: "business", tabela: TABELA_DOS_PRECOS, ia: IA_EM_CONVERSAS,
+  cotas: COTAS, tokens: { ...TOKENS_POR_PLANO }, textos: TEXTOS_PADRAO, planos: PLANOS_PADRAO, popular: "pro", tabela: TABELA_DOS_PRECOS, ia: IA_EM_CONVERSAS,
   enterprise: ENTERPRISE_PADRAO, precos: PRECOS_PADRAO, precosDosPlanos: PRECOS_DOS_PLANOS_PADRAO,
 };
 

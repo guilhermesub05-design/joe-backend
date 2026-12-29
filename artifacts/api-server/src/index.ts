@@ -5,7 +5,7 @@ import { ligarDominios } from "./lib/dominio";
 import { contextoIa } from "./lib/ia-carteira";
 import { migrarPlanosM54 } from "./lib/planos-m54";
 import { migrarPlanosPme } from "./lib/planos-pme";
-import { migrarGratuitoIsca, corrigirDatasDaCarteira } from "./lib/planos-coerencia";
+import { migrarGratuitoIsca, corrigirDatasDaCarteira, migrarGradeEnxuta } from "./lib/planos-coerencia";
 import { migrarHistoricoB2 } from "./lib/historico-b2";
 import { migrarSuporteB10, ligarChecadorDoSuporte } from "./lib/suporte";
 import { aposentarAvisoAntigoDaIa } from "./lib/ia-carteira";
@@ -209,6 +209,8 @@ const httpServer = app.listen(port, async (err) => {
         await migrarPlanosPme();
         // Issue #35: o Gratuito volta como isca (os Contatos entram nele na matriz gravada; uma vez só).
         await migrarGratuitoIsca();
+        // Grade enxuta (#37): o agente no Essential e as campanhas no Pro, com herança para quem já paga (uma vez só).
+        await migrarGradeEnxuta();
         await corrigirDatasDaCarteira().catch(() => 0);
         // Issue #4 (B2): o importado aberto e antigo vai para o Histórico, com aviso e desfazer (uma vez só).
         await migrarHistoricoB2();

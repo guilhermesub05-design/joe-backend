@@ -8,9 +8,8 @@
 // Planos do app — um teste confere as três coisas juntas.
 // ─────────────────────────────────────────────────────────────────────────────
 import { PLANOS, NOME_PLANO, RECURSOS, planosDoRecurso, TETO_DE_NEGOCIOS_ATIVOS, type Cotas, type Matriz, type Plano, type Recurso } from "./plano-regras.ts";
-import { CONVERSAS_DO_PERSONALIZADO, CONVERSAS_NO_TESTE } from "./ia-carteira-regras.ts";
+import { CONVERSAS_DO_PERSONALIZADO, CONVERSAS_NO_TESTE, TOKENS_POR_CONVERSA } from "./ia-carteira-regras.ts";
 import { PRECO_MENSAL, PRECO_VENDEDOR_AVULSO, PLANOS_NA_VITRINE, precoNoCiclo, vendeAvulsos } from "./cobranca-regras.ts";
-import { limitesDeIa } from "./ia-limite-regras.ts";
 import { CONFIG_PADRAO, type ConfigDosPlanos } from "./planos-config-regras.ts";
 
 /**
@@ -103,7 +102,9 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
   const tem = (p: Plano) => ordem.filter((r) => planosDoRecurso(r, matriz).includes(p));
   const texto = (r: Recurso) => cfg.textos[r] ?? RECURSOS[r].nome;
   const reunioes = (n: number | null) => `${texto("copilot")} — ${n === null ? "reuniões ilimitadas" : `${n} ${n === 1 ? "reunião" : "reuniões"} por mês`}`;
-  const ia = limitesDeIa();
+  // Issue #37: a franquia do card é a MESMA que a cobrança e a Minha IA usam (os tokens do plano em conversas),
+  // não a variável JOE_IA_LIMITE — foi dela que saiu o "Essential com 100 conversas" da 127.
+  const ia = Object.fromEntries(PLANOS.map((p) => [p, Math.floor((cfg.tokens[p] ?? 0) / TOKENS_POR_CONVERSA)])) as Record<Plano, number>;
   // Issue #35: o Gratuito volta à vitrine como isca (não se assina: é a conta grátis); os pagos são os à venda.
   const naVitrine = (p: Plano) => p === "free" || (PLANOS_NA_VITRINE as readonly string[]).includes(p);
   return PLANOS.map((p, i) => {

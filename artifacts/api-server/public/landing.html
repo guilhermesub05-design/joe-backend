@@ -709,7 +709,7 @@
         const avulso = p.avulso && p.cotas.vendedores !== null ? `<p class="pc-nota">Vendedor avulso: + ${esc(reais(noCiclo(p.avulso)))}/${por()} cada, além dos ${p.cotas.vendedores}.</p>` : "";
         const fora = (p.fora || []).map((t) => `<li>${esc(t)}</li>`).join("");
         return `<article class="pc-card${p.popular ? " pc-pop" : ""}" aria-label="Plano ${esc(p.nome)}">
-            ${p.popular ? '<span class="pc-selo">Mais popular</span>' : ""}
+            ${p.popular ? '<span class="pc-selo">Plano principal</span>' : ""}
             <h3 class="pc-nome">${esc(p.nome)}</h3>
             <p class="pc-para">${esc(p.para)}</p>
             <p class="pc-preco"><b>${esc(reais(preco))}</b>${pago ? `<span>/${por()}</span>` : ""}</p>
@@ -720,17 +720,19 @@
             ${fora ? `<p class="pc-fora-tit">Não inclui${p.fora_no ? ` (vem no ${esc(p.fora_no)})` : ""}:</p><ul class="pc-lista pc-fora" aria-label="Não inclui">${fora}</ul>` : ""}
           </article>`;
       };
+      // Grade enxuta (#37): o Custom é sob consulta com o consultor — sem preço público (piso, base, módulos e
+      // implantação ficam na negociação interna). Mesmo desenho do Enterprise.
       const cardDoPersonalizado = (d) => {
         const pers = d.personalizado;
         if (!pers) return "";
-        const n = (pers.itens || []).filter((i) => i.chave !== "ia").length;
+        const falar = contato ? `mailto:${encodeURIComponent(contato)}?subject=${encodeURIComponent("JOE Custom")}` : "/login#cadastro";
         return `<article class="pc-card pc-pers" aria-label="Plano Custom">
             <h3 class="pc-nome">Custom</h3>
-            <p class="pc-para">Monte o seu: marque só as funcionalidades que a sua operação usa.</p>
-            <p class="pc-preco"><b>${esc(reais(noCiclo(pers.piso || pers.base)))}</b><span>/${por()}</span></p>
-            <p class="pc-nota">a partir de · base de ${esc(reais(noCiclo(pers.base)))} + os módulos</p>
-            <button type="button" class="pc-cta" data-abrir="pers">Montar o meu plano</button>
-            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} usuários (+ ${esc(reais(noCiclo(pers.avulso || 39)))}/${por()} por usuário extra)</li><li>Mínimo de ${esc(reais(noCiclo(pers.piso || 347)))}/${por()}</li><li>Implantação de ${esc(reais(pers.implantacao || 1497))}, única (abatida no plano anual)</li><li>${n} funcionalidades avulsas para escolher</li><li>IA do JOE: ${Number(pers.conversas || 500).toLocaleString("pt-BR")} conversas por mês</li></ul>
+            <p class="pc-para">Monte o seu com o consultor: só as funcionalidades que a sua operação usa.</p>
+            <p class="pc-preco"><b>Sob consulta</b></p>
+            <p class="pc-nota">montado por módulos, com o consultor do JOE</p>
+            <a class="pc-cta" href="${esc(falar)}">Falar com o consultor</a>
+            <ul class="pc-lista"><li>Base: ${esc((pers.base_itens || []).join(", "))}</li><li>Até ${pers.vendedores} usuários</li><li>IA do JOE: ${Number(pers.conversas || 500).toLocaleString("pt-BR")} conversas por mês</li><li>Os módulos que você escolher, com a implantação acompanhada</li></ul>
           </article>`;
       };
       const cardDoEnterprise = (d) => {

@@ -41,9 +41,9 @@ export function tokensPorPlano(variavel: string | undefined = process.env.IA_TOK
   return r;
 }
 
-/** O pacote avulso: +1 milhão de tokens por R$ 30 (IA_PACOTE="1000000:3000" muda). */
+/** O pacote avulso: +250 conversas (1 milhão de tokens) por R$ 39 — grade enxuta, #37 (IA_PACOTE="1000000:3900" muda). */
 export type Pacote = { tokens: number; centavos: number };
-export const PACOTE_PADRAO: Pacote = { tokens: 1_000_000, centavos: 3000 };
+export const PACOTE_PADRAO: Pacote = { tokens: 1_000_000, centavos: 3900 };
 export function pacoteDeRecarga(variavel: string | undefined = process.env.IA_PACOTE): Pacote {
   const [t, c] = String(variavel ?? "").split(":").map((s) => Number(s.trim()));
   return Number.isSafeInteger(t) && t > 0 && Number.isSafeInteger(c) && c > 0 ? { tokens: t, centavos: c } : { ...PACOTE_PADRAO };

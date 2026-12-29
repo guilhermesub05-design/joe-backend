@@ -21,16 +21,19 @@ describe("a vitrine dos planos (a tela de Planos e o site)", () => {
     assert.equal(free!.teto_negocios, 30);
     assert.equal(std!.base, "free", "o Starter tem tudo o que o Gratuito tem");
     assert.ok(std!.novos.includes("Disparo por WhatsApp") && std!.novos.includes("Suporte") && !std!.novos.includes("Contatos"));
+    assert.ok(linhas(std!).includes("WhatsApp manual (conexão por QR de reserva, com aviso de risco)") && linhas(std!).includes("Sem o agente de IA"));
     // O riscado diz de onde vem: "Não inclui (vem no Starter)".
     assert.equal(free!.fora_no, "Starter");
     assert.ok(free!.fora.length > 0);
     assert.equal(pro!.base, "standard");
-    assert.ok(pro!.novos.includes("Módulo JOE AI") && pro!.novos.includes("Propostas") && pro!.novos.includes("E-mail"));
+    // Grade enxuta (#37): o Essential tem o agente (funil), Propostas, Ranking e Equipe; as campanhas (JOE AI) são do Pro.
+    assert.ok(pro!.novos.includes("Funil de Vendas") && pro!.novos.includes("Propostas") && pro!.novos.includes("Ranking & Prêmios") && pro!.novos.includes("Equipe") && !pro!.novos.includes("Módulo JOE AI"));
+    assert.equal(pro!.popular, true, "o Essential é o plano principal");
     assert.equal(bus!.base, "pro");
-    assert.ok(bus!.novos.includes("Hub Financeiro") && bus!.novos.includes("Comissões") && bus!.novos.includes("Marketing & Tráfego"));
+    assert.ok(bus!.novos.includes("Hub Financeiro") && bus!.novos.includes("Comissões") && bus!.novos.includes("Marketing & Tráfego") && bus!.novos.includes("Módulo JOE AI"));
     assert.equal(ultra!.base, "business");
     assert.ok(ultra!.novos.includes("JOE Copilot") && ultra!.novos.includes("Contratos com assinatura") && ultra!.novos.includes("Marca própria (White-Label)"));
-    assert.equal(bus!.popular, true, "o Pro é o destaque");
+    assert.equal(bus!.popular, false, "grade enxuta (#37): o destaque é o Essential");
     assert.deepEqual([std!.cotas.usuarios, pro!.cotas.usuarios, bus!.cotas.usuarios, ultra!.cotas.usuarios], [2, 3, 8, 15]);
     assert.deepEqual([std!.conversas, pro!.conversas, bus!.conversas, ultra!.conversas], [0, 300, 1000, 2500]);
   });
