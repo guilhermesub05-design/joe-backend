@@ -2,10 +2,16 @@ import { Router, type IRouter, type Request } from "express";
 import { db, isDatabaseConfigured, leadsTable, sellersTable, auditLogsTable, settingsTable } from "@workspace/db";
 import { desc, inArray, eq, and } from "drizzle-orm";
 import { getModel, isGeminiConfigured, geminiUserError } from "../lib/gemini";
-import { isWppConnected, sendWppText } from "../lib/whatsapp";
+import { isWppConnected, sendWppText as sendWppTextBruto } from "../lib/whatsapp";
+import { comTipoDeEnvio } from "../lib/whatsapp-canal";
+import { MENSAGENS } from "../lib/whatsapp-canal-regras";
+import { oficialAtiva } from "../lib/whatsapp-oficial";
 import { ownerId } from "../lib/tenant";
 import { exigeRecurso } from "../lib/plano";
 import { alcance, condDoAlcance } from "../lib/alcance";
+
+// Issue #6: todo envio deste arquivo é do tipo "campanha" (lib/whatsapp-canal.ts).
+const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("campanha", () => sendWppTextBruto(...a));
 
 // ── Módulo b2b.ai — agente inteligente do Plano Pro ─────────────────
 // Rotas agrupadas sob /api/b2b/*
@@ -496,6 +502,11 @@ router.post("/b2b/disparo", async (req, res): Promise<void> => {
 
   if (leadIds.length === 0) { res.status(400).json({ error: "Selecione ao menos um lead para o disparo." }); return; }
   if (!mensagem) { res.status(400).json({ error: "A mensagem do disparo não pode ser vazia." }); return; }
+  // Issue #6: campanha só pela API oficial da Meta, em qualquer plano (o QR não dispara em massa).
+  if (!oficialAtiva(ownerId(req))) {
+    res.status(409).json({ error: MENSAGENS.precisa_oficial("campanha"), oficialNecessaria: true });
+    return;
+  }
   if (!isWppConnected(ownerId(req))) {
     res.status(400).json({ error: "WhatsApp não conectado. Conecte a sessão em WhatsApp antes de disparar." });
     return;

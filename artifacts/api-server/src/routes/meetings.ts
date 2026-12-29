@@ -3,10 +3,14 @@ import { eq, and, gte, desc, asc } from "drizzle-orm";
 import { db, meetingsTable, notificationsTable, leadsTable, sellersTable, auditLogsTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
 import { alcance, condDoAlcance, vendedorDoQueSeCria, type Alcance } from "../lib/alcance";
-import { isWppConnected, sendWppText } from "../lib/whatsapp";
+import { isWppConnected, sendWppText as sendWppTextBruto } from "../lib/whatsapp";
+import { comTipoDeEnvio } from "../lib/whatsapp-canal";
 import { sendEmailForOwner, isEmailConfiguredForOwner } from "../lib/email";
 import { sincronizarReuniao, apagarEvento, type ResultadoDoGoogle } from "../lib/google-agenda";
 import { duracaoValida } from "../lib/google-agenda-regras";
+
+// Issue #6: todo envio deste arquivo é do tipo "lembrete" (lib/whatsapp-canal.ts).
+const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("lembrete", () => sendWppTextBruto(...a));
 
 // O Google Agenda tem até 10 s; passando disso, a reunião segue e o evento chega em seguida.
 const comPrazo = <T,>(p: Promise<T>, ms: number, valor: T): Promise<T> => Promise.race([p, new Promise<T>((ok) => setTimeout(() => ok(valor), ms))]);

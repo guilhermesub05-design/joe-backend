@@ -12,7 +12,13 @@ import { vozDoCliente } from "../lib/voz-da-empresa";
 import { iniciarFunil, processarMensagem, gerarSussurroSeElegivel, registrarMensagem } from "../lib/funil/engine";
 import { isHandedOff, type FunilStage } from "../lib/funil/state-machine";
 import { emitToFunil } from "../lib/funil/realtime";
-import { isWppConnected, sendWppText, sendWppAudio } from "../lib/whatsapp";
+import { isWppConnected, sendWppText as sendWppTextBruto, sendWppAudio as sendWppAudioBruto } from "../lib/whatsapp";
+import { comTipoDeEnvio } from "../lib/whatsapp-canal";
+
+// Issue #6: todo envio deste arquivo é do tipo "agente" (lib/whatsapp-canal.ts).
+const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("agente", () => sendWppTextBruto(...a));
+// Issue #6: todo envio deste arquivo é do tipo "agente" (lib/whatsapp-canal.ts).
+const sendWppAudio = (...a: Parameters<typeof sendWppAudioBruto>) => comTipoDeEnvio("agente", () => sendWppAudioBruto(...a));
 
 const router: IRouter = Router();
 

@@ -229,3 +229,37 @@ export function mensagemDoErroDaMeta(codigo: number, titulo: string): string {
     default: return `A Meta recusou${titulo ? `: ${titulo}` : " o pedido"}${codigo ? ` (código ${codigo})` : ""}.`.slice(0, 300);
   }
 }
+
+// ── Issue #6: criar um modelo de texto pelo JOE ─────────────────────────────
+export type NovoModelo = { name: string; category: "MARKETING" | "UTILITY"; language: string; components: { type: "BODY"; text: string; example?: { body_text: string[][] } }[] };
+/**
+ * O modelo de texto simples que a gestão cria pelo JOE (fica "em análise" na
+ * Meta). Nome: minúsculas, números e "_" (o JOE converte o que der). Corpo com
+ * {{1}}, {{2}}... em ordem; cada variável precisa de um exemplo para a Meta aprovar.
+ */
+export function lerNovoModelo(b: Record<string, unknown>): { ok: true; m: NovoModelo } | { ok: false; erro: string } {
+  const name = String(b.nome ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 512);
+  const categoria = String(b.categoria ?? "").toUpperCase();
+  const language = String(b.idioma ?? "pt_BR").trim() || "pt_BR";
+  const text = String(b.texto ?? "").trim();
+  if (name.length < 3) return { ok: false, erro: "Dê um nome ao modelo (letras, números e _; ex.: abertura_contato)." };
+  if (categoria !== "MARKETING" && categoria !== "UTILITY") return { ok: false, erro: "Escolha a categoria: Marketing (ofertas, campanhas) ou Utilidade (confirmações, lembretes)." };
+  if (!/^[a-z]{2}(_[A-Z]{2})?$/.test(language)) return { ok: false, erro: "Idioma inválido (use pt_BR, en_US...)." };
+  if (text.length < 5 || text.length > 1024) return { ok: false, erro: "O texto do modelo precisa ter de 5 a 1.024 caracteres." };
+  const vars = [...text.matchAll(/\{\{(\d+)\}\}/g)].map((x) => Number(x[1]));
+  const n = vars.length ? Math.max(...vars) : 0;
+  for (let i = 1; i <= n; i++) if (!vars.includes(i)) return { ok: false, erro: `As variáveis vão em ordem: falta a {{${i}}}.` };
+  if (/^\s*\{\{\d+\}\}|\{\{\d+\}\}\s*$/.test(text)) return { ok: false, erro: "A Meta não aceita o texto começando ou terminando com uma variável." };
+  const exemplos = Array.isArray(b.exemplos) ? (b.exemplos as unknown[]).map((x) => String(x ?? "").trim()) : [];
+  if (n && exemplos.filter(Boolean).length < n) return { ok: false, erro: `Dê um exemplo para cada variável (${n}), para a Meta conseguir aprovar.` };
+  const body: NovoModelo["components"][number] = { type: "BODY", text, ...(n ? { example: { body_text: [exemplos.slice(0, n)] } } : {}) };
+  return { ok: true, m: { name, category: categoria, language, components: [body] } };
+}
+
+// ── Issue #6: Embedded Signup (atrás de chave) ──────────────────────────────
+export type ConfigEmbedded = { ligado: boolean; appId: string | null; configId: string | null };
+/** Ligado só com o app da Meta aprovado: META_APP_ID, META_ES_CONFIG_ID e META_APP_SECRET no servidor. */
+export function configDoEmbedded(env: Record<string, string | undefined>): ConfigEmbedded {
+  const appId = env.META_APP_ID?.trim() || null, configId = env.META_ES_CONFIG_ID?.trim() || null, segredo = env.META_APP_SECRET?.trim() || null;
+  return { ligado: !!(appId && configId && segredo), appId, configId };
+}

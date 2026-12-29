@@ -16,8 +16,10 @@ import { ownerId } from "../lib/tenant";
 import { ehGestao, type Papel } from "../lib/permissoes";
 import { exigeRecurso } from "../lib/plano";
 import { enderecoDoLink } from "../lib/esqueci-senha";
+import { empresaEhDemo, registrarSuprimido } from "../lib/envio-demo";
 import {
   ErroDaMeta, configurar, desligar, enviarTeste, escolherModelo, receberAvisoOficial, statusDaEmpresa, verificarEndereco,
+  criarModelo, embeddedSignup, concluirEmbedded,
 } from "../lib/whatsapp-oficial";
 
 // ── O aviso da Meta: público; quem prova que veio dela é a assinatura ───────
@@ -62,6 +64,16 @@ function responderErro(res: Response, err: unknown): void {
 }
 const operador = (req: Request) => req.user?.name ?? "Gestão";
 
+// Revisão do #32: demonstração não testa a API oficial, não cria modelo na Meta
+// nem faz o Embedded Signup — nada sai para fora; fica como ENVIO_SUPRIMIDO_DEMO.
+async function barradoNaDemo(req: Request, res: Response, oque: string): Promise<boolean> {
+  const oid = ownerId(req);
+  if (!(await empresaEhDemo(oid))) return false;
+  await registrarSuprimido({ canal: "whatsapp", empresa: oid, motivo: "empresa_demo", resumo: oque, destinatarios: 1 });
+  res.status(403).json({ error: "Na demonstração o JOE não fala com a Meta: o teste, os modelos e a conexão com a Meta ficam desligados.", demo: true });
+  return true;
+}
+
 router.get("/whatsapp/oficial", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
   if (!daGestao(req, res)) return;
   res.setHeader("Cache-Control", "no-store");
@@ -83,8 +95,33 @@ router.put("/whatsapp/oficial/modelo", exigeRecurso("whatsapp"), async (req, res
   catch (err) { responderErro(res, err); }
 });
 
+// Issue #6: criar um modelo de texto (vai para aprovação da Meta).
+router.post("/whatsapp/oficial/modelos", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  if (await barradoNaDemo(req, res, "criar modelo na API oficial")) return;
+  try { res.json(await criarModelo({ empresa: ownerId(req), operador: operador(req), dados: (req.body ?? {}) as Record<string, unknown>, base: base(req) })); }
+  catch (err) { responderErro(res, err); }
+});
+
+// Issue #6: a conexão com um clique (Embedded Signup), atrás de chave: só com o app da Meta aprovado.
+router.get("/whatsapp/oficial/embedded", exigeRecurso("whatsapp"), (req, res): void => {
+  if (!daGestao(req, res)) return;
+  const c = embeddedSignup();
+  res.json({ ligado: c.ligado, appId: c.ligado ? c.appId : null, configId: c.ligado ? c.configId : null });
+});
+router.post("/whatsapp/oficial/embedded", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!quemMuda(req, res)) return;
+  if (await barradoNaDemo(req, res, "conexão com a Meta (Embedded Signup)")) return;
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const code = String(b.code ?? "").trim(), wabaId = String(b.waba_id ?? "").replace(/\D/g, ""), phoneNumberId = String(b.phone_number_id ?? "").replace(/\D/g, "");
+  if (!code || !wabaId || !phoneNumberId) { res.status(400).json({ error: "A Meta não devolveu os dados da conta. Tente de novo." }); return; }
+  try { res.json(await concluirEmbedded({ empresa: ownerId(req), operador: operador(req), code, wabaId, phoneNumberId, base: base(req) })); }
+  catch (err) { responderErro(res, err); }
+});
+
 router.post("/whatsapp/oficial/teste", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
   if (!quemMuda(req, res)) return;
+  if (await barradoNaDemo(req, res, "mensagem de teste da API oficial")) return;
   try { res.json({ ok: true, id: await enviarTeste(ownerId(req), String((req.body as Record<string, unknown>)?.para ?? "")) }); }
   catch (err) { responderErro(res, err); }
 });

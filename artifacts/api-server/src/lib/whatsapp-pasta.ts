@@ -140,13 +140,20 @@ export function legadasParaMigrar(nomes: readonly string[]): { nome: string; don
 // o JOE tentava sem parar, centenas de vezes por minuto.
 export const ESPERA_SUBSTITUIDA_MS = 90_000;
 export const ESPERAS_AO_CAIR_MS = [0, 2_000, 5_000, 15_000, 30_000, 60_000] as const;
-export type DecisaoAoCair = { acao: "limpar" } | { acao: "reconectar"; esperaMs: number };
+export type DecisaoAoCair = { acao: "limpar" } | { acao: "reconectar"; esperaMs: number } | { acao: "parar" };
+/**
+ * Issue #6: quedas seguidas sem nunca abrir até parar de tentar. Antes o JOE
+ * tentava para sempre, a cada 30 s a 60 s (o log de produção mostrava centenas
+ * por dia), e a tela não dizia nada. Depois disto, a tela avisa e espera alguém.
+ */
+export const QUEDAS_ATE_PARAR = 10;
 /** `quedasSeguidas`: quantas vezes a conexão já caiu desde a última vez que abriu (sem contar esta). */
 export function decisaoAoCair(statusCode: number | undefined, quedasSeguidas = 0): DecisaoAoCair {
   if (statusCode === 401) return { acao: "limpar" };
   if (statusCode === 440) return { acao: "reconectar", esperaMs: ESPERA_SUBSTITUIDA_MS };
   if (statusCode === 515) return { acao: "reconectar", esperaMs: 0 };
   const n = Number.isInteger(quedasSeguidas) && quedasSeguidas > 0 ? quedasSeguidas : 0;
+  if (n + 1 >= QUEDAS_ATE_PARAR) return { acao: "parar" };
   return { acao: "reconectar", esperaMs: ESPERAS_AO_CAIR_MS[Math.min(n, ESPERAS_AO_CAIR_MS.length - 1)]! };
 }
 
@@ -171,6 +178,11 @@ export const PEDIDO_NA_TELA_MS = 3 * 60_000;
  */
 export function qrNovoAposDeslogar(pedidoNaTelaEm: number, agora: number): boolean {
   return pedidoNaTelaEm > 0 && agora - pedidoNaTelaEm >= 0 && agora - pedidoNaTelaEm < PEDIDO_NA_TELA_MS;
+}
+
+/** O que a tela mostra quando o JOE parou de tentar (issue #6). O código da queda vai junto, para o suporte. */
+export function avisoQrRecusado(statusCode: number | undefined): string {
+  return `A conexão por QR foi recusada pelo WhatsApp ${QUEDAS_ATE_PARAR} vezes seguidas${statusCode ? ` (código ${statusCode})` : ""}. Clique em "Tentar de novo" para gerar um QR novo, ou use a API oficial da Meta, que é o caminho recomendado.`;
 }
 
 export const AVISO_DESLOGADO =

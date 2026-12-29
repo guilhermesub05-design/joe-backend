@@ -8,15 +8,21 @@ import makeWASocket, {
   downloadMediaMessage,
   jidNormalizedUser,
   type WASocket,
+  type WAVersion,
   type proto,
+  Browsers,
+  fetchLatestWaWebVersion,
+  fetchLatestBaileysVersion,
 } from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
 import { logger } from "./logger";
 import { empresaEhDemo, registrarSuprimido } from "./envio-demo";
+import { conferirEnvio, qrNoPlano } from "./whatsapp-canal";
+import { conversouPeloTelefone } from "./whatsapp-canal-regras";
 import { Agenda } from "./agenda-contatos";
 import { bater, falhou } from "./batimentos";
 import { exigirModuloLigado } from "./pausas";
-import { decisaoAoCair, donosNaPasta, pastaDaEmpresa, pastaParaListar, credsPareadas, qrNovoAposDeslogar, AVISO_DESLOGADO } from "./whatsapp-pasta";
+import { decisaoAoCair, donosNaPasta, pastaDaEmpresa, pastaParaListar, credsPareadas, qrNovoAposDeslogar, AVISO_DESLOGADO, avisoQrRecusado, QUEDAS_ATE_PARAR } from "./whatsapp-pasta";
 import { localDasSessoes } from "./whatsapp-pasta-disco";
 import { souDono } from "./processos";
 import * as oficial from "./whatsapp-oficial";
@@ -135,6 +141,27 @@ const silentLogger: any = {
 // O corpo abaixo NÃO foi reindentado de propósito: o arquivo tem template
 // strings de várias linhas, e reindentar mudaria o texto que sai no WhatsApp.
 // ─────────────────────────────────────────────────────────────────────────────
+
+// Issue #6: a versão do WhatsApp Web que o QR anuncia. Sem ela, a biblioteca
+// usa a que veio embutida — e quando o WhatsApp deixa de aceitar uma versão
+// velha, a conexão cai antes de abrir, sem parar (o que o log de produção
+// mostrava). Busca a atual a cada 6 h; sem rede, fica com a embutida.
+let versaoDoWeb: { v: WAVersion; em: number } | null = null;
+async function versaoAtualDoWeb(): Promise<WAVersion | undefined> {
+  if (versaoDoWeb && Date.now() - versaoDoWeb.em < 6 * 3_600_000) return versaoDoWeb.v;
+  for (const buscar of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+    try {
+      const r = await Promise.race([buscar({}), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("tempo")), 8_000))]);
+      if (r?.version && !r.error) {
+        versaoDoWeb = { v: r.version, em: Date.now() };
+        logger.info({ versao: r.version.join(".") }, `[whatsapp] versão do WhatsApp Web: ${r.version.join(".")}`);
+        return r.version;
+      }
+    } catch { /* tenta a próxima fonte */ }
+  }
+  logger.warn("[whatsapp] não consegui buscar a versão atual do WhatsApp Web — usando a da biblioteca");
+  return versaoDoWeb?.v;
+}
 
 function criarSessao(ownerId: number) {
 // Cada empresa tem a SUA pasta: credenciais, conversas e mídia separadas.
@@ -895,10 +922,14 @@ async function startWppSession(naTela = false): Promise<WppState> {
     // A disconnect/newer start may have happened while awaiting auth state.
     if (myGen !== generation) return getWppState();
 
+    const versao = await versaoAtualDoWeb();
+    if (myGen !== generation) return getWppState();
     const currentSock = makeWASocket({
       auth: authState,
       logger: silentLogger,
-      browser: ["B2B APP", "Chrome", "1.0"],
+      ...(versao ? { version: versao } : {}),
+      // Um navegador que o WhatsApp reconhece (antes: "B2B APP / Chrome / 1.0").
+      browser: Browsers.macOS("Desktop"),
       markOnlineOnConnect: false,
       syncFullHistory: true,
     });
@@ -983,10 +1014,10 @@ async function startWppSession(naTela = false): Promise<WppState> {
               if (generation !== genAgora) return;
               state.status = "disconnected";
               logger.info("[whatsapp] o WhatsApp recusou a sessão guardada — gerando um QR novo para quem pediu");
-              startWppSession().catch((err) => logger.error({ err }, "Falha ao gerar o QR novo"));
+              reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao gerar o QR novo"));
             });
           }
-        } else if (statusCode === 440) {
+        } else if (statusCode === 440 && decisao.acao === "reconectar") {
           // A mesma sessão abriu em outro processo (o deploy roda a versão
           // nova e a velha juntas por alguns segundos, com a mesma pasta). Em
           // vez de derrubar a outra de volta, espera — ver whatsapp-pasta.ts.
@@ -996,23 +1027,29 @@ async function startWppSession(naTela = false): Promise<WppState> {
           const genAgora = generation;
           setTimeout(() => {
             if (generation !== genAgora || state.status !== "disconnected") return;
-            startWppSession().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
+            reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
           }, decisao.esperaMs).unref?.();
+        } else if (decisao.acao === "parar") {
+          // Issue #6: parou de tentar. A tela mostra o aviso com o código; "Tentar de novo" recomeça do zero.
+          quedasSeguidas = 0;
+          reset();
+          state.lastError = avisoQrRecusado(statusCode);
+          logger.warn({ statusCode, empresa: ownerId }, `WhatsApp Web recusou a conexão ${QUEDAS_ATE_PARAR} vezes seguidas (código ${statusCode ?? "?"}) — parei de tentar`);
         } else {
           quedasSeguidas++;
           reset();
           if (decisao.esperaMs <= 0) {
-            logger.warn({ statusCode }, "WhatsApp Web caiu — reconectando");
+            logger.warn({ statusCode }, `WhatsApp Web caiu (código ${statusCode ?? "?"}) — reconectando`);
             // Attempt reconnect using persisted creds.
-            startWppSession().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
+            reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
           } else {
             // Caiu de novo sem chegar a abrir: espera antes de tentar (a rede ou
             // o WhatsApp fora do ar não viram centenas de tentativas por minuto).
-            logger.warn({ statusCode, esperaMs: decisao.esperaMs, quedasSeguidas }, "WhatsApp Web caiu de novo — espero antes de reconectar");
+            logger.warn({ statusCode, esperaMs: decisao.esperaMs, quedasSeguidas }, `WhatsApp Web caiu de novo (código ${statusCode ?? "?"}, ${quedasSeguidas}ª seguida) — espero antes de reconectar`);
             const genAgora = generation;
             setTimeout(() => {
               if (generation !== genAgora || state.status !== "disconnected") return;
-              startWppSession().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
+              reconectarSePuder().catch((err) => logger.error({ err }, "Falha ao reconectar WhatsApp"));
             }, decisao.esperaMs).unref?.();
           }
         }
@@ -1193,6 +1230,26 @@ function toJid(to: string): string {
   return digits + "@s.whatsapp.net";
 }
 
+// Issue #6: o contato já mandou mensagem para a empresa por este QR? (o lembrete
+// automático pelo QR só vai para quem já conversou). Procura pelo chat do
+// número (o JID do telefone) e pelos 8 últimos dígitos de qualquer conversa.
+// Revisão do #32: toda reconexão automática confere o plano de novo — quem
+// passou para Pro ou Scale não volta a abrir o QR sozinho.
+async function reconectarSePuder(): Promise<WppState> {
+  if (!(await qrNoPlano(ownerId))) {
+    reset();
+    state.lastError = "A conexão por QR não está disponível neste plano. Use a API oficial da Meta.";
+    logger.info({ empresa: ownerId }, "[whatsapp] reconexão do QR cancelada: o plano usa só a API oficial");
+    return getWppState();
+  }
+  return startWppSession();
+}
+
+function conversouCom(to: string): boolean {
+  // Revisão do #32: casa pelo telefone canônico inteiro (país + DDD + número), nunca só pelo final.
+  return conversouPeloTelefone(to, messages);
+}
+
 async function sendWppText(to: string, message: string): Promise<string> {
   if (!sock || state.status !== "connected") {
     throw new Error("Sessão WhatsApp Web não está conectada");
@@ -1304,6 +1361,7 @@ async function sendWppPresence(
 
   return {
     getWppState,
+    conversouCom,
     isWppConnected,
     estaPareada,
     ressincronizarAgenda,
@@ -1413,6 +1471,12 @@ export async function resumeWppSessions(): Promise<number[]> {
   const retomadas: number[] = [];
   for (const dono of donos) {
     try {
+      // Issue #6: plano sem QR (Pro, Scale) não retoma a sessão do QR; a tela pede a API oficial.
+      // Revisão do #32: plano sem QR (Pro, Scale) não retoma em hipótese nenhuma, mesmo com a oficial ligada.
+      if (!(await qrNoPlano(dono))) {
+        logger.info({ dono }, "[whatsapp] sessão do QR não retomada: o plano usa só a API oficial");
+        continue;
+      }
       await sessaoDe(dono).resumeWppSession();
       if (sessaoDe(dono).getWppState().status !== "disconnected") retomadas.push(dono);
     } catch (err) {
@@ -1515,7 +1579,13 @@ export function nomeNaAgendaWpp(ownerId: number, telefoneOuJid: string): string 
   return sessaoDe(ownerId).nomeNaAgendaWpp(telefoneOuJid);
 }
 export function ressincronizarAgenda(ownerId: number) { return sessaoDe(ownerId).ressincronizarAgenda(); }
-export function startWppSession(ownerId: number, naTela = false) { return sessaoDe(ownerId).startWppSession(naTela); }
+// Revisão do #32: o QR não abre em plano sem QR (Pro, Scale), por caminho nenhum — nem com a oficial ligada.
+export async function startWppSession(ownerId: number, naTela = false) {
+  if (!(await qrNoPlano(ownerId))) {
+    return { status: "disconnected", qr: null, number: null, name: null, lastError: "A conexão por QR não está disponível neste plano. Use a API oficial da Meta." } as ReturnType<ReturnType<typeof criarSessao>["getWppState"]>;
+  }
+  return sessaoDe(ownerId).startWppSession(naTela);
+}
 export function disconnectWppSession(ownerId: number) { return sessaoDe(ownerId).disconnectWppSession(); }
 // ── Toda mensagem que sai passa por aqui ────────────────────────────────────
 // O interruptor global do Command Center ("Envio pelo WhatsApp", lib/pausas.ts)
@@ -1554,21 +1624,25 @@ async function barrarDemo(ownerId: number, oque: string): Promise<boolean> {
 }
 export async function sendWppText(ownerId: number, to: string, message: string) {
   if (await barrarDemo(ownerId, "mensagem de texto")) return undefined as never;
+  await conferirEnvio({ empresa: ownerId, oficial: oficial.oficialAtiva(ownerId), jaConversou: () => sessaoDe(ownerId).conversouCom(String(to)) });
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarTexto(ownerId, to, message));
   return comEnvio(() => sessaoDe(ownerId).sendWppText(to, message));
 }
 export async function sendWppImage(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppImage"]>) {
   if (await barrarDemo(ownerId, "imagem")) return undefined as never;
+  await conferirEnvio({ empresa: ownerId, oficial: oficial.oficialAtiva(ownerId), jaConversou: () => sessaoDe(ownerId).conversouCom(String(args[0])) });
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarImagem(ownerId, args[0], args[1], args[2]));
   return comEnvio(() => sessaoDe(ownerId).sendWppImage(...args));
 }
 export async function sendWppAudio(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppAudio"]>) {
   if (await barrarDemo(ownerId, "áudio")) return undefined as never;
+  await conferirEnvio({ empresa: ownerId, oficial: oficial.oficialAtiva(ownerId), jaConversou: () => sessaoDe(ownerId).conversouCom(String(args[0])) });
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarAudio(ownerId, args[0], args[1], args[2]));
   return comEnvio(() => sessaoDe(ownerId).sendWppAudio(...args));
 }
 export async function sendWppButtonsOuFallback(ownerId: number, ...args: Parameters<ReturnType<typeof criarSessao>["sendWppButtonsOuFallback"]>) {
   if (await barrarDemo(ownerId, "botões")) return undefined as never;
+  await conferirEnvio({ empresa: ownerId, oficial: oficial.oficialAtiva(ownerId), jaConversou: () => sessaoDe(ownerId).conversouCom(String(args[0])) });
   if (oficial.oficialAtiva(ownerId)) return comEnvioOficial(() => oficial.enviarBotoes(ownerId, args[0], args[1], args[2], args[3]));
   return comEnvio(() => sessaoDe(ownerId).sendWppButtonsOuFallback(...args));
 }

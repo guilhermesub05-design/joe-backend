@@ -5757,7 +5757,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
         </div>
         <div style="background:#33280b;border:1px solid #fde68a;border-radius:9px;padding:14px 16px;margin-top:14px">
           <p style="color:#fbbf24;font-size:10.5px;font-weight:700;margin:0 0 5px"><i class="fa-solid fa-triangle-exclamation" style="margin-right:4px"></i>Atenção</p>
-          <p style="color:#92400e;font-size:10.5px;margin:0">O QR Code usa integração via whatsapp-web.js (não-oficial). Para envio em escala sem risco de bloqueio, use a aba <strong>API oficial (Meta)</strong>.</p>
+          <p style="color:#92400e;font-size:10.5px;margin:0">Conexão não oficial: o WhatsApp pode bloquear o número, e a conexão pode cair sem aviso. Use para conversas manuais, nos planos Starter, Essential e Custom. <strong>Agente de IA e campanhas só funcionam pela API oficial (Meta)</strong>, que é o caminho recomendado.</p>
         </div>
       </div>
     </div>
@@ -15623,6 +15623,8 @@ async function loadWhatsapp(){
   ofiAoAbrir();
   // Reflect live WhatsApp Web (QR) session state
   try{const s=await pEstado;
+    // Issue #6: plano sem QR (Pro, Scale) e sem a oficial ligada: o QR some e a tela leva para a API oficial.
+    if(s.canal&&s.canal.qrPermitido===false&&!s.oficial){const b=document.getElementById('wpp-gen-qr-btn'),t=document.getElementById('wpp-qr-timer');if(b){b.disabled=true;b.title='Disponível só nos planos Starter, Essential e Custom';}if(t)t.textContent='Neste plano o WhatsApp é pela API oficial da Meta (aba API oficial).';}
     if(s.status==='connected'&&s.oficial){/* a API oficial: quem desenha é ofiAoAbrir() */}
     else if(s.status==='connected'){wppSetStatus(true,'WhatsApp Web: '+(s.number||'conectado'));const ov=document.getElementById('wpp-qr-overlay');if(ov){ov.style.display='flex';ov.innerHTML='<i class="fa-solid fa-circle-check" style="font-size:40px;color:#2fe08a"></i><p style="color:#2fe08a;font-size:12px;font-weight:800;margin:0;text-align:center">Conectado!</p>';}const b=document.getElementById('wpp-gen-qr-btn');if(b)b.innerHTML='<i class="fa-solid fa-rotate-right" style="margin-right:6px"></i>Reconectar';}
   }catch{}
@@ -15889,14 +15891,43 @@ function wppRenderQR(dataUrl){
   img.onload=()=>{ctx.clearRect(0,0,180,180);ctx.fillStyle='#fff';ctx.fillRect(0,0,180,180);ctx.drawImage(img,0,0,180,180);if(overlay)overlay.style.display='none';};
   img.src=dataUrl;
 }
+// Issue #6: o aviso de risco da conexão por QR, aceito antes de gerar o código (o servidor exige o aceite).
+const WPP_AVISO_QR='Conexão não oficial. O WhatsApp pode bloquear o número, e a conexão pode cair sem aviso. Use para conversas manuais. Agente de IA e campanhas só funcionam pela API oficial da Meta.';
+function wppAceitarRisco(){
+  return new Promise(resolve=>{
+    const ov=document.createElement('div');ov.className='modal-ov';ov.style.display='flex';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','wpp-risco-tit');
+    ov.innerHTML=`<div class="modal-box" style="max-width:460px"><p id="wpp-risco-tit" style="color:#fbbf24;font-weight:800;font-size:14px;margin:0 0 10px"><i class="fa-solid fa-triangle-exclamation" style="margin-right:6px"></i>Antes de conectar por QR</p>
+      <p style="color:#e5e5e5;font-size:12.5px;line-height:1.55;margin:0 0 12px">${esc(WPP_AVISO_QR)}</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#d4d4d4;cursor:pointer"><input id="wpp-risco-ok" type="checkbox" style="margin-top:2px"><span>Entendi os riscos da conexão não oficial.</span></label>
+      <div style="display:flex;gap:8px;margin-top:14px"><button id="wpp-risco-seguir" class="btn-p" disabled style="flex:1;justify-content:center">Gerar o QR</button><button id="wpp-risco-oficial" class="btn-g">Usar a API oficial</button><button id="wpp-risco-cancelar" class="btn-g">Cancelar</button></div></div>`;
+    document.body.appendChild(ov);
+    const fim=(v)=>{ov.remove();resolve(v);};
+    const chk=ov.querySelector('#wpp-risco-ok'),seguir=ov.querySelector('#wpp-risco-seguir');
+    chk.addEventListener('change',()=>{seguir.disabled=!chk.checked;});
+    seguir.addEventListener('click',()=>fim(chk.checked));
+    ov.querySelector('#wpp-risco-cancelar').addEventListener('click',()=>fim(false));
+    ov.querySelector('#wpp-risco-oficial').addEventListener('click',()=>{fim(false);try{wppSwitchTab('api');ofiCarregar();}catch{}});
+    ov.addEventListener('click',e=>{if(e.target===ov)fim(false);});
+    chk.focus();
+  });
+}
 async function wppGenerateQR(){
+  if(!(await wppAceitarRisco()))return;
   clearInterval(wppQRTimer);clearInterval(wppStatusTimer);
   const overlay=document.getElementById('wpp-qr-overlay'),btn=document.getElementById('wpp-gen-qr-btn'),timer=document.getElementById('wpp-qr-timer');
   if(overlay){overlay.style.display='flex';overlay.innerHTML='<div style="width:36px;height:36px;border:3px solid #2fe08a;border-top-color:transparent;border-radius:99px;animation:spin .7s linear infinite"></div><p style="color:#b3b3b3;font-size:11px;font-weight:700;margin:0">Gerando...</p>';}
   if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px"></i>Gerando...';}
   if(timer)timer.textContent='Iniciando sessão...';
   try{
-    const r=await api('POST','/api/whatsapp/connect',{});
+    const r=await api('POST','/api/whatsapp/connect',{aceiteRisco:true});
+    // Issue #6: plano sem QR (Pro, Scale): o caminho é a API oficial.
+    if(r&&r.oficialNecessaria){
+      if(timer)timer.textContent=r.error||'Use a API oficial da Meta.';
+      if(overlay)overlay.style.display='none';
+      if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-qrcode" style="margin-right:6px"></i>Gerar QR Code';}
+      toast(r.error||'Use a API oficial da Meta.','error');try{wppSwitchTab('api');ofiCarregar();}catch{}
+      return;
+    }
     // O servidor disse na hora por que não deu (ex.: trocando o processo que
     // cuida do WhatsApp): mostra e libera o botão, em vez de "Gerando..." para sempre.
     if(r&&r.status==='disconnected'&&r.lastError){
@@ -21710,7 +21741,7 @@ function anuPedirAoSuporte(tipo){
 // dela na Meta). Ligada, todo envio do JOE vai pela Meta; o QR continua como
 // opção. Quem confere as credenciais, guarda o token (que nunca volta para cá)
 // e recebe os avisos é o servidor (lib/whatsapp-oficial.ts).
-const OFI={dados:null,carregando:false};
+const OFI={dados:null,carregando:false,embedded:null};
 function ofiEsc(v){return esc(v==null?'':String(v));}
 async function ofiCarregar(silencioso){
   const box=document.getElementById('ofi-corpo');
@@ -21718,6 +21749,7 @@ async function ofiCarregar(silencioso){
   if(!silencioso&&!OFI.dados)box.innerHTML='<p class="ofi-carregando">Carregando a API oficial…</p>';
   const r=await api('GET','/api/whatsapp/oficial');
   if(!r||r.error){if(!silencioso)box.innerHTML=`<p class="ofi-carregando">${ofiEsc((r&&r.error)||'Não consegui carregar agora.')}</p>`;return null;}
+  if(OFI.embedded===null){try{const e=await api('GET','/api/whatsapp/oficial/embedded');OFI.embedded=(e&&!e.error)?e:{ligado:false};}catch{OFI.embedded={ligado:false};}}
   OFI.dados=r;ofiDesenhar();return r;
 }
 // Ligada: o alto da tela diz "API oficial", e a aba dela abre na frente.
@@ -21800,7 +21832,26 @@ function ofiDesenhar(){
       <label>Autenticação (códigos)<input class="inp" id="ofi-c-autenticacao" inputmode="numeric" placeholder="0"></label>
       <label>Atendimento (respostas)<input class="inp" id="ofi-c-servico" inputmode="numeric" placeholder="0"></label>
     </div><p id="ofi-c-total" aria-live="polite" style="margin-top:8px"></p></div>`;
-  box.innerHTML=topo+custo+cred+aviso+modelo+guia;
+  // Issue #6: a conexão guiada — o que já está certo e o que falta, na ordem.
+  const passo=(ok,txt,falta)=>`<li style="display:flex;gap:8px;align-items:flex-start;margin:4px 0"><i class="fa-solid ${ok?'fa-circle-check':'fa-circle'}" style="color:${ok?'#2fe08a':'#525252'};margin-top:3px"></i><span>${ok?txt:`<b>${txt}</b> — ${falta}`}</span></li>`;
+  const estado=`<div class="ofi-sec"><h4><span>✓</span>Situação da conexão</h4><ul style="list-style:none;padding:0;margin:0;font-size:12px">
+    ${passo(d.ativo,'Credenciais conferidas na Meta','preencha o passo 1 e clique em "Conferir na Meta e ligar".')}
+    ${passo(!!d.ultimo_aviso_em,'Webhook recebendo mensagens'+(d.ultimo_aviso_em?` (último aviso ${ofiEsc(ofiQuando(d.ultimo_aviso_em))})`:''),'configure o passo 2 e mande uma mensagem de teste para o número da empresa.')}
+    ${passo(!!d.modelo,'Modelo de abertura escolhido','crie ou escolha um modelo aprovado no passo 3 (para abrir conversa fora da janela de 24 h).')}
+  </ul><p style="margin-top:8px">Com a API oficial ligada, o agente de IA e as campanhas funcionam em qualquer plano.</p></div>`;
+  // Issue #6: a conexão com um clique (Embedded Signup), só quando o app da Meta do JOE estiver aprovado.
+  const emb=(OFI.embedded&&OFI.embedded.ligado&&!d.ativo)?`<div class="ofi-sec"><h4><span>⚡</span>Conectar com a Meta</h4><p>Entre com a sua conta da Meta e escolha o número: o JOE pega as credenciais sozinho. Se o número já está no app WhatsApp Business do celular, marque a opção abaixo para continuar usando o app junto (coexistência).</p>
+    <label style="display:flex;gap:8px;font-size:12px;color:#d4d4d4;margin:6px 0"><input id="ofi-coex" type="checkbox">Usar o mesmo número do app WhatsApp Business (coexistência)</label>
+    <div class="ofi-acoes"><button type="button" class="btn-p" onclick="ofiEmbedded()"><i class="fa-brands fa-meta" style="margin-right:6px"></i>Conectar com a Meta</button></div></div>`:'';
+  const novoModelo=d.ativo?`<div class="ofi-sec"><h4><span>+</span>Criar um modelo</h4><p>O modelo vai para aprovação da Meta (costuma levar minutos). Use {{1}}, {{2}}… para as partes que mudam e dê um exemplo para cada uma.</p>
+    <div class="ofi-grade">
+      <label>Nome<input class="inp" id="ofi-nm-nome" placeholder="abertura_contato" maxlength="60"></label>
+      <label>Categoria<select class="inp" id="ofi-nm-cat"><option value="UTILITY">Utilidade (confirmações, lembretes)</option><option value="MARKETING">Marketing (ofertas, campanhas)</option></select></label>
+      <label style="grid-column:1/-1">Texto<textarea class="inp" id="ofi-nm-texto" rows="3" maxlength="1024" placeholder="Olá {{1}}! Aqui é da sua empresa. Podemos conversar por aqui?"></textarea></label>
+      <label style="grid-column:1/-1">Exemplos das variáveis (separados por vírgula)<input class="inp" id="ofi-nm-ex" placeholder="Ana"></label>
+    </div><p id="ofi-nm-erro" class="ofi-erro" role="alert"></p>
+    <div class="ofi-acoes"><button type="button" class="btn-p btn-s" onclick="ofiCriarModelo()">Enviar para aprovação</button></div></div>`:'';
+  box.innerHTML=topo+estado+emb+custo+cred+aviso+modelo+novoModelo+guia;
   ofiCusto();
 }
 function ofiErro(msg){const e=document.getElementById('ofi-erro');if(!e)return;e.textContent=msg||'';e.style.display=msg?'block':'none';}
@@ -21816,6 +21867,37 @@ async function ofiLigar(){
   const disc=document.getElementById('wpp-disconnect-btn');if(disc)disc.style.display='none';
   toast(`API oficial ligada${r.numero?': '+r.numero:''}. Agora configure o aviso (passo 2).`,'success');
   if(typeof loadInbox==='function')loadInbox();
+}
+async function ofiCriarModelo(){
+  const v=id=>(document.getElementById(id)||{}).value||'';
+  const err=document.getElementById('ofi-nm-erro');const mostra=m=>{if(err){err.textContent=m||'';err.style.display=m?'block':'none';}};
+  const r=await api('POST','/api/whatsapp/oficial/modelos',{nome:v('ofi-nm-nome'),categoria:v('ofi-nm-cat'),idioma:'pt_BR',texto:v('ofi-nm-texto'),exemplos:v('ofi-nm-ex').split(',').map(x=>x.trim()).filter(Boolean)});
+  if(!r||r.error){mostra((r&&r.error)||'Não consegui criar o modelo agora.');return;}
+  OFI.dados=r;ofiDesenhar();toast('Modelo enviado para aprovação da Meta.','success');
+}
+// Issue #6: Embedded Signup — o SDK da Meta só é carregado quando a conexão com um clique está ligada.
+function ofiSdkMeta(appId){
+  return new Promise((ok,falha)=>{
+    if(window.FB){ok(window.FB);return;}
+    window.fbAsyncInit=function(){window.FB.init({appId,autoLogAppEvents:false,xfbml:false,version:'v23.0'});ok(window.FB);};
+    const sc=document.createElement('script');sc.src='https://connect.facebook.net/pt_BR/sdk.js';sc.async=true;sc.crossOrigin='anonymous';sc.onerror=()=>falha(new Error('sdk'));document.head.appendChild(sc);
+  });
+}
+async function ofiEmbedded(){
+  const e=OFI.embedded;if(!e||!e.ligado)return;
+  let FB;try{FB=await ofiSdkMeta(e.appId);}catch{toast('Não consegui abrir a Meta agora. Use a conexão guiada.','error');return;}
+  let conta=null;
+  const ouvir=(ev)=>{if(!/facebook\.com$/.test(new URL(ev.origin).hostname))return;try{const d=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;if(d&&d.type==='WA_EMBEDDED_SIGNUP'&&d.data&&d.data.waba_id)conta=d.data;}catch{}};
+  window.addEventListener('message',ouvir);
+  const coex=!!(document.getElementById('ofi-coex')||{}).checked;
+  FB.login(async(resp)=>{
+    window.removeEventListener('message',ouvir);
+    const code=resp&&resp.authResponse&&resp.authResponse.code;
+    if(!code||!conta){toast('A conexão com a Meta foi cancelada.','error');return;}
+    const r=await api('POST','/api/whatsapp/oficial/embedded',{code,waba_id:conta.waba_id,phone_number_id:conta.phone_number_id});
+    if(!r||r.error){toast((r&&r.error)||'Não consegui concluir a conexão.','error');return;}
+    OFI.dados=r;ofiDesenhar();ofiAoAbrir();toast('API oficial ligada pela Meta.','success');
+  },{config_id:e.configId,response_type:'code',override_default_response_type:true,extras:{setup:{},featureType:coex?'whatsapp_business_app_onboarding':'',sessionInfoVersion:'3'}});
 }
 async function ofiSalvarModelo(nenhum){
   let nome=null,idioma=null;
@@ -25436,13 +25518,17 @@ async function baiDisparar(){
   const res=document.getElementById('bai-disp-result');
   if(ids.length===0){toast('Nenhum lead com telefone no público selecionado.','error');return;}
   if(!msg){toast('Escreva a mensagem do disparo.','error');return;}
-  if(!confirm('Confirmar o disparo para '+ids.length+' lead(s) via WhatsApp?'))return;
+  // Issue #6: campanha só pela API oficial, com o custo da Meta (repassado) estimado antes de confirmar.
+  let custo='';
+  try{const c=await fetch('/api/publico/custo-meta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({marketing:ids.length})}).then(x=>x.ok?x.json():null);
+    if(c&&typeof c.total_mes==='number')custo='\n\nCusto estimado da Meta: '+anuReais(c.total_mes)+' ('+ids.length+' mensagem(ns) de marketing), cobrado direto na conta Meta da empresa, sem margem do JOE. É uma estimativa: a Meta pode mudar as tarifas.';}catch{}
+  if(!confirm('Confirmar o disparo para '+ids.length+' lead(s) via WhatsApp (API oficial)?'+custo))return;
   const btn=document.getElementById('bai-disp-btn');
   btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px"></i>Disparando...';
   res.innerHTML='<p style="font-size:12px;color:#8b5cf6"><i class="fa-solid fa-paper-plane" style="margin-right:5px"></i>Enviando mensagens, aguarde...</p>';
   try{
     const r=await api('POST','/api/b2b/disparo',{lead_ids:ids,mensagem:msg,operador:currentUser?.name});
-    if(r.error){res.innerHTML='<p style="color:#ff5470;font-size:12px">'+esc(r.error)+'</p>';return;}
+    if(r.error){res.innerHTML='<p style="color:#ff5470;font-size:12px">'+esc(r.error)+'</p>'+(r.oficialNecessaria?'<button class="btn-s btn-p" style="margin-top:6px" onclick="showTab(\'whatsapp\');setTimeout(()=>{try{wppSwitchTab(\'api\');ofiCarregar();}catch{}},300)">Conectar a API oficial</button>':'');return;}
     res.innerHTML='<div style="background:#0b241a;border:1px solid #1d4d35;border-radius:9px;padding:11px 13px">'
       +'<p style="font-weight:800;font-size:12.5px;color:#4ade80;margin:0"><i class="fa-solid fa-circle-check" style="margin-right:6px"></i>Disparo concluído</p>'
       +'<p style="font-size:12px;color:#d4d4d4;margin:6px 0 0">'+r.enviados+' enviado(s) · '+r.falhas+' falha(s) de '+r.total+' alvo(s).</p></div>';

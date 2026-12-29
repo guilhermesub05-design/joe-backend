@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import {
-  identidadeDoBanco, candidatosDeLocal, pastaDaEmpresa, pastaParaListar, donosNaPasta, legadasParaMigrar, decisaoAoCair,
+  identidadeDoBanco, candidatosDeLocal, pastaDaEmpresa, pastaParaListar, donosNaPasta, legadasParaMigrar, decisaoAoCair, QUEDAS_ATE_PARAR, avisoQrRecusado,
   dentro, ESPERA_SUBSTITUIDA_MS, ESPERAS_AO_CAIR_MS, credsPareadas, qrNovoAposDeslogar, PEDIDO_NA_TELA_MS,
 } from "./whatsapp-pasta.ts";
 
@@ -61,8 +61,12 @@ test("quando a conexão cai: deslogado limpa, substituída espera, o resto recon
 });
 
 test("quedas seguidas esperam cada vez mais; o pedido de reinício do WhatsApp (515) nunca espera", () => {
-  const esperas = [0, 1, 2, 3, 4, 5, 6, 50].map((n) => (decisaoAoCair(408, n) as { esperaMs: number }).esperaMs);
+  const esperas = [0, 1, 2, 3, 4, 5, 6, 8].map((n) => (decisaoAoCair(408, n) as { esperaMs: number }).esperaMs);
   assert.deepEqual(esperas, [0, 2_000, 5_000, 15_000, 30_000, 60_000, 60_000, 60_000]);
+  // Issue #6: na 10ª queda seguida sem abrir, para de tentar (a tela avisa com o código).
+  assert.deepEqual(decisaoAoCair(405, QUEDAS_ATE_PARAR - 1), { acao: "parar" });
+  assert.deepEqual(decisaoAoCair(405, 50), { acao: "parar" });
+  assert.match(avisoQrRecusado(405), /código 405/);
   assert.deepEqual(ESPERAS_AO_CAIR_MS, [0, 2_000, 5_000, 15_000, 30_000, 60_000]);
   assert.deepEqual(decisaoAoCair(515, 7), { acao: "reconectar", esperaMs: 0 }, "fim do pareamento pelo QR");
   assert.deepEqual(decisaoAoCair(401, 3), { acao: "limpar" });
@@ -85,4 +89,19 @@ test("melhorias-95: QR novo sozinho só para quem acabou de clicar em Gerar QR",
   assert.equal(qrNovoAposDeslogar(agora - 65_000, agora), true); // clicou há pouco: a tela está aberta
   assert.equal(qrNovoAposDeslogar(agora - PEDIDO_NA_TELA_MS - 1, agora), false); // faz tempo
   assert.equal(qrNovoAposDeslogar(0, agora), false); // retomada do arranque: ninguém clicou
+});
+
+test("issue #6: isolamento — cada empresa tem uma pasta de sessão só dela, nenhuma dentro da outra", () => {
+  for (const local of [{ tipo: "padrao" as const, raiz: "/h/.joe-dados/whatsapp/abc" }, { tipo: "explicita" as const, base: "/srv/wpp" }]) {
+    const pastas = Array.from({ length: 500 }, (_, i) => pastaDaEmpresa(local, i + 1));
+    assert.equal(new Set(pastas).size, pastas.length, "uma pasta por empresa");
+    for (const a of pastas.slice(0, 60)) for (const b of pastas) {
+      if (a === b) continue;
+      const rel = path.relative(a, b);
+      assert.ok(rel.startsWith("..") || path.isAbsolute(rel), `${b} não pode estar dentro de ${a}`);
+    }
+    // E quem é descoberto no arranque volta para a empresa certa.
+    const nomes = pastas.slice(0, 20).map((p) => path.basename(p));
+    assert.deepEqual(donosNaPasta(local, nomes), Array.from({ length: 20 }, (_, i) => i + 1));
+  }
 });

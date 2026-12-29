@@ -21,6 +21,7 @@ import {
   GRAPH_VERSAO_PADRAO, assinaturaConfere, corpoDeBotoes, corpoDeDigitando, corpoDeMidia, corpoDeModelo, corpoDeTexto, dentroDaJanela, desafioDaVerificacao,
   formasDoTelefone, lerAviso, lerCredenciais, lerModelos, mensagemDoErroDaMeta, novaChaveDoAviso, novoTokenDeVerificacao, serveDeAbertura,
   telefoneCanonico, telefoneParaEnvio, variaveisDaAbertura, type Modelo,
+  lerNovoModelo, configDoEmbedded,
 } from "./whatsapp-oficial-regras";
 
 const PRAZO_MS = 20_000;
@@ -424,6 +425,38 @@ export async function enviarTeste(empresa: number, destino: string): Promise<str
   if (dentroDaJanela(ult?.em, new Date())) return enviar(empresa, para, corpoDeTexto(para, "Teste do JOE: a API oficial do WhatsApp está ligada. ✓"), { tipo: "texto", texto: "Teste do JOE: a API oficial do WhatsApp está ligada. ✓" });
   if (a.modeloNome && a.modeloIdioma) return enviarAbertura(empresa, para, null, "teste");
   return enviar(empresa, para, corpoDeModelo(para, "hello_world", "en_US", []), { tipo: "modelo", texto: 'Modelo "hello_world" (teste da Meta)' });
+}
+
+/** Issue #6: cria um modelo de texto na conta da Meta (ele fica "em análise" até a Meta aprovar). */
+export async function criarModelo(o: { empresa: number; operador: string; dados: Record<string, unknown>; base: string }): Promise<StatusOficial> {
+  const l = await garantirLinha(o.empresa);
+  if (!l.ativo || !l.token || !l.wabaId) throw new ErroDaMeta(409, 0, "Ligue a API oficial antes de criar modelos.");
+  const lido = lerNovoModelo(o.dados);
+  if (!lido.ok) throw new ErroDaMeta(400, 0, lido.erro);
+  await meta("POST", `/${l.wabaId}/message_templates`, l.token, lido.m);
+  await auditar(o.empresa, o.operador, "WHATSAPP_OFICIAL_MODELO_CRIADO", `Modelo criado e enviado para aprovação da Meta: ${lido.m.name} (${lido.m.category}, ${lido.m.language}).`);
+  return statusDaEmpresa(o.empresa, o.base);
+}
+
+/** Issue #6: o Embedded Signup (só com o app da Meta aprovado — atrás de chave). */
+export function embeddedSignup() { return configDoEmbedded(process.env); }
+/**
+ * Fim do Embedded Signup: troca o código do login da Meta por um token da
+ * empresa e liga a API oficial com ele (a chave secreta é a do app do JOE).
+ */
+export async function concluirEmbedded(o: { empresa: number; operador: string; code: string; wabaId: string; phoneNumberId: string; base: string }): Promise<StatusOficial> {
+  const cfg = embeddedSignup();
+  if (!cfg.ligado) throw new ErroDaMeta(409, 0, "A conexão com um clique ainda não está disponível. Use a conexão guiada abaixo.");
+  const segredo = process.env.META_APP_SECRET!.trim();
+  let r: Response;
+  try {
+    r = await fetch(`${baseDaMeta()}/oauth/access_token?client_id=${encodeURIComponent(cfg.appId!)}&client_secret=${encodeURIComponent(segredo)}&code=${encodeURIComponent(o.code)}`, { signal: AbortSignal.timeout(PRAZO_MS) });
+  } catch { throw new ErroDaMeta(502, 0, "Não consegui falar com a Meta agora. Tente de novo em instantes."); }
+  const j = await r.json().catch(() => ({})) as { access_token?: string; error?: { code?: number; message?: string } };
+  if (!r.ok || !j.access_token) throw new ErroDaMeta(400, Number(j.error?.code ?? 0), mensagemDoErroDaMeta(Number(j.error?.code ?? 0), String(j.error?.message ?? "A Meta não devolveu o acesso.")));
+  const st = await configurar({ empresa: o.empresa, operador: o.operador, base: o.base, dados: { phone_number_id: o.phoneNumberId, waba_id: o.wabaId, token: j.access_token, app_secret: segredo } });
+  await auditar(o.empresa, o.operador, "WHATSAPP_OFICIAL_EMBEDDED", `API oficial ligada pela conexão com um clique (Embedded Signup): conta ${o.wabaId}.`);
+  return st;
 }
 
 /** Para o painel de ativação e o Command Center: a empresa tem a oficial ligada? (sem expor nada) */

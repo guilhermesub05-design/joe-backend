@@ -28,7 +28,10 @@ import { logger } from "./logger";
 import { notificar } from "./push";
 import { soNoDono } from "./processos";
 import { registrarNaTrilha, type Transacao } from "./trilha";
-import { sendWppText, wppTextoLivre } from "./whatsapp";
+import { sendWppText as sendWppTextBruto, wppTextoLivre } from "./whatsapp";
+import { comTipoDeEnvio } from "./whatsapp-canal";
+// Issue #6: a cobrança pelo WhatsApp é lembrete (lib/whatsapp-canal.ts).
+const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("lembrete", () => sendWppTextBruto(...a));
 import { isEmailConfiguredForOwner, sendEmailForOwner } from "./email";
 import { hojeEmSaoPaulo } from "./aceite-regras";
 import { empresaTemRecurso } from "./plano";
