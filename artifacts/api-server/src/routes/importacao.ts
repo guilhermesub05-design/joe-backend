@@ -309,7 +309,10 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
       return 0;
     }
     // Issue #35: no Gratuito, os negócios ativos que a planilha traz respeitam o teto (o Histórico não conta).
-    const ativosNovos = novos.filter((n) => !n.arquivadoEm && n.estagio !== "ganho").length;
+    // Revisão do #36: o perdido (na coluna de perda) também não conta — só bloqueia quem entra ativo.
+    const colunasDePerda = new Set((await tx.select({ id: boardListsTable.id }).from(boardListsTable)
+      .where(and(eq(boardListsTable.ownerId, oid), eq(boardListsTable.isLost, true)))).map((c) => c.id));
+    const ativosNovos = novos.filter((n) => !n.arquivadoEm && n.estagio !== "ganho" && !(n.listId != null && colunasDePerda.has(n.listId))).length;
     if (ativosNovos) {
       const teto = await bloqueioDoTetoDeNegocios(req, ativosNovos);
       if (teto) throw new TetoDeNegocios(teto);

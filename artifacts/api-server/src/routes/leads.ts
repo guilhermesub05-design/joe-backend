@@ -139,6 +139,7 @@ router.post("/leads", async (req, res): Promise<void> => {
 
   let estagioFinal: "prospeccao" | "qualificado" | "negociacao" | "ganho" = estagio ?? "prospeccao";
   let listaTitulo: string | undefined;
+  let entraPerdido = false;
   if (list_id != null) {
     const r = await resolveList(oid, Number(list_id));
     if (!r.ok) {
@@ -147,9 +148,10 @@ router.post("/leads", async (req, res): Promise<void> => {
     }
     estagioFinal = r.estagio!;
     listaTitulo = r.title;
+    entraPerdido = r.isLost === true;
   }
-  // Issue #35: o Gratuito tem teto de negócios ativos; o que entra já ganho não conta.
-  if (estagioFinal !== "ganho") {
+  // Issue #35: o Gratuito tem teto de negócios ativos; o que entra ganho ou perdido não conta (revisão do #36).
+  if (estagioFinal !== "ganho" && !entraPerdido) {
     const teto = await bloqueioDoTetoDeNegocios(req);
     if (teto) { res.status(403).json(teto); return; }
   }
