@@ -7,7 +7,8 @@
 // O preço é o mesmo da cobrança (PRECO_MENSAL) e o mesmo dos cards da tela de
 // Planos do app — um teste confere as três coisas juntas.
 // ─────────────────────────────────────────────────────────────────────────────
-import { PLANOS, NOME_PLANO, RECURSOS, planosDoRecurso, type Cotas, type Matriz, type Plano, type Recurso } from "./plano-regras.ts";
+import { PLANOS, NOME_PLANO, RECURSOS, planosDoRecurso, TETO_DE_NEGOCIOS_ATIVOS, type Cotas, type Matriz, type Plano, type Recurso } from "./plano-regras.ts";
+import { CONVERSAS_DO_PERSONALIZADO, CONVERSAS_NO_TESTE } from "./ia-carteira-regras.ts";
 import { PRECO_MENSAL, PRECO_VENDEDOR_AVULSO, PLANOS_NA_VITRINE, precoNoCiclo, vendeAvulsos } from "./cobranca-regras.ts";
 import { limitesDeIa } from "./ia-limite-regras.ts";
 import { CONFIG_PADRAO, type ConfigDosPlanos } from "./planos-config-regras.ts";
@@ -82,6 +83,12 @@ export type CardDoPlano = {
   conversas: number;
   /** O que o próximo plano tem e este não (riscado no card), até 6 linhas. */
   fora: string[];
+  /** Issue #35: o plano de onde vêm as linhas de `fora` ("Vem no Pro:"), para a tela não ler o riscado como promessa. */
+  fora_no: string | null;
+  /** Issue #35: o teto de negócios ativos (o Gratuito); null = sem teto. */
+  teto_negocios: number | null;
+  /** Issue #35: as conversas de IA do teste de 14 dias, quando este é o plano do teste (rotulado à parte da franquia). */
+  conversas_no_teste: number | null;
 };
 
 const fmtTokens = (n: number): string => {
@@ -97,7 +104,8 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
   const texto = (r: Recurso) => cfg.textos[r] ?? RECURSOS[r].nome;
   const reunioes = (n: number | null) => `${texto("copilot")} — ${n === null ? "reuniões ilimitadas" : `${n} ${n === 1 ? "reunião" : "reuniões"} por mês`}`;
   const ia = limitesDeIa();
-  const naVitrine = (p: Plano) => (PLANOS_NA_VITRINE as readonly string[]).includes(p);
+  // Issue #35: o Gratuito volta à vitrine como isca (não se assina: é a conta grátis); os pagos são os à venda.
+  const naVitrine = (p: Plano) => p === "free" || (PLANOS_NA_VITRINE as readonly string[]).includes(p);
   return PLANOS.map((p, i) => {
     const meus = tem(p);
     // Issue #17: na vitrine, o "Tudo do <anterior>" é do plano de baixo que também está à venda.
@@ -127,8 +135,12 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
       const antes = anterior && doAnterior.includes("copilot") ? cotasPorPlano[anterior].reunioes : undefined;
       if (antes === undefined || antes !== cotas.reunioes) itens.push({ t: reunioes(cotas.reunioes), cota: "reunioes", ...(antes !== undefined ? { destaque: true } : {}) });
     }
+    // Issue #35: o teto do Gratuito é parte do que ele é (e o gatilho para o Starter).
+    const teto = TETO_DE_NEGOCIOS_ATIVOS[p];
+    if (teto !== null) itens.push({ t: `Até ${teto} negócios ativos no funil` });
     for (const r of novos) if (r !== "copilot") itens.push({ t: texto(r) });
     for (const l of cfg.planos[p]?.extras ?? []) itens.push(linhaLivre(l));
+    if (p === "free" && !itens.some((x) => /follow/i.test(x.t))) itens.push({ t: "Follow-ups com lembrete na Agenda" });
     const proximos = PLANOS.slice(i + 1).filter((x) => !naVitrine(p) || naVitrine(x));
     const proximo = proximos.length ? proximos[0]! : null;
     const fora = proximo ? tem(proximo).filter((r) => !meus.includes(r)).map(texto) : [];
@@ -144,6 +156,9 @@ export function vitrineDosPlanos(matriz: Matriz, cotasPorPlano: Record<Plano, Co
       tokens,
       itens,
       fora: fora.slice(0, 6),
+      fora_no: fora.length && proximo ? NOME_PLANO[proximo] : null,
+      teto_negocios: teto,
+      conversas_no_teste: p === TESTE_DO_CADASTRO.plano ? CONVERSAS_NO_TESTE : null,
       na_vitrine: naVitrine(p),
       conversas: ia[p] ?? 0,
     };
@@ -166,6 +181,8 @@ export function vitrineDoPersonalizado(
       requisito: extra.requisitos[k] ?? null, inclui: [...(extra.inclui[k] ?? [])] }));
   return {
     base: extra.base, vendedores: extra.vendedores, avulso: extra.avulso,
+    // Issue #35: a decisão do B5 — o Custom tem 500 conversas de IA por mês (a mesma franquia que a cobrança usa).
+    conversas: CONVERSAS_DO_PERSONALIZADO,
     base_itens: daBase.map((r) => cfg.textos[r] ?? RECURSOS[r].nome),
     itens,
     // Para quem ainda lê o formato da melhorias-51 (o simulador antigo): os mesmos itens.

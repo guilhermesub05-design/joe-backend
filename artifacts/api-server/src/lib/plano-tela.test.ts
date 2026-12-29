@@ -75,14 +75,15 @@ test("Comissões e Portal do cliente (dentro de outras telas) têm guarda com a 
   }
 });
 
-test("o Gratuito só abre o Kanban e a Agenda; o Ranking é do Essential (reformulação PME, #17)", () => {
+test("o Gratuito (a isca, #35) abre o Kanban, os Contatos e a Agenda; sem Ranking, WhatsApp, IA nem Propostas", () => {
   // Decisão do Leandro (07/11/2026): a escada desceu um degrau e o Gratuito
   // ficou só com o Kanban e a Agenda. O cadeado no HTML continua certo: quem
   // acende é o applyPlan, a partir do que o servidor liberou. O que este teste
   // tranca é a REGRA — mudar de novo tem que ser uma mudança consciente.
   const livres = (Object.keys(RECURSOS) as (keyof typeof RECURSOS)[]).filter((k) => planoAtende("free", RECURSOS[k].minimo));
-  assert.deepEqual(livres.sort(), ["agenda", "kanban"]);
+  assert.deepEqual(livres.sort(), ["agenda", "contatos", "kanban"]);
   assert.equal(RECURSOS.ranking.minimo, "pro");
+  for (const r of ["whatsapp", "b2bai", "propostas", "ranking"] as const) assert.notEqual(RECURSOS[r].minimo, "free", r);
 });
 
 test("nenhum item pago ficou com crachá de plano errado ao lado", () => {

@@ -5,6 +5,7 @@ import { ownerId, veTodasAsEmpresas } from "../lib/tenant";
 import { fraseDeConfirmacao, confirmacaoBate, podeApagarEmMassa } from "../lib/confirmacao-regras";
 import { alcance, condDoAlcance, vendedorDoQueSeCria } from "../lib/alcance";
 import { notificar } from "../lib/push";
+import { bloqueioDoTetoDeNegocios } from "../lib/plano";
 import { dadosDaRua, textoDoEndereco } from "../lib/prospeccao-regras";
 import { desfazerAoSairDoGanho, type DesfeitoNoGanho } from "../lib/negocio-financeiro";
 
@@ -146,6 +147,11 @@ router.post("/leads", async (req, res): Promise<void> => {
     }
     estagioFinal = r.estagio!;
     listaTitulo = r.title;
+  }
+  // Issue #35: o Gratuito tem teto de negócios ativos; o que entra já ganho não conta.
+  if (estagioFinal !== "ganho") {
+    const teto = await bloqueioDoTetoDeNegocios(req);
+    if (teto) { res.status(403).json(teto); return; }
   }
 
   const [lead] = await db.insert(leadsTable).values({

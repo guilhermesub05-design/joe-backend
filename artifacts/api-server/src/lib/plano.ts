@@ -1,7 +1,8 @@
 import type { Request, Response, NextFunction } from "express";
-import { and, count, eq, gte } from "drizzle-orm";
-import { db, isDatabaseConfigured, sellersTable, proposalsTable, reunioesTable } from "@workspace/db";
-import { ownerId, isAdmin } from "./tenant";
+import { and, count, eq, gte, isNull, sql } from "drizzle-orm";
+import { db, isDatabaseConfigured, sellersTable, proposalsTable, reunioesTable, leadsTable, boardListsTable } from "@workspace/db";
+import { ownerId, veTodasAsEmpresas } from "./tenant";
+import { PRECO_MENSAL } from "./cobranca-regras";
 import { planoEfetivo, matrizDePlanos } from "./plano-banco";
 import { PLANO_DO_MASTER_ADMIN } from "./enterprise-regras";
 import { recursoComLicenca, sobMedidaDoPedido, sobMedidaDaEmpresa } from "./licenca-sob-medida";
@@ -9,7 +10,7 @@ import { recursoComSobMedida } from "./provisionamento-regras";
 import { ofertaDeUpgrade, fraseDoBloqueio, soLeitura } from "./gating-regras";
 import {
   NOME_PLANO, RECURSOS,
-  inicioDoMes, planoParaLiberar, temNoPlano,
+  inicioDoMes, planoParaLiberar, temNoPlano, TETO_DE_NEGOCIOS_ATIVOS, cabeNegocioAtivo, fraseDoTetoDeNegocios,
   type Plano, type Recurso, type Uso,
 } from "./plano-regras";
 
@@ -76,7 +77,9 @@ export async function planoDoDono(dono: number): Promise<Plano> {
 export async function planoDaRequisicao(req: Request): Promise<Plano> {
   // O mais alto da escada (melhorias-69): era "pro", de quando o Pro era o topo — e o Master Admin ficava sem o
   // Business e o Ultra (o Hub Financeiro, o CFO Virtual…) até dentro do portal que foi conferir.
-  if (isAdmin(req)) return PLANO_DO_MASTER_ADMIN;
+  // Issue #35: só na plataforma (a Matriz e o Command Center). Dentro do portal de um cliente ele vê o plano
+  // daquele cliente — o que o cliente vê, com os mesmos cadeados —, nunca a tela funcionando fora do plano.
+  if (veTodasAsEmpresas(req)) return PLANO_DO_MASTER_ADMIN;
   return planoDoDono(ownerId(req));
 }
 
@@ -97,7 +100,8 @@ export function exigeRecurso(recurso: Recurso, opcoes: { leitura?: boolean } = {
     }
     // O Master Admin tem tudo liberado (melhorias-69): no Command Center, na empresa dele e no portal de um
     // cliente, nenhuma funcionalidade fica atrás do plano nem da matriz. Quem simula o cliente é o diretor.
-    if (isAdmin(req)) { next(); return; }
+    // Issue #35: dentro do portal de um cliente, ele passa pela porta do plano do cliente, como o cliente.
+    if (veTodasAsEmpresas(req)) { next(); return; }
     // O mínimo (matriz), o plano e a licença sob medida da empresa saem juntos.
     const [matriz, plano, sob] = await Promise.all([matrizDePlanos(), planoDaRequisicao(req), sobMedidaDoPedido(req)]);
     // A herança de quem já assinava (melhorias-54) entra junto: recursoComLicenca.
@@ -128,6 +132,33 @@ export function exigeRecurso(recurso: Recurso, opcoes: { leitura?: boolean } = {
       ...(opcoes.leitura ? { so_leitura: true } : {}),
     });
   };
+}
+
+// ── Issue #35: o teto de negócios ativos (o Gratuito) ──────────────────────
+/** Os negócios ATIVOS da empresa: abertos (fora das colunas de ganho e de perda) e fora do Histórico. */
+export async function negociosAtivos(dono: number): Promise<number> {
+  const [r] = await db.select({ n: count() }).from(leadsTable)
+    .leftJoin(boardListsTable, eq(boardListsTable.id, leadsTable.listId))
+    .where(and(eq(leadsTable.ownerId, dono), isNull(leadsTable.arquivadoEm),
+      sql`coalesce(${boardListsTable.isWon}, false) = false`, sql`coalesce(${boardListsTable.isLost}, false) = false`,
+      sql`${leadsTable.estagio}::text <> 'ganho'`));
+  return Number(r?.n ?? 0);
+}
+
+/**
+ * Cabem mais `novos` negócios ativos nesta empresa? null = sim; senão, a resposta 403 pronta, com o caminho (o Starter).
+ * O Master Admin, na plataforma, não tem teto; no portal de um cliente, o teto é o do cliente.
+ */
+export async function bloqueioDoTetoDeNegocios(req: Request, novos = 1): Promise<{ error: string; teto: number; ativos: number; plano_minimo: Plano; upgrade: { plano: Plano; nome: string; preco: number } } | null> {
+  if (veTodasAsEmpresas(req) || !isDatabaseConfigured) return null;
+  const dono = ownerId(req);
+  const [plano, sob] = await Promise.all([planoDaRequisicao(req), sobMedidaDaEmpresa(dono)]);
+  const teto = TETO_DE_NEGOCIOS_ATIVOS[plano];
+  if (teto === null || sob.personalizado) return null;
+  const ativos = await negociosAtivos(dono);
+  if (cabeNegocioAtivo(plano, ativos, novos)) return null;
+  const preco = PRECO_MENSAL.standard;
+  return { error: fraseDoTetoDeNegocios(teto, preco), teto, ativos, plano_minimo: "standard", upgrade: { plano: "standard", nome: NOME_PLANO.standard, preco } };
 }
 
 /** A empresa tem a funcionalidade hoje? Para o que roda sem login (o aceite pelo link, as rodadas). */

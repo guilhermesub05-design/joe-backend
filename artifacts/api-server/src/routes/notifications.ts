@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, or, lte, isNull, desc, notInArray } from "drizzle-orm";
+import { eq, and, or, lte, isNull, desc, notInArray, asc } from "drizzle-orm";
 import { db, notificationsTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
 import { alcance } from "../lib/alcance";
@@ -55,7 +55,8 @@ router.get("/notifications", async (req, res): Promise<void> => {
     .select()
     .from(notificationsTable)
     .where(activeCond(sellerId, oid, req))
-    .orderBy(desc(notificationsTable.createdAt))
+    // Issue #35: as não lidas primeiro — antes, o sino contava não lidas que não cabiam nas 50 da lista.
+    .orderBy(asc(notificationsTable.lida), desc(notificationsTable.createdAt))
     .limit(50);
   res.json(rows);
 });

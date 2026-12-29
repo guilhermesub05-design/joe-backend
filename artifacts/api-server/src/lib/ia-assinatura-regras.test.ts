@@ -78,13 +78,14 @@ describe("escolherProvedor", () => {
 
 describe("descreverOrigemDaIA — o que a tela conta ao usuário", () => {
   test("sem chave: a empresa cliente fica sem IA até conectar; a da plataforma usa a dela", () => {
+    // Issue #35: uma frase só — a empresa cliente também usa a IA do JOE (nada de "desligada até conectar").
     const t = descreverOrigemDaIA(null);
-    assert.match(t, /desligada/i);
-    assert.match(t, /OpenRouter/);
+    assert.equal(t, descreverOrigemDaIA(null, true));
+    assert.doesNotMatch(t, /desligada/i);
     // Issue #33: o mesmo modo que a Minha IA mostra — a IA do JOE, com as conversas do plano.
     assert.match(descreverOrigemDaIA(null, true), /IA do JOE, com as conversas do plano/);
     assert.doesNotMatch(descreverOrigemDaIA(null, true), /desligada|plataforma/i);
-    assert.match(descreverOrigemDaIA("nao-e-chave", true), /continua sendo a do JOE, com as conversas do plano/);
+    assert.match(descreverOrigemDaIA("nao-e-chave", true), /não parece uma chave.*IA do JOE, com as conversas do plano/);
   });
 
   test("com chave boa, confirma de qual conta e que o custo é direto lá", () => {
@@ -95,7 +96,7 @@ describe("descreverOrigemDaIA — o que a tela conta ao usuário", () => {
   test("com chave torta, diz que não pegou — em vez de fingir que pegou", () => {
     const t = descreverOrigemDaIA("minhasenha123");
     assert.match(t, /não parece/i);
-    assert.match(descreverOrigemDaIA("minhasenha123", true), /não parece.*a do JOE, com as conversas do plano/);
+    assert.match(descreverOrigemDaIA("minhasenha123", true), /não parece.*IA do JOE, com as conversas do plano/);
   });
 
   test("as três mensagens são diferentes entre si", () => {

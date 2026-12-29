@@ -395,9 +395,10 @@ describe("chave por plano", () => {
   });
 
   test("os módulos do dia a dia também são da matriz: o Kanban e a Agenda em todo plano; o resto a partir do Standard (melhorias-54)", () => {
-    for (const r of ["kanban", "agenda"] as const) assert.deepEqual(planosDoRecurso(r), ["free", "standard", "pro", "business", "ultra"], r);
-    // Reformulação PME (#17): Contatos, Suporte e o WhatsApp manual no Standard; Equipe e E-mail no Essential.
-    for (const r of ["contatos", "suporte", "whatsapp"] as const) assert.deepEqual(planosDoRecurso(r), ["standard", "pro", "business", "ultra"], r);
+    // Issue #35: os Contatos entram no Gratuito (a isca), junto do Kanban e da Agenda.
+    for (const r of ["kanban", "agenda", "contatos"] as const) assert.deepEqual(planosDoRecurso(r), ["free", "standard", "pro", "business", "ultra"], r);
+    // Reformulação PME (#17): Suporte e o WhatsApp manual no Standard; Equipe e E-mail no Essential.
+    for (const r of ["suporte", "whatsapp"] as const) assert.deepEqual(planosDoRecurso(r), ["standard", "pro", "business", "ultra"], r);
     for (const r of ["team", "caixa"] as const) assert.deepEqual(planosDoRecurso(r), ["pro", "business", "ultra"], r);
   });
 });

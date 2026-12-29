@@ -211,7 +211,7 @@ const MENU: { aba: string; recurso: string | null; minimo: "free" | "standard" |
 
   // ── Reformulação PME (#17, 26/12/2026) ──
   // Standard R$ 99: o básico, com o WhatsApp manual e sem o agente de IA.
-  { aba: "contatos",  recurso: "contatos",     minimo: "standard" },
+  { aba: "contatos",  recurso: "contatos",     minimo: "free" },  // issue #35: a isca
   { aba: "suporte",   recurso: "suporte",      minimo: "standard" },
   { aba: "whatsapp",  recurso: "whatsapp",     minimo: "standard" },
   // Essential R$ 297: o JOE AI, Propostas, E-mail, Equipe e metas.
@@ -251,11 +251,11 @@ test("cada item do menu exige exatamente o plano decidido", () => {
   }
 });
 
-test("o Gratuito abre exatamente cinco itens — o Kanban, a Agenda e o que nunca fecha (melhorias-54)", () => {
+test("o Gratuito abre exatamente seis itens — o Kanban, os Contatos, a Agenda e o que nunca fecha (issue #35)", () => {
   const abertos = MENU.filter(({ recurso }) =>
     recurso === null || planoAtende("free", RECURSOS[recurso as keyof typeof RECURSOS].minimo),
   ).map((m) => m.aba);
-  assert.deepEqual(abertos.sort(), ["agenda", "kanban", "planos", "settings", "users"]);
+  assert.deepEqual(abertos.sort(), ["agenda", "contatos", "kanban", "planos", "settings", "users"]);
 });
 
 test("todo recurso da matriz aparece no menu, e vice-versa", () => {

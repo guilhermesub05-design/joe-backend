@@ -32,7 +32,9 @@ test("a matriz por plano (reformulação PME, #17): Standard, Essential, Pro e S
 test("Custom: só o que contratou (sem o módulo, não tem), 5 usuários + extras, 500 conversas", () => {
   const sem = direitosDoPacote({ plano: "personalizado", modulos: { propostas: 1 }, avulsos: 2 });
   assert.ok(sem.recursos.has("propostas") && sem.recursos.has("kanban"));
-  for (const r of ["analytics_bi", "contatos", "dashboard", "financeiro", "whatsapp"]) assert.ok(!sem.recursos.has(r), `sem o módulo, sem ${r}`);
+  for (const r of ["analytics_bi", "dashboard", "financeiro", "whatsapp"]) assert.ok(!sem.recursos.has(r), `sem o módulo, sem ${r}`);
+  // Issue #35: o Custom é o Gratuito com módulos, e o Gratuito (a isca) já traz os Contatos.
+  assert.ok(sem.recursos.has("contatos"), "os Contatos vêm na base do Custom (o Gratuito)");
   assert.equal(sem.usuarios, 7);
   assert.equal(sem.conversas, 500);
   assert.ok(direitosDoPacote({ plano: "personalizado", modulos: { analytics_bi: 1 } }).recursos.has("analytics_bi"));

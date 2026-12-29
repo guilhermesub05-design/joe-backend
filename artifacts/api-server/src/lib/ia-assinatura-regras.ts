@@ -95,17 +95,14 @@ export function escolherProvedor(opts: {
  * uma pergunta de suporte garantida. melhorias-101: a empresa cliente só tem IA
  * pela conta dela; a da plataforma (a do Master Admin) continua com a de sempre.
  */
+/** Issue #35: a frase única do status da IA (Configurações, Minha IA e a aba do JOE dizem a mesma coisa). */
+export const FRASE_IA_DO_JOE = "Vocês usam a IA do JOE, com as conversas do plano (o consumo está em Minha IA). Conectar a conta de IA da empresa é opcional.";
+
 export function descreverOrigemDaIA(chaveOpenAi?: string | null, plataforma = false): string {
-  if (!chaveOpenAi || !String(chaveOpenAi).trim()) {
-    return plataforma
-      ? "Vocês usam a IA do JOE, com as conversas do plano (o consumo está em Minha IA). Conectar a conta de IA da empresa é opcional."
-      : "Sem conta de IA conectada: a IA do JOE fica desligada até você conectar a OpenRouter (1 clique) aqui embaixo.";
-  }
-  if (!chaveOpenAiParecePlausivel(chaveOpenAi)) {
-    return plataforma
-      ? "A chave salva não parece uma chave de API: a IA continua sendo a do JOE, com as conversas do plano."
-      : "A chave salva não parece uma chave de API: a IA do JOE fica desligada até você conectar a OpenRouter (1 clique) aqui embaixo.";
-  }
+  // Issue #35: desde a IA inclusa (#7) toda empresa tem a IA do JOE; o "fica desligada até conectar" contradizia a Minha IA.
+  void plataforma;
+  if (!chaveOpenAi || !String(chaveOpenAi).trim()) return FRASE_IA_DO_JOE;
+  if (!chaveOpenAiParecePlausivel(chaveOpenAi)) return `A chave salva não parece uma chave de API. ${FRASE_IA_DO_JOE}`;
   const conta = NOME_DA_CONTA[contaDaChave(chaveOpenAi) ?? "openai"];
   return `Usando a conta de IA da sua empresa (${conta}): o que a IA do JOE gasta é cobrado direto lá, não pelo JOE.`;
 }

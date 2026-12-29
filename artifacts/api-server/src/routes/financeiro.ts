@@ -16,6 +16,7 @@ import { registrarNaTrilha, type NovoRegistro, type Transacao } from "../lib/tri
 import { codigoDoSelo } from "../lib/trilha-regras";
 import { montarRelatorio, totaisDoRelatorio, relatorioCsv, dataHoraBr, type LancamentoDoRelatorio } from "../lib/relatorios-regras";
 import { NOME_DO_PAPEL } from "../lib/permissoes";
+import { carregarMetricas } from "../lib/metricas";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // O Hub Financeiro: caixa, recebedores, split e contas a pagar e a receber
@@ -295,7 +296,14 @@ router.get("/financeiro/resumo", async (req, res): Promise<void> => {
       entradas_centavos: c(serie.get(x)?.entradas ?? "0"), saidas_centavos: c(serie.get(x)?.saidas ?? "0"),
       forecast_centavos: c(negocios.get(x)?.valor ?? "0"), forecast_n: negocios.get(x)?.n ?? 0,
     })),
-    forecast_mes: { centavos: c(negocios.get(ym)?.valor ?? "0"), n: negocios.get(ym)?.n ?? 0 },
+    // Issue #35: as vendas fechadas do mês saem da fonte única do B1 (a mesma receita do Dashboard e do Ranking).
+    forecast_mes: await (async () => {
+      try {
+        const [ano, mm] = ym.split("-").map(Number);
+        const b = (await carregarMetricas(oid, { mes: { ano: ano!, mes0: mm! - 1 } })).bases.fechado_crm;
+        return { centavos: Math.round(b.total * 100), n: b.n, base: b.rotulo };
+      } catch { return { centavos: c(negocios.get(ym)?.valor ?? "0"), n: negocios.get(ym)?.n ?? 0, base: null }; }
+    })(),
   });
 });
 

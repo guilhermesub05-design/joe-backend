@@ -263,17 +263,31 @@ async function chaveDaCaptura(oid: number, nova: boolean): Promise<string> {
   else await db.insert(settingsTable).values({ ownerId: oid, capturaChave: chave });
   return chave;
 }
+// Issue #35: a chave não volta inteira ao navegador na leitura (a Política de Privacidade promete isso):
+// a tela mostra a máscara, e o código completo sai só pelo "copiar", que fica auditado.
+export function mascararChave(chave: string): string {
+  return chave.length <= 10 ? "••••" : `${chave.slice(0, 6)}••••••${chave.slice(-4)}`;
+}
 router.get("/marketing/captura", async (req, res): Promise<void> => {
   const chave = await chaveDaCaptura(ownerId(req), false);
   const base = origemPublica(req);
-  res.json({ chave, script: `${base}/api/captura.js`, endpoint: `${base}/api/captura/leads` });
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ chave: null, chave_mascarada: mascararChave(chave), script: `${base}/api/captura.js`, endpoint: `${base}/api/captura/leads` });
+});
+router.post("/marketing/captura/revelar", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const chave = await chaveDaCaptura(oid, false);
+  await auditar(oid, req, "MKT_CAPTURA_REVELADA", "Código da captura de leads do site copiado (a chave completa foi mostrada).");
+  const base = origemPublica(req);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ chave, chave_mascarada: mascararChave(chave), script: `${base}/api/captura.js`, endpoint: `${base}/api/captura/leads` });
 });
 router.post("/marketing/captura/nova-chave", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   const chave = await chaveDaCaptura(oid, true);
   await auditar(oid, req, "MKT_CAPTURA_NOVA_CHAVE", "Chave da captura de leads do site trocada: a anterior parou de funcionar.");
   const base = origemPublica(req);
-  res.json({ chave, script: `${base}/api/captura.js`, endpoint: `${base}/api/captura/leads` });
+  res.json({ chave: null, chave_mascarada: mascararChave(chave), script: `${base}/api/captura.js`, endpoint: `${base}/api/captura/leads` });
 });
 
 export default router;

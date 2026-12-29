@@ -91,7 +91,8 @@ test("preço de fundador: travado por empresa, só no plano dele, até a data, n
 test("modo leitura: acabado o teste do cadastro sem assinatura; quem nunca teve o teste segue como estava", () => {
   const agora = new Date("2027-01-20T12:00:00Z");
   const teste = (expira: string, origem = "cadastro") => ({ origem, expiraEm: new Date(expira), encerradoEm: null });
-  assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [teste("2027-01-15")], agora }), true);
+  // Issue #35: acabado o teste, a empresa volta ao Gratuito funcionando (o modo leitura saiu).
+  assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [teste("2027-01-15")], agora }), false, "volta ao Gratuito, sem modo leitura");
   assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [teste("2027-01-25")], agora }), false, "ainda no teste");
   assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: true, testes: [teste("2027-01-15")], agora }), false, "assinou");
   assert.equal(emModoLeitura({ contratado: "free", assinaturaValendo: false, testes: [], agora }), false, "Gratuito antigo: não quebra");

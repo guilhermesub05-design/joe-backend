@@ -31,6 +31,8 @@ router.get("/atividade", async (req, res): Promise<void> => {
               (SELECT max(h.created_at) FROM lead_history h WHERE h.lead_id = l.id AND h.tipo = ANY($3::text[])) AS ultimo
          FROM leads l LEFT JOIN sellers s ON s.id = l.seller_id LEFT JOIN board_lists b ON b.id = l.list_id
         WHERE l.owner_id = $1 AND l.closed_at IS NULL AND coalesce(b.is_won, false) = false AND coalesce(b.is_lost, false) = false
+          -- Issue #35: o ganho sem coluna (estágio "ganho") e o que está no Histórico não são negócios abertos.
+          AND coalesce(l.estagio::text, '') NOT IN ('ganho', 'perdido') AND l.arquivado_em IS NULL
           AND ($2::int IS NULL OR l.seller_id = $2)
         LIMIT 5000`, [oid, soEu ? a.sellerId : null, TIPOS_DE_CONTATO]),
   ]);

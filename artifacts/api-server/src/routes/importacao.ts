@@ -27,6 +27,7 @@ import {
   lerValor, lerEstagio, lerData, depoisDeHoje, chavesDoContato, chaveDoNegocio, acharVendedor, colunaDoEstagio,
 } from "../lib/planilha";
 import { ESTAGIO_TO_TITLE } from "./board";
+import { bloqueioDoTetoDeNegocios } from "../lib/plano";
 
 const router: IRouter = Router();
 
@@ -55,6 +56,11 @@ function anotar(lista: Ocorrencia[], o: Ocorrencia): void {
 }
 
 const preenchido = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== "";
+
+/** Issue #35: a planilha passaria do teto de negócios ativos do plano (desfaz a transação inteira). */
+class TetoDeNegocios extends Error {
+  constructor(readonly resposta: NonNullable<Awaited<ReturnType<typeof bloqueioDoTetoDeNegocios>>>) { super(resposta.error); }
+}
 
 router.post("/importar/mapa", (req, res): void => {
   const tipo = req.body?.tipo === "negocios" ? "negocios" : "contatos";
@@ -158,7 +164,8 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
   const ignorados: Ocorrencia[] = [], erros: Ocorrencia[] = [], avisos: Ocorrencia[] = [];
   let nIgnorados = 0, nErros = 0, ganhosSemData = 0, datasCompletadas = 0, arquivados = 0, loteId: number | null = null;
   const agora = new Date();
-  const criados = await db.transaction(async (tx) => {
+  let criados: number;
+  try { criados = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${TRAVA_IMPORTACAO}, ${oid})`);
     const existentes = await tx
       .select({
@@ -301,6 +308,12 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
       }
       return 0;
     }
+    // Issue #35: no Gratuito, os negócios ativos que a planilha traz respeitam o teto (o Histórico não conta).
+    const ativosNovos = novos.filter((n) => !n.arquivadoEm && n.estagio !== "ganho").length;
+    if (ativosNovos) {
+      const teto = await bloqueioDoTetoDeNegocios(req, ativosNovos);
+      if (teto) throw new TetoDeNegocios(teto);
+    }
     // Issue #4: a importação vira um lote (o mesmo registro da migração): é por ele que se desarquiva tudo de uma vez.
     const [lote] = await tx.insert(importacoesTable).values({
       ownerId: oid, criadoPor: req.user?.userId ?? null, criadoPorNome: quem, gestao, vendedorId: a.tipo === "meus" ? a.sellerId : null,
@@ -325,7 +338,10 @@ router.post("/importar/negocios", async (req, res): Promise<void> => {
       detalhes: `Lote #${loteId}: ${feitos.length} negócio(s) importado(s) de planilha${arquivados ? ` (${arquivados} aberto(s) com mais de 180 dias foram para o Histórico)` : ""}; ${nIgnorados} repetido(s) ignorado(s)${datasCompletadas ? ` (${datasCompletadas} receberam a data de fechamento)` : ""}; ${nErros} linha(s) não entraram.`,
     });
     return feitos.length;
-  });
+  }); } catch (e) {
+    if (e instanceof TetoDeNegocios) { res.status(403).json(e.resposta); return; }
+    throw e;
+  }
   res.json({ criados, ignorados: nIgnorados, erros: nErros, ganhosSemData, datasCompletadas, arquivados, importacao_id: loteId, recado_historico: recadoDoHistorico(arquivados), detalhes: { ignorados, erros, avisos } });
 });
 

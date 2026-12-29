@@ -45,6 +45,7 @@ import { isFeatureEnabled } from "../feature-flags";
 import { registrarMensagem } from "./engine";
 import { esperaResposta } from "./espera-regras";
 import { anotarDecisao } from "./decisoes";
+import { ehErroDoCanal } from "../whatsapp-canal";
 import { bater, falhou } from "../batimentos";
 import { estaPausado } from "../pausas";
 import { soNoDono } from "../processos";
@@ -1193,6 +1194,12 @@ async function tentarAutoIniciarFluxo(donoDaSessao: number, telefoneDigitsDoJid:
     logger.info({ telefoneDigitsDoJid, funilLeadId, flowId: flowAtivo.id, ownerId }, "[flow-engine] auto-início: fluxo iniciado com sucesso");
     await anotar(ownerId, "iniciou", { leadId, detalhe: flowAtivo.nome });
   } catch (err) {
+    // Issue #35: o agente pelo QR não é falha do sistema, é regra (só pela API oficial): registra o motivo, sem erro no log.
+    if (ehErroDoCanal(err) && err.oficialNecessaria) {
+      logger.info({ funilLeadId, ownerId, codigo: err.codigo }, "[flow-engine] auto-início segurado: o agente só responde pela API oficial (a empresa está no QR)");
+      await anotar(ownerId, "precisa_oficial", { leadId });
+      return;
+    }
     logger.error({ err, funilLeadId }, "[flow-engine] falha ao auto-iniciar fluxo pro lead");
     await anotar(ownerId, "erro", { leadId, detalhe: (err as Error)?.message ?? "não consegui começar o fluxo" });
   }
