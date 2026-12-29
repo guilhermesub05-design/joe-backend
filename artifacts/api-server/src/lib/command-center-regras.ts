@@ -492,10 +492,10 @@ export const VARIAVEIS_DO_SERVIDOR: readonly VariavelDoServidor[] = [
 ];
 
 // ── Os provedores de IA, na ordem da tela ───────────────────────────────────
-export const PROVEDORES_DE_IA = ["gemini", "openai", "anthropic", "groq", "openrouter"] as const;
+export const PROVEDORES_DE_IA = ["gemini", "openai", "anthropic", "groq", "openrouter", "meta"] as const;
 export type ProvedorDeIa = (typeof PROVEDORES_DE_IA)[number];
 export const NOME_DO_PROVEDOR_DE_IA: Record<ProvedorDeIa, string> = {
-  gemini: "Google Gemini", openai: "OpenAI", anthropic: "Anthropic (Claude)", groq: "Groq", openrouter: "OpenRouter",
+  gemini: "Google Gemini", openai: "OpenAI", anthropic: "Anthropic (Claude)", groq: "Groq", openrouter: "OpenRouter", meta: "Meta (Llama)",
 };
 export function ehProvedorDeIa(v: unknown): v is ProvedorDeIa {
   return typeof v === "string" && (PROVEDORES_DE_IA as readonly string[]).includes(v);

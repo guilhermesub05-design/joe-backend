@@ -17,7 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { createHash } from "node:crypto";
 import { and, gte, sql } from "drizzle-orm";
-import { db, isDatabaseConfigured, iaConsumoTable } from "@workspace/db";
+import { db, pool, isDatabaseConfigured, iaConsumoTable } from "@workspace/db";
 import { logger } from "./logger";
 import {
   PROVEDORES_DE_IA, NOME_DO_PROVEDOR_DE_IA, diaBr, mesBr, estadoDaCota, projecaoDoMes, limparErro,
@@ -63,10 +63,12 @@ export type AntesDaIa = (o?: { chaveFalhou?: unknown }) => Promise<void>;
 let aoConsumir: AoConsumir | null = null;
 let antesDaIa: AntesDaIa | null = null;
 let chaveDoContexto: () => string | null = () => null;
-export function ligarCarteiraDeIa(o: { aoConsumir: AoConsumir; antes: AntesDaIa; chave?: () => string | null }): void {
+let empresaDoContexto: () => number | null = () => null;
+export function ligarCarteiraDeIa(o: { aoConsumir: AoConsumir; antes: AntesDaIa; chave?: () => string | null; empresa?: () => number | null }): void {
   aoConsumir = o.aoConsumir;
   antesDaIa = o.antes;
   if (o.chave) chaveDoContexto = o.chave;
+  if (o.empresa) empresaDoContexto = o.empresa;
 }
 /**
  * Antes de cada chamada da IA da PLATAFORMA. Lança IaSemSaldo (lib/ia-carteira.ts) quando a empresa
@@ -84,6 +86,29 @@ export function chaveDaEmpresaNoContexto(): string | null {
 // ── Anotar ──────────────────────────────────────────────────────────────────
 type Soma = { dia: string; provedor: ProvedorDeIa; modelo: string; origem: OrigemDaIa; chamadas: number; falhas: number; entrada: number; saida: number };
 let pendente = new Map<string, Soma>();
+type SomaDaEmpresa = { mes: string; ownerId: number; provedor: string; modelo: string; origem: string; chamadas: number; falhas: number; entrada: number; saida: number };
+let pendenteEmpresa = new Map<string, SomaDaEmpresa>();
+
+/** Issue #38: grava o consumo por empresa e provedor (chamado junto com o de minuto em minuto). */
+export async function gravarConsumoDasEmpresas(): Promise<void> {
+  if (!isDatabaseConfigured || !pendenteEmpresa.size) return;
+  const lote = pendenteEmpresa;
+  pendenteEmpresa = new Map();
+  for (const [k, e] of lote) {
+    try {
+      await pool.query(`INSERT INTO ia_consumo_provedor (owner_id, mes, provedor, modelo, origem, chamadas, falhas, entrada, saida) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        ON CONFLICT (owner_id, mes, provedor, modelo, origem) DO UPDATE SET chamadas = ia_consumo_provedor.chamadas + EXCLUDED.chamadas,
+          falhas = ia_consumo_provedor.falhas + EXCLUDED.falhas, entrada = ia_consumo_provedor.entrada + EXCLUDED.entrada,
+          saida = ia_consumo_provedor.saida + EXCLUDED.saida, atualizado_em = now()`,
+        [e.ownerId, e.mes, e.provedor, e.modelo, e.origem, e.chamadas, e.falhas, e.entrada, e.saida]);
+    } catch (err) {
+      const atual = pendenteEmpresa.get(k);
+      if (atual) { atual.chamadas += e.chamadas; atual.falhas += e.falhas; atual.entrada += e.entrada; atual.saida += e.saida; } else pendenteEmpresa.set(k, e);
+      logger.warn({ msg: limparErro(err) }, "[consumo de IA] o registro por empresa não gravou agora — tento no próximo minuto");
+      break;
+    }
+  }
+}
 
 export function anotarIa(o: { provedor: ProvedorDeIa; modelo?: string | null; origem?: OrigemDaIa; tokens?: Tokens | null; ok: boolean; erro?: unknown }): void {
   try {
@@ -97,6 +122,14 @@ export function anotarIa(o: { provedor: ProvedorDeIa; modelo?: string | null; or
     if (!o.ok) s.falhas++;
     s.entrada += o.tokens?.entrada ?? 0;
     s.saida += o.tokens?.saida ?? 0;
+    // Issue #38: o registro por EMPRESA e provedor (a tela Minha IA mostra o consumo do mês por provedor).
+    const empresa = (() => { try { return empresaDoContexto(); } catch { return null; } })();
+    if (empresa) {
+      const ke = `${dia.slice(0, 7)}|${empresa}|${o.provedor}|${modelo}|${origem}`;
+      let e = pendenteEmpresa.get(ke);
+      if (!e) { e = { mes: dia.slice(0, 7), ownerId: empresa, provedor: o.provedor, modelo, origem, chamadas: 0, falhas: 0, entrada: 0, saida: 0 }; pendenteEmpresa.set(ke, e); }
+      e.chamadas++; if (!o.ok) e.falhas++; e.entrada += o.tokens?.entrada ?? 0; e.saida += o.tokens?.saida ?? 0;
+    }
     // A luz "IA da plataforma" acompanha só a conta do JOE: a chave sem
     // crédito de um cliente não é um problema da plataforma.
     if (origem === "plataforma" && o.ok && aoConsumir) {
@@ -151,7 +184,7 @@ export async function gravarConsumoPendente(): Promise<void> {
 let relogio: NodeJS.Timeout | null = null;
 export function iniciarConsumoIa(): void {
   if (relogio) return;
-  relogio = setInterval(() => { void gravarConsumoPendente(); }, 60_000);
+  relogio = setInterval(() => { void gravarConsumoPendente(); void gravarConsumoDasEmpresas(); }, 60_000);
   relogio.unref?.();
 }
 

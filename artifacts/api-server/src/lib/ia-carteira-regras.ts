@@ -152,7 +152,7 @@ export function bateuTetoDaGestao(consumidoNoMes: number, tetoConversas: number 
 }
 export function recadoDoTeto(teto: number): string {
   return `A gestão da sua empresa definiu um teto de ${teto.toLocaleString("pt-BR")} conversas de IA por mês, e ele foi atingido. ` +
-    "Quem muda o teto é o diretor ou o gestor, em Configurações › Minha IA. O resto do JOE continua funcionando.";
+    "Quem muda o teto é o diretor ou o gestor, em Minha IA (menu Inteligência). O resto do JOE continua funcionando.";
 }
 
 /** O recado do aviso de 90%. */

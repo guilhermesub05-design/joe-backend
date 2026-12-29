@@ -45,6 +45,7 @@ import { isFeatureEnabled } from "../feature-flags";
 import { registrarMensagem } from "./engine";
 import { esperaResposta } from "./espera-regras";
 import { anotarDecisao } from "./decisoes";
+import { notificar } from "../push";
 import { ehErroDoCanal } from "../whatsapp-canal";
 import { bater, falhou } from "../batimentos";
 import { estaPausado } from "../pausas";
@@ -94,6 +95,18 @@ export async function automacaoAtiva(oid: number): Promise<boolean> {
     .orderBy(desc(settingsTable.id))
     .limit(1);
   return row?.v ?? true;
+}
+
+/** Issue #38: a franquia de IA acabou no meio da conversa — pausa o agente e passa para atendimento humano. */
+export const RECADO_DA_PAUSA = "IA pausada: as conversas de IA do mês acabaram. A conversa passou para atendimento humano.";
+async function pausarParaHumano(rt: Runtime): Promise<void> {
+  await marcarErro(rt.stateId, RECADO_DA_PAUSA);
+  await anotarDecisao(rt.ownerId, { telefone: rt.telefone ?? "", nome: rt.leadNome ?? null, leadId: rt.leadId ?? null, motivo: "ia_sem_franquia" }).catch(() => undefined);
+  await notificar({
+    empresaId: rt.ownerId, paraDiretoria: true, tipo: "ia_creditos", titulo: "Conversa passou para atendimento humano",
+    mensagem: `${rt.leadNome || rt.leadEmpresa || "Um contato"} mandou mensagem e o agente está pausado: as conversas de IA do mês acabaram. Responda pelo WhatsApp; para o agente voltar, compre o pacote extra em Minha IA.`,
+    dados: { aba: "minha-ia", pacote: 1 },
+  }).catch(() => undefined);
 }
 
 interface Runtime {
@@ -283,6 +296,9 @@ async function gerarEEnviarRespostaIA(node: AiAssistantNode, rt: Runtime, entrad
       textoResposta = (result.response.text() ?? "").trim();
     }
   } catch (err) {
+    // Issue #38: acabou a franquia de IA — o agente pausa e a conversa passa para um humano (sem mensagem quebrada
+    // para o lead); a gestão é avisada com o caminho para o pacote extra.
+    if ((err as { iaSemSaldo?: boolean } | null)?.iaSemSaldo) { await pausarParaHumano(rt); return; }
     await marcarErro(rt.stateId, err instanceof Error ? `Falha na IA do nó Assistente: ${err.message}` : "Falha na IA do nó Assistente.");
     return;
   }

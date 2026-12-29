@@ -136,7 +136,7 @@ export function desfechoApns(status: number, motivo: string | null, ambiente: st
 }
 
 // ── O aviso: o texto que cabe na tela e para onde leva ──────────────────────
-export type Dados = { aba?: string; lead?: number; conversa?: string; proposta?: number };
+export type Dados = { aba?: string; lead?: number; conversa?: string; proposta?: number; /** Issue #38: abre a Minha IA já no pacote extra. */ pacote?: number };
 export const textoCurto = (s: unknown, n: number): string => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
@@ -145,6 +145,7 @@ export function urlDoAviso(d: Dados | null | undefined): string {
   const q = new URLSearchParams();
   if (d?.aba && /^[a-z0-9_-]{1,30}$/.test(d.aba)) q.set("aba", d.aba);
   if (d?.lead && Number.isSafeInteger(d.lead)) q.set("lead", String(d.lead));
+  if (d?.pacote === 1) q.set("pacote", "1");
   if (d?.conversa) q.set("conversa", String(d.conversa).slice(0, 120));
   const s = q.toString();
   return s ? `/app?${s}` : "/app";
@@ -152,7 +153,7 @@ export function urlDoAviso(d: Dados | null | undefined): string {
 /** Para onde leva cada tipo de aviso do sino que não disse (os que já existiam). */
 export function dadosDoTipo(tipo: string, dados: Dados | null | undefined): Dados {
   if (dados && typeof dados === "object" && dados.aba) return dados;
-  const aba = ({ reuniao: "agenda", funil_aprovacao: "funil", funil_handoff: "funil", upgrade: "planos", lead_novo: "kanban", lead_atribuido: "kanban", proposta_aberta: "propostas", proposta_aceita: "propostas" } as Record<string, string>)[tipo];
+  const aba = ({ ia_creditos: "minha-ia", reuniao: "agenda", funil_aprovacao: "funil", funil_handoff: "funil", upgrade: "planos", lead_novo: "kanban", lead_atribuido: "kanban", proposta_aberta: "propostas", proposta_aceita: "propostas" } as Record<string, string>)[tipo];
   return aba ? { ...(dados ?? {}), aba } : { ...(dados ?? {}) };
 }
 export type Aviso = { titulo: string; texto: string; dados: Dados; tag?: string };
