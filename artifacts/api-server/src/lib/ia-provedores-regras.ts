@@ -135,13 +135,18 @@ export function pedidoDeTeste(p: Provedor, chave: string, env: Record<string, st
     init: {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave.trim()}` },
-      body: JSON.stringify({ model: modeloDoProvedor(p, env), messages: [{ role: "user", content: "Responda só: ok" }], max_tokens: 1 }),
+      // O Gemini 3 pensa antes de responder; no teste, pensar pouco deixa a resposta rápida.
+      body: JSON.stringify({ model: modeloDoProvedor(p, env), messages: [{ role: "user", content: "Responda só: ok" }], max_tokens: 1, ...(p.chave === "google" ? { reasoning_effort: "low" } : {}) }),
     },
   };
 }
 
+/** Quanto o teste de conexão espera o provedor (o Gemini 3 pode levar alguns segundos). */
+export const SEGUNDOS_DO_TESTE = 45;
+
 /** O que o teste diz à pessoa, pelo status da resposta do provedor (sem repetir nada da chave). */
-export function resultadoDoTeste(nome: string, status: number | null): { ok: boolean; mensagem: string } {
+export function resultadoDoTeste(nome: string, status: number | null | "demorou"): { ok: boolean; mensagem: string } {
+  if (status === "demorou") return { ok: false, mensagem: `A ${nome} demorou mais de ${SEGUNDOS_DO_TESTE} s para responder. Tente de novo; se repetir, troque o modelo para a alternativa.` };
   if (status !== null && status >= 200 && status < 300) return { ok: true, mensagem: `Conectado: a ${nome} respondeu.` };
   if (status === 401 || status === 403) return { ok: false, mensagem: `A ${nome} recusou a chave. Confira se copiou a chave inteira e se ela está ativa.` };
   if (status === 402) return { ok: false, mensagem: `A chave está certa, mas a conta da ${nome} está sem crédito. Compre créditos e teste de novo.` };
