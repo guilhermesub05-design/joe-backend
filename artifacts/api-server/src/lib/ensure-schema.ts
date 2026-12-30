@@ -2117,6 +2117,19 @@ ALTER TABLE "ia_carteiras" ADD COLUMN IF NOT EXISTS "alerta100_em" timestamp wit
 ALTER TABLE "ia_consumo_empresa" ADD COLUMN IF NOT EXISTS "entrada" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "ia_consumo_empresa" ADD COLUMN IF NOT EXISTS "saida" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "ia_consumo_empresa" ADD COLUMN IF NOT EXISTS "custo_usd" numeric(14, 6) DEFAULT 0 NOT NULL;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "ia_consumo_provedor" (
+        "owner_id" integer NOT NULL,
+        "mes" text NOT NULL,
+        "provedor" text NOT NULL,
+        "modelo" text NOT NULL DEFAULT '',
+        "origem" text NOT NULL DEFAULT 'plataforma',
+        "chamadas" integer DEFAULT 0 NOT NULL,
+        "falhas" integer DEFAULT 0 NOT NULL,
+        "entrada" bigint DEFAULT 0 NOT NULL,
+        "saida" bigint DEFAULT 0 NOT NULL,
+        "atualizado_em" timestamp with time zone DEFAULT now() NOT NULL,
+        PRIMARY KEY ("owner_id", "mes", "provedor", "modelo", "origem")
+);--> statement-breakpoint
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "preco_travado" jsonb;--> statement-breakpoint
 ALTER TABLE "companies" ADD COLUMN IF NOT EXISTS "implantacao_negociada" jsonb;--> statement-breakpoint
 ALTER TABLE "assinaturas" ADD COLUMN IF NOT EXISTS "implantacao" jsonb;--> statement-breakpoint

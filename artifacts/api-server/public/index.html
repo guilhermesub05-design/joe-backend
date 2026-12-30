@@ -3656,6 +3656,22 @@ html[data-theme="light"] .stat-mini[style*="cursor:pointer"]:hover{box-shadow:in
 .kb-cards{display:flex;flex-direction:column;gap:10px;min-height:60px;flex:1;overflow-y:auto}
 .wpp-recomendado{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:9.5px;font-weight:800;letter-spacing:.03em;background:var(--tint-green-bg,rgba(47,224,138,.14));color:var(--success-text,#2fe08a);vertical-align:1px}
 .prop-vazio{text-align:center;padding:36px 12px}
+.mi-card{padding:16px 18px}.mi-carregando,.mi-p{margin:4px 0 8px;font-size:12.5px;line-height:1.55;color:var(--text-secondary)}
+.mi-k{margin:0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.mi-grande{margin:4px 0 8px;font-size:17px;font-weight:700;color:var(--text-primary)}.mi-num{font-variant-numeric:tabular-nums}
+.mi-masc{font-size:12px;font-weight:600;color:var(--text-muted);font-family:var(--cc-mono,ui-monospace,monospace)}
+.mi-barra{height:8px;border-radius:99px;background:var(--bg-surface-alt,#1f1f1f);overflow:hidden;max-width:560px}.mi-barra span{display:block;height:100%;background:var(--brand-cyan-text,#22d3ee)}
+.mi-barra.atencao span{background:var(--warning-text,#fbbf24)}.mi-barra.risco span{background:var(--danger-text,#ff5470)}
+.mi-caminhos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:13px;align-items:start}
+.mi-h{margin:0 0 4px;font-size:14px;color:var(--text-primary);display:flex;align-items:center;gap:8px}
+.mi-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:99px;background:var(--tint-cyan-bg-2,rgba(34,211,238,.14));color:var(--brand-cyan-text,#22d3ee);font-size:11.5px}
+.mi-prov{border:1px solid var(--border-subtle,#262626);border-radius:10px;padding:9px 12px;margin:8px 0}.mi-prov summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--text-primary)}
+.mi-prov summary span{font-size:11.5px;color:var(--text-muted)}.mi-passos{margin:8px 0;padding-left:20px;font-size:12.5px;line-height:1.6;color:var(--text-secondary)}
+.mi-links{font-size:12.5px;margin:6px 0}.mi-links a{color:var(--brand-cyan-text,#22d3ee)}.mi-nota{font-size:11px;color:var(--text-muted)}
+.mi-chave{display:flex;flex-direction:column;gap:6px;margin-top:8px}.mi-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.mi-res{margin:2px 0 0;font-size:12px;min-height:1em}.mi-res.erro{color:var(--danger-text,#ff5470)}.mi-res.ok{color:var(--success-text,#2fe08a)}
+.mi-tab-wrap{overflow-x:auto}.mi-tab{width:100%;border-collapse:collapse;font-size:12.5px}.mi-tab th,.mi-tab td{padding:7px 8px;border-bottom:1px solid var(--border-subtle,#262626);text-align:left}.mi-tab .dir{text-align:right;font-variant-numeric:tabular-nums}
+.nav-mi-uso{margin-left:auto;font-size:10px;font-weight:800;color:var(--text-muted)}.nav-mi-uso.atencao{color:var(--warning-text,#fbbf24)}.nav-mi-uso.risco{color:var(--danger-text,#ff5470)}
 .kb-dup{display:inline-block;margin:2px 0 4px;font-size:9.5px;font-weight:700;color:var(--warning-text,#fbbf24);background:var(--tint-amber-bg,#33280b);border-radius:99px;padding:1px 7px}
 .kb-card{background:var(--bg-surface);border:1px solid var(--card-border-color);border-left:3px solid transparent;border-radius:10px;padding:13px 14px;cursor:grab;display:flex;flex-direction:column;gap:7px;transition:box-shadow .15s,border-color .15s;box-shadow:var(--shadow-surface)}
 .kb-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.32);border-color:#333}
@@ -4634,6 +4650,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <button id="nav-funil" class="nav-btn" onclick="accessGuard('funil','funil')"><i class="fa-solid fa-filter ic" style="color:#ff5470"></i>Funil de Vendas<span id="funil-nav-badge" style="margin-left:auto;background:#ff5470;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:99px;display:none">0</span><i id="lk-funil" class="fa-solid fa-lock nav-lk"></i></button>
       <button id="nav-analytics" class="nav-btn" onclick="accessGuard('analytics','analytics_bi')"><i class="fa-solid fa-chart-bar ic" style="color:#db2777"></i>Analytics BI<i id="lk-analytics_bi" class="fa-solid fa-lock nav-lk"></i></button>
       <button id="nav-b2bai" class="nav-btn" onclick="accessGuard('b2bai','b2bai')"><i class="fa-solid fa-brain ic" style="color:#8b5cf6"></i>JOE AI<i id="lk-b2bai" class="fa-solid fa-lock nav-lk"></i></button>
+      <button id="nav-minha-ia" class="nav-btn" onclick="showTab('minha-ia')"><i class="fa-solid fa-gauge-high ic" style="color:#22d3ee"></i>Minha IA<span id="nav-mi-uso" class="nav-mi-uso" aria-hidden="true"></span></button>
       <button id="nav-copilot" class="nav-btn" onclick="accessGuard('copilot','copilot')"><i class="fa-solid fa-microphone-lines ic" style="color:#22d3ee"></i>Copilot<i id="lk-copilot" class="fa-solid fa-lock nav-lk"></i></button>
       <button id="nav-whatsapp" class="nav-btn" onclick="accessGuard('whatsapp','whatsapp')"><i class="fa-brands fa-whatsapp ic" style="color:#2fe08a"></i>WhatsApp<i id="lk-whatsapp" class="fa-solid fa-lock nav-lk"></i></button>
       <button id="nav-propostas" class="nav-btn" onclick="accessGuard('propostas','propostas')"><i class="fa-solid fa-file-lines ic" style="color:#00d5e0"></i>Propostas<i id="lk-propostas" class="fa-solid fa-lock nav-lk"></i></button>
@@ -5537,6 +5554,55 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
 </div>
 
 <!-- ══ JOE AI ═════════════════════════════════════════════════════ -->
+<!-- Issue #38: Minha IA (menu Inteligência) — a linha direta de IA: o consumo do ciclo e os três caminhos. -->
+<div id="tab-minha-ia" class="tab-section">
+  <div id="mi-topo" class="card mi-card" style="margin-bottom:13px"><p class="mi-carregando">Carregando a sua IA…</p></div>
+  <div class="mi-caminhos" role="list">
+    <section class="card mi-card" role="listitem" aria-labelledby="mi-c1-t">
+      <h3 id="mi-c1-t" class="mi-h"><span class="mi-n">1</span>IA do JOE, inclusa no plano</h3>
+      <p class="mi-p">A IA já vem no plano, em conversas por mês. Acabou, há o pacote extra; o resto do JOE continua.</p>
+    <p id="cfg-ia-uso" class="cfg-ia-uso" style="display:none"></p>
+    <div id="cfg-ia-teto" style="display:none;margin:8px 0 12px;align-items:end;gap:8px;flex-wrap:wrap">
+      <label style="font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">Teto de conversas de IA por mês (opcional)
+        <input id="cfg-ia-teto-n" class="inp" type="number" min="0" step="1" placeholder="Sem teto: vale a franquia do plano" style="max-width:240px"></label>
+      <button type="button" class="btn-s btn-g" onclick="iaTetoSalvar()">Salvar o teto</button>
+      <small style="color:var(--text-muted);flex-basis:100%">Para segurar o uso interno: batido o teto, a IA para até o mês virar (o resto do JOE segue). Vazio tira o teto.</small>
+    </div>
+    </div>
+    <div id="mia-box" class="mia-box">
+      <span id="mia-status" class="mia-status">Carregando a conta de IA...</span>
+      <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essential 300, Pro 1.000, Scale 2.500); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
+    <div id="cfg-ia-pacote" class="cfg-ia-pacote" style="display:none;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--border-color,#262626);border-radius:10px;max-width:560px">
+      <p id="cfg-ia-regra" style="margin:0 0 8px;font-size:12px;color:var(--text-secondary);line-height:1.5"></p>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="cfg-ia-pacote-txt" style="font-size:13px;color:var(--text-primary);flex:1;min-width:220px"></span>
+        <button type="button" id="cfg-ia-pacote-btn" class="btn-s btn-p" onclick="if(window.joeComprarCreditosIa)window.joeComprarCreditosIa()"><i class="fa-solid fa-plus" style="margin-right:5px"></i>Comprar pacote extra</button>
+      </div>
+      <div class="mia-acoes"><button type="button" class="btn-p" id="mia-conectar" onclick="miaConectar()"><i class="fa-solid fa-plug" style="margin-right:6px"></i>Conectar com a OpenRouter (1 clique)</button><button type="button" class="btn-g" id="mia-desconectar" onclick="miaDesconectar()" style="display:none">Desconectar</button><a class="btn-g" href="https://openrouter.ai" target="_blank" rel="noopener">Abrir a OpenRouter</a></div>
+      <p id="mia-so-diretor" class="mia-dica" style="display:none">Quem conecta e desconecta a conta é o diretor da empresa.</p>
+      <div id="mia-cerebro-box" style="display:none;margin-top:12px;max-width:460px"><label class="lbl" for="mia-cerebro">O cérebro do JOE</label><select id="mia-cerebro" class="inp" onchange="miaCerebro(this.value)"></select><p id="mia-cerebro-txt" class="mia-dica" style="margin-top:6px"></p></div>
+    </div>
+    </section>
+    <section class="card mi-card" role="listitem" aria-labelledby="mi-c2-t">
+      <h3 id="mi-c2-t" class="mi-h"><span class="mi-n">2</span>Comprar direto do provedor</h3>
+      <p class="mi-p">Compre créditos na Anthropic, na OpenAI, no Google ou na Meta e conecte a chave: a IA do JOE passa a sair pela conta de vocês, e nada desconta da franquia.</p>
+      <div id="mi-provedores" class="mi-provedores"></div>
+    </section>
+    <section class="card mi-card" role="listitem" aria-labelledby="mi-c3-t">
+      <h3 id="mi-c3-t" class="mi-h"><span class="mi-n">3</span>Já tenho uma chave</h3>
+      <p class="mi-p">Cole a chave de API que a empresa já tem (Anthropic sk-ant-, OpenAI sk-, Google AIza, Meta LLM|). O JOE testa antes de guardar, e a chave nunca volta para a tela.</p>
+      <div class="mi-chave"><label class="lbl" for="mi-chave-inp">Chave de API</label>
+        <input id="mi-chave-inp" class="inp" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui">
+        <div class="mi-acoes"><button type="button" class="btn-g" onclick="miTestar()">Testar conexão</button><button type="button" class="btn-p" onclick="miSalvar()">Testar e conectar</button></div>
+        <p id="mi-chave-res" class="mi-res" role="status"></p>
+      </div>
+    </section>
+  </div>
+  <section class="card mi-card" aria-labelledby="mi-cons-t" style="margin-top:13px">
+    <h3 id="mi-cons-t" class="mi-h">Consumo do mês por provedor</h3>
+    <div id="mi-consumo"></div>
+  </section>
+</div>
 <div id="tab-b2bai" class="tab-section">
   <div style="background:linear-gradient(120deg,#5b21b6 0%,#4c1d95 55%,#0f2327 130%);border:1px solid #3a2a6b;border-radius:14px;padding:16px 18px;margin-bottom:14px;color:#fff;display:flex;align-items:center;gap:13px;box-shadow:0 8px 22px rgba(124,58,237,.22)">
     <div style="width:42px;height:42px;background:rgba(255,255,255,.16);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid fa-brain" style="font-size:19px"></i></div>
@@ -5992,6 +6058,8 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   <div id="anu-ciclo" class="anu-ciclo" role="group" aria-label="Forma de cobrança"><button type="button" data-ciclo="mensal" aria-pressed="true" onclick="anuCiclo('mensal')">Mensal</button><button type="button" data-ciclo="anual" aria-pressed="false" onclick="anuCiclo('anual')">Anual <span>2 meses grátis</span></button></div>
   <!-- Issue #37: a herança do plano antigo, dita na tela (o que abre fora do plano atual, e por quê). -->
   <p id="plan-heranca" role="note" style="display:none;max-width:920px;margin:0 auto 14px;padding:10px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;background:var(--tint-amber-bg,#33280b);color:var(--warning-text,#fbbf24)"></p>
+  <!-- Issue #38: a compra direta do provedor, apontada de Planos (a Minha IA tem o passo a passo). -->
+  <p id="plan-ia-direta" role="note" style="max-width:920px;margin:0 auto 14px;font-size:12.5px;line-height:1.5;color:var(--text-muted,#94a3b8)">Prefere pagar a IA direto ao provedor? Compre créditos na Anthropic, OpenAI, Google ou Meta e conecte a chave em <a href="#" onclick="if(typeof showTab==='function')showTab('minha-ia');return false" style="color:var(--accent,#60a5fa)">Minha IA</a>: o agente usa a sua conta, com o custo estimado por conversa e o teste de conexão.</p>
   <div id="plan-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:920px;margin:0 auto"></div>
   <!-- O Custom (o simulador) e o Enterprise: planos51.js (melhorias-51). -->
   <div id="plan-extras"></div>
@@ -6486,28 +6554,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <p style="color:#8a8a8a;font-size:11px;margin:11px 0 0;line-height:1.5">Deixe em branco para usar a chave padrão do ambiente (<code>GEMINI_API_KEY</code>). Para remover uma chave salva, apague o conteúdo do campo e salve.</p>
   </div>
   <div class="card" style="margin-bottom:13px">
-    <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-key" style="margin-right:6px;color:#22d3ee"></i>Minha IA</p>
-    <p id="cfg-ia-uso" class="cfg-ia-uso" style="display:none"></p>
-    <div id="cfg-ia-teto" style="display:none;margin:8px 0 12px;align-items:end;gap:8px;flex-wrap:wrap">
-      <label style="font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">Teto de conversas de IA por mês (opcional)
-        <input id="cfg-ia-teto-n" class="inp" type="number" min="0" step="1" placeholder="Sem teto: vale a franquia do plano" style="max-width:240px"></label>
-      <button type="button" class="btn-s btn-g" onclick="iaTetoSalvar()">Salvar o teto</button>
-      <small style="color:var(--text-muted);flex-basis:100%">Para segurar o uso interno: batido o teto, a IA para até o mês virar (o resto do JOE segue). Vazio tira o teto.</small>
-    </div>
-    </div>
-    <div id="mia-box" class="mia-box">
-      <span id="mia-status" class="mia-status">Carregando a conta de IA...</span>
-      <p class="mia-txt">A IA do JOE vem no plano em conversas por mês (Essential 300, Pro 1.000, Scale 2.500); acabou, há pacote extra de conversas. Se preferir, a IA sai pela conta de IA da sua empresa, e o que ela gastar é cobrado direto lá. Conecte a OpenRouter em 1 clique: você entra (ou cria a conta), toca em Autorizar e volta para cá. O crédito você põe na OpenRouter, por si.</p>
-    <div id="cfg-ia-pacote" class="cfg-ia-pacote" style="display:none;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--border-color,#262626);border-radius:10px;max-width:560px">
-      <p id="cfg-ia-regra" style="margin:0 0 8px;font-size:12px;color:var(--text-secondary);line-height:1.5"></p>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span id="cfg-ia-pacote-txt" style="font-size:13px;color:var(--text-primary);flex:1;min-width:220px"></span>
-        <button type="button" id="cfg-ia-pacote-btn" class="btn-s btn-p" onclick="if(window.joeComprarCreditosIa)window.joeComprarCreditosIa()"><i class="fa-solid fa-plus" style="margin-right:5px"></i>Comprar pacote extra</button>
-      </div>
-      <div class="mia-acoes"><button type="button" class="btn-p" id="mia-conectar" onclick="miaConectar()"><i class="fa-solid fa-plug" style="margin-right:6px"></i>Conectar com a OpenRouter (1 clique)</button><button type="button" class="btn-g" id="mia-desconectar" onclick="miaDesconectar()" style="display:none">Desconectar</button><a class="btn-g" href="https://openrouter.ai" target="_blank" rel="noopener">Abrir a OpenRouter</a></div>
-      <p id="mia-so-diretor" class="mia-dica" style="display:none">Quem conecta e desconecta a conta é o diretor da empresa.</p>
-      <div id="mia-cerebro-box" style="display:none;margin-top:12px;max-width:460px"><label class="lbl" for="mia-cerebro">O cérebro do JOE</label><select id="mia-cerebro" class="inp" onchange="miaCerebro(this.value)"></select><p id="mia-cerebro-txt" class="mia-dica" style="margin-top:6px"></p></div>
-    </div>
+    <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-key" style="margin-right:6px;color:#22d3ee"></i>IA — ajustes técnicos</p><p style="color:#8a8a8a;font-size:11px;margin:0 0 11px">O consumo, o pacote extra e a conta de IA da empresa ficam em <a href="#" onclick="event.preventDefault();showTab('minha-ia')">Minha IA</a>, no menu Inteligência.</p>
     <p style="color:#8a8a8a;font-size:11px;margin:0 0 11px;line-height:1.55">Ou cole aqui a chave de API da conta de IA da sua empresa: a da OpenRouter (começa com <code>sk-or-</code>) ou a da OpenAI (começa com <code>sk-</code>). O que a IA gastar é cobrado direto na conta de vocês — o JOE não cobra pela IA.</p>
     <div style="background:#1a1508;border:1px solid #4a3a10;border-radius:7px;padding:9px 11px;margin:0 0 12px">
       <p style="color:#e8b84b;font-size:11px;margin:0;line-height:1.55"><i class="fa-solid fa-triangle-exclamation" style="margin-right:5px"></i><strong>Assinatura do ChatGPT não serve aqui.</strong> O ChatGPT Plus dá acesso ao site da OpenAI, não à API. É preciso uma chave da plataforma de API, que tem cobrança por uso separada — gere em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="color:#22d3ee">platform.openai.com/api-keys</a>. A chave começa com <code>sk-</code>.</p>
@@ -8101,7 +8148,7 @@ function renderFaixaUso(){
     <p class="plan-uso-veredito">${veredito}</p>
   </div>`;
 }
-const PT={margem:'Margem na Precificação',comissoes:'Comissões',portais:'Portal do cliente',marca:'Marca própria (White-Label)',dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',prospeccao:'Prospecção na rua',team:'Equipe & Comissões',atividade:'Atividade da equipe',produtos:'Produtos & Comissões',financeiro:'Financeiro',governanca:'Histórico do caixa (governança e auditoria)',marketing:'Marketing & Tráfego',cs:'Implantação (Customer Success)',carteira:'Carteira (Farming)',agenda:'Agenda & Reuniões',chat:'Chat da equipe (War Room)',funil:'Funil de Vendas — Automação & Handoff',analytics:'Analytics BI',copilot:'JOE Copilot — Análise de Reuniões',b2bai:'JOE AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',users:'Usuários & Acessos',planos:'Planos',suporte:'Suporte & JOE',settings:'Configurações',treinar:'Treinar JOE — Inteligência Comercial',caixa:'E-mail',funcionalidades:'Planos & Funcionalidades',empresas:'Empresas & Receita',infra:'Infraestrutura & Saúde',plataforma:'Ajustes globais & Chaves',auditoria:'Auditoria'};
+const PT={'minha-ia':'Minha IA',margem:'Margem na Precificação',comissoes:'Comissões',portais:'Portal do cliente',marca:'Marca própria (White-Label)',dashboard:'Dashboard',kanban:'Kanban CRM',contatos:'Contatos & Clientes',prospeccao:'Prospecção na rua',team:'Equipe & Comissões',atividade:'Atividade da equipe',produtos:'Produtos & Comissões',financeiro:'Financeiro',governanca:'Histórico do caixa (governança e auditoria)',marketing:'Marketing & Tráfego',cs:'Implantação (Customer Success)',carteira:'Carteira (Farming)',agenda:'Agenda & Reuniões',chat:'Chat da equipe (War Room)',funil:'Funil de Vendas — Automação & Handoff',analytics:'Analytics BI',copilot:'JOE Copilot — Análise de Reuniões',b2bai:'JOE AI — Inteligência de Campanhas',whatsapp:'WhatsApp',propostas:'Propostas',contratos:'Contratos',ranking:'Ranking & Prêmios',hubspot:'Integrações',users:'Usuários & Acessos',planos:'Planos',suporte:'Suporte & JOE',settings:'Configurações',treinar:'Treinar JOE — Inteligência Comercial',caixa:'E-mail',funcionalidades:'Planos & Funcionalidades',empresas:'Empresas & Receita',infra:'Infraestrutura & Saúde',plataforma:'Ajustes globais & Chaves',auditoria:'Auditoria'};
 
 // ── TEMA (claro/escuro) ──────────────────────────────────────────
 // A escolha já foi aplicada o mais cedo possível (ver script inline no
@@ -9087,7 +9134,8 @@ function allowedTabs(){
   return (visitandoEmpresa()||naMinhaEmpresa())?lista.filter(t=>!ABAS_DA_PLATAFORMA.includes(t)):lista;
 }
 // A Atividade da equipe (melhorias-67) é parte da Equipe: quem abre uma abre a outra.
-const ABA_DENTRO_DE={atividade:'team'};
+// Issue #38: a Minha IA abre para quem abre as Configurações (a gestão).
+const ABA_DENTRO_DE={atividade:'team','minha-ia':'settings'};
 function canAccess(tab){return allowedTabs().includes(ABA_DENTRO_DE[tab]||tab);}
 // ── A pergunta única: "esta pessoa pode isto?" ────────────────────────
 // A mesma resposta monta o menu, abre (ou não) uma aba e mostra (ou não) um
@@ -9124,6 +9172,8 @@ function abaDoEndereco(v){
       email:'caixa','e-mail':'caixa','war-room':'chat',warroom:'chat','joe-ai':'b2bai',ia:'b2bai',
       'funil-de-vendas':'funil',plano:'planos',assinatura:'planos',clientes:'contatos',negocios:'kanban',crm:'kanban',
       painel:'dashboard',inicio:'dashboard',financas:'financeiro',trafego:'marketing',anuncios:'marketing',campanhas:'marketing',implantacao:'cs',onboarding:'cs',customer_success:'cs',farming:'carteira',renovacoes:'carteira','auditoria-financeira':'governanca',trilha:'governanca',compliance:'governanca','fluxo-de-caixa':'financeiro','contas-a-pagar':'financeiro',split:'financeiro',reunioes:'agenda','command-center':'infra',assinantes:'empresas',ajustes:'plataforma'};
+    // Issue #38: /app/minha-ia (e o link dos avisos de 80%/100%).
+    m['minha-ia']='minha-ia';m['minhaia']='minha-ia';m['consumo-ia']='minha-ia';
     [...PERMS.admin,...ABAS_DO_COMMAND_CENTER].forEach(k=>{m[k]=k;});
     _abaDoEndereco=m;
   }
@@ -9280,6 +9330,87 @@ function applyPlan(plan){
 
 // O segundo argumento é o RECURSO (chave de RECURSOS no servidor), não mais o
 // "plano mínimo". Guardar o mínimo aqui era a segunda cópia da regra.
+
+// ══ Issue #38: Minha IA — a linha direta de IA (menu Inteligência) ═══════════════════════════════════════
+const MIA_TELA={dados:null,pedido:0};
+const miReais=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const miUsd=v=>'US$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:5});
+async function minhaIaAbrir(){
+  const pedido=++MIA_TELA.pedido;
+  const r=await api('GET','/api/ia/minha');
+  if(pedido!==MIA_TELA.pedido)return;
+  const topo=document.getElementById('mi-topo');
+  if(!r||r.error){if(topo)topo.innerHTML=`<p class="mi-res erro">${esc((r&&r.error)||'Não consegui carregar a Minha IA agora.')}</p>`;return;}
+  MIA_TELA.dados=r;
+  miDesenharTopo();miDesenharProvedores();miDesenharConsumo();
+  // O cartão da IA do JOE (a frase, o pacote extra e o teto) e a linha de uso.
+  try{if(typeof window.miaCarregar==='function')await window.miaCarregar();}catch(_){}
+  try{if(typeof window.joeAtualizarUsoIa==='function')await window.joeAtualizarUsoIa();}catch(_){}
+  // Veio do aviso de 80%/100% (?pacote=1): direto na opção do pacote.
+  if(new URLSearchParams(location.search).get('pacote')==='1'){const b=document.getElementById('cfg-ia-pacote-btn');if(b&&b.offsetParent){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus();}}
+}
+function miDesenharTopo(){
+  const topo=document.getElementById('mi-topo');if(!topo)return;
+  const d=MIA_TELA.dados,c=d.carteira,conta=d.conta||{};
+  if(conta.conectada){
+    topo.innerHTML=`<p class="mi-k">Em uso agora</p><p class="mi-grande">A conta de IA da empresa: ${esc(conta.nome||'')} <span class="mi-masc">${esc(conta.mascara||'')}</span></p>
+      <p class="mi-p">${conta.modelo?`Modelo: ${esc(conta.modelo)}. `:''}O consumo é cobrado direto no provedor; nada desconta da franquia do JOE.</p>
+      ${conta.pode_conectar?'<button type="button" class="btn-g btn-s" onclick="miDesconectar()">Desconectar e voltar à IA do JOE</button>':''}`;
+    miNavUso(null);return;
+  }
+  const v=c&&c.conversas;
+  if(!v||!v.franquia){topo.innerHTML=`<p class="mi-k">Em uso agora</p><p class="mi-grande">${c&&c.plano==='free'?'O plano Gratuito não inclui a IA do JOE':'IA do JOE'}</p><p class="mi-p">${c&&c.plano==='free'?'A IA vem do Essential em diante, ou pela conta de IA da empresa (caminhos 2 e 3).':'Sem franquia neste plano agora.'}</p>`;miNavUso(null);return;}
+  const pct=Math.min(100,Math.round(v.usadas/Math.max(1,v.franquia+(v.avulsas||0))*100));
+  const nivel=pct>=100?'risco':pct>=80?'atencao':'ok';
+  topo.innerHTML=`<p class="mi-k">Consumo do ciclo · IA do JOE</p>
+    <p class="mi-grande"><b class="mi-num">${v.usadas.toLocaleString('pt-BR')}</b> de ${v.franquia.toLocaleString('pt-BR')} conversas${v.avulsas?` <span class="mi-masc">+${v.avulsas.toLocaleString('pt-BR')} do pacote extra</span>`:''}</p>
+    <div class="mi-barra ${nivel}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Consumo do ciclo"><span style="width:${pct}%"></span></div>
+    <p class="mi-p">${pct}% usado${c.renova_em?` · renova em ${new Date(c.renova_em).toLocaleDateString('pt-BR')}`:''}. Avisos aos 80% e aos 100%, uma vez cada no ciclo, no app e por e-mail. Acabou: o agente pausa e a conversa passa para um humano.</p>`;
+  miNavUso(pct);
+}
+function miNavUso(pct){const el=document.getElementById('nav-mi-uso');if(!el)return;el.textContent=pct==null?'':pct+'%';el.className='nav-mi-uso'+(pct>=100?' risco':pct>=80?' atencao':'');}
+function miDesenharProvedores(){
+  const box=document.getElementById('mi-provedores');if(!box)return;
+  const d=MIA_TELA.dados,pode=d.conta&&d.conta.pode_conectar;
+  box.innerHTML=d.provedores.map(p=>`<details class="mi-prov"><summary><b>${esc(p.nome)}</b><span>${esc(p.modelos[0]?p.modelos[0].nome:p.modelo)} · ~${miReais(p.custo.brl)} por conversa (tabela de ${esc(p.tabela||'')})</span></summary>
+    <ol class="mi-passos">${p.passos.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    <p class="mi-links"><a href="${esc(p.creditos)}" target="_blank" rel="noopener noreferrer">Comprar créditos</a> · <a href="${esc(p.chaves)}" target="_blank" rel="noopener noreferrer">Criar a chave</a> · <a href="${esc(p.precos)}" target="_blank" rel="noopener noreferrer">Tabela de preços</a></p>
+    <p class="mi-p">Modelos recomendados e testados: ${p.modelos.map(m=>`<b>${esc(m.nome)}</b> (${esc(m.nota)})`).join('; ')}.</p>
+    <p class="mi-p mi-nota">Custo estimado: ${miUsd(p.custo.usd)} (~${miReais(p.custo.brl)}) por conversa de 4.000 tokens, pelo preço de tabela do modelo recomendado (tabela de ${esc(p.tabela||'')}). Confira no provedor: o preço muda lá.${p.audio?'':' A voz e a transcrição seguem pela IA do JOE.'}</p>
+    ${pode?`<div class="mi-chave"><label class="lbl" for="mi-k-${p.chave}">Chave da ${esc(p.nome)}</label><input id="mi-k-${p.chave}" class="inp" type="password" autocomplete="off" spellcheck="false">
+      <div class="mi-acoes"><button type="button" class="btn-g" onclick="miTestar('${p.chave}')">Testar conexão</button><button type="button" class="btn-p" onclick="miSalvar('${p.chave}')">Testar e conectar</button></div><p id="mi-r-${p.chave}" class="mi-res" role="status"></p></div>`:'<p class="mi-p">Quem conecta é o diretor da empresa.</p>'}
+  </details>`).join('');
+}
+function miDesenharConsumo(){
+  const box=document.getElementById('mi-consumo');if(!box)return;
+  const l=MIA_TELA.dados.consumo||[];
+  const nome={gemini:'Google (Gemini)',openai:'OpenAI',anthropic:'Anthropic (Claude)',meta:'Meta (Llama)',openrouter:'OpenRouter',groq:'Groq'};
+  if(!l.length){box.innerHTML='<p class="mi-p">Nenhuma chamada de IA registrada neste mês ainda.</p>';return;}
+  box.innerHTML=`<div class="mi-tab-wrap"><table class="mi-tab"><thead><tr><th>Provedor</th><th>De quem</th><th class="dir">Chamadas</th><th class="dir">Tokens</th><th class="dir">Conversas</th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(nome[x.provedor]||x.provedor)}</td><td>${x.origem==='empresa'?'Conta da empresa':'IA do JOE'}</td><td class="dir">${x.chamadas.toLocaleString('pt-BR')}${x.falhas?` <small>(${x.falhas} com erro)</small>`:''}</td><td class="dir">${(x.entrada+x.saida).toLocaleString('pt-BR')}</td><td class="dir">${x.conversas.toLocaleString('pt-BR')}</td></tr>`).join('')}</tbody></table></div><p class="mi-p mi-nota">1 conversa = 4.000 tokens, arredondado para cima.</p>`;
+}
+function miChaveDe(prov){const el=document.getElementById(prov?'mi-k-'+prov:'mi-chave-inp');return el?el.value.trim():'';}
+function miRes(prov,t,erro){const el=document.getElementById(prov?'mi-r-'+prov:'mi-chave-res');if(el){el.textContent=t;el.classList.toggle('erro',!!erro);el.classList.toggle('ok',!erro);}}
+async function miTestar(prov){
+  const chave=miChaveDe(prov);if(!chave){miRes(prov,'Cole a chave primeiro.',true);return;}
+  miRes(prov,'Testando…',false);
+  const r=await api('POST','/api/ia/chave/testar',{chave,provedor:prov||null});
+  if(!r||r.error){miRes(prov,(r&&r.error)||'Não consegui testar agora.',true);return;}
+  miRes(prov,r.mensagem+(r.ok&&r.modelo?` Modelo: ${r.modelo}.`:''),!r.ok);
+}
+async function miSalvar(prov){
+  const el=document.getElementById(prov?'mi-k-'+prov:'mi-chave-inp');const chave=miChaveDe(prov);if(!chave){miRes(prov,'Cole a chave primeiro.',true);return;}
+  miRes(prov,'Testando e conectando…',false);
+  const r=await api('POST','/api/ia/chave',{chave,provedor:prov||null});
+  if(el)el.value='';
+  if(!r||r.error){miRes(prov,(r&&r.error)||'Não consegui conectar agora.',true);return;}
+  miRes(prov,`Conectado: ${r.conta&&r.conta.nome||''} ${r.conta&&r.conta.mascara||''}. A IA do JOE passa a sair por esta conta.`,false);
+  toast('Conta de IA conectada.','success');minhaIaAbrir();
+}
+async function miDesconectar(){
+  const r=await api('DELETE','/api/ia/conta');
+  if(!r||r.error){toast((r&&r.error)||'Não consegui desconectar agora.','error');return;}
+  toast('Conta de IA desconectada: volta a IA do JOE, com a franquia do plano.','info');minhaIaAbrir();
+}
 // ══ melhorias-82: a marca própria (White-Label), etapa 1 — a marca dentro do app ══════════════════════════════
 // GET /api/marca diz a marca e se ela vale (Enterprise, o módulo do Custom pago ou a licença). Valendo, o
 // app troca cores, logos, nome, ícone da aba, o nome do agente de IA e dos créditos e, se a empresa pediu, o "JOE"
@@ -10789,7 +10920,7 @@ function showTab(tab){
   if(chatTimer)clearInterval(chatTimer);
   // O "ao vivo" do Command Center para quando se sai da aba.
   if(typeof ccPararAoVivo==='function')ccPararAoVivo();
-  const loaders={marca:()=>marcaAbrirTela(),copilot:loadCopilot,dashboard:loadDashboard,kanban:loadKanban,contatos:loadContacts,prospeccao:()=>{if(typeof prospAbrir==='function')prospAbrir();},team:loadTeam,atividade:()=>{if(typeof eqaAbrir==='function')eqaAbrir();},produtos:loadProducts,financeiro:finAbrir,governanca:govAbrir,marketing:mktAbrir,cs:csAbrir,carteira:cartAbrir,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},funil:loadFunilPage,analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);if(window.asaasCarregar)asaasCarregar();if(window.anunciosCarregar)anunciosCarregar();},planos:()=>{carregarPlano();valCarregar();},suporte:loadSupport,settings:loadSettings,users:loadUsers,treinar:loadTreinar,caixa:loadEmailInbox,funcionalidades:()=>{loadPlanosAdmin(false,'pl');loadFuncionalidades();},empresas:loadEmpresas,infra:()=>ccInfra(false),plataforma:ccPlataforma,auditoria:()=>ccAuditoria(false)};
+  const loaders={'minha-ia':()=>{if(typeof minhaIaAbrir==='function')minhaIaAbrir();},marca:()=>marcaAbrirTela(),copilot:loadCopilot,dashboard:loadDashboard,kanban:loadKanban,contatos:loadContacts,prospeccao:()=>{if(typeof prospAbrir==='function')prospAbrir();},team:loadTeam,atividade:()=>{if(typeof eqaAbrir==='function')eqaAbrir();},produtos:loadProducts,financeiro:finAbrir,governanca:govAbrir,marketing:mktAbrir,cs:csAbrir,carteira:cartAbrir,agenda:loadAgenda,chat:()=>{loadChat();chatTimer=setInterval(loadChat,5000);},funil:loadFunilPage,analytics:loadAnalytics,b2bai:loadB2bAi,whatsapp:loadWhatsapp,propostas:()=>loadProposals('proposta'),contratos:()=>loadProposals('contrato'),ranking:loadRanking,hubspot:()=>{loadAudit();if(sysSettings.hubspot_token)checkHubspotStatus(true);if(window.asaasCarregar)asaasCarregar();if(window.anunciosCarregar)anunciosCarregar();},planos:()=>{carregarPlano();valCarregar();},suporte:loadSupport,settings:loadSettings,users:loadUsers,treinar:loadTreinar,caixa:loadEmailInbox,funcionalidades:()=>{loadPlanosAdmin(false,'pl');loadFuncionalidades();},empresas:loadEmpresas,infra:()=>ccInfra(false),plataforma:ccPlataforma,auditoria:()=>ccAuditoria(false)};
   if(loaders[tab])loaders[tab]();
   toggleSidebar(false);
 }
@@ -26639,7 +26770,7 @@ window.joeAtualizarUsoIa = async function () {
     }
 };
 window.joeConectarMinhaIa = function () {
-    if (typeof showTab === 'function') showTab('settings');
+    if (typeof showTab === 'function') showTab('minha-ia');
     setTimeout(function () {
         const el = document.getElementById('cfg-ia-uso') || document.getElementById('cfg-anthropic-key');
         if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -34334,9 +34465,11 @@ function aprCopiar(){
             return r;
         };
     }
+    // Issue #38: o cartão da IA do JOE mora na Minha IA (menu Inteligência); ela carrega a situação ao abrir.
+    window.miaCarregar = function () { return carregar(); };
     window.joeConectarMinhaIa = function () {
-        if (typeof showTab === 'function') showTab('settings');
-        setTimeout(function () { const el = $('mia-box'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
+        if (typeof showTab === 'function') showTab('minha-ia');
+        setTimeout(function () { const el = $('mi-c2-t'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
     };
 
     // A IA que parou por falta da conta (402 { iaSemConta }), de qualquer tela: no máximo a cada 10 minutos.
@@ -34405,7 +34538,7 @@ function aprCopiar(){
         const quandoPronto = async function () {
             const app = $('app');
             if ((!app || getComputedStyle(app).display === 'none') && voltas++ < 30) { setTimeout(quandoPronto, 500); return; }
-            if (typeof showTab === 'function') { try { showTab('settings'); } catch (e) {} }
+            if (typeof showTab === 'function') { try { showTab('minha-ia'); } catch (e) {} }
             if (v === 'conectada') {
                 const r = await carregar();
                 if (typeof toast === 'function') toast(r && r.conectada ? 'Conta de IA conectada (' + r.nome + '). A IA do JOE já sai por ela.' : 'Conta de IA conectada.', 'success');

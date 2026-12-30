@@ -20,7 +20,11 @@ import {
   CAMINHO_DO_COOKIE, COOKIE_DO_PEDIDO, VALIDADE_DO_PEDIDO_MS, assinarPedido, codigoValido, desafioDoVerificador, lerCookie, lerPedido,
   novoNumeroUnico, urlDaAutorizacao, verificadorDoPedido,
 } from "../lib/ia-conta-regras";
-import { ErroDaConexao, desconectarContaDaEmpresa, enderecosDaOpenRouter, salvarChaveDaEmpresa, situacaoDaContaDeIa, trocarCodigoPelaChave } from "../lib/ia-conta";
+import { ErroDaConexao, desconectarContaDaEmpresa, enderecosDaOpenRouter, salvarChaveDaEmpresa, situacaoDaContaDeIa, testarChaveDeIa, trocarCodigoPelaChave } from "../lib/ia-conta";
+import { catalogoParaTela, consumoPorProvedor, type LinhaDeConsumo } from "../lib/ia-provedores-regras";
+import { carteiraDaEmpresa, carteiraParaTela } from "../lib/ia-carteira";
+import { pool } from "@workspace/db";
+import { gravarConsumoDasEmpresas } from "../lib/consumo-ia";
 
 const segredo = () => process.env.SESSION_SECRET?.trim() || "";
 // O endereço onde a pessoa está — o da empresa, com a marca própria no domínio dela (o cookie do pedido é
@@ -29,7 +33,7 @@ async function base(req: Request): Promise<string> {
   const daMarca = await marcaDoHost(req.get("host")).catch(() => null);
   return (daMarca ? `https://${daMarca.host}` : enderecoDoLink({ appUrl: process.env.APP_URL, host: req.get("host"), protocolo: req.protocol })).replace(/\/+$/, "");
 }
-const voltar = (b: string, q: Record<string, string>) => `${b}/app?${new URLSearchParams({ aba: "settings", ...q }).toString()}`;
+const voltar = (b: string, q: Record<string, string>) => `${b}/app?${new URLSearchParams({ aba: "minha-ia", ...q }).toString()}`;
 const seguro = (req: Request, b: string) => req.secure || /https/i.test(String(req.get("x-forwarded-proto") ?? "")) || /^https:/i.test(b);
 const podeConectar = (req: Request) => !req.visitandoPortal && ["diretor", "diretor_financeiro", "admin"].includes(req.user?.role ?? "");
 const cookie = (req: Request, res: Response, b: string, valor: string, maxAge: number) =>
@@ -98,6 +102,41 @@ router.post("/ia/openrouter/conectar", async (req, res): Promise<void> => {
   cookie(req, res, b, assinarPedido(segredo(), req.user!.userId, ownerId(req), n), VALIDADE_DO_PEDIDO_MS);
   res.setHeader("Cache-Control", "no-store");
   res.json({ url: urlDaAutorizacao(enderecosDaOpenRouter().autorizacao, `${b}/api/ia/openrouter/volta`, desafioDoVerificador(verificadorDoPedido(segredo(), n))) });
+});
+// ── Issue #38: a tela Minha IA (menu Inteligência) ─────────────────────────
+// Os três caminhos (a IA do JOE inclusa, comprar direto do provedor, a chave que a empresa já tem), o consumo do
+// ciclo (a franquia) e o registro do mês por provedor. Nunca a chave: só a máscara e o provedor.
+function mesBr(agora = new Date()): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(agora).slice(0, 7);
+}
+router.get("/ia/minha", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  // O que está na fila de gravação entra antes (a tela mostra o consumo até agora, não o do último minuto).
+  await gravarConsumoDasEmpresas().catch(() => undefined);
+  const [conta, carteira, consumo] = await Promise.all([
+    contaParaTela(req),
+    carteiraDaEmpresa(oid).then(carteiraParaTela).catch(() => null),
+    pool.query(`SELECT provedor, modelo, origem, chamadas, falhas, entrada::float AS entrada, saida::float AS saida FROM ia_consumo_provedor WHERE owner_id = $1 AND mes = $2`, [oid, mesBr()])
+      .then((r) => r.rows as LinhaDeConsumo[]).catch(() => [] as LinhaDeConsumo[]),
+  ]);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ conta, carteira, provedores: catalogoParaTela(), consumo: consumoPorProvedor(consumo), mes: mesBr() });
+});
+router.post("/ia/chave/testar", async (req, res): Promise<void> => {
+  if (!podeConectar(req)) { res.status(403).json({ error: "Quem conecta a conta de IA é o diretor da empresa." }); return; }
+  const chave = String(req.body?.chave ?? "").trim();
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await testarChaveDeIa(chave, typeof req.body?.provedor === "string" ? req.body.provedor : null));
+});
+router.post("/ia/chave", async (req, res): Promise<void> => {
+  if (!podeConectar(req)) { res.status(403).json({ error: "Quem conecta a conta de IA é o diretor da empresa." }); return; }
+  const chave = String(req.body?.chave ?? "").trim();
+  const t = await testarChaveDeIa(chave, typeof req.body?.provedor === "string" ? req.body.provedor : null);
+  // Só guarda a chave que passou no teste (a do provedor certo, com crédito e o modelo liberado).
+  if (!t.ok || !t.provedor || t.provedor === "openrouter") { res.status(400).json({ error: t.mensagem, teste: t }); return; }
+  await salvarChaveDaEmpresa(ownerId(req), chave, req.user?.name ?? "Diretoria");
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ ok: true, teste: t, conta: await contaParaTela(req) });
 });
 router.delete("/ia/conta", async (req, res): Promise<void> => {
   if (!podeConectar(req)) { res.status(403).json({ error: "Quem desconecta a conta de IA é o diretor da empresa." }); return; }

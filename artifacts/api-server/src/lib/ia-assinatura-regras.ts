@@ -1,3 +1,4 @@
+import { provedorDaChave, type ContaDeIaDireta } from "./ia-provedores-regras.ts";
 // ─────────────────────────────────────────────────────────────────────────────
 // "Traga a sua assinatura" — regras de escolha do provedor de IA
 //
@@ -50,13 +51,8 @@ export type Tarefa =
  * recusar uma chave boa por causa disso seria pior que aceitar uma ruim.
  */
 export function chaveOpenAiParecePlausivel(bruta?: string | null): boolean {
-  const k = (bruta ?? "").trim();
-  if (!k.startsWith("sk-")) return false;
-  if (k.length < 20 || k.length > 200) return false;
-  // Chave de API não tem espaço nem quebra de linha; se tem, veio de um colar
-  // torto ou não é chave.
-  if (/\s/.test(k)) return false;
-  return true;
+  // Issue #38: a chave de qualquer provedor da linha direta (Anthropic, OpenAI, Google, Meta) ou da OpenRouter.
+  return provedorDaChave(bruta) !== null;
 }
 
 /**
@@ -113,24 +109,23 @@ export function descreverOrigemDaIA(chaveOpenAi?: string | null, plataforma = fa
 // áudio (transcrição) e a voz do JOE saem dessa conta.
 
 /** As contas que o JOE sabe usar. A OpenRouter é a do "1 clique" (OAuth PKCE). */
-export type ContaDeIa = "openrouter" | "openai";
-export const NOME_DA_CONTA: Record<ContaDeIa, string> = { openrouter: "OpenRouter", openai: "OpenAI" };
+export type ContaDeIa = ContaDeIaDireta;
+export const NOME_DA_CONTA: Record<ContaDeIa, string> = { openrouter: "OpenRouter", openai: "OpenAI", anthropic: "Anthropic", google: "Google", meta: "Meta" };
 
 /** A chave da OpenRouter começa por "sk-or-" (a da OpenAI, por "sk-" e outra coisa). */
 export function contaDaChave(bruta?: string | null): ContaDeIa | null {
-  if (!chaveOpenAiParecePlausivel(bruta)) return null;
-  return String(bruta).trim().startsWith("sk-or-") ? "openrouter" : "openai";
+  return provedorDaChave(bruta);
 }
 
 /** Os modelos da conta do cliente (cada um troca por variável de ambiente, sem publicar). */
 export const MODELO_OPENROUTER_PADRAO = "openai/gpt-4o-mini";
-export const MODELO_TRANSCRICAO_PADRAO: Record<ContaDeIa, string> = { openrouter: "openai/whisper-1", openai: "whisper-1" };
-export const MODELO_VOZ_PADRAO: Record<ContaDeIa, string> = { openrouter: "openai/gpt-4o-mini-tts-2025-12-15", openai: "gpt-4o-mini-tts" };
+export const MODELO_TRANSCRICAO_PADRAO: Record<"openrouter" | "openai", string> = { openrouter: "openai/whisper-1", openai: "whisper-1" };
+export const MODELO_VOZ_PADRAO: Record<"openrouter" | "openai", string> = { openrouter: "openai/gpt-4o-mini-tts-2025-12-15", openai: "gpt-4o-mini-tts" };
 export const VOZ_PADRAO = "onyx";
 
 /** A frase de quando a empresa cliente ainda não conectou a conta de IA. */
 export const RECADO_SEM_CONTA =
-  "A IA do JOE usa a conta de IA da sua empresa, e ela ainda não está conectada. Em Configurações › Minha IA, conecte a OpenRouter em 1 clique: os tokens são cobrados direto na conta de vocês.";
+  "A IA do JOE usa a conta de IA da sua empresa, e ela ainda não está conectada. Em Minha IA (menu Inteligência), conecte a OpenRouter em 1 clique: os tokens são cobrados direto na conta de vocês.";
 
 /**
  * A frase da empresa cliente que chegou à IA da plataforma sem passar pela conta dela: sem conta (a de
@@ -138,7 +133,7 @@ export const RECADO_SEM_CONTA =
  */
 export function recadoSemConta(chave?: string | null): string {
   if (!chave || !String(chave).trim()) return RECADO_SEM_CONTA;
-  if (!contaDaChave(chave)) return "A chave de IA salva em Configurações › Minha IA não é uma chave de API. Conecte a OpenRouter em 1 clique (ou cole a chave certa) para ligar a IA do JOE.";
+  if (!contaDaChave(chave)) return "A chave de IA salva em Minha IA (menu Inteligência) não é uma chave de API. Conecte a OpenRouter em 1 clique (ou cole a chave certa) para ligar a IA do JOE.";
   return "Esta parte do JOE ainda não sai pela conta de IA da sua empresa.";
 }
 
@@ -153,9 +148,9 @@ export function recadoDaContaQueFalhou(err: unknown, chave?: string | null): str
   const conta = NOME_DA_CONTA[contaDaChave(chave) ?? "openrouter"];
   const s = statusDoErro(err);
   if (s === 402) return `A conta de IA da sua empresa está sem crédito. Adicione crédito na ${conta} e tente de novo — o JOE não cobra pela IA.`;
-  if (s === 401 || s === 403) return `A ${conta} recusou a chave de IA da sua empresa (ela foi apagada ou desconectada). Conecte de novo em Configurações › Minha IA.`;
+  if (s === 401 || s === 403) return `A ${conta} recusou a chave de IA da sua empresa (ela foi apagada ou desconectada). Conecte de novo em Minha IA (menu Inteligência).`;
   if (s === 429) return `A conta de IA da sua empresa bateu o limite de uso da ${conta} por agora. Tente de novo em instantes.`;
-  return `A conta de IA da sua empresa (${conta}) não respondeu agora. Tente de novo em instantes; se continuar, confira em Configurações › Minha IA.`;
+  return `A conta de IA da sua empresa (${conta}) não respondeu agora. Tente de novo em instantes; se continuar, confira em Minha IA (menu Inteligência).`;
 }
 
 /**

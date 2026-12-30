@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { identidadeDaChamada } from "./marca-identidade";
 import { anotarIa, registrarChavesDaPlataforma, conferirSaldoDeIa, chaveDaEmpresaNoContexto, type OrigemDaIa } from "./consumo-ia";
 import { tokensDoGemini, tokensDaOpenAi, type ProvedorDeIa } from "./command-center-regras";
+import { PROVEDORES, baseDoProvedor, modeloDoProvedor } from "./ia-provedores-regras";
 import {
   chaveOpenAiParecePlausivel,
   contaDaChave,
@@ -277,6 +278,8 @@ interface FreeProvider {
   /** Para o consumo de IA (Command Center): de qual provedor e de quem é a conta. */
   provedor: ProvedorDeIa;
   origem: OrigemDaIa;
+  /** Issue #38: a conta não faz transcrição nem voz (o áudio sai pela IA do JOE). */
+  semAudio?: boolean;
 }
 
 // ── O texto da plataforma pela OpenRouter (melhorias-50) ─────────────────────
@@ -360,13 +363,28 @@ function provedorDaAssinatura(chaveOpenAi?: string | null): FreeProvider | null 
       origem: "empresa",
     };
   }
+  if (conta === "openai") {
+    return {
+      name: "OpenAI (assinatura do cliente)",
+      key: String(chaveOpenAi).trim(),
+      baseUrl: OPENAI_BASE_URL,
+      model: OPENAI_MODEL,
+      provedor: "openai",
+      origem: "empresa",
+    };
+  }
+  // Issue #38: a linha direta — Anthropic, Google e Meta pelo endereço compatível de cada um, no modelo
+  // recomendado e testado (lib/ia-provedores-regras.ts). Sem voz nem transcrição pela chave: o áudio desses
+  // sai pela IA do JOE (da franquia), não pela chave do cliente.
+  const p = PROVEDORES[conta];
   return {
-    name: "OpenAI (assinatura do cliente)",
+    name: `${p.nome} (conta do cliente)`,
     key: String(chaveOpenAi).trim(),
-    baseUrl: OPENAI_BASE_URL,
-    model: OPENAI_MODEL,
-    provedor: "openai",
+    baseUrl: baseDoProvedor(p),
+    model: modeloDoProvedor(p),
+    provedor: conta === "google" ? "gemini" : conta,
     origem: "empresa",
+    semAudio: true,
   };
 }
 
@@ -550,7 +568,16 @@ function makeFailoverModel(
       // isso hoje — ver grep antes de adicionar). Se algum dia usar, replicar o
       // mesmo padrão acima com um gerador que consome a API OpenAI-compatible em
       // modo stream:true.
+      // Issue #38: com a conta da empresa, o "stream" sai por ela (numa resposta só) — antes o chat em stream
+      // ia sempre para a IA da plataforma, mesmo com a chave do cliente conectada.
       sendMessageStream: (message: string) =>
+        viaAssinatura
+          ? withAssinaturaPrimeiro(
+              () => viaAssinatura(toOpenAiMessages(systemInstruction, opts?.history ?? [], message)),
+              () => conferirSaldoDeIa().then(() => comOpenRouterPrimeiro(() => toOpenAiMessages(systemInstruction, opts?.history ?? [], message), freeOpts, () =>
+                callFreeProviders(toOpenAiMessages(systemInstruction, opts?.history ?? [], message), freeOpts))),
+            ).then((r) => ({ stream: (async function* () { yield { text: () => r.response.text() }; })() }))
+          :
         conferirSaldoDeIa().then(() => withKeyFallback(async (key) => {
           const chat = clientFor(key).chats.create({
             model: modelName, // <--- Usa o cérebro específico recebido
@@ -619,7 +646,8 @@ export async function generateJsonFromParts(
     responseJsonSchema?: unknown;
   } = {},
 ): Promise<string> {
-  const conta = provedorDaAssinatura(chaveDaEmpresaNoContexto());
+  // Issue #38: conta sem áudio (Anthropic, Google, Meta) não recebe áudio — esse pedido sai pela IA do JOE.
+  const conta = contaParaOsPedacos(provedorDaAssinatura(chaveDaEmpresaNoContexto()), parts);
   if (conta) {
     try {
       return await pelaContaDaEmpresa(conta, parts, systemInstruction, { temperature: opts.temperature ?? 0.2, maxOutputTokens: opts.maxOutputTokens ?? 8192, json: true });
@@ -654,7 +682,8 @@ export async function generateTextFromParts(
   systemInstruction: string,
   opts: { temperature?: number; maxOutputTokens?: number; model?: string } = {},
 ): Promise<string> {
-  const conta = provedorDaAssinatura(chaveDaEmpresaNoContexto());
+  // Issue #38: conta sem áudio (Anthropic, Google, Meta) não recebe áudio — esse pedido sai pela IA do JOE.
+  const conta = contaParaOsPedacos(provedorDaAssinatura(chaveDaEmpresaNoContexto()), parts);
   if (conta) {
     try {
       return await pelaContaDaEmpresa(conta, parts, systemInstruction, { temperature: opts.temperature ?? 0, maxOutputTokens: opts.maxOutputTokens ?? 32768, json: false });
@@ -686,6 +715,11 @@ export async function generateTextFromParts(
 // áudio, sem texto (a transcrição do Copilot), devolve a transcrição direto.
 const MAX_SAIDA_NA_CONTA = 16_000;
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+
+function contaParaOsPedacos(conta: FreeProvider | null, parts: GenPart[]): FreeProvider | null {
+  if (!conta || !conta.semAudio) return conta;
+  return parts.some((p) => !("text" in p)) ? null : conta;
+}
 
 async function pelaContaDaEmpresa(
   conta: FreeProvider, parts: GenPart[], systemInstruction: string,
@@ -763,7 +797,7 @@ async function transcreverNaConta(conta: FreeProvider, mime: string, base64: str
  */
 export async function falarPelaContaDaEmpresa(texto: string): Promise<{ audioContent: string; mime: string } | null> {
   const conta = provedorDaAssinatura(chaveDaEmpresaNoContexto());
-  if (!conta) return null;
+  if (!conta || conta.semAudio) return null;
   const tipo = conta.provedor === "openrouter" ? "openrouter" : "openai";
   const modelo = (process.env.VOZ_MODELO_CLIENTE ?? "").trim() || MODELO_VOZ_PADRAO[tipo];
   const marca = { provedor: conta.provedor, modelo, origem: conta.origem };

@@ -286,14 +286,16 @@ export function avisoDoConsumo(c: Pick<Carteira, "nivel" | "disponivel" | "tetoB
 
 /** O aviso para a diretoria e a gestão: no app e no celular (notificar) e por e-mail. Falhar não para a IA. */
 async function avisarGestao(ownerId: number, titulo: string, mensagem: string): Promise<void> {
-  await notificar({ empresaId: ownerId, paraDiretoria: true, tipo: "ia_creditos", titulo, mensagem, dados: { aba: "settings" } })
+  // Issue #38: o aviso leva direto à Minha IA (menu Inteligência), já no pacote extra.
+  await notificar({ empresaId: ownerId, paraDiretoria: true, tipo: "ia_creditos", titulo, mensagem, dados: { aba: "minha-ia", pacote: 1 } })
     .catch((err) => logger.warn({ msg: (err as Error)?.message }, "[IA inclusa] o aviso no app não saiu"));
   try {
     const { rows } = await pool.query(`SELECT email FROM users WHERE company_id = $1 AND role IN ('diretor', 'gestor', 'diretor_financeiro') AND coalesce(email, '') <> ''`, [ownerId]);
     const para = (rows as Array<{ email: string }>).map((x) => x.email).slice(0, 10);
     if (para.length) {
-      await enviarPelaPlataforma({ to: para, subject: `JOE — ${titulo}`, text: `${mensagem}\n\nVeja o consumo em Configurações › Minha IA.`,
-        html: `<p>${mensagem.replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]!)}</p><p>Veja o consumo em Configurações › Minha IA.</p>` });
+      const link = `${(process.env.APP_URL ?? "https://joeapp.com.br").replace(/\/+$/, "")}/app?aba=minha-ia&pacote=1`;
+      await enviarPelaPlataforma({ to: para, subject: `JOE — ${titulo}`, text: `${mensagem}\n\nComprar o pacote extra (+250 conversas): ${link}`,
+        html: `<p>${mensagem.replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]!)}</p><p><a href="${link}">Comprar o pacote extra (+250 conversas)</a> — em Minha IA, no menu Inteligência.</p>` });
     }
   } catch (err) { logger.warn({ msg: (err as Error)?.message }, "[IA inclusa] o e-mail do aviso não saiu"); }
 }
@@ -307,6 +309,8 @@ ligarCarteiraDeIa({
   },
   antes: conferirSaldo,
   chave: () => contextoIa.getStore()?.chave ?? null,
+  // Issue #38: a empresa da requisição, para o registro de consumo por empresa e provedor.
+  empresa: () => contextoIa.getStore()?.ownerId ?? null,
 });
 
 // ── A recarga por Pix ───────────────────────────────────────────────────────

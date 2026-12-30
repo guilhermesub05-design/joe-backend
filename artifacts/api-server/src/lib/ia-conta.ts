@@ -10,6 +10,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, auditLogsTable, settingsTable } from "@workspace/db";
 import { esquecerChaveDoDono } from "./ia-assinatura";
 import { contaDaChave, NOME_DA_CONTA, type ContaDeIa } from "./ia-assinatura-regras";
+import { PROVEDORES, mascararChave, modeloDoProvedor, pedidoDeTeste, resultadoDoTeste, type ProvedorDireto } from "./ia-provedores-regras";
 import { ehEmpresaCliente } from "./ia-carteira";
 
 export class ErroDaConexao extends Error {
@@ -61,7 +62,7 @@ export async function salvarChaveDaEmpresa(ownerId: number, chave: string, porQu
   else await db.insert(settingsTable).values({ ownerId, openaiKey: chave });
   esquecerChaveDoDono(ownerId);
   await db.insert(auditLogsTable).values({ ownerId, operador: porQuem, evento: "IA_CONTA_CONECTADA",
-    detalhes: `Conta de IA da empresa conectada (${NOME_DA_CONTA[conta]}): a IA do JOE passa a sair por ela.` });
+    detalhes: `Conta de IA da empresa conectada (${NOME_DA_CONTA[conta]}, ${mascararChave(chave)}): a IA do JOE passa a sair por ela.` });
 }
 
 export async function desconectarContaDaEmpresa(ownerId: number, porQuem: string): Promise<void> {
@@ -70,15 +71,39 @@ export async function desconectarContaDaEmpresa(ownerId: number, porQuem: string
   await db.update(settingsTable).set({ openaiKey: null }).where(eq(settingsTable.id, l.id));
   esquecerChaveDoDono(ownerId);
   await db.insert(auditLogsTable).values({ ownerId, operador: porQuem, evento: "IA_CONTA_DESCONECTADA",
-    detalhes: "Conta de IA da empresa desconectada no JOE (a chave continua na conta da OpenRouter até ser apagada lá)." });
+    detalhes: `Conta de IA da empresa desconectada no JOE (${mascararChave(l.chave)}; a chave continua no provedor até ser apagada lá).` });
 }
 
-export type SituacaoDaConta = { cliente: boolean; conectada: boolean; conta: ContaDeIa | null; nome: string | null; chave_invalida: boolean };
+export type SituacaoDaConta = { cliente: boolean; conectada: boolean; conta: ContaDeIa | null; nome: string | null; chave_invalida: boolean; mascara: string | null; modelo: string | null };
 
 /** O que a tela mostra em Minha IA: nunca a chave. */
 export async function situacaoDaContaDeIa(ownerId: number): Promise<SituacaoDaConta> {
   const [l, cliente] = await Promise.all([linhaDaEmpresa(ownerId), ehEmpresaCliente(ownerId)]);
   const salva = (l?.chave ?? "").trim();
   const conta = contaDaChave(salva);
-  return { cliente, conectada: !!conta, conta, nome: conta ? NOME_DA_CONTA[conta] : null, chave_invalida: !!salva && !conta };
+  // Issue #38: a máscara (o começo que diz o provedor e os 4 últimos) e o modelo em uso — nunca a chave.
+  const modelo = conta && conta !== "openrouter" && conta !== "openai" ? modeloDoProvedor(PROVEDORES[conta]) : null;
+  return { cliente, conectada: !!conta, conta, nome: conta ? NOME_DA_CONTA[conta] : null, chave_invalida: !!salva && !conta, mascara: conta ? mascararChave(salva) : null, modelo };
+}
+
+/**
+ * Issue #38: o teste de conexão de uma chave da linha direta — uma conversa de 1 token no modelo recomendado.
+ * A chave vai só ao provedor dela (pelo formato); nada dela volta na resposta nem no log.
+ */
+export async function testarChaveDeIa(chave: string, esperado?: string | null): Promise<{ ok: boolean; provedor: ProvedorDireto | "openrouter" | null; nome: string | null; modelo: string | null; mensagem: string; ms: number }> {
+  const conta = contaDaChave(chave);
+  if (!conta) return { ok: false, provedor: null, nome: null, modelo: null, mensagem: "Isso não parece uma chave de API (Anthropic sk-ant-, OpenAI sk-, Google AIza, Meta LLM|).", ms: 0 };
+  if (esperado && esperado !== conta) return { ok: false, provedor: conta, nome: NOME_DA_CONTA[conta], modelo: null, mensagem: `Esta chave é da ${NOME_DA_CONTA[conta]}, não da ${NOME_DA_CONTA[esperado as ContaDeIa] ?? esperado}.`, ms: 0 };
+  if (conta === "openrouter") return { ok: true, provedor: conta, nome: NOME_DA_CONTA[conta], modelo: null, mensagem: "Chave da OpenRouter: conecte pelo botão de 1 clique.", ms: 0 };
+  const p = PROVEDORES[conta];
+  const { url, init } = pedidoDeTeste(p, chave);
+  const t0 = Date.now();
+  let status: number | null = null;
+  try {
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+    status = r.status;
+    await r.text().catch(() => "");
+  } catch { status = null; }
+  const res = resultadoDoTeste(p.nome, status);
+  return { ...res, provedor: conta, nome: p.nome, modelo: modeloDoProvedor(p), ms: Date.now() - t0 };
 }

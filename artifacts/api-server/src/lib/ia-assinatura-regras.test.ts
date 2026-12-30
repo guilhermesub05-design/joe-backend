@@ -127,7 +127,7 @@ describe("melhorias-101 — a conta de IA do cliente", () => {
 
   test("sem conta: a frase de conectar; chave que não é chave: a de trocar; a parte que ainda não sai pela conta, dita", () => {
     assert.equal(recadoSemConta(null), RECADO_SEM_CONTA);
-    assert.match(RECADO_SEM_CONTA, /Configurações › Minha IA/);
+    assert.match(RECADO_SEM_CONTA, /Minha IA \(menu Inteligência\)/);
     assert.match(recadoSemConta("minhasenha"), /não é uma chave de API/);
     assert.match(recadoSemConta(CHAVE), /ainda não sai pela conta/);
   });
