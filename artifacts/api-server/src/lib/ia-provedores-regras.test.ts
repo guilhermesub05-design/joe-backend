@@ -76,3 +76,12 @@ test("#38: o aviso de 80%/100% e a pausa do agente levam direto à Minha IA, no 
   const d = descreverDecisao("ia_sem_franquia");
   assert.match(d.titulo, /Agente pausado/); assert.match(d.explicacao, /atendimento humano/); assert.match(d.explicacao, /pacote extra/);
 });
+
+test("validação da 130: a chave nova do Google AI Studio (AQ.) é do Google, com máscara própria", () => {
+  const nova = "AQ." + "Ab3_-x".repeat(9);
+  assert.equal(provedorDaChave(nova), "google");
+  assert.equal(contaDaChave(nova), "google");
+  assert.equal(mascararChave(nova), "AQ.••••" + nova.slice(-4));
+  assert.equal(provedorDaChave("AIza" + "x".repeat(35)), "google", "a clássica continua");
+  assert.equal(provedorDaChave("AQ.curta"), null);
+});

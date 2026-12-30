@@ -92,7 +92,7 @@ export async function situacaoDaContaDeIa(ownerId: number): Promise<SituacaoDaCo
  */
 export async function testarChaveDeIa(chave: string, esperado?: string | null): Promise<{ ok: boolean; provedor: ProvedorDireto | "openrouter" | null; nome: string | null; modelo: string | null; mensagem: string; ms: number }> {
   const conta = contaDaChave(chave);
-  if (!conta) return { ok: false, provedor: null, nome: null, modelo: null, mensagem: "Isso não parece uma chave de API (Anthropic sk-ant-, OpenAI sk-, Google AIza, Meta LLM|).", ms: 0 };
+  if (!conta) return { ok: false, provedor: null, nome: null, modelo: null, mensagem: "Isso não parece uma chave de API (Anthropic sk-ant-, OpenAI sk-, Google AIza ou AQ., Meta LLM|).", ms: 0 };
   if (esperado && esperado !== conta) return { ok: false, provedor: conta, nome: NOME_DA_CONTA[conta], modelo: null, mensagem: `Esta chave é da ${NOME_DA_CONTA[conta]}, não da ${NOME_DA_CONTA[esperado as ContaDeIa] ?? esperado}.`, ms: 0 };
   if (conta === "openrouter") return { ok: true, provedor: conta, nome: NOME_DA_CONTA[conta], modelo: null, mensagem: "Chave da OpenRouter: conecte pelo botão de 1 clique.", ms: 0 };
   const p = PROVEDORES[conta];

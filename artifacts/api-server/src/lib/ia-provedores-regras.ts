@@ -69,7 +69,7 @@ export const PROVEDORES: Readonly<Record<ProvedorDireto, Provedor>> = {
     ],
     precoUsd: { entrada: 0.3, saida: 2.5 },
     creditos: "https://aistudio.google.com/app/plan_information", chaves: "https://aistudio.google.com/app/apikey", precos: "https://ai.google.dev/gemini-api/docs/pricing",
-    passos: ["No Google AI Studio, ative o faturamento do projeto (plano pago).", "Em Get API key, crie uma chave (começa com AIza).", "Cole a chave aqui e clique em Testar conexão."],
+    passos: ["No Google AI Studio, crie o projeto (o plano gratuito serve para testar; para usar com clientes, ative o faturamento, que não usa os dados para treino).", "Em Get API key, crie uma chave (começa com AIza ou AQ.).", "Cole a chave aqui e clique em Testar conexão."],
     audio: false,
   },
   meta: {
@@ -95,7 +95,8 @@ export function provedorDaChave(bruta?: string | null): ContaDeIaDireta | null {
   if (k.startsWith("sk-ant-")) return "anthropic";
   if (k.startsWith("sk-or-")) return "openrouter";
   if (k.startsWith("sk-")) return "openai";
-  if (/^AIza[0-9A-Za-z_-]{35}$/.test(k)) return "google";
+  // A chave do Google: a clássica (AIza + 35) e a nova do AI Studio, que começa com "AQ." (validação da 130).
+  if (/^AIza[0-9A-Za-z_-]{35}$/.test(k) || /^AQ\.[A-Za-z0-9._-]{20,250}$/.test(k)) return "google";
   if (k.startsWith("LLM|")) return "meta";
   return null;
 }
@@ -104,7 +105,7 @@ export function provedorDaChave(bruta?: string | null): ContaDeIaDireta | null {
 export function mascararChave(bruta?: string | null): string | null {
   const k = String(bruta ?? "").trim();
   if (!k) return null;
-  const inicio = k.startsWith("sk-ant-") ? "sk-ant-" : k.startsWith("sk-or-") ? "sk-or-" : k.startsWith("sk-") ? "sk-" : k.startsWith("AIza") ? "AIza" : k.startsWith("LLM|") ? "LLM|" : "";
+  const inicio = k.startsWith("sk-ant-") ? "sk-ant-" : k.startsWith("sk-or-") ? "sk-or-" : k.startsWith("sk-") ? "sk-" : k.startsWith("AIza") ? "AIza" : k.startsWith("AQ.") ? "AQ." : k.startsWith("LLM|") ? "LLM|" : "";
   return `${inicio}••••${k.slice(-4)}`;
 }
 
