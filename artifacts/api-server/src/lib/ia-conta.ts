@@ -10,7 +10,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, auditLogsTable, settingsTable } from "@workspace/db";
 import { esquecerChaveDoDono } from "./ia-assinatura";
 import { contaDaChave, NOME_DA_CONTA, type ContaDeIa } from "./ia-assinatura-regras";
-import { PROVEDORES, mascararChave, modeloDoProvedor, pedidoDeTeste, resultadoDoTeste, type ProvedorDireto } from "./ia-provedores-regras";
+import { PROVEDORES, mascararChave, modeloDoProvedor, pedidoDeTeste, resultadoDoTeste, type ProvedorDireto, SEGUNDOS_DO_TESTE } from "./ia-provedores-regras";
 import { ehEmpresaCliente } from "./ia-carteira";
 
 export class ErroDaConexao extends Error {
@@ -98,12 +98,15 @@ export async function testarChaveDeIa(chave: string, esperado?: string | null): 
   const p = PROVEDORES[conta];
   const { url, init } = pedidoDeTeste(p, chave);
   const t0 = Date.now();
-  let status: number | null = null;
+  let status: number | null | "demorou" = null;
   try {
-    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(SEGUNDOS_DO_TESTE * 1000) });
     status = r.status;
     await r.text().catch(() => "");
-  } catch { status = null; }
+  } catch (e) {
+    status = (e as { name?: string })?.name === "TimeoutError" ? "demorou" : null;
+    console.warn(`[ia] teste da ${p.nome} sem resposta: ${(e as { name?: string })?.name ?? "erro"} em ${Date.now() - t0} ms`);
+  }
   const res = resultadoDoTeste(p.nome, status);
   return { ...res, provedor: conta, nome: p.nome, modelo: modeloDoProvedor(p), ms: Date.now() - t0 };
 }

@@ -94,6 +94,20 @@ export type Chaves = {
  * catálogo, não inventar nome de ferramenta, não repetir a mesma consulta
  * esperando resposta diferente, parar quando já tem o que precisa.
  */
+/**
+ * A conta de IA conectada em Minha IA (issue #38) fica numa coluna só (settings.openai_key), seja ela de
+ * qual provedor for. Sem isto, o JOE AI mandava a chave do Google para a OpenAI e respondia pela chave
+ * reserva da plataforma (30/12, 13:55: "gemini … chave reserva"). Aqui ela vai para o lugar do provedor
+ * dela, e a reserva sai: a conta da empresa é da empresa.
+ */
+export function encaixarContaDaEmpresa(chaves: Chaves, conta: string | null): Chaves {
+  const k = (chaves.openai ?? "").trim();
+  if (!k || !conta) return chaves;
+  if (conta === "google") return { ...chaves, openai: null, gemini: k, geminiReserva: null };
+  if (conta === "anthropic") return { ...chaves, openai: null, anthropic: k };
+  return chaves; // openai, openrouter e meta seguem pelo caminho compatível com a OpenAI
+}
+
 export function provedoresDisponiveis(chaves: Chaves): Provedor[] {
   const lista: Provedor[] = [];
   if ((chaves.anthropic ?? "").trim()) lista.push("claude");

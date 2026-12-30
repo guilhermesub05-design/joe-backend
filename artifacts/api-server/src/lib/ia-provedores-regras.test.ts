@@ -85,3 +85,13 @@ test("validação da 130: a chave nova do Google AI Studio (AQ.) é do Google, c
   assert.equal(provedorDaChave("AIza" + "x".repeat(35)), "google", "a clássica continua");
   assert.equal(provedorDaChave("AQ.curta"), null);
 });
+
+test("teste do Google pede pouco raciocínio e a demora tem recado próprio", () => {
+  const g = JSON.parse(String(pedidoDeTeste(PROVEDORES.google, "AQ." + "x".repeat(40), {}).init.body));
+  assert.equal(g.reasoning_effort, "low");
+  const o = JSON.parse(String(pedidoDeTeste(PROVEDORES.openai, "sk-" + "x".repeat(40), {}).init.body));
+  assert.equal(o.reasoning_effort, undefined, "os outros provedores ficam como estavam");
+  const r = resultadoDoTeste("Google (Gemini)", "demorou");
+  assert.equal(r.ok, false);
+  assert.match(r.mensagem, /demorou mais de \d+ s/);
+});

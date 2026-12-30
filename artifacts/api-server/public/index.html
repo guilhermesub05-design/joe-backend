@@ -5590,7 +5590,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     </section>
     <section class="card mi-card" role="listitem" aria-labelledby="mi-c3-t">
       <h3 id="mi-c3-t" class="mi-h"><span class="mi-n">3</span>Já tenho uma chave</h3>
-      <p class="mi-p">Cole a chave de API que a empresa já tem (Anthropic sk-ant-, OpenAI sk-, Google AIza ou AQ., Meta LLM|). O JOE testa antes de guardar, e a chave nunca volta para a tela.</p>
+      <p class="mi-p">Cole a chave de API que a empresa já tem (Anthropic sk-ant-, OpenAI sk-, Google AIza ou AQ., Meta LLM|). O JOE testa antes de guardar, e a chave nunca volta para a tela. <span id="mi-c3-status"></span></p>
       <div class="mi-chave"><label class="lbl" for="mi-chave-inp">Chave de API</label>
         <input id="mi-chave-inp" class="inp" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui">
         <div class="mi-acoes"><button type="button" class="btn-g" onclick="miTestar()">Testar conexão</button><button type="button" class="btn-p" onclick="miSalvar()">Testar e conectar</button></div>
@@ -9387,8 +9387,12 @@ function miComposicao(v,c){
 function miNavUso(pct){const el=document.getElementById('nav-mi-uso');if(!el)return;el.textContent=pct==null?'':pct+'%';el.className='nav-mi-uso'+(pct>=100?' risco':pct>=80?' atencao':'');}
 function miDesenharProvedores(){
   const box=document.getElementById('mi-provedores');if(!box)return;
-  const d=MIA_TELA.dados,pode=d.conta&&d.conta.pode_conectar;
-  box.innerHTML=d.provedores.map(p=>`<details class="mi-prov"><summary><b>${esc(p.nome)}</b><span>${esc(p.modelos[0]?p.modelos[0].nome:p.modelo)} · ~${miReais(p.custo.brl)} por conversa (tabela de ${esc(p.tabela||'')})</span></summary>
+  const d=MIA_TELA.dados,pode=d.conta&&d.conta.pode_conectar,cx=d.conta||{};
+  // O mesmo selo da Integração de E-mail: qual chave está ativa, sem mostrar a chave.
+  const OK='<span class="mi-ok" style="color:#2fe08a;font-weight:700">✔ Conectado</span>';
+  const st=document.getElementById('mi-c3-status');
+  if(st)st.innerHTML=cx.conectada?`${OK} <span class="mi-masc">${esc(cx.nome||'')} ${esc(cx.mascara||'')}</span>`:'<span style="color:#8a8a8a">Nenhuma chave conectada</span>';
+  box.innerHTML=d.provedores.map(p=>`<details class="mi-prov"><summary><b>${esc(p.nome)}</b>${cx.conectada&&cx.conta===p.chave?' '+OK:''}<span>${esc(p.modelos[0]?p.modelos[0].nome:p.modelo)} · ~${miReais(p.custo.brl)} por conversa (tabela de ${esc(p.tabela||'')})</span></summary>
     <ol class="mi-passos">${p.passos.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     <p class="mi-links"><a href="${esc(p.creditos)}" target="_blank" rel="noopener noreferrer">Comprar créditos</a> · <a href="${esc(p.chaves)}" target="_blank" rel="noopener noreferrer">Criar a chave</a> · <a href="${esc(p.precos)}" target="_blank" rel="noopener noreferrer">Tabela de preços</a></p>
     <p class="mi-p">Modelos recomendados e testados: ${p.modelos.map(m=>`<b>${esc(m.nome)}</b> (${esc(m.nota)})`).join('; ')}.</p>

@@ -18,6 +18,7 @@ import { acharVendedor, focoDoUsuario, descreverQuemFala } from "../lib/agente/i
 import { comATela, lerTela } from "../lib/agente/tela"; // melhorias-113: o JOE em toda tela
 import { modeloDoCerebro } from "../lib/ia-cerebro-regras"; // melhorias-117: o cérebro escolhido (o Muse)
 import { enderecoGemini } from "../lib/gemini-endereco";
+import { encaixarContaDaEmpresa } from "../lib/agente/provedores";
 import { chaveReservaGeminiDaPlataforma } from "../lib/gemini";
 import {
   provedoresDisponiveis,
@@ -69,7 +70,8 @@ async function iaDaEmpresa(oid: number): Promise<{ chaves: Chaves; propria: bool
   const plataforma = true;
   const ou = (a: string | null | undefined, env: string | undefined) =>
     (a ?? "").trim() || (propria || !plataforma ? null : (env ?? "").trim() || null);
-  return { propria, plataforma, chaves: {
+  const conta = contaDaChave(row?.openai);
+  return { propria, plataforma, chaves: encaixarContaDaEmpresa({
     modeloOpenRouter: modeloDoCerebro(row?.cerebro),
     anthropic: ou(row?.anthropic, process.env.ANTHROPIC_API_KEY),
     openai: ou(row?.openai, process.env.OPENAI_API_KEY),
@@ -83,7 +85,7 @@ async function iaDaEmpresa(oid: number): Promise<{ chaves: Chaves; propria: bool
     // própria não herda a reserva da plataforma: a conta dela é dela.
     geminiReserva: (row?.geminiReserva ?? "").trim()
       || ((row?.gemini ?? "").trim() || propria || !plataforma ? null : chaveReservaGeminiDaPlataforma() || null),
-  } };
+  }, conta) };
 }
 
 /**

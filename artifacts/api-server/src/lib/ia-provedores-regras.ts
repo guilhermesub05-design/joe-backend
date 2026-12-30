@@ -62,12 +62,15 @@ export const PROVEDORES: Readonly<Record<ProvedorDireto, Provedor>> = {
   },
   google: {
     chave: "google", nome: "Google (Gemini)", base: "https://generativelanguage.googleapis.com/v1beta/openai", variavelDaBase: "IA_BASE_GOOGLE",
-    modelo: "gemini-2.5-flash",
+    // Validação da 131: com a chave do AI Studio, o Google respondeu que o gemini-2.5-flash não está liberado;
+    // o recomendado passa a ser o mesmo da IA do JOE (gemini-3.6-flash, que tem plano gratuito para testar).
+    // Preço de tabela a partir de 01/01/2027 (US$ 1,50 entrada / US$ 7,50 saída por milhão).
+    modelo: "gemini-3.6-flash",
     modelos: [
-      { id: "gemini-2.5-flash", nome: "Gemini 2.5 Flash", nota: "Recomendado: rápido, barato e bom com textos longos." },
-      { id: "gemini-2.5-pro", nome: "Gemini 2.5 Pro", nota: "Mais caro: para análises mais pesadas." },
+      { id: "gemini-3.6-flash", nome: "Gemini 3.6 Flash", nota: "Recomendado: rápido, o mesmo da IA do JOE, e tem plano gratuito para testar." },
+      { id: "gemini-2.5-flash", nome: "Gemini 2.5 Flash", nota: "Alternativa: só se o projeto ainda tiver acesso a ele." },
     ],
-    precoUsd: { entrada: 0.3, saida: 2.5 },
+    precoUsd: { entrada: 1.5, saida: 7.5 },
     creditos: "https://aistudio.google.com/app/plan_information", chaves: "https://aistudio.google.com/app/apikey", precos: "https://ai.google.dev/gemini-api/docs/pricing",
     passos: ["No Google AI Studio, crie o projeto (o plano gratuito serve para testar; para usar com clientes, ative o faturamento, que não usa os dados para treino).", "Em Get API key, crie uma chave (começa com AIza ou AQ.).", "Cole a chave aqui e clique em Testar conexão."],
     audio: false,
@@ -132,13 +135,18 @@ export function pedidoDeTeste(p: Provedor, chave: string, env: Record<string, st
     init: {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave.trim()}` },
-      body: JSON.stringify({ model: modeloDoProvedor(p, env), messages: [{ role: "user", content: "Responda só: ok" }], max_tokens: 1 }),
+      // O Gemini 3 pensa antes de responder; no teste, pensar pouco deixa a resposta rápida.
+      body: JSON.stringify({ model: modeloDoProvedor(p, env), messages: [{ role: "user", content: "Responda só: ok" }], max_tokens: 1, ...(p.chave === "google" ? { reasoning_effort: "low" } : {}) }),
     },
   };
 }
 
+/** Quanto o teste de conexão espera o provedor (o Gemini 3 pode levar alguns segundos). */
+export const SEGUNDOS_DO_TESTE = 45;
+
 /** O que o teste diz à pessoa, pelo status da resposta do provedor (sem repetir nada da chave). */
-export function resultadoDoTeste(nome: string, status: number | null): { ok: boolean; mensagem: string } {
+export function resultadoDoTeste(nome: string, status: number | null | "demorou"): { ok: boolean; mensagem: string } {
+  if (status === "demorou") return { ok: false, mensagem: `A ${nome} demorou mais de ${SEGUNDOS_DO_TESTE} s para responder. Tente de novo; se repetir, troque o modelo para a alternativa.` };
   if (status !== null && status >= 200 && status < 300) return { ok: true, mensagem: `Conectado: a ${nome} respondeu.` };
   if (status === 401 || status === 403) return { ok: false, mensagem: `A ${nome} recusou a chave. Confira se copiou a chave inteira e se ela está ativa.` };
   if (status === 402) return { ok: false, mensagem: `A chave está certa, mas a conta da ${nome} está sem crédito. Compre créditos e teste de novo.` };
