@@ -7,6 +7,7 @@ import { negocioOperacional } from "../operacional";
 import { carregarMetricas } from "../metricas";
 import { margemDaEmpresa } from "../margem-dashboard";
 import { negociosParados } from "../negocios-parados-regras";
+import { empresaTemRecurso } from "../plano";
 import type { DadosDoContexto } from "./contexto-vivo-regras";
 
 export async function carregarContextoVivo(oid: number, alc: Alcance, agora: Date = new Date()): Promise<DadosDoContexto> {
@@ -28,7 +29,8 @@ export async function carregarContextoVivo(oid: number, alc: Alcance, agora: Dat
       .where(and(eq(meetingsTable.ownerId, oid), eq(meetingsTable.status, "agendada"), lt(meetingsTable.scheduledAt, agora), condDoAlcance(alc, meetingsTable.sellerId))),
     gestao ? db.select({ id: propostaFollowupsTable.id }).from(propostaFollowupsTable)
       .where(and(eq(propostaFollowupsTable.ownerId, oid), eq(propostaFollowupsTable.status, "aguardando"))) : Promise.resolve(null),
-    gestao ? margemDaEmpresa(oid, agora).catch(() => null) : Promise.resolve(null),
+    // A margem é do Hub Financeiro: só entra para a gestão de quem tem o módulo no plano.
+    gestao ? empresaTemRecurso(oid, "financeiro").then((tem) => (tem ? margemDaEmpresa(oid, agora) : null)).catch(() => null) : Promise.resolve(null),
   ]);
   const abertas = listas.filter((l) => !l.isWon && !l.isLost);
   const funil = abertas.map((l) => {
