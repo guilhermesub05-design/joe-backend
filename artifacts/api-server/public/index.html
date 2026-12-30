@@ -22010,6 +22010,12 @@ function ofiCampo(id,rotulo,valor,o){
 function ofiCopiavel(id,rotulo,valor){
   return `<div class="ofi-largo"><label class="lbl" for="${id}">${rotulo}</label><div class="ofi-campo-copia"><input id="${id}" class="inp" readonly value="${ofiEsc(valor)}"><button type="button" class="btn-g btn-s" onclick="ofiCopiar('${id}')"><i class="fa-regular fa-copy" style="margin-right:5px"></i>Copiar</button></div></div>`;
 }
+// Issue #1: o token de verificação não fica na página; o Copiar busca e copia na hora.
+async function ofiCopiarToken(){
+  const r=await api('GET','/api/whatsapp/oficial/aviso/token');
+  if(!r||r.error||!r.verify_token){toast((r&&r.error)||'Não consegui pegar o token agora.','error');return;}
+  try{await navigator.clipboard.writeText(r.verify_token);toast('Token copiado. Cole no painel da Meta.','success');}catch(_){toast('O navegador não deixou copiar. Tente de novo.','error');}
+}
 async function ofiCopiar(id){
   const el=document.getElementById(id);if(!el)return;
   try{await navigator.clipboard.writeText(el.value);toast('Copiado.','success');}catch(_){el.select();toast('Selecione e copie com Ctrl+C.','info');}
@@ -22041,7 +22047,7 @@ function ofiDesenhar(){
     <p id="ofi-erro" class="ofi-erro" role="alert"></p>
     <div class="ofi-acoes"><button id="ofi-ligar" type="button" class="btn-p" onclick="ofiLigar()"><i class="fa-solid fa-plug-circle-check" style="margin-right:6px"></i>${d.ativo?'Conferir na Meta e salvar':'Conferir na Meta e ligar'}</button></div></div>`;
   const aviso=`<div class="ofi-sec"><h4><span>2</span>O aviso das mensagens (webhook)</h4><p>No app da Meta, em <b>WhatsApp › Configuração › Webhook</b>, clique em Editar, cole estes dois e confirme; depois assine o campo <b>messages</b>. É por aqui que as respostas dos clientes chegam ao JOE.</p>
-    <div class="ofi-grade">${ofiCopiavel('ofi-url','URL de retorno de chamada',d.aviso.url)}${ofiCopiavel('ofi-verif','Token de verificação',d.aviso.verify_token)}</div></div>`;
+    <div class="ofi-grade">${ofiCopiavel('ofi-url','URL de retorno de chamada',d.aviso.url)}<div class="ofi-largo"><label class="lbl" for="ofi-verif">Token de verificação</label><div class="ofi-campo-copia"><input id="ofi-verif" class="inp" readonly value="${ofiEsc(d.aviso.verify_token||'')}" aria-describedby="ofi-verif-n"><button type="button" class="btn-g btn-s" onclick="ofiCopiarToken()"><i class="fa-regular fa-copy" style="margin-right:5px"></i>Copiar</button></div><p id="ofi-verif-n" class="mi-p" style="font-size:11px;margin:4px 0 0">Aparece mascarado; o Copiar leva o token inteiro (fica registrado na auditoria).</p></div></div></div>`;
   let modelo='';
   if(d.ativo){
     const lista=(d.modelos||[]);

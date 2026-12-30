@@ -329,17 +329,29 @@ async function garantirLinha(empresa: number): Promise<WhatsappOficial> {
 export type StatusOficial = {
   ativo: boolean; phone_number_id: string | null; waba_id: string | null; tem_token: boolean; tem_segredo: boolean;
   numero: string | null; nome: string | null; qualidade: string | null; ativado_em: string | null; ultimo_aviso_em: string | null;
-  aviso: { url: string; verify_token: string };
+  aviso: { url: string; verify_token: string | null; tem_verify_token: boolean };
   modelo: { nome: string; idioma: string; variaveis: number } | null;
   modelos: (Modelo & { serve: boolean })[];
 };
+
+/** "••••" e os 4 últimos: o bastante para conferir, nada para usar. */
+export function mascaraDoToken(t: string | null | undefined): string | null {
+  return t ? `••••${t.slice(-4)}` : null;
+}
+/** O token de verificação inteiro, para a gestão copiar no painel da Meta (fica na auditoria). */
+export async function tokenDeVerificacao(empresa: number, operador: string): Promise<string | null> {
+  const l = await garantirLinha(empresa);
+  await auditar(empresa, operador, "WHATSAPP_OFICIAL_TOKEN_COPIADO", "O token de verificação do aviso da API oficial foi copiado.");
+  return l.verifyToken ?? null;
+}
 
 function statusDe(l: WhatsappOficial, base: string, modelos: Modelo[]): StatusOficial {
   return {
     ativo: l.ativo, phone_number_id: l.phoneNumberId, waba_id: l.wabaId, tem_token: !!l.token, tem_segredo: !!l.appSecret,
     numero: l.numero, nome: l.nome, qualidade: l.qualidade,
     ativado_em: l.ativadoEm ? l.ativadoEm.toISOString() : null, ultimo_aviso_em: l.ultimoAvisoEm ? l.ultimoAvisoEm.toISOString() : null,
-    aviso: { url: `${base.replace(/\/+$/, "")}/api/webhooks/whatsapp/${l.chave}`, verify_token: l.verifyToken },
+    // Issue #1: o token de verificação sai mascarado; o valor só pela rota de copiar (da gestão, auditada).
+    aviso: { url: `${base.replace(/\/+$/, "")}/api/webhooks/whatsapp/${l.chave}`, verify_token: mascaraDoToken(l.verifyToken), tem_verify_token: !!l.verifyToken },
     modelo: l.modeloNome && l.modeloIdioma ? { nome: l.modeloNome, idioma: l.modeloIdioma, variaveis: l.modeloVariaveis } : null,
     modelos: modelos.map((m) => ({ ...m, serve: serveDeAbertura(m) })),
   };

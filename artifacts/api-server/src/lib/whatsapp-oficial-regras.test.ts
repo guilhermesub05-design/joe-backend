@@ -135,3 +135,4 @@ test("issue #6: Embedded Signup só liga com as três chaves do app da Meta", as
   assert.equal(configDoEmbedded({ META_APP_ID: "1", META_ES_CONFIG_ID: "2" }).ligado, false);
   assert.deepEqual(configDoEmbedded({ META_APP_ID: "1", META_ES_CONFIG_ID: "2", META_APP_SECRET: "s" }), { ligado: true, appId: "1", configId: "2" });
 });
+

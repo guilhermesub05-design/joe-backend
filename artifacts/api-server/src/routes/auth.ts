@@ -1,3 +1,4 @@
+import { FreioDeLogin, recadoDoFreio } from "../lib/freio-login";
 import { Router, type IRouter } from "express";
 import { ehLoginDeDemo } from "../lib/demo";
 import { eq, and, gt, ne, sql } from "drizzle-orm";
@@ -65,11 +66,21 @@ async function vinculoParaTela(id: number, email: string, papel: string) {
   }
 }
 
+// Issue #1: o freio do login (lib/freio-login.ts) — tentativa repetida trava, quem acerta não.
+const freioDoLogin = new FreioDeLogin();
 router.post("/login", async (req, res): Promise<void> => {
   const { email, password } = req.body ?? {};
 
   if (!email || !password) {
     res.status(400).json({ error: "email e password são obrigatórios" });
+    return;
+  }
+  // O IP real (o último da cadeia que não é da hospedagem): trilha-regras.ts, o mesmo da auditoria.
+  const ipDoLogin = ipDoPedido({ remoto: req.socket?.remoteAddress ?? req.ip, encaminhado: req.headers["x-forwarded-for"] }) ?? "?";
+  const freio = freioDoLogin.pode(String(email), ipDoLogin);
+  if (!freio.ok) {
+    res.setHeader("Retry-After", String(freio.minutos * 60));
+    res.status(429).json({ error: recadoDoFreio(freio.minutos) });
     return;
   }
 
@@ -100,9 +111,11 @@ router.post("/login", async (req, res): Promise<void> => {
     return;
   }
   if (!user || !(await verifyPassword(password, user.password))) {
+    freioDoLogin.falhou(String(email), ipDoLogin);
     res.status(401).json({ error: "Credenciais inválidas. Verifique e-mail e senha." });
     return;
   }
+  freioDoLogin.acertou(String(email), ipDoLogin);
 
   // melhorias-84: no endereço de uma empresa (o subdomínio ou o domínio próprio), só entra a equipe dela — e o
   // Master Admin. Depois da senha certa, para não contar a ninguém de quem é cada e-mail.
