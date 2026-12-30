@@ -7,6 +7,8 @@ import { soGestao } from "../lib/portas-da-gestao";
 import { lerCentavos } from "../lib/precificacao-regras";
 import { margemDoMes } from "../lib/margem-dashboard-regras";
 import { carregarMetricas, serieDaReceita } from "../lib/metricas";
+import { negociosParados } from "../lib/negocios-parados-regras";
+import { margemDaEmpresa } from "../lib/margem-dashboard";
 import { ownerId } from "../lib/tenant";
 import { mrrUnico } from "../lib/mrr-regras";
 import { pool } from "@workspace/db";
@@ -282,33 +284,8 @@ router.get("/analytics/insights", async (req, res): Promise<void> => {
   // parado há 20 dias não é tão urgente quanto um de R$50.000 parado há 10.
   // "prioridade" combina os dois (valor × dias parado) pra subir no topo o
   // que representa mais risco de receita perdida, não só o mais antigo.
-  const LIMIAR_DIAS = 7;
-  const ultimoHistorico = new Map<number, number>();
-  for (const h of history) {
-    const t = new Date(h.createdAt as unknown as string).getTime();
-    const cur = ultimoHistorico.get(h.leadId);
-    if (cur === undefined || t > cur) ultimoHistorico.set(h.leadId, t);
-  }
-  const agora = Date.now();
-  const listTitleById = new Map(lists.map((l) => [l.id, l.title]));
-  const parados = leads
-    .filter((l) => l.listId != null && !wonSet.has(l.listId) && !lostSet.has(l.listId))
-    .map((l) => {
-      const ultima = ultimoHistorico.get(l.id) ?? new Date(l.dataCriacao as unknown as string).getTime();
-      const diasParado = Math.floor((agora - ultima) / 86400000);
-      const valor = parseFloat(l.valor) || 0;
-      return {
-        id: l.id,
-        nome: l.nome,
-        empresa: l.empresa,
-        valor,
-        dias_parado: diasParado,
-        prioridade: valor * diasParado,
-        lista: l.listId != null ? listTitleById.get(l.listId) ?? "" : "",
-      };
-    })
-    .filter((l) => l.dias_parado >= LIMIAR_DIAS)
-    .sort((a, b) => b.prioridade - a.prioridade);
+  // A regra mora em lib/negocios-parados-regras.ts: o JOE AI lê a mesma (rodada 1 do Jarvis).
+  const parados = negociosParados(leads, lists, history).map(({ seller_id: _s, ...p }) => p);
   const valorParadoTotal = parados.reduce((acc, l) => acc + l.valor, 0);
 
   res.json({
@@ -670,26 +647,7 @@ router.get("/analytics/funnel", async (req, res): Promise<void> => {
 // vendas do mês com o custo do produto (aquisição + frete de entrada) e os
 // produtos vendidos sem custo cadastrado, para o alerta. Só a gestão.
 router.get("/analytics/margem", soGestao, async (req, res): Promise<void> => {
-  const oid = ownerId(req);
-  const agora = new Date();
-  const rows = await db
-    .select({
-      criadaEm: salesTable.createdAt, produtoId: salesTable.productId, produtoNome: salesTable.productName,
-      quantidade: salesTable.quantity, valor: salesTable.value,
-      custo: productsTable.custoAquisicao, frete: productsTable.freteEntrada, nomeAtual: productsTable.name,
-    })
-    .from(salesTable)
-    .leftJoin(productsTable, and(eq(productsTable.id, salesTable.productId), eq(productsTable.ownerId, oid)))
-    .where(and(eq(salesTable.ownerId, oid), gte(salesTable.createdAt, new Date(agora.getTime() - 32 * 86_400_000))));
-  const vendas = rows.filter((r) => noMesDe(r.criadaEm, agora)).map((r) => {
-    const custo = lerCentavos(r.custo);
-    return {
-      produtoId: r.produtoId, produtoNome: r.nomeAtual ?? r.produtoNome, quantidade: r.quantidade,
-      valor: lerCentavos(r.valor) ?? 0,
-      custoUnitario: custo == null ? null : custo + (lerCentavos(r.frete) ?? 0),
-    };
-  });
-  res.json(margemDoMes(vendas));
+  res.json(await margemDaEmpresa(ownerId(req)));
 });
 
 export default router;
