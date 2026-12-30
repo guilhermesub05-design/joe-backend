@@ -179,3 +179,20 @@ export function consumoPorProvedor(linhas: readonly LinhaDeConsumo[]) {
   return [...m.values()].map((s) => ({ ...s, modelos: [...s.modelos], conversas: Math.ceil((s.entrada + s.saida) / 4000) }))
     .sort((a, b) => b.entrada + b.saida - (a.entrada + a.saida));
 }
+
+/** Desde quando o consumo é registrado por provedor (a melhorias-129 criou o registro). */
+export const REGISTRO_POR_PROVEDOR_DESDE = "2026-12-29";
+
+/**
+ * Validação da 129: o topo da Minha IA (conversas da IA do JOE no ciclo, pela carteira) e a tabela por provedor
+ * contam a mesma história. O que a carteira tem a mais que o registro da IA do JOE por provedor (o uso antes de
+ * o registro existir, ou o que ainda não foi gravado) entra numa linha própria, sem detalhe de provedor.
+ */
+export type LinhaConciliada = ReturnType<typeof consumoPorProvedor>[number] & { sem_detalhe?: boolean };
+export function consumoConciliado(linhas: ReturnType<typeof consumoPorProvedor>, usadasDoJoe: number): LinhaConciliada[] {
+  const doJoe = linhas.filter((l) => l.origem === "plataforma").reduce((s, l) => s + l.conversas, 0);
+  const falta = Math.max(0, Math.floor(usadasDoJoe || 0) - doJoe);
+  const r: LinhaConciliada[] = [...linhas];
+  if (falta > 0) r.push({ provedor: "joe", origem: "plataforma", chamadas: 0, falhas: 0, entrada: 0, saida: 0, modelos: [], conversas: falta, sem_detalhe: true });
+  return r;
+}

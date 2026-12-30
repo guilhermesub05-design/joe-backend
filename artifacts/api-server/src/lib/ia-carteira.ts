@@ -43,7 +43,7 @@ import type { Plano } from "./plano-regras";
 import {
   cicloDe, renovaEm, tokensPorPlano, situacao, TOKENS_POR_CONVERSA, CONVERSAS_DO_PERSONALIZADO,
   cotaComTeste, bateuTetoDaGestao, recadoDoTeto, conversasDeTokens, conversasRestantes, conversasParaTexto, REGRA_DA_CONVERSA, MAX_PACOTES_NO_MES, recadoSemSaldo, recadoDoAlerta, pacoteDeRecarga, referenciaDaRecarga,
-  tokensParaTexto, reaisDe, MAX_PACOTES, type Situacao, textoDaRecargaConfirmada, TITULO_DO_AVISO_ANTIGO,
+  tokensParaTexto, reaisDe, composicaoDaCota, composicaoEmConversas, type Composicao, MAX_PACOTES, type Situacao, textoDaRecargaConfirmada, TITULO_DO_AVISO_ANTIGO,
 } from "./ia-carteira-regras";
 
 /**
@@ -123,6 +123,8 @@ export type Carteira = Situacao & {
   /** Issue #7: o teto de conversas por mês que a gestão definiu (null: sem teto) e se ele foi atingido. */
   teto: number | null;
   tetoBatido: boolean;
+  /** Validação da 129: de onde vem a franquia (plano, herança, Custom, teste). */
+  composicao: Composicao;
 };
 /** A parte da cota que vem da assinatura (o Pacote de IA do Custom). */
 type Extra = { tokens: number; personalizado: boolean; herdado?: { plano: string; tokens: number; personalizado?: boolean } | null; emTeste?: boolean; teto?: number | null };
@@ -142,14 +144,19 @@ async function extraDaEmpresa(ownerId: number): Promise<Extra> {
  * do plano de antes, se for maior — lib/licenca-sob-medida.ts: herdado) mais o
  * Pacote de IA do Custom.
  */
-function cotaDoMes(plano: Plano, extra: Extra): number {
-  const doPlano = tokensPorPlano()[plano] ?? 0;
+function composicaoDoMes(plano: Plano, extra: Extra): Composicao {
   const h = extra.herdado;
   const herdou = h && h.plano === plano && (!h.personalizado || extra.personalizado) ? Math.max(0, Math.floor(h.tokens || 0)) : 0;
   // Issue #9: o Custom tem a franquia própria (500 conversas), além do que os módulos dão.
-  const doPersonalizado = extra.personalizado ? CONVERSAS_DO_PERSONALIZADO * TOKENS_POR_CONVERSA : 0;
-  // Issue #7: no teste de 14 dias, no máximo 100 conversas.
-  return cotaComTeste(Math.max(doPlano, herdou, doPersonalizado) + extra.tokens, !!extra.emTeste);
+  return composicaoDaCota({
+    plano: tokensPorPlano()[plano] ?? 0, heranca: herdou,
+    personalizado: extra.personalizado ? CONVERSAS_DO_PERSONALIZADO * TOKENS_POR_CONVERSA : 0,
+    pacoteCustom: extra.tokens, emTeste: !!extra.emTeste,
+  });
+}
+function cotaDoMes(plano: Plano, extra: Extra): number {
+  // Issue #7: no teste de 14 dias, no máximo 100 conversas (composicaoDaCota aplica).
+  return composicaoDoMes(plano, extra).total;
 }
 
 const diaBR = (d: Date) => new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
@@ -182,7 +189,7 @@ function montar(ownerId: number, plano: Plano, linha: Pick<Linha, "usado_plano" 
     ...s, ...(tetoBatido ? { nivel: "esgotado" as const } : {}),
     plano, ciclo: cicloDe(agora), renovaEm: renovaEm(agora), consumidoCiclo: Number(linha.consumido_ciclo), isenta: matriz === ownerId,
     pago: plano !== "free" || extra.personalizado, personalizado: extra.personalizado,
-    emTeste: !!extra.emTeste, teto: extra.teto ?? null, tetoBatido,
+    emTeste: !!extra.emTeste, teto: extra.teto ?? null, tetoBatido, composicao: composicaoDoMes(plano, extra),
   };
   lembrada.set(ownerId, { c, em: Date.now() });
   return c;
@@ -198,11 +205,11 @@ export function recadoDaCarteira(c: Pick<Carteira, "plano" | "pago" | "personali
   if (c.tetoBatido && c.teto != null) return recadoDoTeto(c.teto);
   if (c.emTeste) return "As 100 conversas de IA do teste grátis acabaram. Assine um plano para continuar com a IA (o Pro inclui 1.000 por mês); o resto do JOE continua funcionando.";
   if (c.personalizado && c.cota <= 0) {
-    return "O seu Custom não tem o Pacote de IA. Inclua o pacote em Planos (+1 mi de tokens por R$ 30 por mês), compre créditos avulsos ou conecte a IA da sua empresa em Configurações.";
+    return "O seu Custom não tem o Pacote de IA. Inclua o pacote em Planos (+1 mi de tokens por R$ 30 por mês), compre créditos avulsos ou conecte a IA da sua empresa em Minha IA (menu Inteligência).";
   }
-  if (!c.pago) return "O plano Gratuito não inclui a IA do JOE. Assine um plano com IA (a partir do Pro) ou conecte a IA da sua empresa em Configurações.";
+  if (!c.pago) return "O plano Gratuito não inclui a IA do JOE. Assine um plano com IA (a partir do Pro) ou conecte a IA da sua empresa em Minha IA (menu Inteligência).";
   // melhorias-54: o Standard não traz tokens; os créditos avulsos por Pix valem nele também.
-  if (c.cota <= 0) return "O seu plano não inclui a IA do JOE. Compre créditos avulsos de IA, assine um plano com IA (a partir do Pro) ou conecte a IA da sua empresa em Configurações.";
+  if (c.cota <= 0) return "O seu plano não inclui a IA do JOE. Compre créditos avulsos de IA, assine um plano com IA (a partir do Pro) ou conecte a IA da sua empresa em Minha IA (menu Inteligência).";
   return recadoSemSaldo();
 }
 
@@ -217,7 +224,7 @@ export function carteiraParaTela(c: Carteira) {
     // Issue #7: o consumo em conversas (usado arredondado para cima; o que resta, para baixo) e a regra escrita.
     conversas: {
       usadas: conversasDeTokens(c.consumidoCiclo), franquia: conversasRestantes(c.cota), disponiveis: conversasRestantes(c.disponivel),
-      avulsas: conversasRestantes(c.saldoAvulso), teto: c.teto, teto_batido: c.tetoBatido, em_teste: c.emTeste, regra: REGRA_DA_CONVERSA,
+      avulsas: conversasRestantes(c.saldoAvulso), composicao: c.composicao ? composicaoEmConversas(c.composicao) : null, teto: c.teto, teto_batido: c.tetoBatido, em_teste: c.emTeste, regra: REGRA_DA_CONVERSA,
     },
   };
 }

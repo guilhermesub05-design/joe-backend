@@ -19,6 +19,7 @@ import { recursoComSobMedida, temSobMedida } from "../lib/provisionamento-regras
 import { vendeAvulsos } from "../lib/cobranca-regras";
 import { tokensPorPlano } from "../lib/ia-carteira-regras";
 import { vitrineCompleta } from "../lib/planos-config";
+import { enterpriseParaQuem } from "../lib/planos-config-regras";
 import { ramoDoCodigo, ramoParaTela } from "../lib/ramo-regras";
 import { ramosEmVigor } from "../lib/ramos-config";
 
@@ -153,7 +154,7 @@ router.get("/plano/uso", async (req, res): Promise<void> => {
       teste_dias_restantes: vigor.diasRestantes,
       aviso_teste: vigor.aviso,
       // melhorias-54: os cards prontos (o que o Master Admin editou no Command Center).
-      vitrine: await vitrineCompleta(matriz),
+      vitrine: await vitrineCompleta(matriz).then((v) => ({ ...v, enterprise: enterpriseParaQuem(v.enterprise, { admin: req.user?.role === "admin", assina: marca }) })),
       // Issue #35: o teto de negócios ativos (o Gratuito): a tela mostra "N de 30" e o caminho para o Starter.
       negocios: { ativos: await negociosAtivos(dono), teto: admin || pers ? null : TETO_DE_NEGOCIOS_ATIVOS[plano] },
       // Issue #37: o que abre só pela herança do plano antigo (quem já pagava) — a tela de Planos diz isso.

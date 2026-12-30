@@ -1,3 +1,4 @@
+import { testarChaveDeIa } from "../lib/ia-conta";
 import { Router, type IRouter } from "express";
 import { db, settingsTable, auditLogsTable, companiesTable } from "@workspace/db";
 import { escolhaDaEmpresa, gravarEscolha, nomeDaEscolha } from "../lib/enterprise-regras";
@@ -380,11 +381,18 @@ router.post("/settings/ia/test", async (req, res): Promise<void> => {
   if (!chaveOpenAiParecePlausivel(chave)) {
     res.json({
       funciona: false,
-      mensagem: "Isso não parece uma chave de API. A da OpenRouter começa com sk-or- (o botão Conectar cria sozinho); a da OpenAI, com sk- e vem de platform.openai.com/api-keys — a senha do ChatGPT não serve.",
+      mensagem: "Isso não parece uma chave de API. A da Anthropic começa com sk-ant-, a da OpenAI com sk-, a do Google com AIza, a da Meta com LLM| e a da OpenRouter com sk-or-. A senha do ChatGPT não serve.",
     });
     return;
   }
 
+  // Validação da 129: Anthropic, Google e Meta são testadas como na Minha IA (o modelo recomendado de cada uma).
+  const conta = contaDaChave(chave);
+  if (conta === "anthropic" || conta === "google" || conta === "meta") {
+    const t = await testarChaveDeIa(chave, conta);
+    res.json({ funciona: t.ok, mensagem: t.ok ? `${t.mensagem} A IA do JOE já sai por esta conta.` : t.mensagem });
+    return;
+  }
   // melhorias-101: a chave da OpenRouter ("sk-or-") é testada na OpenRouter, com o modelo dela.
   if (contaDaChave(chave) === "openrouter") {
     try {

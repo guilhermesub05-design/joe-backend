@@ -6555,12 +6555,12 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   </div>
   <div class="card" style="margin-bottom:13px">
     <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-key" style="margin-right:6px;color:#22d3ee"></i>IA — ajustes técnicos</p><p style="color:#8a8a8a;font-size:11px;margin:0 0 11px">O consumo, o pacote extra e a conta de IA da empresa ficam em <a href="#" onclick="event.preventDefault();showTab('minha-ia')">Minha IA</a>, no menu Inteligência.</p>
-    <p style="color:#8a8a8a;font-size:11px;margin:0 0 11px;line-height:1.55">Ou cole aqui a chave de API da conta de IA da sua empresa: a da OpenRouter (começa com <code>sk-or-</code>) ou a da OpenAI (começa com <code>sk-</code>). O que a IA gastar é cobrado direto na conta de vocês — o JOE não cobra pela IA.</p>
+    <p style="color:#8a8a8a;font-size:11px;margin:0 0 11px;line-height:1.55">Ou cole aqui a chave de API da conta de IA da sua empresa: Anthropic (<code>sk-ant-</code>), OpenAI (<code>sk-</code>), Google (<code>AIza</code>), Meta (<code>LLM|</code>) ou OpenRouter (<code>sk-or-</code>). O provedor é reconhecido pelo começo da chave. Com a chave própria, o que a IA gastar é cobrado direto na conta de vocês no provedor e não desconta das conversas do plano. O pacote extra de conversas, cobrado pelo JOE, vale só para a IA do JOE.</p>
     <div style="background:#1a1508;border:1px solid #4a3a10;border-radius:7px;padding:9px 11px;margin:0 0 12px">
       <p style="color:#e8b84b;font-size:11px;margin:0;line-height:1.55"><i class="fa-solid fa-triangle-exclamation" style="margin-right:5px"></i><strong>Assinatura do ChatGPT não serve aqui.</strong> O ChatGPT Plus dá acesso ao site da OpenAI, não à API. É preciso uma chave da plataforma de API, que tem cobrança por uso separada — gere em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="color:#22d3ee">platform.openai.com/api-keys</a>. A chave começa com <code>sk-</code>.</p>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
-      <div><label class="lbl">Chave da conta de IA (OpenRouter ou OpenAI)</label><input id="cfg-openai-key" type="password" placeholder="sk-or-v1-... ou sk-proj-..." class="inp" autocomplete="new-password"></div>
+      <div><label class="lbl">Chave da conta de IA (Anthropic, OpenAI, Google, Meta ou OpenRouter)</label><input id="cfg-openai-key" type="password" placeholder="sk-ant-..., sk-proj-..., AIza..., LLM|..." class="inp" autocomplete="new-password"></div>
       <div style="display:flex;align-items:flex-end"><button class="btn-g" style="width:100%" onclick="testarChaveIA()"><i class="fa-solid fa-plug-circle-check" style="margin-right:5px"></i>Testar chave</button></div>
       <div style="grid-column:1/-1"><label class="lbl">Chave da Anthropic — move o Agente JOE</label><input id="cfg-anthropic-key" type="password" placeholder="sk-ant-..." class="inp" autocomplete="new-password"></div>
     </div>
@@ -9365,8 +9365,24 @@ function miDesenharTopo(){
   topo.innerHTML=`<p class="mi-k">Consumo do ciclo · IA do JOE</p>
     <p class="mi-grande"><b class="mi-num">${v.usadas.toLocaleString('pt-BR')}</b> de ${v.franquia.toLocaleString('pt-BR')} conversas${v.avulsas?` <span class="mi-masc">+${v.avulsas.toLocaleString('pt-BR')} do pacote extra</span>`:''}</p>
     <div class="mi-barra ${nivel}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Consumo do ciclo"><span style="width:${pct}%"></span></div>
+    ${miComposicao(v,c)}
     <p class="mi-p">${pct}% usado${c.renova_em?` · renova em ${new Date(c.renova_em).toLocaleDateString('pt-BR')}`:''}. Avisos aos 80% e aos 100%, uma vez cada no ciclo, no app e por e-mail. Acabou: o agente pausa e a conversa passa para um humano.</p>`;
   miNavUso(pct);
+}
+// Validação da 129: de onde vem o total de conversas (plano, herança, Custom, teste e pacotes extras), sem número solto.
+function miComposicao(v,c){
+  const k=v.composicao;if(!k)return'';
+  const n=x=>Number(x||0).toLocaleString('pt-BR');
+  const nomes={free:'Gratuito',standard:'Starter',pro:'Essential',business:'Pro',ultra:'Scale'};
+  const plano=nomes[c.plano]||'seu plano';
+  const partes=[];
+  if(k.vale==='heranca')partes.push(`<b>${n(k.heranca)}</b> herdadas do plano que vocês tinham antes (o ${esc(plano)} de hoje traz ${n(k.plano)}; vale a maior)`);
+  else if(k.vale==='personalizado')partes.push(`<b>${n(k.personalizado)}</b> da franquia do Custom`);
+  else partes.push(`<b>${n(k.plano)}</b> do plano ${esc(plano)}`);
+  if(k.pacote_custom)partes.push(`<b>+${n(k.pacote_custom)}</b> do Pacote de IA do Custom`);
+  if(k.teste)partes.push(`limitado a <b>${n(k.total)}</b> no teste grátis`);
+  if(v.avulsas)partes.push(`<b>+${n(v.avulsas)}</b> de pacotes extras comprados (não expiram)`);
+  return `<p class="mi-p mi-comp">De onde vêm: ${partes.join(' · ')}.</p>`;
 }
 function miNavUso(pct){const el=document.getElementById('nav-mi-uso');if(!el)return;el.textContent=pct==null?'':pct+'%';el.className='nav-mi-uso'+(pct>=100?' risco':pct>=80?' atencao':'');}
 function miDesenharProvedores(){
@@ -9385,8 +9401,11 @@ function miDesenharConsumo(){
   const box=document.getElementById('mi-consumo');if(!box)return;
   const l=MIA_TELA.dados.consumo||[];
   const nome={gemini:'Google (Gemini)',openai:'OpenAI',anthropic:'Anthropic (Claude)',meta:'Meta (Llama)',openrouter:'OpenRouter',groq:'Groq'};
-  if(!l.length){box.innerHTML='<p class="mi-p">Nenhuma chamada de IA registrada neste mês ainda.</p>';return;}
-  box.innerHTML=`<div class="mi-tab-wrap"><table class="mi-tab"><thead><tr><th>Provedor</th><th>De quem</th><th class="dir">Chamadas</th><th class="dir">Tokens</th><th class="dir">Conversas</th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(nome[x.provedor]||x.provedor)}</td><td>${x.origem==='empresa'?'Conta da empresa':'IA do JOE'}</td><td class="dir">${x.chamadas.toLocaleString('pt-BR')}${x.falhas?` <small>(${x.falhas} com erro)</small>`:''}</td><td class="dir">${(x.entrada+x.saida).toLocaleString('pt-BR')}</td><td class="dir">${x.conversas.toLocaleString('pt-BR')}</td></tr>`).join('')}</tbody></table></div><p class="mi-p mi-nota">1 conversa = 4.000 tokens, arredondado para cima.</p>`;
+  const d=MIA_TELA.dados,desde=d.registro_desde?new Date(d.registro_desde+'T12:00:00').toLocaleDateString('pt-BR'):'';
+  const mes=d.mes?new Date(d.mes+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'este mês';
+  const base=`<p class="mi-p mi-nota">Base: ${esc(mes)} (o mesmo ciclo do topo). A linha "IA do JOE" soma as conversas do topo; "Conta da empresa" é o que saiu pela chave própria e não desconta da franquia.${desde?` O detalhe por provedor existe desde ${esc(desde)}.`:''} 1 conversa = 4.000 tokens, arredondado para cima.</p>`;
+  if(!l.length){box.innerHTML='<p class="mi-p">Nenhuma conversa de IA neste ciclo ainda.</p>'+base;return;}
+  box.innerHTML=`<div class="mi-tab-wrap"><table class="mi-tab"><thead><tr><th>Provedor</th><th>De quem</th><th class="dir">Chamadas</th><th class="dir">Tokens</th><th class="dir">Conversas</th></tr></thead><tbody>${l.map(x=>`<tr><td>${x.sem_detalhe?'Sem detalhe por provedor':esc(nome[x.provedor]||x.provedor)}</td><td>${x.origem==='empresa'?'Conta da empresa':'IA do JOE'}${x.sem_detalhe&&desde?` <small>(antes de ${esc(desde)})</small>`:''}</td><td class="dir">${x.sem_detalhe?'—':x.chamadas.toLocaleString('pt-BR')+(x.falhas?` <small>(${x.falhas} com erro)</small>`:'')}</td><td class="dir">${x.sem_detalhe?'—':(x.entrada+x.saida).toLocaleString('pt-BR')}</td><td class="dir">${x.conversas.toLocaleString('pt-BR')}</td></tr>`).join('')}</tbody></table></div>${base}`;
 }
 function miChaveDe(prov){const el=document.getElementById(prov?'mi-k-'+prov:'mi-chave-inp');return el?el.value.trim():'';}
 function miRes(prov,t,erro){const el=document.getElementById(prov?'mi-r-'+prov:'mi-chave-res');if(el){el.textContent=t;el.classList.toggle('erro',!!erro);el.classList.toggle('ok',!erro);}}
@@ -16715,7 +16734,7 @@ async function testarChaveIA(){
   if(!el)return;
   const digitada=el.value&&el.value!==SEGREDO_MASCARA?el.value.trim():'';
   if(!digitada&&el.value!==SEGREDO_MASCARA){toast('Cole a chave antes de testar (ou toque em Conectar com a OpenRouter).','error');return;}
-  if(digitada&&!digitada.startsWith('sk-')){toast('Isso não parece uma chave de API — a da OpenRouter começa com sk-or-, a da OpenAI com sk-','error');return;}
+  if(digitada&&!/^(sk-|AIza|LLM\|)/.test(digitada)){toast('Isso não parece uma chave de API: a da Anthropic começa com sk-ant-, a da OpenAI com sk-, a do Google com AIza e a da Meta com LLM|.','error');return;}
   if(alvo)alvo.textContent='Testando a chave...';
   const r=await api('POST','/api/settings/ia/test',digitada?{openai_key:digitada}:{});
   if(!ok(r)){if(alvo)alvo.textContent='';return;}
@@ -32435,7 +32454,8 @@ function aprCopiar(){
     const P51 = { escolha: { precificacao: 0, agente: 0, ia: 0 }, iniciado: false };
     const cob = function () { return typeof cobranca !== 'undefined' ? cobranca : null; };
     const cat = function () { const c = cob(); return (c && c.personalizado) || PADRAO; };
-    const aPartirDe = function () { const c = cob(); return (c && c.enterprise && c.enterprise.a_partir_de) || PADRAO.enterprise; };
+    // Validação da 129: o Enterprise é sob consulta; o servidor só manda o preço ao Master Admin e a quem já assina.
+    const aPartirDe = function () { const c = cob(); return (c && c.enterprise && c.enterprise.a_partir_de) || null; };
     const reais = function (v) { return typeof anuReais === 'function' ? anuReais(v) : 'R$ ' + Number(v || 0).toLocaleString('pt-BR'); };
     const ciclo = function () { return typeof anuCicloAtual === 'function' ? anuCicloAtual() : 'mensal'; };
     const noCiclo = function (v) { return typeof anuNoCiclo === 'function' ? anuNoCiclo(v, ciclo()) : v; };
@@ -32589,9 +32609,9 @@ function aprCopiar(){
             + '</section>'
             + '<section class="p51-caixa p51-ent" aria-label="Plano Enterprise">'
             + '<p class="p51-nome">ENTERPRISE</p>'
-            + '<p class="p51-apartir">a partir de ' + escH(reais(aPartirDe())) + '<small>/mês</small></p>'
+            + (aPartirDe() ? '<p class="p51-apartir">a partir de ' + escH(reais(aPartirDe())) + '<small>/mês</small></p>' : '<p class="p51-apartir">Sob consulta</p>')
             + '<p class="p51-txt">Para operações grandes, com a conversa antes do contrato:</p>'
-            + '<ul><li><i class="fa-solid fa-check" aria-hidden="true"></i>Tudo do Business</li>'
+            + '<ul><li><i class="fa-solid fa-check" aria-hidden="true"></i>Tudo do Scale</li>'
             + '<li><i class="fa-solid fa-check" aria-hidden="true"></i>Vendedores, tokens de IA e funcionalidades sob medida</li>'
             + '<li><i class="fa-solid fa-check" aria-hidden="true"></i>Implantação acompanhada pela equipe do JOE</li></ul>'
             + '<div class="p51-fim"><button type="button" class="btn-g" onclick="pl51Enterprise()"><i class="fa-solid fa-comments" style="margin-right:6px" aria-hidden="true"></i>Falar com a gente</button></div>'
@@ -34481,7 +34501,7 @@ function aprCopiar(){
         const ov = document.createElement('div');
         ov.id = 'mia-ov'; ov.className = 'modal-ov'; ov.style.display = 'flex';
         ov.innerHTML = '<div class="modal-box mia-aviso" role="dialog" aria-modal="true" aria-labelledby="mia-av-t"><h3 id="mia-av-t">A IA do JOE usa a conta da sua empresa</h3><p id="mia-av-p"></p>'
-            + (pode ? '' : '<p>Quem conecta é o diretor da empresa, em Configurações › Minha IA.</p>')
+            + (pode ? '' : '<p>Quem conecta é o diretor da empresa, em Minha IA (menu Inteligência).</p>')
             + '<div class="mia-aviso-acoes">' + (pode ? '<button type="button" class="btn-p" data-a="conectar">Conectar com a OpenRouter (1 clique)</button><button type="button" class="btn-g" data-a="abrir">Abrir Minha IA</button>' : '')
             + '<button type="button" class="btn-g" data-a="fechar">Fechar</button></div></div>';
         ov.querySelector('#mia-av-p').textContent = (data && data.error) || 'A IA do JOE usa a conta de IA da sua empresa, e ela ainda não está conectada.';

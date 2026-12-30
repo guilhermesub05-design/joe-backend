@@ -4,6 +4,7 @@ import { TESTE_DO_CADASTRO } from "../lib/vitrine-regras";
 import { MESES_PAGOS_NO_ANUAL, PRECO_MENSAL, PRECO_VENDEDOR_AVULSO, PISO_DO_PERSONALIZADO, VENDEDORES_DO_PERSONALIZADO, lerModulos, lerAvulsos, valorDoPacote, valorDosModulos } from "../lib/cobranca-regras";
 import { sugestaoDePlanoFechado, implantacaoDoPacote } from "../lib/precos-2027-regras";
 import { estimativaMeta, lerVolume } from "../lib/custo-meta-regras";
+import { enterpriseParaQuem } from "../lib/planos-config-regras";
 import { vitrineCompleta } from "../lib/planos-config";
 import { tokensPorPlano } from "../lib/ia-carteira-regras";
 import { desligarDicas } from "../lib/teste-ativacao-banco";
@@ -45,7 +46,8 @@ router.get("/publico/planos", async (_req, res): Promise<void> => {
       sob_consulta: true, vendedores: v.personalizado.vendedores, conversas: v.personalizado.conversas,
       base_itens: v.personalizado.base_itens, modulos: v.personalizado.itens.map((i) => ({ chave: i.chave, nome: i.nome, detalhe: i.detalhe })),
     } : null,
-    enterprise: v.enterprise,
+    // Validação da 129: o Enterprise é sob consulta — sem preço no site.
+    enterprise: enterpriseParaQuem(v.enterprise),
   });
 });
 
