@@ -3450,8 +3450,9 @@ body.privacy-on .money-mask:hover{filter:blur(0)}
 .fu-chip:hover span{border-color:var(--brand-purple-text)}
 .btn-purple{background:#7c3aed;color:#fff}
 .btn-purple:hover{background:#6d28d9;box-shadow:0 2px 14px rgba(124,58,237,.35)}
-#toast{position:fixed;top:16px;right:16px;z-index:999;padding:11px 18px;border-radius:11px;font-size:12px;font-weight:700;box-shadow:0 8px 36px rgba(0,0,0,.15);transform:translateY(-10px);opacity:0;transition:all .22s;pointer-events:none}
-#toast.show{transform:translateY(0);opacity:1}
+#toast{position:fixed;top:auto;right:auto;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;max-width:min(420px,92vw);text-align:center;visibility:hidden;z-index:999;padding:11px 18px;border-radius:11px;font-size:12px;font-weight:700;box-shadow:0 8px 36px rgba(0,0,0,.15);transform:translateY(-10px);opacity:0;transition:all .22s;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+#toast{transform:translate(-50%,10px)}
 ::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#333333;border-radius:3px}
 .bubble-me{background:var(--tint-cyan-bg-2);border-radius:14px 14px 4px 14px}
 .bubble-ot{background:var(--bg-surface-alt);border:1px solid var(--border-default);border-radius:14px 14px 14px 4px}
@@ -9293,7 +9294,7 @@ function applyPermissions(){
     h.style.display=any?'':'none';
   });
 }
-function toast(msg,type='success'){if(typeof dmoCalado==='function'&&dmoCalado(msg))return;const t=document.getElementById('toast');t.textContent=msg;t.style.background=type==='error'?'#ff5470':type==='info'?'#22d3ee':'#2fe08a';t.style.color='#fff';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
+function toast(msg,type='success'){if(typeof dmoCalado==='function'&&dmoCalado(msg))return;const t=document.getElementById('toast');t.textContent=msg;t.style.background=type==='error'?'#ff5470':type==='info'?'#22d3ee':'#2fe08a';t.style.color='#fff';t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),type==='error'?5000:3200);}
 function closeModal(id){document.getElementById(id).style.display='none';}
 
 // ── PLAN & LOCKS ──────────────────────────────────────────────────
@@ -24634,7 +24635,33 @@ function joeState(s){
   }
 }
 
+// Validação do Jarvis 1: a resposta do JOE com o markdown formatado (negrito, listas, títulos), nunca **bruto**.
+// Conversor próprio e seguro: escapa tudo antes e só cria tags de texto (não depende do marked da CDN).
+window.joeMd=function(md){
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const linha=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+?)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+?)__/g,'<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?=[^*\w]|$)/g,'$1<em>$2</em>');
+  const out=[];let lista=null;
+  const fecha=()=>{if(lista){out.push('</'+lista+'>');lista=null;}};
+  for(const bruta of String(md||'').replace(/\r/g,'').split('\n')){
+    const l=bruta.replace(/\s+$/,'');
+    let m;
+    if(!l.trim()){fecha();continue;}
+    if((m=/^\s{0,3}(#{1,6})\s+(.*)$/.exec(l))){fecha();const n=Math.min(4,m[1].length+2);out.push('<h'+n+' class="joe-md-h">'+linha(m[2])+'</h'+n+'>');continue;}
+    if((m=/^\s*[-*•]\s+(.*)$/.exec(l))){if(lista!=='ul'){fecha();out.push('<ul>');lista='ul';}out.push('<li>'+linha(m[1])+'</li>');continue;}
+    if((m=/^\s*(\d+)[.)]\s+(.*)$/.exec(l))){if(lista!=='ol'){fecha();out.push('<ol>');lista='ol';}out.push('<li>'+linha(m[2])+'</li>');continue;}
+    if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){fecha();out.push('<hr>');continue;}
+    fecha();out.push('<p>'+linha(l)+'</p>');
+  }
+  fecha();
+  return out.join('');
+};
 function joeType(el,text,done){
+  // Com markdown: aparece já formatado (o efeito de digitar mostraria os ** antes de formatar).
+  if(/(\*\*|^\s*#{1,6}\s|^\s*[-*•]\s|^\s*\d+[.)]\s|`)/m.test(String(text||''))){
+    el.className=(el.className?el.className+' ':'')+'joe-md';el.innerHTML=window.joeMd(text);
+    const w=document.getElementById('joe-term-wrap');if(w)w.scrollTop=w.scrollHeight;
+    if(done)setTimeout(done,0);return;
+  }
   el.textContent='';let i=0;
   const wrap=document.getElementById('joe-term-wrap');
   const cur=document.createElement('span');cur.className='cur';el.after(cur);
@@ -25490,8 +25517,9 @@ window.joeMostrarAvisosIa = (function () {
     (Array.isArray(lista) ? lista : []).forEach(function (a) {
       if (!a || vistos.has(a)) return;
       vistos.add(a);
+      // Um aviso só: a linha no terminal (antes ia também um toast repetindo a mesma coisa).
       if (typeof joeTermEscrever === 'function') joeTermEscrever('Aviso: ' + a + '\n\n', 'var(--text-muted)');
-      if (typeof toast === 'function') toast(a, 'info');
+      else if (typeof toast === 'function') toast(a, 'info');
     });
   };
 })();
@@ -25553,6 +25581,7 @@ window.joeAsk = async function(op) {
       joeState('idle');
       joeTermEscrever(r.error, 'var(--danger-text)');
       if ((r.limiteIa || r.iaSemSaldo) && window.joeMostrarLimiteIa) window.joeMostrarLimiteIa(r);
+      if (typeof agCarregarProvedores === 'function') agCarregarProvedores(true);
       joeLiberar();
       return;
     }
@@ -25895,15 +25924,16 @@ function agEsc(t){const d=document.createElement('div');d.textContent=t==null?''
 let agProvedor=null;
 let agProvedoresCarregados=false;
 
-async function agCarregarProvedores(){
-  if(agProvedoresCarregados)return;
+async function agCarregarProvedores(forcar){
+  if(agProvedoresCarregados&&!forcar)return;
   agProvedoresCarregados=true;
   const r=await api('GET','/api/agente/ferramentas');
   const lista=(r&&r.provedores)||[];
+  window.agCerebros=lista;
   const barra=document.getElementById('ag-cerebro');
   const sel=document.getElementById('ag-provedor');
   if(!barra||!sel)return;
-  if(lista.length<2){barra.style.display='none';return;}
+  if(lista.length<2){barra.style.display='none';agProvedor=lista[0]?lista[0].id:null;agAvisarCerebro();return;}
   sel.innerHTML=lista.map(p=>'<option value="'+agEsc(p.id)+'">'+agEsc(p.nome)+'</option>').join('');
   // Lembra a escolha por navegador. Se a chave daquele provedor sumir, o
   // servidor cai no disponível em vez de recusar — ver escolherProvedor.
@@ -25911,12 +25941,28 @@ async function agCarregarProvedores(){
       if(salvo&&lista.some(p=>p.id===salvo)){sel.value=salvo;agProvedor=salvo;}}catch{}
   if(!agProvedor)agProvedor=sel.value||lista[0].id;
   barra.style.display='flex';
+  agAvisarCerebro();
+}
+// Validação do Jarvis 1: o cérebro escolhido com a chave recusada não fica em silêncio: a tela avisa e oferece
+// um conectado que está funcionando.
+function agAvisarCerebro(){
+  const barra=document.getElementById('ag-cerebro');if(!barra)return;
+  let av=document.getElementById('ag-cerebro-aviso');
+  const lista=window.agCerebros||[],atual=lista.find(p=>p.id===agProvedor);
+  if(!atual||!atual.recusada){if(av)av.remove();return;}
+  const bom=lista.find(p=>!p.recusada);
+  if(!av){av=document.createElement('div');av.id='ag-cerebro-aviso';av.className='ag-cerebro-aviso';av.setAttribute('role','status');barra.after(av);}
+  av.innerHTML='';
+  av.append('A chave do '+atual.nome+' foi recusada pelo provedor. ');
+  if(bom){const b=document.createElement('button');b.type='button';b.textContent='Usar '+bom.nome;b.onclick=()=>{const sel=document.getElementById('ag-provedor');if(sel){sel.value=bom.id;agTrocarProvedor();}};av.append(b);}
+  else av.append('Confira a chave em Minha IA.');
 }
 
 function agTrocarProvedor(){
   const sel=document.getElementById('ag-provedor');if(!sel)return;
   agProvedor=sel.value;
   try{localStorage.setItem('joe.agente.provedor',agProvedor);}catch{}
+  agAvisarCerebro();
 }
 
 
@@ -26781,7 +26827,7 @@ window.joeAtualizarUsoIa = async function () {
     const fmt = (window.joeCarteiraIa && window.joeCarteiraIa.fmt) || function (n) { return String(n); };
     const link = function (texto, fn) { const a = document.createElement('a'); a.href = '#'; a.textContent = texto; a.addEventListener('click', function (e) { e.preventDefault(); fn(); }); return a; };
     if (linha) {
-        if (r.propria) linha.textContent = 'IA: a da sua empresa (não desconta dos créditos do JOE)';
+        if (r.propria) linha.textContent = 'IA: a conta da empresa' + (r.conta ? ' (' + r.conta + ')' : '') + (r.consumo_empresa ? ' · ' + r.consumo_empresa.conversas.toLocaleString('pt-BR') + ' conversa' + (r.consumo_empresa.conversas === 1 ? '' : 's') + ' este mês, cobradas direto no provedor' : '') + ' · não desconta da franquia do JOE';
         else if (c && c.plano === 'free') linha.textContent = 'O plano Gratuito não inclui a IA do JOE';
         else if (c) linha.textContent = c.conversas ? 'IA do JOE: ' + c.conversas.usadas.toLocaleString('pt-BR') + ' de ' + c.conversas.franquia.toLocaleString('pt-BR') + ' conversas este mês' + (c.conversas.avulsas ? ' (+' + c.conversas.avulsas.toLocaleString('pt-BR') + ' extras)' : '') + (c.conversas.em_teste ? ' · teste grátis' : '') : 'IA do JOE: ' + convIA(c.disponivel) + ' disponíveis';
         linha.classList.toggle('alerta', !r.propria && !!c && c.nivel !== 'ok');
@@ -31962,7 +32008,8 @@ window.joeMostrarParcial = function (texto) {
     const c = $('jts-conversa');
     const v = c.querySelector('.jts-vazio'); if (v) v.remove();
     const d = document.createElement('div');
-    d.className = 'jts-msg ' + quem; d.textContent = texto;
+    d.className = 'jts-msg ' + quem;
+    if (quem === 'joe' && window.joeMd) { d.classList.add('joe-md'); d.innerHTML = window.joeMd(texto); } else d.textContent = texto;
     c.appendChild(d); c.scrollTop = c.scrollHeight;
     return d;
   }
@@ -39484,6 +39531,8 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 
 <!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
 <style>
+  .joe-md{display:block;white-space:normal}.joe-md p{margin:0 0 6px}.joe-md ul,.joe-md ol{margin:2px 0 8px;padding-left:20px}.joe-md li{margin:2px 0}.joe-md .joe-md-h{margin:8px 0 4px;font-size:13px;font-weight:800}.joe-md strong{font-weight:800}.joe-md code{background:rgba(127,127,127,.18);padding:0 4px;border-radius:4px}
+  .ag-cerebro-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:11.5px;color:#fbbf24}.ag-cerebro-aviso button{font-size:11px;padding:4px 10px;border-radius:7px;border:1px solid #fbbf24;background:transparent;color:#fbbf24;cursor:pointer}
   .joe-quick-btn.joe-cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#22d3ee;border-color:#155e75}
   /* Encolhe o botão de instalar app e joga pro cantinho direito */
   div:has(> button:contains('Instalar app')), 
@@ -39556,7 +39605,7 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 #app,#main-col,#sidebar{height:100vh;height:100dvh}
 #topbar{box-sizing:content-box!important;padding-top:var(--sa-top)!important}
 #sidebar{padding-top:var(--sa-top);padding-bottom:var(--sa-bottom)}
-#toast{top:calc(16px + var(--sa-top))}
+/* Validação do Jarvis 1: o toast fica embaixo, no centro, e não prende clique (ver #toast acima). */
 #joe-hud{top:calc(14px + var(--sa-top))}
 #ai-fab{bottom:calc(22px + var(--sa-bottom))}
 #funil-fab{bottom:calc(88px + var(--sa-bottom))}

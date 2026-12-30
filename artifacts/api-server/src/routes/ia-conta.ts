@@ -109,6 +109,14 @@ router.post("/ia/openrouter/conectar", async (req, res): Promise<void> => {
 function mesBr(agora = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(agora).slice(0, 7);
 }
+/** O consumo do mês por provedor (a tabela da Minha IA). O rodapé do JOE AI lê daqui também. */
+export async function consumoDoMes(oid: number) {
+  await gravarConsumoDasEmpresas().catch(() => undefined);
+  const r = await pool.query(`SELECT provedor, modelo, origem, chamadas, falhas, entrada::float AS entrada, saida::float AS saida FROM ia_consumo_provedor WHERE owner_id = $1 AND mes = $2`, [oid, mesBr()])
+    .then((x) => x.rows as LinhaDeConsumo[]).catch(() => [] as LinhaDeConsumo[]);
+  return consumoPorProvedor(r);
+}
+
 router.get("/ia/minha", async (req, res): Promise<void> => {
   const oid = ownerId(req);
   // O que está na fila de gravação entra antes (a tela mostra o consumo até agora, não o do último minuto).

@@ -5,7 +5,7 @@ import { ownerId, isAdmin } from "../lib/tenant";
 import { empresaTemRecurso } from "../lib/plano";
 import type { Recurso } from "../lib/plano-regras";
 import { podeAbrirModulo } from "../lib/modulos";
-import { conversar, responderConfirmacao, diagnosticarIA, type Mensagem } from "../lib/agente/agente";
+import { conversar, responderConfirmacao, diagnosticarIA, cerebroComChaveRecusada, type Mensagem } from "../lib/agente/agente";
 import { falaDoTexto, dialogoDaAnalise, notaDaAnalise } from "../lib/agente/voz";
 import { temIaPropria } from "../lib/ia-limite-regras";
 import { contarPerguntaDeIa } from "../lib/ia-limite";
@@ -13,6 +13,7 @@ import { carteiraDaEmpresa, recadoDaCarteira, carteiraParaTela, ehEmpresaCliente
 import { RECADO_SEM_CONTA, contaDaChave, NOME_DA_CONTA } from "../lib/ia-assinatura-regras";
 import { CATALOGO, leadDoDono } from "../lib/agente/ferramentas";
 import { carregarContextoVivo } from "../lib/agente/contexto-vivo";
+import { consumoDoMes } from "./ia-conta";
 import { textoDoContextoVivo, comandoDa, pedidoDoComando } from "../lib/agente/contexto-vivo-regras";
 import { alcance } from "../lib/alcance";
 import type { ModoDeConfirmacao } from "../lib/agente/politica";
@@ -156,11 +157,14 @@ const MODO: ModoDeConfirmacao = "externo";
 router.get("/agente/ferramentas", async (req, res): Promise<void> => {
   // Serve a tela: o que o agente pode e não pode fazer, e com quais cérebros
   // esta conta consegue trabalhar. Confiança se constrói mostrando.
-  const disponiveis = provedoresDisponiveis(await chavesDaEmpresa(ownerId(req)));
+  const chaves = await chavesDaEmpresa(ownerId(req));
+  const disponiveis = provedoresDisponiveis(chaves);
+  res.setHeader("Cache-Control", "no-store");
   res.json({
     ferramentas: CATALOGO.map((f) => ({ nome: f.nome, nivel: f.nivel, descricao: f.descricao })),
     confirma: "Tudo que sai para o cliente (WhatsApp, e-mail) pede sua confirmação antes.",
-    provedores: disponiveis.map((p) => ({ id: p, nome: NOME_DO_PROVEDOR[p] })),
+    // Validação do Jarvis 1: o cérebro com a chave recusada vem marcado, e a tela oferece trocar.
+    provedores: disponiveis.map((p) => ({ id: p, nome: NOME_DO_PROVEDOR[p], recusada: cerebroComChaveRecusada(p, chaves) })),
   });
 });
 
@@ -186,7 +190,16 @@ router.get("/agente/uso", async (req, res): Promise<void> => {
     res.json({ propria, cliente: true, conectada: propria, conta: conta ? NOME_DA_CONTA[conta] : propria ? "própria" : null });
     return;
   }
-  if (propria) { res.json({ propria: true }); return; }
+  if (propria) {
+    // Validação do Jarvis 1: o rodapé conta a mesma história da tabela da Minha IA (o que saiu pela conta da empresa).
+    // A conta da Minha IA pode ter ido para o lugar do provedor dela (encaixarContaDaEmpresa).
+    const conta = contaDaChave(chaves.openai || chaves.gemini || chaves.anthropic);
+    const linhas = await consumoDoMes(oid).catch(() => [] as Awaited<ReturnType<typeof consumoDoMes>>);
+    const daEmpresa = linhas.filter((l) => l.origem === "empresa");
+    res.json({ propria: true, conta: conta ? NOME_DA_CONTA[conta] : null,
+      consumo_empresa: { conversas: daEmpresa.reduce((s, l) => s + l.conversas, 0), chamadas: daEmpresa.reduce((s, l) => s + l.chamadas, 0) } });
+    return;
+  }
   res.json({ propria: false, carteira: carteiraParaTela(await carteiraDaEmpresa(oid)) });
 });
 

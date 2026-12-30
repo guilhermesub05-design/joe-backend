@@ -70,7 +70,7 @@ import {
   type Plano,
   type Tentativa,
 } from "./revezamento";
-import { avisosDeFora, mensagemDePrazo, problemasDasTentativas, problemasGuardados, type Problema } from "./avisos";
+import { AvisoDaPergunta, mensagemDePrazo, problemasDasTentativas, problemasGuardados, type Problema } from "./avisos";
 import { empresaTemRecurso } from "../plano";
 import { RECURSOS, type Recurso } from "../plano-regras";
 import {
@@ -428,6 +428,12 @@ function idDaChave(chave: string): string {
   return createHash("sha256").update(chave).digest("hex").slice(0, 12);
 }
 
+/** Validação do Jarvis 1: a chave principal deste cérebro foi recusada pelo provedor (o castigo definitivo de chave). */
+export function cerebroComChaveRecusada(p: Provedor, chaves: Chaves): boolean {
+  const k = chaveDoProvedor(p, chaves);
+  return !!k && descansos.consultar(`chave:${idDaChave(k)}`)?.tipo === "chave";
+}
+
 /**
  * Modelos reserva fixados por variável (separados por vírgula). Quando existe,
  * manda: a escolha automática fica desligada para aquele provedor.
@@ -649,7 +655,9 @@ export async function conversar(opts: {
   let insistiu = false;
   const inicio = Date.now();
   const avisos = opts.avisos ?? [];
-  const juntarAvisos = (novos: string[]) => { for (const a of novos) if (!avisos.includes(a)) avisos.push(a); };
+  // Um aviso só, recalculado a cada volta: o de uma volta que deu certo não sobra numa pergunta que falhou depois.
+  const aviso = new AvisoDaPergunta();
+  const refazerAvisos = () => { avisos.length = 0; avisos.push(...aviso.texto(NOME_DO_PROVEDOR)); };
 
   for (let volta = 0; volta < MAX_VOLTAS; volta++) {
     let blocos: Bloco[];
@@ -658,6 +666,7 @@ export async function conversar(opts: {
     const resta = PRAZO_DA_PERGUNTA_MS - (Date.now() - inicio);
     if (resta < 8_000) {
       logger.warn({ ownerId: opts.ownerId, volta, acoes: acoes.length }, `[agente] pergunta passou de ${PRAZO_DA_PERGUNTA_MS / 1000}s na volta ${volta + 1} — parando`);
+      aviso.falha(); refazerAvisos();
       return {
         estado: "erro",
         texto: `A IA está lenta agora e esta pergunta passou do tempo que eu espero (${PRAZO_DA_PERGUNTA_MS / 1000}s). Tente de novo em instantes.`
@@ -676,7 +685,7 @@ export async function conversar(opts: {
       parouPorFerramenta = r.parouPorFerramenta;
       motivoDeParada = r.motivoDeParada;
       provedor = r.provedor;
-      juntarAvisos(avisosDeFora(r.problemas, { provedor: r.provedor, rotuloChave: r.rotuloChave }, NOME_DO_PROVEDOR));
+      aviso.registrar(r.problemas, { provedor: r.provedor, rotuloChave: r.rotuloChave }); refazerAvisos();
     } catch (err) {
       const tentativas = (err as ErroRevezado)?.tentativas ?? [];
       logger.error(
@@ -684,8 +693,9 @@ export async function conversar(opts: {
         `[agente] falha ao falar com o modelo depois de ${tentativas.length} tentativa(s): `
           + (tentativas.map((t) => `${t.plano.modelo}/${t.plano.rotuloChave} → ${resumirFalha(t.falha)}`).join(" | ") || String((err as Error)?.message ?? err)),
       );
-      juntarAvisos(avisosDeFora((err as { guardados?: Problema[] })?.guardados ?? [], null, NOME_DO_PROVEDOR));
-      return { estado: "erro", texto: traduzirErro(err, provedor, orcamento) + jaFeito([...feitos, ...acoes]) + (avisos.length ? ` ${avisos.join(" ")}` : "") };
+      aviso.falha((err as { guardados?: Problema[] })?.guardados ?? []); refazerAvisos();
+      // A falha nunca leva "respondi com…": o erro diz o que caiu e o que mais foi tentado.
+      return { estado: "erro", texto: traduzirErro(err, provedor, orcamento) + jaFeito([...feitos, ...acoes]) };
     }
 
     // RESPOSTA VAZIA NÃO É RESPOSTA.
