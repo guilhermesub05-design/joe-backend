@@ -25389,7 +25389,7 @@ async function joeProactiveBrief() {
       mensagem: JOE_BRIEF_PEDIDO,
       automatico: true,
       historico: [],
-      provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null),
+      cerebro: window.agCerebro || null, provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null),
     });
     term.textContent = '';
 
@@ -25576,7 +25576,7 @@ window.joeAsk = async function(op) {
 
   try {
     const r = await api('POST','/api/agente/conversar',
-      { mensagem: text, historico: window.joeHistorico, provedor: (typeof agProvedor!=='undefined'?agProvedor:null), modo: (op && op.porVoz) ? 'voz' : 'texto' });
+      { mensagem: text, historico: window.joeHistorico, cerebro: window.agCerebro || null, provedor: (typeof agProvedor!=='undefined'?agProvedor:null), modo: (op && op.porVoz) ? 'voz' : 'texto' });
     if (r && r.error) {
       joeState('idle');
       joeTermEscrever(r.error, 'var(--danger-text)');
@@ -25610,7 +25610,7 @@ window.joeResponderConfirmacao = async function(aprovado){
 
   try {
     const r = await api('POST','/api/agente/confirmar',
-      { pendencia_id: id, aprovado, provedor: (typeof agProvedor!=='undefined'?agProvedor:null) });
+      { pendencia_id: id, aprovado, cerebro: window.agCerebro || null, provedor: (typeof agProvedor!=='undefined'?agProvedor:null) });
     if (r && r.error) {
       joeState('idle');
       joeTermEscrever(r.error, 'var(--danger-text)');
@@ -25923,46 +25923,54 @@ function agEsc(t){const d=document.createElement('div');d.textContent=t==null?''
 // lado é mais honesto do que a gente escolher por você.
 let agProvedor=null;
 let agProvedoresCarregados=false;
-
+// Ajuste da validação do Jarvis 1: o cérebro do JOE AI é escolha do cliente — os quatro provedores (pela conta
+// da empresa, em Minha IA) e a IA do JOE inclusa, cada um com o estado real. A escolha vale na hora e fica salva
+// por empresa e usuário (no servidor). O que não dá para usar não é escolhido calado: a tela diz o motivo.
+window.agCerebro=null;window.agCerebros=[];
+const AG_ESTADO={ok:'conectado ✓',recusada:'chave recusada',sem_chave:'sem chave',inclusa:'inclusa',esgotada:'franquia acabou',fora_do_plano:'fora do plano'};
+const AG_PROVEDOR={anthropic:'claude',meta:'openai',openai:'openai',google:'gemini',joe:null};
 async function agCarregarProvedores(forcar){
   if(agProvedoresCarregados&&!forcar)return;
   agProvedoresCarregados=true;
-  const r=await api('GET','/api/agente/ferramentas');
-  const lista=(r&&r.provedores)||[];
-  window.agCerebros=lista;
-  const barra=document.getElementById('ag-cerebro');
-  const sel=document.getElementById('ag-provedor');
-  if(!barra||!sel)return;
-  if(lista.length<2){barra.style.display='none';agProvedor=lista[0]?lista[0].id:null;agAvisarCerebro();return;}
-  sel.innerHTML=lista.map(p=>'<option value="'+agEsc(p.id)+'">'+agEsc(p.nome)+'</option>').join('');
-  // Lembra a escolha por navegador. Se a chave daquele provedor sumir, o
-  // servidor cai no disponível em vez de recusar — ver escolherProvedor.
-  try{const salvo=localStorage.getItem('joe.agente.provedor');
-      if(salvo&&lista.some(p=>p.id===salvo)){sel.value=salvo;agProvedor=salvo;}}catch{}
-  if(!agProvedor)agProvedor=sel.value||lista[0].id;
+  const r=await api('GET','/api/agente/cerebros');
+  const barra=document.getElementById('ag-cerebro'),sel=document.getElementById('ag-provedor');
+  if(!barra||!sel||!r||r.error)return;
+  window.agCerebros=r.opcoes||[];
+  sel.innerHTML=window.agCerebros.map(o=>{
+    const extra=o.estado==='inclusa'?' · '+(o.detalhe.match(/[\d.]+ conversas/)||[''])[0]+' restantes':'';
+    return '<option value="'+agEsc(o.id)+'" data-estado="'+agEsc(o.estado)+'">'+agEsc(o.nome)+' — '+agEsc(AG_ESTADO[o.estado]||o.estado)+extra+'</option>';
+  }).join('');
+  agAplicarCerebro(r.em_vigor);
   barra.style.display='flex';
-  agAvisarCerebro();
+  // A escolha salva não está disponível agora (chave recusada, franquia acabou): diz e mostra o que está valendo.
+  if(r.escolhido&&r.em_vigor!==r.escolhido){const o=window.agCerebros.find(x=>x.id===r.escolhido);if(o)agAvisarCerebro(o,'Sua escolha ('+o.nome+') está indisponível: '+o.detalhe+(r.em_vigor?' Usando '+agNomeCerebro(r.em_vigor)+' agora.':''));}
+  else agAvisarCerebro(null);
 }
-// Validação do Jarvis 1: o cérebro escolhido com a chave recusada não fica em silêncio: a tela avisa e oferece
-// um conectado que está funcionando.
-function agAvisarCerebro(){
+function agNomeCerebro(id){const o=(window.agCerebros||[]).find(x=>x.id===id);return o?o.nome:id;}
+function agAplicarCerebro(id){
+  window.agCerebro=id||null;agProvedor=id?AG_PROVEDOR[id]:null;
+  const sel=document.getElementById('ag-provedor');if(sel&&id)sel.value=id;
+}
+function agAvisarCerebro(o,texto){
   const barra=document.getElementById('ag-cerebro');if(!barra)return;
   let av=document.getElementById('ag-cerebro-aviso');
-  const lista=window.agCerebros||[],atual=lista.find(p=>p.id===agProvedor);
-  if(!atual||!atual.recusada){if(av)av.remove();return;}
-  const bom=lista.find(p=>!p.recusada);
+  if(!o){if(av)av.remove();return;}
   if(!av){av=document.createElement('div');av.id='ag-cerebro-aviso';av.className='ag-cerebro-aviso';av.setAttribute('role','status');barra.after(av);}
-  av.innerHTML='';
-  av.append('A chave do '+atual.nome+' foi recusada pelo provedor. ');
-  if(bom){const b=document.createElement('button');b.type='button';b.textContent='Usar '+bom.nome;b.onclick=()=>{const sel=document.getElementById('ag-provedor');if(sel){sel.value=bom.id;agTrocarProvedor();}};av.append(b);}
-  else av.append('Confira a chave em Minha IA.');
+  av.innerHTML='';av.append(texto||(o.nome+': '+o.detalhe)+' ');
+  const ir=document.createElement('button');ir.type='button';ir.textContent=o.id==='joe'?'Ver Minha IA':'Conectar em Minha IA';
+  ir.onclick=()=>{if(typeof showTab==='function')showTab('minha-ia');};av.append(ir);
 }
-
-function agTrocarProvedor(){
+async function agTrocarProvedor(){
   const sel=document.getElementById('ag-provedor');if(!sel)return;
-  agProvedor=sel.value;
-  try{localStorage.setItem('joe.agente.provedor',agProvedor);}catch{}
-  agAvisarCerebro();
+  const id=sel.value,o=(window.agCerebros||[]).find(x=>x.id===id);
+  if(!o)return;
+  // Sem chave, chave recusada ou franquia acabada: volta para o que está valendo e diz o motivo e o caminho.
+  if(!o.escolhivel){sel.value=window.agCerebro||'';agAvisarCerebro(o,'Não dá para usar '+o.nome+' agora: '+o.detalhe+' ');return;}
+  const anterior=window.agCerebro;agAplicarCerebro(id);agAvisarCerebro(null);
+  const r=await api('PUT','/api/agente/cerebro',{cerebro:id});
+  if(!r||r.error){agAplicarCerebro(anterior);agAvisarCerebro(o,(r&&r.error)||'Não deu para trocar agora.');return;}
+  toast('Cérebro do JOE AI: '+o.nome+'.','info');
+  if(typeof window.joeAtualizarUsoIa==='function')window.joeAtualizarUsoIa();
 }
 
 
@@ -32060,7 +32068,7 @@ window.joeMostrarParcial = function (texto) {
     bolha('eu', texto);
     const pensando = bolha('joe pensando', 'Pensando…');
     const r = await api('POST', '/api/agente/conversar', {
-      mensagem: texto, historico: JT.historico, provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null), modo: porVoz ? 'voz' : 'texto', tela: telaAgora(),
+      mensagem: texto, historico: JT.historico, cerebro: window.agCerebro || null, provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null), modo: porVoz ? 'voz' : 'texto', tela: telaAgora(),
     });
     pensando.remove(); travar(false);
     if (!r || r.error) {
@@ -32077,7 +32085,7 @@ window.joeMostrarParcial = function (texto) {
     bolha('eu', aprovado ? 'Pode enviar.' : 'Agora não.');
     travar(true);
     const pensando = bolha('joe pensando', aprovado ? 'Enviando…' : 'Certo…');
-    const r = await api('POST', '/api/agente/confirmar', { pendencia_id: id, aprovado, provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null), tela: telaAgora() });
+    const r = await api('POST', '/api/agente/confirmar', { pendencia_id: id, aprovado, cerebro: window.agCerebro || null, provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null), tela: telaAgora() });
     pensando.remove(); travar(false);
     JT.pendencia = null;
     if (!r || r.error) { bolha('joe erro', (r && r.error) || 'Não consegui concluir agora.'); return; }
