@@ -18,7 +18,7 @@ import { exigeRecurso } from "../lib/plano";
 import { enderecoDoLink } from "../lib/esqueci-senha";
 import { empresaEhDemo, registrarSuprimido } from "../lib/envio-demo";
 import {
-  ErroDaMeta, configurar, desligar, enviarTeste, escolherModelo, receberAvisoOficial, statusDaEmpresa, verificarEndereco,
+  ErroDaMeta, configurar, desligar, enviarTeste, escolherModelo, receberAvisoOficial, statusDaEmpresa, tokenDeVerificacao, verificarEndereco,
   criarModelo, embeddedSignup, concluirEmbedded,
 } from "../lib/whatsapp-oficial";
 
@@ -78,6 +78,13 @@ router.get("/whatsapp/oficial", exigeRecurso("whatsapp"), async (req, res): Prom
   if (!daGestao(req, res)) return;
   res.setHeader("Cache-Control", "no-store");
   res.json(await statusDaEmpresa(ownerId(req), base(req)));
+});
+
+// Issue #1: o token de verificação só sai aqui (a tela mostra mascarado e copia por esta rota).
+router.get("/whatsapp/oficial/aviso/token", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
+  if (!daGestao(req, res)) return;
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ verify_token: await tokenDeVerificacao(ownerId(req), operador(req)) });
 });
 
 router.put("/whatsapp/oficial", exigeRecurso("whatsapp"), async (req, res): Promise<void> => {
