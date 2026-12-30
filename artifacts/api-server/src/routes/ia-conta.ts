@@ -21,7 +21,7 @@ import {
   novoNumeroUnico, urlDaAutorizacao, verificadorDoPedido,
 } from "../lib/ia-conta-regras";
 import { ErroDaConexao, desconectarContaDaEmpresa, enderecosDaOpenRouter, salvarChaveDaEmpresa, situacaoDaContaDeIa, testarChaveDeIa, trocarCodigoPelaChave } from "../lib/ia-conta";
-import { catalogoParaTela, consumoPorProvedor, type LinhaDeConsumo } from "../lib/ia-provedores-regras";
+import { catalogoParaTela, consumoConciliado, REGISTRO_POR_PROVEDOR_DESDE, consumoPorProvedor, type LinhaDeConsumo } from "../lib/ia-provedores-regras";
 import { carteiraDaEmpresa, carteiraParaTela } from "../lib/ia-carteira";
 import { pool } from "@workspace/db";
 import { gravarConsumoDasEmpresas } from "../lib/consumo-ia";
@@ -120,7 +120,9 @@ router.get("/ia/minha", async (req, res): Promise<void> => {
       .then((r) => r.rows as LinhaDeConsumo[]).catch(() => [] as LinhaDeConsumo[]),
   ]);
   res.setHeader("Cache-Control", "no-store");
-  res.json({ conta, carteira, provedores: catalogoParaTela(), consumo: consumoPorProvedor(consumo), mes: mesBr() });
+  res.json({ conta, carteira, provedores: catalogoParaTela(), mes: mesBr(), registro_desde: REGISTRO_POR_PROVEDOR_DESDE,
+    // Validação da 129: a tabela fecha com as conversas do topo (o uso antes do registro por provedor vira uma linha).
+    consumo: consumoConciliado(consumoPorProvedor(consumo), (carteira as { conversas?: { usadas?: number } } | null)?.conversas?.usadas ?? 0) });
 });
 router.post("/ia/chave/testar", async (req, res): Promise<void> => {
   if (!podeConectar(req)) { res.status(403).json({ error: "Quem conecta a conta de IA é o diretor da empresa." }); return; }

@@ -27,6 +27,7 @@ import {
   ErroCobranca, assinar, assinaturaDaEmpresa, assinaturaJSON, cancelar, carenciaDias, receberAviso, varrerCobranca,
 } from "../lib/cobranca-banco";
 import { configDosPlanos, vitrineCompleta } from "../lib/planos-config";
+import { enterpriseParaQuem } from "../lib/planos-config-regras";
 import { cotasEfetivasPorPlano, matrizDePlanos, usoDoDono } from "../lib/plano";
 import { esquecerSobMedida, sobMedidaDaEmpresa } from "../lib/licenca-sob-medida";
 import { aplicarLimites } from "../lib/provisionamento-regras";
@@ -84,9 +85,17 @@ async function equipeDaEmpresa(oid: number): Promise<{ emUso: number; lugares: R
 }
 
 // melhorias-54: o Custom (a tabela de marcação, com os preços do Command Center) e o Enterprise.
-async function personalizadoEEnterprise() {
+/** A empresa já assina o Enterprise (marca na empresa)? Falha do banco: não. */
+async function empresaNoEnterprise(dono: number): Promise<boolean> {
+  try {
+    const [e] = await db.select({ e: companiesTable.enterprise }).from(companiesTable).where(eq(companiesTable.id, dono)).limit(1);
+    return !!e?.e;
+  } catch { return false; }
+}
+async function personalizadoEEnterprise(quem: { admin?: boolean; assina?: boolean } = {}) {
   const v = await vitrineCompleta(await matrizDePlanos());
-  return { personalizado: v.personalizado, enterprise: v.enterprise };
+  // Validação da 129: o preço do Enterprise só para o Master Admin e para quem já assina o Enterprise.
+  return { personalizado: v.personalizado, enterprise: enterpriseParaQuem(v.enterprise, quem) };
 }
 
 router.get("/plano/assinatura", async (req, res): Promise<void> => {
@@ -98,7 +107,7 @@ router.get("/plano/assinatura", async (req, res): Promise<void> => {
   const [google, cfgLoja, apple] = await Promise.all([googleConfigurado(), configGoogle(), appleConfigurada()]);
   const podeApple = apple && papel === "diretor" && !req.visitandoPortal;
   const comum = {
-    precos: precosDeAgora(), avulso: avulsoDeAgora(), meses_pagos_no_anual: MESES_PAGOS_NO_ANUAL, ...(await personalizadoEEnterprise()),
+    precos: precosDeAgora(), avulso: avulsoDeAgora(), meses_pagos_no_anual: MESES_PAGOS_NO_ANUAL, ...(await personalizadoEEnterprise({ admin: papel === "admin", assina: await empresaNoEnterprise(ownerId(req)) })),
     // Issue #17: o piso do Custom e a implantação (valor de tabela; abatida no anual).
     piso: PISO_DO_PERSONALIZADO, implantacao: IMPLANTACAO,
     loja_google: { disponivel: google, pode_comprar: google && papel === "diretor" && !req.visitandoPortal, produtos: PRODUTOS_GOOGLE, pacote: cfgLoja.pacote },

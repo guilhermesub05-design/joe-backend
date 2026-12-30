@@ -32,7 +32,7 @@ export function vereditoDeIa(plano: Plano, usado: number, limites: Record<Plano,
 /** O recado quando o limite acaba: o que aconteceu e os dois caminhos. */
 export function recadoDoLimite(v: VereditoDeIa): string {
   return `Vocês usaram as ${v.limite.toLocaleString("pt-BR")} conversas de IA do plano ${v.nomeDoPlano} neste mês. ` +
-    "Para continuar agora, contrate um pacote extra de conversas, conecte a IA da sua empresa (Configurações › Sua assinatura de IA) ou faça upgrade do plano. " +
+    "Para continuar agora, contrate um pacote extra de conversas, conecte a IA da sua empresa (Minha IA, no menu Inteligência) ou faça upgrade do plano. " +
     "O limite renova no dia 1º.";
 }
 

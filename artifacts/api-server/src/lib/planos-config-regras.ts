@@ -293,3 +293,14 @@ export function aplicarConfig(cfg: ConfigDosPlanos | null): void {
   definirModulosVigentes(cfg ? catalogoDaConfig(cfg) : null);
   definirPrecosVigentes(cfg ? cfg.precosDosPlanos : null);
 }
+
+/**
+ * Validação da 129: o Enterprise é sob consulta, como o Custom. O preço ("a partir de") só aparece para o Master
+ * Admin e para a empresa que já assina o Enterprise; no site e para os outros, só a frase e as linhas.
+ */
+export type EnterpriseCompleto = { a_partir_de: number; sob_medida: boolean; acima_de: number; para: string; linhas: string[] };
+export function enterpriseParaQuem(e: EnterpriseCompleto | null | undefined, quem: { admin?: boolean; assina?: boolean } = {}) {
+  if (!e) return null;
+  const base = { sob_consulta: true as const, sob_medida: true, para: e.para, linhas: [...e.linhas] };
+  return quem.admin || quem.assina ? { ...base, a_partir_de: e.a_partir_de } : base;
+}

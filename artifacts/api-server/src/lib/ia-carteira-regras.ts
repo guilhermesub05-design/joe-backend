@@ -147,6 +147,28 @@ export const MAX_PACOTES_NO_MES = 10;
 export function cotaComTeste(cota: number, emTeste: boolean): number {
   return emTeste ? Math.min(cota, CONVERSAS_NO_TESTE * TOKENS_POR_CONVERSA) : cota;
 }
+/**
+ * Validação da 129: de onde vem a franquia do mês, para a tela dizer (não um número solto). Vale a MAIOR entre a
+ * do plano, a herdada do plano antigo e a do Custom; o Pacote de IA do Custom soma por cima; no teste, no máximo 100.
+ * Os pacotes extras comprados (avulso) ficam fora: a tela os mostra à parte.
+ */
+export type Composicao = {
+  plano: number; heranca: number; personalizado: number; pacote_custom: number;
+  vale: "plano" | "heranca" | "personalizado"; teste: boolean; total: number;
+};
+export function composicaoDaCota(o: { plano: number; heranca?: number; personalizado?: number; pacoteCustom?: number; emTeste?: boolean }): Composicao {
+  const plano = Math.max(0, Math.floor(o.plano || 0)), heranca = Math.max(0, Math.floor(o.heranca || 0));
+  const personalizado = Math.max(0, Math.floor(o.personalizado || 0)), pacote = Math.max(0, Math.floor(o.pacoteCustom || 0));
+  const base = Math.max(plano, heranca, personalizado);
+  const vale = base === plano ? "plano" : base === heranca ? "heranca" : "personalizado";
+  const total = cotaComTeste(base + pacote, !!o.emTeste);
+  return { plano, heranca, personalizado, pacote_custom: pacote, vale, teste: !!o.emTeste && total < base + pacote, total };
+}
+/** A composição em conversas (a tela fala em conversas). */
+export function composicaoEmConversas(c: Composicao): Composicao {
+  const k = (t: number) => conversasRestantes(t);
+  return { ...c, plano: k(c.plano), heranca: k(c.heranca), personalizado: k(c.personalizado), pacote_custom: k(c.pacote_custom), total: k(c.total) };
+}
 export function bateuTetoDaGestao(consumidoNoMes: number, tetoConversas: number | null | undefined): boolean {
   return tetoConversas != null && tetoConversas >= 0 && consumidoNoMes >= tetoConversas * TOKENS_POR_CONVERSA;
 }
