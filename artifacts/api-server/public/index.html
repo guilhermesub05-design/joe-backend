@@ -5590,7 +5590,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     </section>
     <section class="card mi-card" role="listitem" aria-labelledby="mi-c3-t">
       <h3 id="mi-c3-t" class="mi-h"><span class="mi-n">3</span>Já tenho uma chave</h3>
-      <p class="mi-p">Cole a chave de API que a empresa já tem (Anthropic sk-ant-, OpenAI sk-, Google AIza, Meta LLM|). O JOE testa antes de guardar, e a chave nunca volta para a tela.</p>
+      <p class="mi-p">Cole a chave de API que a empresa já tem (Anthropic sk-ant-, OpenAI sk-, Google AIza ou AQ., Meta LLM|). O JOE testa antes de guardar, e a chave nunca volta para a tela.</p>
       <div class="mi-chave"><label class="lbl" for="mi-chave-inp">Chave de API</label>
         <input id="mi-chave-inp" class="inp" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui">
         <div class="mi-acoes"><button type="button" class="btn-g" onclick="miTestar()">Testar conexão</button><button type="button" class="btn-p" onclick="miSalvar()">Testar e conectar</button></div>
@@ -6555,7 +6555,7 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
   </div>
   <div class="card" style="margin-bottom:13px">
     <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-key" style="margin-right:6px;color:#22d3ee"></i>IA — ajustes técnicos</p><p style="color:#8a8a8a;font-size:11px;margin:0 0 11px">O consumo, o pacote extra e a conta de IA da empresa ficam em <a href="#" onclick="event.preventDefault();showTab('minha-ia')">Minha IA</a>, no menu Inteligência.</p>
-    <p style="color:#8a8a8a;font-size:11px;margin:0 0 11px;line-height:1.55">Ou cole aqui a chave de API da conta de IA da sua empresa: Anthropic (<code>sk-ant-</code>), OpenAI (<code>sk-</code>), Google (<code>AIza</code>), Meta (<code>LLM|</code>) ou OpenRouter (<code>sk-or-</code>). O provedor é reconhecido pelo começo da chave. Com a chave própria, o que a IA gastar é cobrado direto na conta de vocês no provedor e não desconta das conversas do plano. O pacote extra de conversas, cobrado pelo JOE, vale só para a IA do JOE.</p>
+    <p style="color:#8a8a8a;font-size:11px;margin:0 0 11px;line-height:1.55">Ou cole aqui a chave de API da conta de IA da sua empresa: Anthropic (<code>sk-ant-</code>), OpenAI (<code>sk-</code>), Google (<code>AIza</code> ou <code>AQ.</code>), Meta (<code>LLM|</code>) ou OpenRouter (<code>sk-or-</code>). O provedor é reconhecido pelo começo da chave. Com a chave própria, o que a IA gastar é cobrado direto na conta de vocês no provedor e não desconta das conversas do plano. O pacote extra de conversas, cobrado pelo JOE, vale só para a IA do JOE.</p>
     <div style="background:#1a1508;border:1px solid #4a3a10;border-radius:7px;padding:9px 11px;margin:0 0 12px">
       <p style="color:#e8b84b;font-size:11px;margin:0;line-height:1.55"><i class="fa-solid fa-triangle-exclamation" style="margin-right:5px"></i><strong>Assinatura do ChatGPT não serve aqui.</strong> O ChatGPT Plus dá acesso ao site da OpenAI, não à API. É preciso uma chave da plataforma de API, que tem cobrança por uso separada — gere em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="color:#22d3ee">platform.openai.com/api-keys</a>. A chave começa com <code>sk-</code>.</p>
     </div>
@@ -16734,7 +16734,7 @@ async function testarChaveIA(){
   if(!el)return;
   const digitada=el.value&&el.value!==SEGREDO_MASCARA?el.value.trim():'';
   if(!digitada&&el.value!==SEGREDO_MASCARA){toast('Cole a chave antes de testar (ou toque em Conectar com a OpenRouter).','error');return;}
-  if(digitada&&!/^(sk-|AIza|LLM\|)/.test(digitada)){toast('Isso não parece uma chave de API: a da Anthropic começa com sk-ant-, a da OpenAI com sk-, a do Google com AIza e a da Meta com LLM|.','error');return;}
+  if(digitada&&!/^(sk-|AIza|AQ\.|LLM\|)/.test(digitada)){toast('Isso não parece uma chave de API: a da Anthropic começa com sk-ant-, a da OpenAI com sk-, a do Google com AIza ou AQ. e a da Meta com LLM|.','error');return;}
   if(alvo)alvo.textContent='Testando a chave...';
   const r=await api('POST','/api/settings/ia/test',digitada?{openai_key:digitada}:{});
   if(!ok(r)){if(alvo)alvo.textContent='';return;}

@@ -381,7 +381,7 @@ router.post("/settings/ia/test", async (req, res): Promise<void> => {
   if (!chaveOpenAiParecePlausivel(chave)) {
     res.json({
       funciona: false,
-      mensagem: "Isso não parece uma chave de API. A da Anthropic começa com sk-ant-, a da OpenAI com sk-, a do Google com AIza, a da Meta com LLM| e a da OpenRouter com sk-or-. A senha do ChatGPT não serve.",
+      mensagem: "Isso não parece uma chave de API. A da Anthropic começa com sk-ant-, a da OpenAI com sk-, a do Google com AIza ou AQ., a da Meta com LLM| e a da OpenRouter com sk-or-. A senha do ChatGPT não serve.",
     });
     return;
   }
