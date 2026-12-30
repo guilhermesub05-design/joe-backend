@@ -62,12 +62,15 @@ export const PROVEDORES: Readonly<Record<ProvedorDireto, Provedor>> = {
   },
   google: {
     chave: "google", nome: "Google (Gemini)", base: "https://generativelanguage.googleapis.com/v1beta/openai", variavelDaBase: "IA_BASE_GOOGLE",
-    modelo: "gemini-2.5-flash",
+    // Validação da 131: com a chave do AI Studio, o Google respondeu que o gemini-2.5-flash não está liberado;
+    // o recomendado passa a ser o mesmo da IA do JOE (gemini-3.6-flash, que tem plano gratuito para testar).
+    // Preço de tabela a partir de 01/01/2027 (US$ 1,50 entrada / US$ 7,50 saída por milhão).
+    modelo: "gemini-3.6-flash",
     modelos: [
-      { id: "gemini-2.5-flash", nome: "Gemini 2.5 Flash", nota: "Recomendado: rápido, barato e bom com textos longos." },
-      { id: "gemini-2.5-pro", nome: "Gemini 2.5 Pro", nota: "Mais caro: para análises mais pesadas." },
+      { id: "gemini-3.6-flash", nome: "Gemini 3.6 Flash", nota: "Recomendado: rápido, o mesmo da IA do JOE, e tem plano gratuito para testar." },
+      { id: "gemini-2.5-flash", nome: "Gemini 2.5 Flash", nota: "Alternativa: só se o projeto ainda tiver acesso a ele." },
     ],
-    precoUsd: { entrada: 0.3, saida: 2.5 },
+    precoUsd: { entrada: 1.5, saida: 7.5 },
     creditos: "https://aistudio.google.com/app/plan_information", chaves: "https://aistudio.google.com/app/apikey", precos: "https://ai.google.dev/gemini-api/docs/pricing",
     passos: ["No Google AI Studio, crie o projeto (o plano gratuito serve para testar; para usar com clientes, ative o faturamento, que não usa os dados para treino).", "Em Get API key, crie uma chave (começa com AIza ou AQ.).", "Cole a chave aqui e clique em Testar conexão."],
     audio: false,
