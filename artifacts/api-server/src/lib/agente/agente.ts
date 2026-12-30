@@ -24,6 +24,8 @@ import { randomUUID, createHash } from "node:crypto";
 import { logger } from "../logger";
 import { enderecoGemini } from "../gemini-endereco";
 import { anotarIa, origemDaChave } from "../consumo-ia";
+import { contaDaChave } from "../ia-assinatura-regras";
+import { PROVEDORES, baseDoProvedor, modeloDoProvedor } from "../ia-provedores-regras";
 import { tokensDaAnthropic, tokensDaOpenAi, tokensDoGemini, type ProvedorDeIa } from "../command-center-regras";
 import {
   montarRequisicao,
@@ -93,12 +95,21 @@ function baseUrlDe(p: Provedor, chave?: string | null): string | undefined {
   // enquanto o resto do app falava com o proxy — com um nome de modelo que só
   // o proxy conhece. O erro na tela culpava o modelo; o endereço é que estava
   // errado.
-  if (p === "gemini") return enderecoGemini().baseUrl;
+  if (p === "gemini") {
+    // A chave do Google da própria empresa (Minha IA) vai direto ao Google; o endereço da plataforma
+    // (que pode ser um proxy) só serve para as chaves da plataforma.
+    const k = (chave ?? "").trim(), plat = enderecoGemini();
+    if (k && k !== (plat.chave ?? "").trim() && origemDaChave(k) === "empresa" && contaDaChave(k) === "google")
+      return baseDoProvedor(PROVEDORES.google).replace(/\/openai$/, "");
+    return plat.baseUrl;
+  }
+  if (p === "openai" && contaDaChave(chave) === "meta") return baseDoProvedor(PROVEDORES.meta);
   const v = p === "claude" ? process.env.ANTHROPIC_BASE_URL : process.env.OPENAI_BASE_URL;
   return v?.trim() || undefined;
 }
 function modeloDe(p: Provedor, chave?: string | null): string {
   if (p === "openai" && ehDaOpenRouter(chave)) return process.env.AGENTE_MODELO_OPENROUTER?.trim() || "openai/gpt-4o";
+  if (p === "openai" && contaDaChave(chave) === "meta") return modeloDoProvedor(PROVEDORES.meta);
   const v = p === "claude" ? process.env.AGENTE_MODELO_CLAUDE
     : p === "openai" ? process.env.AGENTE_MODELO_OPENAI
     : process.env.AGENTE_MODELO_GEMINI;
