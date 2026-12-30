@@ -12,6 +12,8 @@ import { contarPerguntaDeIa } from "../lib/ia-limite";
 import { carteiraDaEmpresa, recadoDaCarteira, carteiraParaTela, ehEmpresaCliente } from "../lib/ia-carteira";
 import { RECADO_SEM_CONTA, contaDaChave, NOME_DA_CONTA } from "../lib/ia-assinatura-regras";
 import { CATALOGO, leadDoDono } from "../lib/agente/ferramentas";
+import { carregarContextoVivo } from "../lib/agente/contexto-vivo";
+import { textoDoContextoVivo, comandoDa, pedidoDoComando } from "../lib/agente/contexto-vivo-regras";
 import { alcance } from "../lib/alcance";
 import type { ModoDeConfirmacao } from "../lib/agente/politica";
 import { acharVendedor, focoDoUsuario, descreverQuemFala } from "../lib/agente/identidade";
@@ -199,7 +201,10 @@ router.post("/agente/conversar", async (req, res): Promise<void> => {
     if (c && !c.isenta && c.nivel === "esgotado") { res.status(402).json({ error: recadoDaCarteira(c), iaSemSaldo: true, carteira: carteiraParaTela(c) }); return; }
   }
 
-  const mensagem = typeof req.body?.mensagem === "string" ? req.body.mensagem.trim() : "";
+  const digitada = typeof req.body?.mensagem === "string" ? req.body.mensagem.trim() : "";
+  // Rodada 1 do Jarvis: /status, /plano e /review viram o pedido completo, e só com as ferramentas de leitura.
+  const comando = comandoDa(digitada);
+  const mensagem = comando ? pedidoDoComando(comando) : digitada;
   const historico = Array.isArray(req.body?.historico) ? (req.body.historico as Mensagem[]) : [];
   if (!mensagem && historico.length === 0) { res.status(400).json({ error: "Escreva alguma coisa." }); return; }
   if (mensagem.length > 4000) { res.status(400).json({ error: "Mensagem longa demais." }); return; }
@@ -207,10 +212,16 @@ router.post("/agente/conversar", async (req, res): Promise<void> => {
   // A conversa por voz (o microfone do cockpit): respostas curtas, no tom do JOE, e a fala limpa para ouvir.
   const porVoz = req.body?.modo === "voz";
   const avisos: string[] = [];
+  // O contexto vivo: os números do Dashboard no recorte de quem fala (a empresa dele, e só o dele se for vendedor).
+  const alc = alcance(req);
+  const vivo = await carregarContextoVivo(oid, alc).then(textoDoContextoVivo).catch(() => "");
+  const quemFala = [comATela(await quemEstaFalando(req), lerTela(req.body?.tela)), vivo].filter(Boolean).join("\n\n");
+  const desativadas = await ferramentasForaDoAlcance(req);
+  if (comando) desativadas.push(...CATALOGO.filter((f) => f.nivel !== "leitura").map((f) => f.nome));
   const r = await conversar({
     ownerId: oid, chaves, preferido: preferidoDoCorpo(req.body?.provedor),
-    operador: req.user?.name ?? "Usuário", alcance: alcance(req), quemFala: comATela(await quemEstaFalando(req), lerTela(req.body?.tela)),
-    usuarioId: req.user?.userId ?? null, desativadas: await ferramentasForaDoAlcance(req),
+    operador: req.user?.name ?? "Usuário", alcance: alc, quemFala,
+    usuarioId: req.user?.userId ?? null, desativadas,
     mensagem, historico, modo: MODO, voz: porVoz, avisos,
   });
   if (r.estado === "erro") { res.status(502).json({ error: r.texto }); return; }

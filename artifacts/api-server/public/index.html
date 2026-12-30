@@ -24573,6 +24573,10 @@ let baiCopyAbordagem=null;
 // direto num container estático (#joe-quick-actions) que já existe no HTML da
 // página. Nada de injeção com atraso/temporizador: por isso não somem mais.
 const JOE_QUICK_ACTIONS=[
+  // Rodada 1 do Jarvis: os comandos rápidos (também funcionam digitados). Somente leitura.
+  {label:'/status',cmd:'/status',dica:'Estado comercial agora: receita, meta, funil, em risco e follow-ups vencidos, com os próximos passos.'},
+  {label:'/plano',cmd:'/plano',dica:'O plano do dia em etapas, com critério de aceite: primeiro o que está em risco e os follow-ups vencidos.'},
+  {label:'/review',cmd:'/review',dica:'Revisão dos negócios parados e sem dono: risco, regressão e próximo passo de cada um.'},
   {label:'☕ Daily Briefing',cmd:'GERAR DAILY BRIEFING: Analise o meu funil, a meta e o faturamento atual. Monte um plano de ação tático e rápido para a equipe hoje. Liste com nomes e valores EXATOS quais leads devem ser atacados hoje para ficarmos mais perto da meta.'},
   {label:'❄️ Radar de Geladeira',cmd:'RADAR DE GELADEIRA: Analise os meus leads atuais. Encontre o lead de MAIOR VALOR que pareça estar travado ou precisando de follow-up. Crie um script de WhatsApp curto, persuasivo e focado em gerar urgência para eu enviar para ele agora.'},
   {label:'⚔️ Treinar Objeções',cmd:'SIMULADOR DE OBJEÇÕES: Escolha o lead mais caro do meu funil atual. Assuma a persona do decisor dessa empresa. Você é ocupado e achou o preço caro. Diga a sua objeção de forma dura e espere eu tentar contornar. Seja difícil de convencer.'},
@@ -24587,8 +24591,9 @@ function renderJoeQuickActions(){
   JOE_QUICK_ACTIONS.forEach(a=>{
     const b=document.createElement('button');
     b.type='button';
-    b.className='joe-quick-btn';
+    b.className='joe-quick-btn'+(a.cmd.startsWith('/')?' joe-cmd':'');
     b.textContent=a.label;
+    if(a.dica)b.title=a.dica;
     b.onclick=()=>{
       const input=document.getElementById('joe-inp');
       if(!input)return;
@@ -39475,6 +39480,7 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 
 <!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
 <style>
+  .joe-quick-btn.joe-cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#22d3ee;border-color:#155e75}
   /* Encolhe o botão de instalar app e joga pro cantinho direito */
   div:has(> button:contains('Instalar app')), 
   button:contains('Instalar app'),
