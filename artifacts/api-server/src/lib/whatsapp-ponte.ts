@@ -26,6 +26,7 @@
 import { isDatabaseConfigured, pool } from "@workspace/db";
 import { logger } from "./logger";
 import { grupoDesteProcesso, instanciaDesteProcesso, souDono } from "./processos";
+import { juntarCopia, lerTudo, SQL_COPIA, type LinhaDoEstado } from "./whatsapp-ponte-regras";
 import { disconnectWppSession, estadosDasSessoes, startWppSession, usarEstadoDeFora, type WppStatus } from "./whatsapp";
 
 export type EstadoNoBanco = { status: WppStatus; qr: string | null; number: string | null; name: string | null; lastError: string | null };
@@ -214,13 +215,19 @@ export async function retratoNoBanco(): Promise<{ pareadas: number[]; conectadas
 
 // O "está conectado?" síncrono do resto do JOE (Painel, Agente), num processo
 // que não é o dono: uma cópia do banco, renovada a cada 2 s.
-let copia = new Map<number, EstadoNoBanco>();
+// A cópia guarda as linhas cruas: a idade (o QR que expirou) se calcula na hora de usar (daLinha).
+let copia = new Map<number, LinhaDoEstado>();
+let marcaDaCopia: string | null = null;
+let ultimaCompletaEm = 0;
 async function renovarCopia(): Promise<void> {
   const grupo = grupoDesteProcesso();
-  if (souDono() || !grupo) { copia = new Map(); return; }
-  const { rows } = await pool.query(`SELECT "empresa_id", "status", "qr", "numero", "nome", "erro", "atualizado_em" FROM "whatsapp_estado" WHERE "grupo" = $1`, [grupo]);
+  if (souDono() || !grupo) { copia = new Map(); marcaDaCopia = null; return; }
   const agora = Date.now();
-  copia = new Map((rows as Array<Record<string, unknown>>).map((r) => [Number(r.empresa_id), daLinha(r, agora)]));
+  const completa = lerTudo(marcaDaCopia, ultimaCompletaEm, agora);
+  const { rows } = await pool.query(SQL_COPIA, [grupo, completa ? null : marcaDaCopia]);
+  const r = juntarCopia(copia, rows as LinhaDoEstado[], completa, marcaDaCopia);
+  copia = r.copia; marcaDaCopia = r.marca;
+  if (completa) ultimaCompletaEm = agora;
 }
 
 let ligada = false;
@@ -231,7 +238,7 @@ let ligada = false;
 export function ligarPonteDoWhatsapp(): void {
   if (ligada || !isDatabaseConfigured) return;
   ligada = true;
-  usarEstadoDeFora((empresa) => copia.get(empresa) ?? null);
+  usarEstadoDeFora((empresa) => { const l = copia.get(empresa); return l ? daLinha(l as unknown as Record<string, unknown>, Date.now()) : null; });
   let publicando = false, atendendo = false, copiando = false;
   setInterval(() => {
     if (publicando) return;
