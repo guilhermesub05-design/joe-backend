@@ -9034,17 +9034,19 @@ function ok(r,msgPadrao){
 // e corpo iguais) que ainda está a caminho é reaproveitado — os dois cliques
 // recebem a mesma resposta, e o servidor recebe um pedido só.
 const apiEmVoo=new Map();
-function api(method,url,body){
+function api(method,url,body,opts){
   const corpo=body?JSON.stringify(body):undefined;
+  // Pedido que a pessoa pode cancelar (o botão Parar do briefing): vai direto, com o sinal dela.
+  if(opts&&opts.signal)return apiAgora(method,url,corpo,opts.signal);
   const chave=(method!=='GET'&&method!=='HEAD')?method+' '+url+' '+(corpo||''):null;
   if(chave&&apiEmVoo.has(chave))return apiEmVoo.get(chave);
   const p=apiAgora(method,url,corpo);
   if(chave){apiEmVoo.set(chave,p);p.finally(()=>apiEmVoo.delete(chave));}
   return p;
 }
-function apiAgora(method,url,corpo){
+function apiAgora(method,url,corpo,sinal){
   const h={'Content-Type':'application/json'};if(currentUser?.email)h['x-user-email']=currentUser.email;
-  return fetch(url,{method,headers:h,body:corpo})
+  return fetch(url,{method,headers:h,body:corpo,...(sinal?{signal:sinal}:{})})
     .then(async r=>{
       let data=null;
       try{data=await r.json();}catch{data=null;} // resposta vazia ou não-JSON (ex.: erro 500 cru, servidor caiu no meio)
@@ -9077,6 +9079,7 @@ function apiAgora(method,url,corpo){
       return data||{};
     })
     .catch(err=>{
+      if(sinal&&sinal.aborted)return {cancelado:true}; // a pessoa apertou Parar
       // Estourou o prazo (ver o fetch global): numa gravação, o servidor pode
       // ter concluído mesmo assim — melhor conferir do que repetir às cegas.
       if(err&&err.name==='AbortError')return {error:(method==='GET'?'O servidor demorou demais para responder. Tente de novo em instantes.':'O servidor demorou demais para responder. A operação pode ter sido concluída — confira antes de tentar de novo.'),timeout:true};
@@ -25504,11 +25507,25 @@ async function joeProactiveBrief() {
   term.textContent = '> analisando situação atual...\n\n';
   if (status) status.textContent = '● ANALISANDO O DIA';
   if (typeof joeState === 'function') joeState('processing');
+  // Botão Parar: cancela o briefing enquanto ele pensa (o servidor também desiste e não cobra nem marca como lido).
+  const ctl = new AbortController();
+  window.joeBriefParar = () => {
+    if (ctl.signal.aborted) return;
+    ctl.abort();
+    joeBriefTirarParar();
+    term.textContent = '';
+    joeTermEscrever('Briefing interrompido. Pergunte o que quiser, ou reabra o JOE AI para ver o briefing.', 'var(--text-muted)');
+    window.joeBusy = false;
+    if (typeof joeState === 'function') joeState('idle');
+  };
+  joeBriefPorParar();
 
   try {
     const r = await api('POST', '/api/agente/briefing', {
       cerebro: window.agCerebro || null, provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null),
-    });
+    }, { signal: ctl.signal });
+    joeBriefTirarParar();
+    if (ctl.signal.aborted || (r && r.cancelado)) return;
     term.textContent = '';
     if (r && r.avisos && window.joeMostrarAvisosIa) window.joeMostrarAvisosIa(r.avisos);
 
@@ -25551,11 +25568,25 @@ async function joeProactiveBrief() {
       window.joeBusy = false;
     }
   } catch (e) {
+    joeBriefTirarParar();
+    if (ctl.signal.aborted) return;
     term.textContent = '';
     if (typeof joeState === 'function') joeState('idle');
     window.joeBusy = false;
   }
 }
+// O botão Parar fica no canto do terminal só enquanto o briefing pensa.
+function joeBriefPorParar() {
+  const wrap = document.getElementById('joe-term-wrap'); if (!wrap) return;
+  joeBriefTirarParar();
+  const b = document.createElement('button');
+  b.id = 'joe-brief-parar'; b.type = 'button'; b.title = 'Parar o briefing';
+  b.innerHTML = '<i class="fa-solid fa-stop"></i> Parar';
+  b.onclick = () => window.joeBriefParar && window.joeBriefParar();
+  wrap.style.position = 'relative';
+  wrap.appendChild(b);
+}
+function joeBriefTirarParar() { const b = document.getElementById('joe-brief-parar'); if (b) b.remove(); }
 
 // ── BOCA DO TERMINAL JOE ──
 // ── O cérebro do cockpit: agora é o Agente JOE ────────────────────
@@ -39660,6 +39691,9 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 
 <!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
 <style>
+  #joe-brief-parar{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.12);color:#fca5a5;font:600 11px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;cursor:pointer}
+  #joe-brief-parar:hover{background:rgba(248,113,113,.22);color:#fee2e2}
+  #joe-brief-parar:focus-visible{outline:2px solid #fca5a5;outline-offset:2px}
   #joe-av-flutuante{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:998;width:min(300px,calc(100vw - 32px));background:#0f1720;border:1px solid #065f46;border-radius:14px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.45);color:#e5e7eb;font-size:12px}
   #joe-av-flutuante .jav-topo{display:flex;align-items:center;gap:7px}#joe-av-flutuante .jav-est{margin-left:auto;color:#34d399;font-size:11px}
   #joe-av-flutuante .jav-ponto{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:javPulso 1.6s infinite}

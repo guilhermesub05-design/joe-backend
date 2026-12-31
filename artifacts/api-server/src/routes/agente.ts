@@ -336,6 +336,10 @@ router.post("/agente/conversar", async (req, res): Promise<void> => {
 router.post("/agente/briefing", async (req, res): Promise<void> => {
   const oid = ownerId(req), uid = req.user?.userId ?? null;
   res.setHeader("Cache-Control", "no-store");
+  // O botão Parar fecha a conexão: aí o briefing não conta na franquia nem fica marcado como lido.
+  let parou = false;
+  const parar = new AbortController();
+  res.on("close", () => { if (!res.writableEnded) { parou = true; parar.abort(); } });
   const alc = alcance(req);
   if (alc.tipo === "nada") { res.json({ modo: "sem_vinculo", texto: `Sem números para o seu briefing: ${alc.motivo}` }); return; }
   if (!uid) { res.status(401).json({ error: "Entre de novo." }); return; }
@@ -369,9 +373,10 @@ router.post("/agente/briefing", async (req, res): Promise<void> => {
   const r = await conversar({
     ownerId: oid, chaves: ia.chaves, preferido: preferidoDoCerebro(ia.efetivo, req.body?.provedor), origem, chaveDaEmpresa: !!ia.efetivo && ia.efetivo !== "joe",
     operador: req.user?.name ?? "Usuário", alcance: alc, quemFala: await quemEstaFalando(req),
-    usuarioId: uid, desativadas: CATALOGO.map((f) => f.nome), // só escrever: os números já vieram da fonte única
+    usuarioId: uid, desativadas: CATALOGO.map((f) => f.nome), abortar: parar.signal, // só escrever: os números já vieram da fonte única
     mensagem: pedido, historico: [], modo: MODO, avisos,
   });
+  if (parou) { req.log?.info?.({ ownerId: oid }, "[briefing] parado pela pessoa: não conta nem marca como lido"); return; }
   if (r.estado !== "pronto") { res.status(502).json({ error: r.estado === "erro" ? r.texto : "O briefing não saiu agora." }); return; }
   // Conta na franquia como qualquer resposta, quando quem respondeu foi a IA do JOE.
   if (origem.v === "plataforma" || (origem.v === null && !ia.propria)) await contarPerguntaDeIa(oid).catch(() => undefined);

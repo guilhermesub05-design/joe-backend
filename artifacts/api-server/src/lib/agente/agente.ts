@@ -313,6 +313,12 @@ export function pegarPendencia(id: string, ownerId: number): Pendencia | null {
 // ── Chamada ao modelo ───────────────────────────────────────────────
 
 type ErroDoModelo = Error & { bruto?: string; status?: number; falha?: Falha };
+/** A pessoa desistiu (o botão Parar): para a fila na hora, sem pôr a chave de castigo. */
+function erroCancelado(): ErroDoModelo {
+  const e = new Error("Cancelado pela pessoa.") as ErroDoModelo;
+  e.falha = { tipo: "requisicao", status: 0, frase: "cancelado pela pessoa" };
+  return e;
+}
 
 const PROVEDOR_DO_CONSUMO: Record<Provedor, ProvedorDeIa> = { claude: "anthropic", openai: "openai", gemini: "gemini" };
 const NOME_NO_CONSUMO: Record<Provedor, string> = { claude: "Anthropic", openai: "OpenAI", gemini: "Gemini" };
@@ -328,7 +334,9 @@ async function chamarModelo(
   quemFala: string | null | undefined,
   prazoMs: number,
   semFerramentas = false,
+  abortar?: AbortSignal,
 ): Promise<{ blocos: Bloco[]; parouPorFerramenta: boolean; motivoDeParada?: string }> {
+  if (abortar?.aborted) throw erroCancelado();
   const provedor = plano.provedor as Provedor;
   const visiveis = new Set(ferramentasVisiveis(CATALOGO, desativadas).map((f) => f.nome));
   const ferramentas = FERRAMENTAS.filter((f) => visiveis.has(f.nome)).map((f) => ({
@@ -356,9 +364,10 @@ async function chamarModelo(
       method: "POST",
       headers: req.headers,
       body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(prazoMs),
+      signal: abortar ? AbortSignal.any([AbortSignal.timeout(prazoMs), abortar]) : AbortSignal.timeout(prazoMs),
     });
   } catch (err) {
+    if (abortar?.aborted) throw erroCancelado();
     anotarIa({ ...conta, ok: false, erro: err });
     throw err;
   }
@@ -387,7 +396,7 @@ async function chamarModelo(
     throw erro;
   }
 
-  const json = (await r.json()) as Record<string, unknown>;
+  const json = (await r.json().catch((err: unknown) => { if (abortar?.aborted) throw erroCancelado(); throw err; })) as Record<string, unknown>;
   anotarIa({
     ...conta, ok: true,
     tokens: provedor === "claude" ? tokensDaAnthropic(json?.usage) : provedor === "openai" ? tokensDaOpenAi(json?.usage) : tokensDoGemini(json?.usageMetadata),
@@ -567,6 +576,7 @@ async function chamarComRevezamento(
   quemFala: string | null | undefined,
   orcamentoMs: number,
   semFerramentas = false,
+  abortar?: AbortSignal,
 ): Promise<{
   blocos: Bloco[]; parouPorFerramenta: boolean; motivoDeParada?: string; provedor: Provedor; modelo: string;
   rotuloChave: Plano["rotuloChave"]; problemas: Problema[]; origem: "empresa" | "plataforma";
@@ -578,7 +588,7 @@ async function chamarComRevezamento(
     planos,
     descansos,
     orcamentoMs,
-    chamar: (p, prazoMs) => chamarModelo(p, mensagens, desativadas, quemFala, prazoMs, semFerramentas),
+    chamar: (p, prazoMs) => chamarModelo(p, mensagens, desativadas, quemFala, prazoMs, semFerramentas, abortar),
     falhaDe: (err) => (err as ErroDoModelo)?.falha ?? lerFalhaDeExcecao(err),
     maisModelos: descobrirModelosReserva,
     aoFalhar: (t) => logger.warn(
@@ -617,6 +627,8 @@ async function chamarComRevezamento(
  * funcionar sem o agente esquecer o que estava fazendo.
  */
 export async function conversar(opts: {
+  /** O botão Parar: corta a chamada ao modelo no meio (não chega a gastar a resposta). */
+  abortar?: AbortSignal;
   ownerId: number;
   chaves: Chaves;
   preferido?: Provedor | null;
@@ -694,7 +706,7 @@ export async function conversar(opts: {
     if (fechar) logger.info({ ownerId: opts.ownerId, volta, resta, acoes: acoes.length }, "[agente] pouco tempo: a última volta só responde");
     try {
       const r = await chamarComRevezamento(
-        fila, opts.chaves, mensagens, desativadas, opts.ownerId, quemFala, orcamento, fechar,
+        fila, opts.chaves, mensagens, desativadas, opts.ownerId, quemFala, orcamento, fechar, opts.abortar,
       );
       blocos = r.blocos;
       parouPorFerramenta = r.parouPorFerramenta;
