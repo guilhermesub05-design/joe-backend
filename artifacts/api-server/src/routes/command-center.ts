@@ -500,7 +500,7 @@ router.put("/admin/segredos/:chave", async (req, res): Promise<void> => {
     const novo = await linhaDaMatriz(req);
     configureGeminiKeys({ primary: novo?.geminiKey ?? null, fallback: novo?.geminiFallbackKey ?? null });
   }
-  if (v.valor) registrarChavesDaPlataforma([v.valor]);
+  if (v.valor && chave !== "openai_key") registrarChavesDaPlataforma([v.valor]); // openai_key é a Minha IA da Matriz
   if (chave === "openai_key") esquecerChaveDoDono(oid);
   await gravarAjuste(`segredo:${chave}`, { em: new Date().toISOString() }, quem(req));
   await auditarPlataforma({

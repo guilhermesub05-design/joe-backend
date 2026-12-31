@@ -40,7 +40,7 @@ function motivo(p: Problema): string | null {
   if (p.tipo === "cota-dia") {
     return p.gratuito ? "está com a cota grátis do dia esgotada" : "está sem crédito ou com a cota do dia esgotada";
   }
-  if (p.tipo === "chave") return "teve a chave recusada (confira em Configurações → Sua assinatura de IA)";
+  if (p.tipo === "chave") return "teve a chave recusada (confira em Minha IA)";
   return null; // "modelo": trocar de modelo é com o JOE, não com a conta da pessoa
 }
 
@@ -84,4 +84,40 @@ export function mensagemDePrazo(nome: string, orcamentoMs: number, prazoPorChama
     return `A ${nome} está lenta agora e esta pergunta passou do tempo que eu espero (${prazoDaPerguntaMs / 1000}s). Tente de novo em instantes.`;
   }
   return `A ${nome} não respondeu dentro do prazo (${prazoPorChamadaMs / 1000}s por tentativa).`;
+}
+
+/**
+ * Validação do Jarvis 1: UM aviso por pergunta, e honesto. Junta o que falhou em todas as voltas; se no fim
+ * alguém respondeu, diz quem; se nada respondeu, nunca diz que respondeu (o erro da tela já conta o resto).
+ */
+/** Por que o cérebro escolhido não respondeu (qualquer queda conta; "modelo" é troca interna do JOE). */
+function motivoDaQueda(p: Problema): string | null {
+  const m = motivo(p);
+  if (m) return m;
+  if (p.tipo === "sobrecarga") return "estava sobrecarregada";
+  if (p.tipo === "cota-minuto") return "pediu para esperar (limite por minuto)";
+  if (p.tipo === "tempo") return "não respondeu no prazo";
+  if (p.tipo === "rede") return "não atendeu (rede)";
+  return null;
+}
+
+export class AvisoDaPergunta {
+  private readonly problemas: Problema[] = [];
+  private quem: QuemRespondeu | null = null;
+  private falhou = false;
+  registrar(problemas: readonly Problema[], respondeu: QuemRespondeu): void { this.problemas.push(...problemas); this.quem = respondeu; }
+  falha(problemas: readonly Problema[] = []): void { this.problemas.push(...problemas); this.falhou = true; }
+  /** No máximo um aviso. */
+  texto(nomes: Readonly<Record<string, string>>): string[] {
+    if (this.falhou || !this.quem) return [];
+    const q = this.quem;
+    const caidos = this.problemas.filter((p) => !(p.provedor === q.provedor && p.rotuloChave === q.rotuloChave) && motivoDaQueda(p));
+    if (!caidos.length) return [];
+    const p = caidos[0]!;
+    const nome = nomes[p.provedor] ?? p.provedor;
+    const mesmo = p.provedor === q.provedor;
+    const quemCaiu = mesmo ? `A chave ${p.rotuloChave} da ${nome}` : `A ${nome}`;
+    const quemRespondeu = mesmo ? `a chave ${q.rotuloChave} da ${nome}` : `a ${nomes[q.provedor] ?? q.provedor}`;
+    return [`${quemCaiu} ${motivoDaQueda(p)}. Quem respondeu foi ${quemRespondeu}.`];
+  }
 }

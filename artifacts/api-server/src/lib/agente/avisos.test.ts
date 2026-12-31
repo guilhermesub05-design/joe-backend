@@ -33,7 +33,7 @@ test("falha passageira não vira aviso; cota grátis e chave recusada dizem o mo
   ];
   assert.deepEqual(avisosDeFora(problemasDasTentativas(t), { provedor: "gemini", rotuloChave: "reserva" }, NOMES), [
     "A chave principal da Gemini (Google) está com a cota grátis do dia esgotada. Respondi com a chave reserva.",
-    "A OpenAI teve a chave recusada (confira em Configurações → Sua assinatura de IA). Respondi com a Gemini (Google).",
+    "A OpenAI teve a chave recusada (confira em Minha IA). Respondi com a Gemini (Google).",
   ]);
 });
 
@@ -47,4 +47,26 @@ test("o prazo: com o tempo cheio, fala dos 45s; no fim da pergunta, fala do temp
   assert.equal(mensagemDePrazo("Gemini (Google)", 50_000, 45_000, 50_000), "A Gemini (Google) não respondeu dentro do prazo (45s por tentativa).");
   assert.equal(mensagemDePrazo("Gemini (Google)", 8_900, 45_000, 50_000),
     "A Gemini (Google) está lenta agora e esta pergunta passou do tempo que eu espero (50s). Tente de novo em instantes.");
+});
+
+test("AvisoDaPergunta: um aviso só e honesto nos três desfechos", async () => {
+  const { AvisoDaPergunta } = await import("./avisos.ts");
+  const N = { gemini: "Gemini (Google)", claude: "Claude (Anthropic)" };
+  // 1) o escolhido respondeu: nenhum aviso
+  const a = new AvisoDaPergunta(); a.registrar([], { provedor: "gemini", rotuloChave: "principal" });
+  assert.deepEqual(a.texto(N), []);
+  // 2) o escolhido caiu e a reserva respondeu: UM aviso, dizendo quem respondeu (mesmo com duas voltas)
+  const b = new AvisoDaPergunta();
+  b.registrar([{ provedor: "gemini", rotuloChave: "principal", tipo: "sobrecarga" }], { provedor: "claude", rotuloChave: "principal" });
+  b.registrar([{ provedor: "gemini", rotuloChave: "principal", tipo: "tempo" }], { provedor: "claude", rotuloChave: "principal" });
+  assert.deepEqual(b.texto(N), ["A Gemini (Google) estava sobrecarregada. Quem respondeu foi a Claude (Anthropic)."]);
+  const r = new AvisoDaPergunta();
+  r.registrar([{ provedor: "gemini", rotuloChave: "principal", tipo: "sobrecarga" }], { provedor: "gemini", rotuloChave: "reserva" });
+  assert.deepEqual(r.texto(N), ["A chave principal da Gemini (Google) estava sobrecarregada. Quem respondeu foi a chave reserva da Gemini (Google)."]);
+  // 3) a reserva também falhou (ou passou do tempo): nenhum "respondeu", mesmo depois de uma volta que deu certo
+  const c = new AvisoDaPergunta();
+  c.registrar([{ provedor: "gemini", rotuloChave: "principal", tipo: "sobrecarga" }], { provedor: "claude", rotuloChave: "principal" });
+  c.falha([{ provedor: "claude", rotuloChave: "principal", tipo: "tempo" }]);
+  assert.deepEqual(c.texto(N), []);
+  const d = new AvisoDaPergunta(); d.falha(); assert.deepEqual(d.texto(N), []);
 });

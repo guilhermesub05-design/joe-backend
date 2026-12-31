@@ -347,7 +347,9 @@ router.post("/settings", async (req, res): Promise<void> => {
     configureGeminiKeys({ primary: row.geminiKey, fallback: row.geminiFallbackKey });
   }
   // As chaves da Matriz contam como da plataforma no consumo de IA.
-  if (admin && !req.visitandoPortal) registrarChavesDaPlataforma([row.openaiKey, row.anthropicKey]);
+  // Validação do Jarvis 1: a coluna openai_key é a conta de IA da empresa (Minha IA), também na Matriz — o
+  // consumo dela é "conta da empresa", não "IA do JOE". Só a Anthropic salva aqui segue como da plataforma.
+  if (admin && !req.visitandoPortal) registrarChavesDaPlataforma([row.anthropicKey]);
 
   // A chave da empresa é lida por dono, com cache de 60s. Avisar aqui faz a
   // troca valer no clique seguinte em vez de daqui a um minuto — e é só uma
@@ -525,7 +527,7 @@ export async function loadGeminiKeysFromDb(): Promise<void> {
         .limit(1);
       if (!own) continue;
       // As chaves de IA da Matriz contam como da plataforma no consumo (Command Center).
-      registrarChavesDaPlataforma([own.openaiKey, own.anthropicKey]);
+      registrarChavesDaPlataforma([own.anthropicKey]); // openai_key = a Minha IA da Matriz: conta da empresa
       if (!configurou && (own.geminiKey || own.geminiFallbackKey)) {
         configureGeminiKeys({ primary: own.geminiKey, fallback: own.geminiFallbackKey });
         configurou = true;
