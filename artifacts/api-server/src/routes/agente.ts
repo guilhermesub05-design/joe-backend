@@ -1,6 +1,13 @@
 import { Router, type IRouter, type Request } from "express";
+import { randomUUID } from "node:crypto";
+import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
+import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
+import { limparEsquemaGemini } from "../lib/agente/provedores";
+import { anotarIa } from "../lib/consumo-ia";
+import { MODELO_AO_VIVO_PADRAO, VOZ_AO_VIVO_PADRAO, MINUTOS_DO_TOKEN, enderecosAoVivo, corpoDoToken, setupDaConversa, tokensDoUso } from "../lib/agente/voz-ao-vivo-regras";
+
 import { eq, desc } from "drizzle-orm";
-import { db, settingsTable, sellersTable, usersTable, leadHistoryTable } from "@workspace/db";
+import { db, pool, settingsTable, sellersTable, usersTable, leadHistoryTable } from "@workspace/db";
 import { ownerId, isAdmin } from "../lib/tenant";
 import { empresaTemRecurso } from "../lib/plano";
 import type { Recurso } from "../lib/plano-regras";
@@ -13,7 +20,7 @@ import { carteiraDaEmpresa, recadoDaCarteira, carteiraParaTela, ehEmpresaCliente
 import { RECADO_SEM_CONTA, contaDaChave, NOME_DA_CONTA } from "../lib/ia-assinatura-regras";
 import { CATALOGO, leadDoDono } from "../lib/agente/ferramentas";
 import { carregarContextoVivo } from "../lib/agente/contexto-vivo";
-import { consumoDoMes } from "./ia-conta";
+import { consumoDoMes, totaisDoConsumo } from "./ia-conta";
 import { textoDoContextoVivo, comandoDa, pedidoDoComando } from "../lib/agente/contexto-vivo-regras";
 import { alcance } from "../lib/alcance";
 import type { ModoDeConfirmacao } from "../lib/agente/politica";
@@ -22,7 +29,8 @@ import { comATela, lerTela } from "../lib/agente/tela"; // melhorias-113: o JOE 
 import { modeloDoCerebro } from "../lib/ia-cerebro-regras"; // melhorias-117: o cérebro escolhido (o Muse)
 import { enderecoGemini } from "../lib/gemini-endereco";
 import { encaixarContaDaEmpresa } from "../lib/agente/provedores";
-import { chaveReservaGeminiDaPlataforma } from "../lib/gemini";
+import { opcoesDeCerebro, cerebroEmVigor, lerCerebro, PROVEDOR_DO_CEREBRO, NOME_DO_CEREBRO, type Cerebro, type OpcaoDeCerebro } from "../lib/agente/cerebro-regras";
+import { chaveReservaGeminiDaPlataforma, chavePrincipalGeminiDaPlataforma } from "../lib/gemini";
 import {
   provedoresDisponiveis,
   NOME_DO_PROVEDOR,
@@ -90,6 +98,61 @@ async function iaDaEmpresa(oid: number): Promise<{ chaves: Chaves; propria: bool
       || ((row?.gemini ?? "").trim() || propria || !plataforma ? null : chaveReservaGeminiDaPlataforma() || null),
   }, conta) };
 }
+
+// ── O cérebro escolhido (por empresa e usuário) ─────────────────────────
+// Ajuste da validação do Jarvis 1: o cliente escolhe o cérebro do JOE AI na hora — um dos quatro provedores pela
+// conta da empresa (Minha IA) ou a IA do JOE inclusa (a franquia). A escolha fica em ia_cerebro_escolha.
+async function escolhaSalva(oid: number, uid: number | null | undefined): Promise<Cerebro | null> {
+  if (!uid) return null;
+  const r = await pool.query(`SELECT cerebro FROM ia_cerebro_escolha WHERE owner_id = $1 AND user_id = $2`, [oid, uid]).catch(() => null);
+  return lerCerebro(r?.rows[0]?.cerebro);
+}
+async function salvarEscolha(oid: number, uid: number, cerebro: Cerebro): Promise<void> {
+  await pool.query(`INSERT INTO ia_cerebro_escolha (owner_id, user_id, cerebro, atualizado_em) VALUES ($1, $2, $3, now())
+    ON CONFLICT (owner_id, user_id) DO UPDATE SET cerebro = EXCLUDED.cerebro, atualizado_em = now()`, [oid, uid, cerebro]);
+}
+/** As chaves da IA do JOE (as da plataforma, com a franquia do plano). */
+function chavesDaPlataforma(base: Chaves): Chaves {
+  const env = (v: string | undefined) => (v ?? "").trim() || null;
+  return { modeloOpenRouter: base.modeloOpenRouter, anthropic: env(process.env.ANTHROPIC_API_KEY), openai: env(process.env.OPENAI_API_KEY),
+    gemini: (enderecoGemini().chave ?? "").trim() || null, geminiReserva: chaveReservaGeminiDaPlataforma() || null };
+}
+type IaDoCerebro = { chaves: Chaves; plataforma: boolean; propria: boolean; escolhido: Cerebro | null; efetivo: Cerebro | null; opcoes: OpcaoDeCerebro[] };
+async function iaDoCerebro(req: Request, pedido?: unknown): Promise<IaDoCerebro> {
+  const oid = ownerId(req);
+  const base = await iaDaEmpresa(oid);
+  const [row] = await db.select({ openai: settingsTable.openaiKey }).from(settingsTable).where(eq(settingsTable.ownerId, oid)).orderBy(desc(settingsTable.id)).limit(1);
+  const conta = contaDaChave(row?.openai);
+  const daConta = conta && conta !== "openrouter" ? (conta as Exclude<Cerebro, "joe">) : null;
+  const c = await carteiraDaEmpresa(oid).catch(() => null);
+  const tela = c ? carteiraParaTela(c) : null;
+  const franquia = !tela || (tela.plano === "free" && !tela.personalizado) ? null
+    : { disponiveis: tela.conversas.disponiveis, esgotada: !c!.isenta && c!.nivel === "esgotado" };
+  const recusada = !!daConta && cerebroComChaveRecusada(PROVEDOR_DO_CEREBRO[daConta], base.chaves);
+  const opcoes = opcoesDeCerebro({ conta: daConta, recusada, franquia });
+  const escolhido = lerCerebro(pedido) ?? (await escolhaSalva(oid, req.user?.userId));
+  const efetivo = cerebroEmVigor(escolhido, opcoes);
+  // Sem conta da empresa e sem franquia: fica como era (a rota decide o recado de sempre).
+  if (!efetivo) return { ...base, escolhido, efetivo, opcoes };
+  if (efetivo === "joe") return { chaves: chavesDaPlataforma(base.chaves), plataforma: true, propria: false, escolhido, efetivo, opcoes };
+  // A conta da empresa; a IA do JOE entra só como reserva, se a franquia permitir (o aviso diz quando ela respondeu).
+  const joeDisponivel = opcoes.some((o) => o.id === "joe" && o.escolhivel);
+  const p = chavesDaPlataforma(base.chaves);
+  const chaves: Chaves = { ...base.chaves };
+  if (joeDisponivel) {
+    // A reserva da própria empresa (se ela cadastrou uma) vem antes; a IA do JOE só entra quando não há.
+    if (PROVEDOR_DO_CEREBRO[efetivo] === "gemini") { if (!(chaves.geminiReserva ?? "").trim()) chaves.geminiReserva = p.gemini; }
+    else if (!(chaves.gemini ?? "").trim()) { chaves.gemini = p.gemini; chaves.geminiReserva = p.geminiReserva; }
+  }
+  return { chaves, plataforma: true, propria: true, escolhido, efetivo, opcoes };
+}
+/** O cérebro em vigor para a tela (Minha IA e rodapé contam a mesma história do seletor). */
+export async function cerebroParaTela(req: Request): Promise<{ escolhido: Cerebro | null; em_vigor: Cerebro | null; nome: string | null }> {
+  const ia = await iaDoCerebro(req);
+  return { escolhido: ia.escolhido, em_vigor: ia.efetivo, nome: ia.efetivo ? NOME_DO_CEREBRO[ia.efetivo] : null };
+}
+const preferidoDoCerebro = (e: Cerebro | null, corpo: unknown): Provedor | null =>
+  e && e !== "joe" ? PROVEDOR_DO_CEREBRO[e] : preferidoDoCorpo(corpo);
 
 /**
  * Descobre quem está falando e devolve a frase que vai para o modelo.
@@ -182,7 +245,7 @@ router.get("/agente/diagnostico", async (req, res): Promise<void> => {
 // Os créditos de IA da empresa (a linha na aba do JOE e em Configurações) — melhorias-50.
 router.get("/agente/uso", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  const { propria, plataforma, chaves } = await iaDaEmpresa(oid);
+  const { propria, plataforma, chaves, efetivo } = await iaDoCerebro(req);
   res.setHeader("Cache-Control", "no-store");
   // melhorias-101: a empresa cliente não tem créditos do JOE — tem (ou não) a conta de IA dela.
   if (!plataforma) {
@@ -194,18 +257,34 @@ router.get("/agente/uso", async (req, res): Promise<void> => {
     // Validação do Jarvis 1: o rodapé conta a mesma história da tabela da Minha IA (o que saiu pela conta da empresa).
     // A conta da Minha IA pode ter ido para o lugar do provedor dela (encaixarContaDaEmpresa).
     const conta = contaDaChave(chaves.openai || chaves.gemini || chaves.anthropic);
-    const linhas = await consumoDoMes(oid).catch(() => [] as Awaited<ReturnType<typeof consumoDoMes>>);
-    const daEmpresa = linhas.filter((l) => l.origem === "empresa");
-    res.json({ propria: true, conta: conta ? NOME_DA_CONTA[conta] : null,
-      consumo_empresa: { conversas: daEmpresa.reduce((s, l) => s + l.conversas, 0), chamadas: daEmpresa.reduce((s, l) => s + l.chamadas, 0) } });
+    const { linhas } = await consumoDoMes(oid);
+    res.json({ propria: true, cerebro: efetivo, conta: conta ? NOME_DA_CONTA[conta] : null, consumo_empresa: totaisDoConsumo(linhas).empresa });
     return;
   }
-  res.json({ propria: false, carteira: carteiraParaTela(await carteiraDaEmpresa(oid)) });
+  res.json({ propria: false, cerebro: efetivo, carteira: carteiraParaTela(await carteiraDaEmpresa(oid)) });
+});
+
+router.get("/agente/cerebros", async (req, res): Promise<void> => {
+  const ia = await iaDoCerebro(req);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ escolhido: ia.escolhido, em_vigor: ia.efetivo, opcoes: ia.opcoes });
+});
+router.put("/agente/cerebro", async (req, res): Promise<void> => {
+  const pedido = lerCerebro(req.body?.cerebro);
+  if (!pedido) { res.status(400).json({ error: "Escolha um dos cérebros da lista." }); return; }
+  const uid = req.user?.userId;
+  if (!uid) { res.status(401).json({ error: "Entre de novo para escolher o cérebro." }); return; }
+  const ia = await iaDoCerebro(req);
+  const o = ia.opcoes.find((x) => x.id === pedido)!;
+  // Sem chave, chave recusada ou franquia acabada: não troca, e diz o motivo e o caminho.
+  if (!o.escolhivel) { res.status(409).json({ error: o.detalhe, estado: o.estado, caminho: "minha-ia", em_vigor: ia.efetivo }); return; }
+  await salvarEscolha(ownerId(req), uid, pedido);
+  res.json({ ok: true, escolhido: pedido, em_vigor: pedido, opcoes: ia.opcoes });
 });
 
 router.post("/agente/conversar", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  const { chaves, propria, plataforma } = await iaDaEmpresa(oid);
+  const { chaves, propria, plataforma, efetivo } = await iaDoCerebro(req, req.body?.cerebro);
   if (provedoresDisponiveis(chaves).length === 0) { if (plataforma) res.status(400).json(SEM_CHAVE); else res.status(402).json(SEM_CONTA); return; }
   // A IA da plataforma tem o limite do plano; a da empresa, não. O resumo de
   // abertura (automático) não conta, mas também não passa do limite.
@@ -233,18 +312,124 @@ router.post("/agente/conversar", async (req, res): Promise<void> => {
   const quemFala = [comATela(await quemEstaFalando(req), lerTela(req.body?.tela)), vivo].filter(Boolean).join("\n\n");
   const desativadas = await ferramentasForaDoAlcance(req);
   if (comando) desativadas.push(...CATALOGO.filter((f) => f.nivel !== "leitura").map((f) => f.nome));
+  const origem: { v: "empresa" | "plataforma" | null } = { v: null };
   const r = await conversar({
-    ownerId: oid, chaves, preferido: preferidoDoCorpo(req.body?.provedor),
+    ownerId: oid, chaves, preferido: preferidoDoCerebro(efetivo, req.body?.provedor), origem, chaveDaEmpresa: !!efetivo && efetivo !== "joe",
     operador: req.user?.name ?? "Usuário", alcance: alc, quemFala,
     usuarioId: req.user?.userId ?? null, desativadas,
     mensagem, historico, modo: MODO, voz: porVoz, avisos,
   });
   if (r.estado === "erro") { res.status(502).json({ error: r.texto }); return; }
-  if (!propria && !automatico) await contarPerguntaDeIa(oid).catch(() => undefined);
+  // A franquia conta quando quem respondeu foi a IA do JOE (escolhida, ou de reserva da conta da empresa).
+  if ((origem.v === "plataforma" || (origem.v === null && !propria)) && !automatico) await contarPerguntaDeIa(oid).catch(() => undefined);
   // A fala (o que vai para o alto-falante) vai sempre: curta e sem marcação, também
   // quando a pessoa digitou e está com o som ligado. A resposta inteira fica na tela.
   const corpo = r.estado === "pronto" ? { ...r, fala: falaDoTexto(r.texto) } : r;
   res.json(avisos.length ? { ...corpo, avisos } : corpo);
+});
+
+// ── A conversa por voz ao vivo (Gemini Live) ────────────────────────────
+// O navegador fala direto com o Google por um token efêmero (a chave nunca sai do servidor); as ferramentas, só de
+// leitura, rodam aqui com o alcance de quem fala; o uso volta para a carteira e a tabela por provedor.
+type SessaoDeVoz = { oid: number; uid: number | null; origem: "empresa" | "plataforma"; modelo: string; fim: number; uso: number; desativadas: string[] };
+const sessoesDeVoz = new Map<string, SessaoDeVoz>();
+const TOKENS_MINIMOS_DA_CONVERSA = 4000; // uma conversa: o mínimo que uma ligação da IA do JOE desconta
+
+router.post("/agente/voz/sessao", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const ia = await iaDoCerebro(req);
+  const modelo = (process.env.IA_MODELO_AO_VIVO ?? "").trim() || MODELO_AO_VIVO_PADRAO;
+  // O Live é do Gemini: com o Gemini da empresa, vai pela chave dela; com outro cérebro (ou a IA do JOE), pela IA do JOE.
+  const daEmpresa = ia.efetivo === "google" && (ia.chaves.gemini ?? "").trim();
+  const joe = ia.opcoes.find((o) => o.id === "joe");
+  let chave: string, origem: "empresa" | "plataforma", aviso: string | null = null;
+  if (daEmpresa) { chave = String(ia.chaves.gemini).trim(); origem = "empresa"; }
+  else {
+    if (!joe?.escolhivel) { res.status(402).json({ error: `A conversa ao vivo usa o Gemini. ${joe?.detalhe ?? ""} Ou conecte uma chave do Google em Minha IA.`.trim(), caminho: "minha-ia" }); return; }
+    chave = chavePrincipalGeminiDaPlataforma() || (process.env.GEMINI_API_KEY ?? "").trim();
+    origem = "plataforma";
+    if (ia.efetivo && ia.efetivo !== "joe") aviso = `A conversa ao vivo usa o Gemini: com o ${NOME_DO_CEREBRO[ia.efetivo]} escolhido, ela vai pela IA do JOE e desconta da franquia.`;
+  }
+  if (!chave) { res.status(503).json({ error: "A conversa ao vivo ainda não está configurada no servidor." }); return; }
+  // O token: primeiro na v1beta (a da documentação); se o Google recusar o pedido (400/404), tenta a v1alpha. A
+  // conexão usa a mesma versão do token. O erro do Google vai para o log (sem a chave) e para a tela, resumido.
+  let end = enderecosAoVivo(), token: string | null = null, status = 0, detalhe = "";
+  for (const versao of ["v1beta", "v1alpha"] as const) {
+    end = enderecosAoVivo(process.env, versao);
+    try {
+      const r = await fetch(end.token, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": chave }, body: JSON.stringify(corpoDoToken(modelo)), signal: AbortSignal.timeout(15_000) });
+      status = r.status;
+      const j = (await r.json().catch(() => null)) as { name?: string; error?: { message?: string; status?: string } } | null;
+      if (r.ok && j?.name) { token = j.name; break; }
+      detalhe = String(j?.error?.message ?? j?.error?.status ?? "").replace(/AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9._-]{10,}/g, "[chave]").slice(0, 300);
+    } catch (e) { status = 0; detalhe = (e as Error)?.name ?? "erro de rede"; }
+    req.log?.warn({ versao, status, detalhe }, `[voz ao vivo] o Google não criou o token (${versao}): HTTP ${status} ${detalhe}`);
+    if (status !== 400 && status !== 404) break;
+  }
+  if (!token) {
+    const msg = status === 401 || status === 403 ? "O Google recusou a chave para a conversa ao vivo. Confira em Minha IA."
+      : status === 429 ? "O Google pediu para esperar (limite). Tente de novo em instantes."
+      : `Não consegui abrir a conversa ao vivo com o Google agora (HTTP ${status || "sem resposta"}${detalhe ? `: ${detalhe}` : ""}).`;
+    anotarIa({ provedor: "gemini", modelo, origem, ok: false, erro: `Live: HTTP ${status} ${detalhe}` });
+    res.status(502).json({ error: msg }); return;
+  }
+  req.log?.info({ origem, modelo }, "[voz ao vivo] conversa aberta");
+  const alc = alcance(req);
+  const vivo = await carregarContextoVivo(oid, alc).then(textoDoContextoVivo).catch(() => "");
+  const quemFala = [comATela(await quemEstaFalando(req), lerTela(req.body?.tela)), vivo].filter(Boolean).join("\n\n");
+  const desativadas = await ferramentasForaDoAlcance(req);
+  const ferramentas = FERRAMENTAS.filter((f) => f.nivel === "leitura" && !desativadas.includes(f.nome))
+    .map((f) => ({ name: f.nome, description: f.descricao, parameters: limparEsquemaGemini(f.parametros) }));
+  const id = randomUUID();
+  sessoesDeVoz.set(id, { oid, uid: req.user?.userId ?? null, origem, modelo, fim: Date.now() + (MINUTOS_DO_TOKEN + 2) * 60_000, uso: 0, desativadas });
+  // A IA do JOE desconta ao menos uma conversa por ligação, mesmo se o navegador não mandar o uso (a ligação caiu).
+  const sessao = sessoesDeVoz.get(id)!;
+  setTimeout(() => {
+    const s0 = sessoesDeVoz.get(id);
+    if (s0 && s0.origem === "plataforma" && s0.uso < TOKENS_MINIMOS_DA_CONVERSA) anotarIa({ provedor: "gemini", modelo, origem, tokens: { entrada: TOKENS_MINIMOS_DA_CONVERSA - s0.uso, saida: 0 }, ok: true });
+    sessoesDeVoz.delete(id);
+  }, (MINUTOS_DO_TOKEN + 2) * 60_000).unref?.();
+  void sessao;
+  if (origem === "plataforma") await contarPerguntaDeIa(oid).catch(() => undefined);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    sessao: id, ws: `${end.ws}?access_token=${encodeURIComponent(token)}`, origem, aviso,
+    setup: setupDaConversa({ modelo, voz: (process.env.VOZ_AO_VIVO ?? "").trim() || VOZ_AO_VIVO_PADRAO, instrucao: promptDaVozAoVivo(quemFala), ferramentas }),
+  });
+});
+
+router.post("/agente/voz/ferramenta", async (req, res): Promise<void> => {
+  const s0 = sessoesDeVoz.get(String(req.body?.sessao ?? ""));
+  if (!s0 || s0.oid !== ownerId(req) || s0.uid !== (req.user?.userId ?? null) || s0.fim < Date.now()) { res.status(404).json({ error: "Conversa encerrada." }); return; }
+  const f = acharFerramenta(String(req.body?.nome ?? ""));
+  // Só leitura na conversa ao vivo (o que muda dado ou sai para o cliente é no JOE AI escrito, com o "Enviar").
+  if (!f || f.nivel !== "leitura" || s0.desativadas.includes(f.nome)) { res.json({ error: "Isso não está disponível na conversa ao vivo." }); return; }
+  const recurso = RECURSO_DA_FERRAMENTA[f.nome];
+  if (recurso && !(await empresaTemRecurso(s0.oid, recurso).catch(() => false))) { res.json({ error: "O plano desta empresa não inclui isso." }); return; }
+  try {
+    const args = req.body?.args && typeof req.body.args === "object" ? (req.body.args as Record<string, unknown>) : {};
+    const saida = await f.executar(s0.oid, args, { operador: req.user?.name ?? "Usuário", alcance: alcance(req), usuarioId: req.user?.userId ?? null });
+    res.json({ result: saida });
+  } catch { res.json({ error: "Não consegui ler isso agora." }); }
+});
+
+router.post("/agente/voz/uso", async (req, res): Promise<void> => {
+  const s0 = sessoesDeVoz.get(String(req.body?.sessao ?? ""));
+  if (!s0 || s0.oid !== ownerId(req) || s0.uid !== (req.user?.userId ?? null)) { res.status(404).json({ error: "Conversa encerrada." }); return; }
+  if (typeof req.body?.erro === "string" && req.body.erro) req.log?.warn({ erro: req.body.erro.slice(0, 300) }, `[voz ao vivo] o Google fechou a conversa: ${req.body.erro.slice(0, 300)}`);
+  // O navegador manda o total acumulado da ligação; aqui entra só o que ainda não foi lançado.
+  const t = tokensDoUso(req.body);
+  const total = t.entrada + t.saida, novo = Math.max(0, total - s0.uso);
+  if (novo > 0) {
+    const fr = total ? novo / total : 0;
+    anotarIa({ provedor: "gemini", modelo: s0.modelo, origem: s0.origem, tokens: { entrada: Math.round(t.entrada * fr), saida: novo - Math.round(t.entrada * fr) }, ok: true });
+    s0.uso = total;
+  }
+  if (req.body?.fim === true) {
+    if (s0.origem === "plataforma" && s0.uso < TOKENS_MINIMOS_DA_CONVERSA) anotarIa({ provedor: "gemini", modelo: s0.modelo, origem: s0.origem, tokens: { entrada: TOKENS_MINIMOS_DA_CONVERSA - s0.uso, saida: 0 }, ok: true });
+    sessoesDeVoz.delete(String(req.body.sessao));
+  }
+  res.json({ ok: true });
 });
 
 // A análise de um negócio por voz terminou ("Fechar e concluir" na ficha): as
@@ -265,7 +450,7 @@ router.post("/agente/analise/concluir", async (req, res): Promise<void> => {
 
 router.post("/agente/confirmar", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  const { chaves, plataforma } = await iaDaEmpresa(oid);
+  const { chaves, plataforma, efetivo, propria: propriaC } = await iaDoCerebro(req, req.body?.cerebro);
   if (provedoresDisponiveis(chaves).length === 0) { if (plataforma) res.status(400).json(SEM_CHAVE); else res.status(402).json(SEM_CONTA); return; }
 
   const pendenciaId = typeof req.body?.pendencia_id === "string" ? req.body.pendencia_id : "";
@@ -276,13 +461,15 @@ router.post("/agente/confirmar", async (req, res): Promise<void> => {
   const aprovado = req.body?.aprovado === true;
 
   const avisos: string[] = [];
+  const origemC: { v: "empresa" | "plataforma" | null } = { v: null };
   const r = await responderConfirmacao({
-    ownerId: oid, chaves, preferido: preferidoDoCorpo(req.body?.provedor),
+    ownerId: oid, chaves, preferido: preferidoDoCerebro(efetivo, req.body?.provedor),
     operador: req.user?.name ?? "Usuário", alcance: alcance(req), quemFala: comATela(await quemEstaFalando(req), lerTela(req.body?.tela)),
     usuarioId: req.user?.userId ?? null, desativadas: await ferramentasForaDoAlcance(req),
-    pendenciaId, aprovado, modo: MODO, avisos,
+    pendenciaId, aprovado, modo: MODO, avisos, origem: origemC, chaveDaEmpresa: !!efetivo && efetivo !== "joe",
   });
   if (r.estado === "erro") { res.status(400).json({ error: r.texto }); return; }
+  if (origemC.v === "plataforma" && propriaC) await contarPerguntaDeIa(oid).catch(() => undefined);
   res.json(avisos.length ? { ...r, avisos } : r);
 });
 

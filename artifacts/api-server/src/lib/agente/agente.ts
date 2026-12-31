@@ -70,7 +70,7 @@ import {
   type Plano,
   type Tentativa,
 } from "./revezamento";
-import { AvisoDaPergunta, mensagemDePrazo, problemasDasTentativas, problemasGuardados, type Problema } from "./avisos";
+import { AvisoDaPergunta, mensagemDePrazo, quedasDasTentativas, problemasGuardados, type Problema } from "./avisos";
 import { empresaTemRecurso } from "../plano";
 import { RECURSOS, type Recurso } from "../plano-regras";
 import {
@@ -236,6 +236,17 @@ O QUE VOCÊ NÃO FAZ
  * Sem identidade (rota interna, teste), o prompt sai exatamente como era
  * antes: nenhum comportamento novo sem informação nova.
  */
+/** A instrução da conversa por voz ao vivo: a mesma do JOE AI, com o modo voz e quem fala (o contexto vivo junto). */
+export function promptDaVozAoVivo(quemFala?: string | null): string {
+  return [PROMPT, instrucoesDeVoz(), CONVERSA_AO_VIVO, (quemFala ?? "").trim() ? `QUEM ESTÁ FALANDO AGORA\n${quemFala!.trim()}` : ""].filter(Boolean).join("\n\n");
+}
+const CONVERSA_AO_VIVO = `CONVERSA AO VIVO
+É uma ligação: a pessoa ouve você em tempo real e pode interromper a qualquer momento. Fale como gente
+conversando — frases curtas, naturais, sem ler relatório. Se for buscar um dado, diga antes algo curto
+("deixa eu ver aqui") e chame a ferramenta. Se a pessoa interromper, pare e responda ao que ela disse.
+Nesta conversa você só lê e mostra (ferramentas de leitura e abrir_tela): para mover, anotar, mandar
+mensagem ou marcar reunião, diga que é pelo JOE AI escrito, onde há o botão de confirmar.`;
+
 function montarPrompt(quemFala?: string | null): string {
   const q = (quemFala ?? "").trim();
   return q ? `${PROMPT}\n\nQUEM ESTÁ FALANDO AGORA\n${q}` : PROMPT;
@@ -558,7 +569,7 @@ async function chamarComRevezamento(
   semFerramentas = false,
 ): Promise<{
   blocos: Bloco[]; parouPorFerramenta: boolean; motivoDeParada?: string; provedor: Provedor; modelo: string;
-  rotuloChave: Plano["rotuloChave"]; problemas: Problema[];
+  rotuloChave: Plano["rotuloChave"]; problemas: Problema[]; origem: "empresa" | "plataforma";
 }> {
   const planos = planosPara(fila, chaves);
   // O que a fila vai pular calada (sem crédito, cota do dia, chave recusada): vira aviso na tela.
@@ -593,7 +604,7 @@ async function chamarComRevezamento(
   }
   return {
     ...resultado, provedor: plano.provedor as Provedor, modelo: plano.modelo, rotuloChave: plano.rotuloChave,
-    problemas: [...guardados, ...problemasDasTentativas(tentativas)],
+    problemas: [...guardados, ...quedasDasTentativas(tentativas)], origem: origemDaChave(plano.chave),
   };
 }
 
@@ -629,6 +640,10 @@ export async function conversar(opts: {
   avisos?: string[];
   /** O que já foi feito antes desta chamada (a ação aprovada): para o "já fiz" de um erro. */
   feitos?: string[];
+  /** Recebe de quem era a chave que respondeu por último (a franquia conta só na da plataforma). */
+  origem?: { v: "empresa" | "plataforma" | null };
+  /** O cérebro é a conta da empresa: se a plataforma responder, foi a IA do JOE de reserva (o aviso diz). */
+  chaveDaEmpresa?: boolean;
 }): Promise<Resposta> {
   const fila = ordemDeTentativa(opts.chaves, opts.preferido);
   // A voz entra no fim do prompt, junto de quem está falando (o trecho mais específico).
@@ -685,7 +700,9 @@ export async function conversar(opts: {
       parouPorFerramenta = r.parouPorFerramenta;
       motivoDeParada = r.motivoDeParada;
       provedor = r.provedor;
-      aviso.registrar(r.problemas, { provedor: r.provedor, rotuloChave: r.rotuloChave }); refazerAvisos();
+      aviso.registrar(r.problemas, { provedor: r.provedor, rotuloChave: r.rotuloChave, doJoe: r.origem === "plataforma" && opts.chaveDaEmpresa === true });
+      refazerAvisos();
+      if (opts.origem) opts.origem.v = r.origem;
     } catch (err) {
       const tentativas = (err as ErroRevezado)?.tentativas ?? [];
       logger.error(
@@ -802,7 +819,7 @@ export async function conversar(opts: {
 }
 
 /** Issue #9: as ferramentas do JOE que usam um módulo do plano. */
-const RECURSO_DA_FERRAMENTA: Readonly<Record<string, Recurso>> = {
+export const RECURSO_DA_FERRAMENTA: Readonly<Record<string, Recurso>> = {
   criar_proposta: "propostas", enviar_whatsapp: "whatsapp",
   ler_emails: "caixa", ler_email: "caixa", enviar_email: "caixa", resumo_financeiro: "financeiro",
 };
@@ -861,6 +878,8 @@ export async function responderConfirmacao(opts: {
   desativadas?: readonly string[];
   usuarioId?: number | null;
   avisos?: string[];
+  origem?: { v: "empresa" | "plataforma" | null };
+  chaveDaEmpresa?: boolean;
 }): Promise<Resposta> {
   const p = pegarPendencia(opts.pendenciaId, opts.ownerId);
   if (!p) {
@@ -909,7 +928,7 @@ export async function responderConfirmacao(opts: {
     ownerId: opts.ownerId, chaves: opts.chaves, preferido: opts.preferido, operador: opts.operador,
     alcance: opts.alcance, quemFala: opts.quemFala, usuarioId: opts.usuarioId,
     historico: [...p.historico, { role: "user", content: resultados }],
-    modo: opts.modo, desativadas: opts.desativadas, avisos: opts.avisos, feitos: acoes,
+    modo: opts.modo, desativadas: opts.desativadas, avisos: opts.avisos, feitos: acoes, origem: opts.origem, chaveDaEmpresa: opts.chaveDaEmpresa,
   });
   if (seguinte.estado !== "erro") seguinte.acoes = [...acoes, ...seguinte.acoes];
   return seguinte;

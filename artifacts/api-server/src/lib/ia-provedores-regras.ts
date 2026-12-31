@@ -205,3 +205,31 @@ export function consumoConciliado(linhas: ReturnType<typeof consumoPorProvedor>,
   if (falta > 0) r.push({ provedor: "joe", origem: "plataforma", chamadas: 0, falhas: 0, entrada: 0, saida: 0, modelos: [], conversas: falta, sem_detalhe: true });
   return r;
 }
+
+/**
+ * Seletor de cérebro e consumo: o topo da Minha IA, a tabela por provedor e o rodapé do JOE AI fecham entre si,
+ * pelos TOKENS (a mesma moeda da carteira), não por conversas arredondadas linha a linha.
+ *  · IA do JOE: a carteira (consumido no ciclo) é a verdade. A linha "sem detalhe" é o que a carteira tem além do
+ *    registro por provedor — o uso de antes do registro (29/12). Como as duas crescem juntas a cada resposta da IA do
+ *    JOE, essa linha não muda de valor sozinha.
+ *  · As conversas de cada lado somam exatamente o total (o arredondamento para cima é feito uma vez, no total, e
+ *    distribuído pelas maiores sobras).
+ */
+export function consumoFechado(linhas: ReturnType<typeof consumoPorProvedor>, tokensDoJoeNoCiclo: number): LinhaConciliada[] {
+  const tok = (l: { entrada: number; saida: number }) => Math.max(0, l.entrada + l.saida);
+  const distribuir = (itens: LinhaConciliada[], total: number) => {
+    const alvo = Math.ceil(total / 4000);
+    const base = itens.map((l) => Math.floor(tok(l) / 4000));
+    let resto = alvo - base.reduce((s, n) => s + n, 0);
+    const ordem = itens.map((l, i) => ({ i, sobra: tok(l) / 4000 - base[i]! })).sort((a, b) => b.sobra - a.sobra);
+    for (const o of ordem) { if (resto <= 0) break; if (o.sobra > 0) { base[o.i]!++; resto--; } }
+    return itens.map((l, i) => ({ ...l, conversas: base[i]! }));
+  };
+  const doJoe: LinhaConciliada[] = linhas.filter((l) => l.origem === "plataforma").map((l) => ({ ...l }));
+  const daEmpresa: LinhaConciliada[] = linhas.filter((l) => l.origem !== "plataforma").map((l) => ({ ...l }));
+  const registrado = doJoe.reduce((s, l) => s + tok(l), 0);
+  const antes = Math.max(0, Math.floor(tokensDoJoeNoCiclo || 0) - registrado);
+  if (antes > 0) doJoe.push({ provedor: "joe", origem: "plataforma", chamadas: 0, falhas: 0, entrada: antes, saida: 0, modelos: [], conversas: 0, sem_detalhe: true });
+  const totalJoe = Math.max(registrado + antes, Math.floor(tokensDoJoeNoCiclo || 0));
+  return [...distribuir(daEmpresa, daEmpresa.reduce((s, l) => s + tok(l), 0)), ...distribuir(doJoe, totalJoe)];
+}

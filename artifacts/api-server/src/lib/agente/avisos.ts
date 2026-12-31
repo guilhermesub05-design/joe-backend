@@ -17,7 +17,7 @@ export type Problema = {
   gratuito?: boolean;
 };
 
-export type QuemRespondeu = { provedor: string; rotuloChave: Plano["rotuloChave"] };
+export type QuemRespondeu = { provedor: string; rotuloChave: Plano["rotuloChave"]; /** A IA do JOE de reserva da conta da empresa. */ doJoe?: boolean };
 
 /** Os planos que a fila vai pular agora por castigo definitivo — olhado antes de a pergunta começar. */
 export function problemasGuardados(planos: readonly Plano[], d: Descansos): Problema[] {
@@ -33,6 +33,13 @@ export function problemasGuardados(planos: readonly Plano[], d: Descansos): Prob
 export function problemasDasTentativas(tentativas: readonly Tentativa[]): Problema[] {
   return tentativas
     .filter((t) => DEFINITIVAS.has(t.falha.tipo))
+    .map((t) => ({ provedor: t.plano.provedor, rotuloChave: t.plano.rotuloChave, tipo: t.falha.tipo, gratuito: t.falha.gratuito }));
+}
+
+/** Validação do Jarvis 1: toda queda do cérebro que entra no aviso único (sobrecarga e prazo também, não só as definitivas). */
+export function quedasDasTentativas(tentativas: readonly Tentativa[]): Problema[] {
+  return tentativas
+    .filter((t) => t.falha.tipo !== "modelo" && t.falha.tipo !== "requisicao")
     .map((t) => ({ provedor: t.plano.provedor, rotuloChave: t.plano.rotuloChave, tipo: t.falha.tipo, gratuito: t.falha.gratuito }));
 }
 
@@ -111,13 +118,14 @@ export class AvisoDaPergunta {
   texto(nomes: Readonly<Record<string, string>>): string[] {
     if (this.falhou || !this.quem) return [];
     const q = this.quem;
-    const caidos = this.problemas.filter((p) => !(p.provedor === q.provedor && p.rotuloChave === q.rotuloChave) && motivoDaQueda(p));
+    const caidos = this.problemas.filter((p) => !(p.provedor === q.provedor && p.rotuloChave === q.rotuloChave && !q.doJoe) && motivoDaQueda(p));
     if (!caidos.length) return [];
     const p = caidos[0]!;
     const nome = nomes[p.provedor] ?? p.provedor;
-    const mesmo = p.provedor === q.provedor;
+    const mesmo = p.provedor === q.provedor && !q.doJoe;
     const quemCaiu = mesmo ? `A chave ${p.rotuloChave} da ${nome}` : `A ${nome}`;
-    const quemRespondeu = mesmo ? `a chave ${q.rotuloChave} da ${nome}` : `a ${nomes[q.provedor] ?? q.provedor}`;
+    const quemRespondeu = q.doJoe ? "a IA do JOE (esta resposta desconta 1 conversa da franquia; a sua escolha continua a mesma)"
+      : mesmo ? `a chave ${q.rotuloChave} da ${nome}` : `a ${nomes[q.provedor] ?? q.provedor}`;
     return [`${quemCaiu} ${motivoDaQueda(p)}. Quem respondeu foi ${quemRespondeu}.`];
   }
 }

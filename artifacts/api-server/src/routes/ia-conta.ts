@@ -21,7 +21,8 @@ import {
   novoNumeroUnico, urlDaAutorizacao, verificadorDoPedido,
 } from "../lib/ia-conta-regras";
 import { ErroDaConexao, desconectarContaDaEmpresa, enderecosDaOpenRouter, salvarChaveDaEmpresa, situacaoDaContaDeIa, testarChaveDeIa, trocarCodigoPelaChave } from "../lib/ia-conta";
-import { catalogoParaTela, consumoConciliado, REGISTRO_POR_PROVEDOR_DESDE, consumoPorProvedor, type LinhaDeConsumo } from "../lib/ia-provedores-regras";
+import { catalogoParaTela, consumoFechado, REGISTRO_POR_PROVEDOR_DESDE, consumoPorProvedor, type LinhaDeConsumo } from "../lib/ia-provedores-regras";
+import { cerebroParaTela } from "./agente";
 import { carteiraDaEmpresa, carteiraParaTela } from "../lib/ia-carteira";
 import { pool } from "@workspace/db";
 import { gravarConsumoDasEmpresas } from "../lib/consumo-ia";
@@ -109,28 +110,35 @@ router.post("/ia/openrouter/conectar", async (req, res): Promise<void> => {
 function mesBr(agora = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(agora).slice(0, 7);
 }
-/** O consumo do mês por provedor (a tabela da Minha IA). O rodapé do JOE AI lê daqui também. */
+/**
+ * O consumo do mês por provedor, fechado com a carteira (consumoFechado): a tabela da Minha IA, o topo dela e o
+ * rodapé do JOE AI leem daqui — a mesma fonte, os mesmos números.
+ */
 export async function consumoDoMes(oid: number) {
   await gravarConsumoDasEmpresas().catch(() => undefined);
-  const r = await pool.query(`SELECT provedor, modelo, origem, chamadas, falhas, entrada::float AS entrada, saida::float AS saida FROM ia_consumo_provedor WHERE owner_id = $1 AND mes = $2`, [oid, mesBr()])
-    .then((x) => x.rows as LinhaDeConsumo[]).catch(() => [] as LinhaDeConsumo[]);
-  return consumoPorProvedor(r);
+  const [r, carteira] = await Promise.all([
+    pool.query(`SELECT provedor, modelo, origem, chamadas, falhas, entrada::float AS entrada, saida::float AS saida FROM ia_consumo_provedor WHERE owner_id = $1 AND mes = $2`, [oid, mesBr()])
+      .then((x) => x.rows as LinhaDeConsumo[]).catch(() => [] as LinhaDeConsumo[]),
+    carteiraDaEmpresa(oid).then(carteiraParaTela).catch(() => null),
+  ]);
+  return { carteira, linhas: consumoFechado(consumoPorProvedor(r), Number(carteira?.consumido_ciclo ?? 0)) };
+}
+/** As conversas de cada lado, somadas da tabela (o rodapé e o topo mostram estes números). */
+export function totaisDoConsumo(linhas: readonly { origem: string; conversas: number; chamadas: number }[]) {
+  const soma = (o: (l: { origem: string }) => boolean) => linhas.filter(o).reduce((a, l) => ({ conversas: a.conversas + l.conversas, chamadas: a.chamadas + l.chamadas }), { conversas: 0, chamadas: 0 });
+  return { empresa: soma((l) => l.origem !== "plataforma"), joe: soma((l) => l.origem === "plataforma") };
 }
 
 router.get("/ia/minha", async (req, res): Promise<void> => {
   const oid = ownerId(req);
-  // O que está na fila de gravação entra antes (a tela mostra o consumo até agora, não o do último minuto).
-  await gravarConsumoDasEmpresas().catch(() => undefined);
-  const [conta, carteira, consumo] = await Promise.all([
-    contaParaTela(req),
-    carteiraDaEmpresa(oid).then(carteiraParaTela).catch(() => null),
-    pool.query(`SELECT provedor, modelo, origem, chamadas, falhas, entrada::float AS entrada, saida::float AS saida FROM ia_consumo_provedor WHERE owner_id = $1 AND mes = $2`, [oid, mesBr()])
-      .then((r) => r.rows as LinhaDeConsumo[]).catch(() => [] as LinhaDeConsumo[]),
+  const [conta, { carteira, linhas }, cerebro] = await Promise.all([
+    contaParaTela(req), consumoDoMes(oid),
+    // O cérebro que está valendo para quem abre a tela (o mesmo do seletor e do rodapé do JOE AI).
+    cerebroParaTela(req).catch(() => null),
   ]);
   res.setHeader("Cache-Control", "no-store");
   res.json({ conta, carteira, provedores: catalogoParaTela(), mes: mesBr(), registro_desde: REGISTRO_POR_PROVEDOR_DESDE,
-    // Validação da 129: a tabela fecha com as conversas do topo (o uso antes do registro por provedor vira uma linha).
-    consumo: consumoConciliado(consumoPorProvedor(consumo), (carteira as { conversas?: { usadas?: number } } | null)?.conversas?.usadas ?? 0) });
+    cerebro, consumo: linhas, totais: totaisDoConsumo(linhas) });
 });
 router.post("/ia/chave/testar", async (req, res): Promise<void> => {
   if (!podeConectar(req)) { res.status(403).json({ error: "Quem conecta a conta de IA é o diretor da empresa." }); return; }
