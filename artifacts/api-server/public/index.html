@@ -5655,6 +5655,9 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <button id="joe-mute-btn" class="joe-send" onclick="joeToggleMute()" title="Ativar/desativar a voz do JOE" style="background:#2a2a35;color:#22d3ee">
         <i class="fa-solid fa-volume-high"></i>
       </button>
+      <button id="joe-ao-vivo" class="joe-send" onclick="joeAoVivo()" title="Conversar ao vivo com o JOE (como numa ligação: fale normalmente e interrompa quando quiser)" style="background:#2a2a35;color:#34d399">
+        <i class="fa-solid fa-headset"></i>
+      </button>
       <button id="joe-mic" class="joe-send" onclick="joeListen()" title="Falar com o JOE (mão-livre — clique de novo pra parar)">
         <i class="fa-solid fa-microphone"></i>
       </button>
@@ -24627,6 +24630,94 @@ async function loadB2bAi(){
   baiUpdateAlvo();
   joeProactiveBrief();
 }
+
+// ── A conversa por voz ao vivo (Gemini Live) ──────────────────────────────
+// Como numa ligação: o microfone fica aberto, o JOE responde em menos de um segundo e para de falar quando você
+// interrompe. O navegador fala direto com o Google (token efêmero do servidor); as ferramentas, só de leitura,
+// rodam no servidor com o seu acesso; o uso volta para a carteira (IA do JOE) ou para a conta da empresa.
+window.JOE_AO_VIVO={ativo:false};
+(function(){
+  const AV=window.JOE_AO_VIVO;
+  const b64=(buf)=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+  const linha=(quem,txt)=>{const term=document.getElementById('joe-term'),wrap=document.getElementById('joe-term-wrap');if(!term)return null;if(wrap)wrap.style.display='block';
+    const sp=document.createElement('span');sp.className='joe-av-'+quem;sp.style.display='block';sp.style.margin='4px 0';if(quem==='eu')sp.style.color='var(--text-muted)';sp.textContent=(quem==='eu'?'> ':'')+txt;term.appendChild(sp);if(wrap)wrap.scrollTop=wrap.scrollHeight;return sp;};
+  function botao(){const bt=document.getElementById('joe-ao-vivo');if(!bt)return;bt.style.background=AV.ativo?'#065f46':'#2a2a35';bt.title=AV.ativo?'Encerrar a conversa ao vivo':'Conversar ao vivo com o JOE (como numa ligação: fale normalmente e interrompa quando quiser)';}
+  function pararAudio(){(AV.fontes||[]).forEach(f=>{try{f.stop();}catch(_){}});AV.fontes=[];AV.fila=0;}
+  function tocar(base){
+    if(!AV.out)return;const bin=atob(base),n=bin.length>>1,f=new Float32Array(n);
+    for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768;}
+    const buf=AV.out.createBuffer(1,n,24000);buf.copyToChannel(f,0);
+    const src=AV.out.createBufferSource();src.buffer=buf;src.connect(AV.out.destination);
+    const ini=Math.max(AV.out.currentTime+0.02,AV.fila||0);src.start(ini);AV.fila=ini+buf.duration;
+    AV.tocados=(AV.tocados||0)+1;AV.fontes.push(src);src.onended=()=>{AV.fontes=AV.fontes.filter(x=>x!==src);if(!AV.fontes.length&&typeof joeState==='function')joeState('idle');};
+    if(typeof joeState==='function')joeState('speaking');
+  }
+  async function microfone(){
+    AV.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+    AV.inp=new AudioContext({sampleRate:16000});
+    const mod=URL.createObjectURL(new Blob([`class P extends AudioWorkletProcessor{constructor(){super();this.b=[];}process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++)this.b.push(c[k]);if(this.b.length>=640){this.port.postMessage(new Float32Array(this.b));this.b=[];}}return true;}}registerProcessor('joe-av',P);`],{type:'application/javascript'}));
+    await AV.inp.audioWorklet.addModule(mod);
+    const src=AV.inp.createMediaStreamSource(AV.stream),no=new AudioWorkletNode(AV.inp,'joe-av');
+    no.port.onmessage=(e)=>{if(!AV.ws||AV.ws.readyState!==1)return;const f=e.data,pcm=new Int16Array(f.length);for(let i=0;i<f.length;i++){const x=Math.max(-1,Math.min(1,f[i]));pcm[i]=x<0?x*0x8000:x*0x7fff;}
+      AV.ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(pcm.buffer),mimeType:'audio/pcm;rate=16000'}}}));};
+    src.connect(no);AV.no=no;
+  }
+  function uso(u){
+    if(!u)return;const t={entrada:Number(u.promptTokenCount||0),saida:Number(u.responseTokenCount||0)+Number(u.thoughtsTokenCount||0)};
+    // O Live pode mandar o total da ligação ou o de cada vez: soma quando o número volta a ser menor.
+    const tot=t.entrada+t.saida,ult=AV.ultimo||{entrada:0,saida:0};
+    if(tot>=ult.entrada+ult.saida&&AV.acumula!==true){AV.uso={entrada:t.entrada,saida:t.saida};}else{AV.acumula=true;AV.uso={entrada:(AV.uso||{entrada:0}).entrada+t.entrada,saida:(AV.uso||{saida:0}).saida+t.saida};}
+    AV.ultimo=t;
+    clearTimeout(AV.tUso);AV.tUso=setTimeout(()=>enviarUso(false),3000);
+  }
+  function enviarUso(fim){if(!AV.sessao)return;const u=AV.uso||{entrada:0,saida:0};return api('POST','/api/agente/voz/uso',{sessao:AV.sessao,entrada:u.entrada,saida:u.saida,fim:!!fim}).catch(()=>{});}
+  async function ferramenta(fc){
+    const r=await api('POST','/api/agente/voz/ferramenta',{sessao:AV.sessao,nome:fc.name,args:fc.args||{}}).catch(()=>null);
+    const res=r&&!r.error?{result:r.result}:{error:(r&&r.error)||'Falhou.'};
+    if(r&&r.result&&r.result.comando&&typeof window.joeExecutarComandos==='function')window.joeExecutarComandos([r.result.comando]);
+    return {id:fc.id,name:fc.name,response:res};
+  }
+  async function mensagem(e){
+    let m;try{m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());}catch(_){return;}
+    if(m.setupComplete){if(!AV.no){try{await microfone();}catch(_){linha('joe','Não consegui abrir o microfone. Libere o microfone no navegador e tente de novo.');window.joeAoVivo();return;}}if(typeof joeState==='function')joeState('idle');return;}
+    if(m.usageMetadata)uso(m.usageMetadata);
+    if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.newHandle)AV.retomar=m.sessionResumptionUpdate.newHandle;
+    if(m.goAway){AV.reabrir=true;try{AV.ws.close();}catch(_){}return;}
+    if(m.toolCall&&m.toolCall.functionCalls){const respostas=await Promise.all(m.toolCall.functionCalls.map(ferramenta));if(AV.ws&&AV.ws.readyState===1)AV.ws.send(JSON.stringify({toolResponse:{functionResponses:respostas}}));return;}
+    const sc=m.serverContent;if(!sc)return;
+    if(sc.interrupted){pararAudio();AV.falaJoe=null;}
+    if(sc.inputTranscription&&sc.inputTranscription.text){if(!AV.falaEu)AV.falaEu=linha('eu','');if(AV.falaEu)AV.falaEu.textContent+=sc.inputTranscription.text;AV.falaJoe=null;}
+    if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data)tocar(p.inlineData.data);}
+    if(sc.outputTranscription&&sc.outputTranscription.text){AV.falaEu=null;if(!AV.falaJoe)AV.falaJoe=linha('joe','');if(AV.falaJoe)AV.falaJoe.textContent+=sc.outputTranscription.text;}
+    if(sc.turnComplete){AV.falaJoe=null;AV.falaEu=null;}
+  }
+  function abrir(){
+    AV.ws=new WebSocket(AV.url);
+    AV.ws.onopen=()=>{const st=JSON.parse(JSON.stringify(AV.setup));if(AV.retomar)st.setup.sessionResumption={handle:AV.retomar};AV.ws.send(JSON.stringify(st));};
+    AV.ws.onmessage=mensagem;
+    AV.ws.onclose=()=>{if(AV.ativo&&AV.reabrir){AV.reabrir=false;abrir();return;}if(AV.ativo){linha('joe','A conversa ao vivo caiu.');window.joeAoVivo();}};
+  }
+  window.joeAoVivo=async function(){
+    if(AV.ativo){
+      AV.ativo=false;botao();clearTimeout(AV.tUso);
+      try{AV.ws&&AV.ws.close();}catch(_){}
+      try{AV.stream&&AV.stream.getTracks().forEach(t=>t.stop());}catch(_){}
+      try{AV.inp&&AV.inp.close();}catch(_){}pararAudio();try{AV.out&&AV.out.close();}catch(_){}
+      await enviarUso(true);Object.assign(AV,{ws:null,stream:null,inp:null,out:null,no:null,sessao:null,retomar:null,uso:null,ultimo:null,acumula:false});
+      if(typeof joeState==='function')joeState('idle');linha('joe','(conversa ao vivo encerrada)');
+      if(typeof window.joeAtualizarUsoIa==='function')window.joeAtualizarUsoIa();
+      return;
+    }
+    if(window.joeBusy){toast('O JOE ainda está respondendo — espere terminar.','info');return;}
+    if(typeof joeState==='function')joeState('processing');
+    const r=await api('POST','/api/agente/voz/sessao',{tela:(typeof telaAgora==='function'?telaAgora():undefined)});
+    if(!r||r.error){if(typeof joeState==='function')joeState('idle');toast((r&&r.error)||'Não consegui abrir a conversa ao vivo agora.','error');if(r&&r.caminho==='minha-ia')linha('joe',r.error);return;}
+    AV.out=new AudioContext({sampleRate:24000});AV.fontes=[];AV.fila=0;
+    Object.assign(AV,{ativo:true,sessao:r.sessao,setup:r.setup,url:r.ws,retomar:null,uso:{entrada:0,saida:0}});botao();
+    linha('joe','Conversa ao vivo aberta: pode falar. Toque no fone de novo para encerrar.'+(r.aviso?' '+r.aviso:''));
+    abrir();
+  };
+})();
 
 function joeState(s){
   const b=document.getElementById('joe-brain');if(!b)return;

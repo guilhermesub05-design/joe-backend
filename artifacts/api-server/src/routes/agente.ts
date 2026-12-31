@@ -1,4 +1,11 @@
 import { Router, type IRouter, type Request } from "express";
+import { randomUUID } from "node:crypto";
+import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
+import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
+import { limparEsquemaGemini } from "../lib/agente/provedores";
+import { anotarIa } from "../lib/consumo-ia";
+import { MODELO_AO_VIVO_PADRAO, VOZ_AO_VIVO_PADRAO, MINUTOS_DO_TOKEN, enderecosAoVivo, corpoDoToken, setupDaConversa, tokensDoUso } from "../lib/agente/voz-ao-vivo-regras";
+
 import { eq, desc } from "drizzle-orm";
 import { db, pool, settingsTable, sellersTable, usersTable, leadHistoryTable } from "@workspace/db";
 import { ownerId, isAdmin } from "../lib/tenant";
@@ -23,7 +30,7 @@ import { modeloDoCerebro } from "../lib/ia-cerebro-regras"; // melhorias-117: o 
 import { enderecoGemini } from "../lib/gemini-endereco";
 import { encaixarContaDaEmpresa } from "../lib/agente/provedores";
 import { opcoesDeCerebro, cerebroEmVigor, lerCerebro, PROVEDOR_DO_CEREBRO, NOME_DO_CEREBRO, type Cerebro, type OpcaoDeCerebro } from "../lib/agente/cerebro-regras";
-import { chaveReservaGeminiDaPlataforma } from "../lib/gemini";
+import { chaveReservaGeminiDaPlataforma, chavePrincipalGeminiDaPlataforma } from "../lib/gemini";
 import {
   provedoresDisponiveis,
   NOME_DO_PROVEDOR,
@@ -319,6 +326,102 @@ router.post("/agente/conversar", async (req, res): Promise<void> => {
   // quando a pessoa digitou e está com o som ligado. A resposta inteira fica na tela.
   const corpo = r.estado === "pronto" ? { ...r, fala: falaDoTexto(r.texto) } : r;
   res.json(avisos.length ? { ...corpo, avisos } : corpo);
+});
+
+// ── A conversa por voz ao vivo (Gemini Live) ────────────────────────────
+// O navegador fala direto com o Google por um token efêmero (a chave nunca sai do servidor); as ferramentas, só de
+// leitura, rodam aqui com o alcance de quem fala; o uso volta para a carteira e a tabela por provedor.
+type SessaoDeVoz = { oid: number; uid: number | null; origem: "empresa" | "plataforma"; modelo: string; fim: number; uso: number; desativadas: string[] };
+const sessoesDeVoz = new Map<string, SessaoDeVoz>();
+const TOKENS_MINIMOS_DA_CONVERSA = 4000; // uma conversa: o mínimo que uma ligação da IA do JOE desconta
+
+router.post("/agente/voz/sessao", async (req, res): Promise<void> => {
+  const oid = ownerId(req);
+  const ia = await iaDoCerebro(req);
+  const modelo = (process.env.IA_MODELO_AO_VIVO ?? "").trim() || MODELO_AO_VIVO_PADRAO;
+  // O Live é do Gemini: com o Gemini da empresa, vai pela chave dela; com outro cérebro (ou a IA do JOE), pela IA do JOE.
+  const daEmpresa = ia.efetivo === "google" && (ia.chaves.gemini ?? "").trim();
+  const joe = ia.opcoes.find((o) => o.id === "joe");
+  let chave: string, origem: "empresa" | "plataforma", aviso: string | null = null;
+  if (daEmpresa) { chave = String(ia.chaves.gemini).trim(); origem = "empresa"; }
+  else {
+    if (!joe?.escolhivel) { res.status(402).json({ error: `A conversa ao vivo usa o Gemini. ${joe?.detalhe ?? ""} Ou conecte uma chave do Google em Minha IA.`.trim(), caminho: "minha-ia" }); return; }
+    chave = chavePrincipalGeminiDaPlataforma() || (process.env.GEMINI_API_KEY ?? "").trim();
+    origem = "plataforma";
+    if (ia.efetivo && ia.efetivo !== "joe") aviso = `A conversa ao vivo usa o Gemini: com o ${NOME_DO_CEREBRO[ia.efetivo]} escolhido, ela vai pela IA do JOE e desconta da franquia.`;
+  }
+  if (!chave) { res.status(503).json({ error: "A conversa ao vivo ainda não está configurada no servidor." }); return; }
+  const end = enderecosAoVivo();
+  let token: string | null = null, status = 0;
+  try {
+    const r = await fetch(end.token, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": chave }, body: JSON.stringify(corpoDoToken(modelo)), signal: AbortSignal.timeout(15_000) });
+    status = r.status;
+    const j = (await r.json().catch(() => null)) as { name?: string } | null;
+    if (r.ok && j?.name) token = j.name;
+  } catch { status = 0; }
+  if (!token) {
+    const msg = status === 401 || status === 403 ? "O Google recusou a chave para a conversa ao vivo. Confira em Minha IA."
+      : status === 429 ? "O Google pediu para esperar (limite). Tente de novo em instantes."
+      : status === 404 ? "Esta chave do Google não tem acesso ao modelo de voz ao vivo."
+      : "Não consegui abrir a conversa ao vivo com o Google agora. Tente de novo em instantes.";
+    anotarIa({ provedor: "gemini", modelo, origem, ok: false, erro: `Live: HTTP ${status}` });
+    res.status(502).json({ error: msg }); return;
+  }
+  const alc = alcance(req);
+  const vivo = await carregarContextoVivo(oid, alc).then(textoDoContextoVivo).catch(() => "");
+  const quemFala = [comATela(await quemEstaFalando(req), lerTela(req.body?.tela)), vivo].filter(Boolean).join("\n\n");
+  const desativadas = await ferramentasForaDoAlcance(req);
+  const ferramentas = FERRAMENTAS.filter((f) => f.nivel === "leitura" && !desativadas.includes(f.nome))
+    .map((f) => ({ name: f.nome, description: f.descricao, parameters: limparEsquemaGemini(f.parametros) }));
+  const id = randomUUID();
+  sessoesDeVoz.set(id, { oid, uid: req.user?.userId ?? null, origem, modelo, fim: Date.now() + (MINUTOS_DO_TOKEN + 2) * 60_000, uso: 0, desativadas });
+  // A IA do JOE desconta ao menos uma conversa por ligação, mesmo se o navegador não mandar o uso (a ligação caiu).
+  const sessao = sessoesDeVoz.get(id)!;
+  setTimeout(() => {
+    const s0 = sessoesDeVoz.get(id);
+    if (s0 && s0.origem === "plataforma" && s0.uso < TOKENS_MINIMOS_DA_CONVERSA) anotarIa({ provedor: "gemini", modelo, origem, tokens: { entrada: TOKENS_MINIMOS_DA_CONVERSA - s0.uso, saida: 0 }, ok: true });
+    sessoesDeVoz.delete(id);
+  }, (MINUTOS_DO_TOKEN + 2) * 60_000).unref?.();
+  void sessao;
+  if (origem === "plataforma") await contarPerguntaDeIa(oid).catch(() => undefined);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    sessao: id, ws: `${end.ws}?access_token=${encodeURIComponent(token)}`, origem, aviso,
+    setup: setupDaConversa({ modelo, voz: (process.env.VOZ_AO_VIVO ?? "").trim() || VOZ_AO_VIVO_PADRAO, instrucao: promptDaVozAoVivo(quemFala), ferramentas }),
+  });
+});
+
+router.post("/agente/voz/ferramenta", async (req, res): Promise<void> => {
+  const s0 = sessoesDeVoz.get(String(req.body?.sessao ?? ""));
+  if (!s0 || s0.oid !== ownerId(req) || s0.uid !== (req.user?.userId ?? null) || s0.fim < Date.now()) { res.status(404).json({ error: "Conversa encerrada." }); return; }
+  const f = acharFerramenta(String(req.body?.nome ?? ""));
+  // Só leitura na conversa ao vivo (o que muda dado ou sai para o cliente é no JOE AI escrito, com o "Enviar").
+  if (!f || f.nivel !== "leitura" || s0.desativadas.includes(f.nome)) { res.json({ error: "Isso não está disponível na conversa ao vivo." }); return; }
+  const recurso = RECURSO_DA_FERRAMENTA[f.nome];
+  if (recurso && !(await empresaTemRecurso(s0.oid, recurso).catch(() => false))) { res.json({ error: "O plano desta empresa não inclui isso." }); return; }
+  try {
+    const args = req.body?.args && typeof req.body.args === "object" ? (req.body.args as Record<string, unknown>) : {};
+    const saida = await f.executar(s0.oid, args, { operador: req.user?.name ?? "Usuário", alcance: alcance(req), usuarioId: req.user?.userId ?? null });
+    res.json({ result: saida });
+  } catch { res.json({ error: "Não consegui ler isso agora." }); }
+});
+
+router.post("/agente/voz/uso", async (req, res): Promise<void> => {
+  const s0 = sessoesDeVoz.get(String(req.body?.sessao ?? ""));
+  if (!s0 || s0.oid !== ownerId(req) || s0.uid !== (req.user?.userId ?? null)) { res.status(404).json({ error: "Conversa encerrada." }); return; }
+  // O navegador manda o total acumulado da ligação; aqui entra só o que ainda não foi lançado.
+  const t = tokensDoUso(req.body);
+  const total = t.entrada + t.saida, novo = Math.max(0, total - s0.uso);
+  if (novo > 0) {
+    const fr = total ? novo / total : 0;
+    anotarIa({ provedor: "gemini", modelo: s0.modelo, origem: s0.origem, tokens: { entrada: Math.round(t.entrada * fr), saida: novo - Math.round(t.entrada * fr) }, ok: true });
+    s0.uso = total;
+  }
+  if (req.body?.fim === true) {
+    if (s0.origem === "plataforma" && s0.uso < TOKENS_MINIMOS_DA_CONVERSA) anotarIa({ provedor: "gemini", modelo: s0.modelo, origem: s0.origem, tokens: { entrada: TOKENS_MINIMOS_DA_CONVERSA - s0.uso, saida: 0 }, ok: true });
+    sessoesDeVoz.delete(String(req.body.sessao));
+  }
+  res.json({ ok: true });
 });
 
 // A análise de um negócio por voz terminou ("Fechar e concluir" na ficha): as

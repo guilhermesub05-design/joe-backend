@@ -236,6 +236,17 @@ O QUE VOCÊ NÃO FAZ
  * Sem identidade (rota interna, teste), o prompt sai exatamente como era
  * antes: nenhum comportamento novo sem informação nova.
  */
+/** A instrução da conversa por voz ao vivo: a mesma do JOE AI, com o modo voz e quem fala (o contexto vivo junto). */
+export function promptDaVozAoVivo(quemFala?: string | null): string {
+  return [PROMPT, instrucoesDeVoz(), CONVERSA_AO_VIVO, (quemFala ?? "").trim() ? `QUEM ESTÁ FALANDO AGORA\n${quemFala!.trim()}` : ""].filter(Boolean).join("\n\n");
+}
+const CONVERSA_AO_VIVO = `CONVERSA AO VIVO
+É uma ligação: a pessoa ouve você em tempo real e pode interromper a qualquer momento. Fale como gente
+conversando — frases curtas, naturais, sem ler relatório. Se for buscar um dado, diga antes algo curto
+("deixa eu ver aqui") e chame a ferramenta. Se a pessoa interromper, pare e responda ao que ela disse.
+Nesta conversa você só lê e mostra (ferramentas de leitura e abrir_tela): para mover, anotar, mandar
+mensagem ou marcar reunião, diga que é pelo JOE AI escrito, onde há o botão de confirmar.`;
+
 function montarPrompt(quemFala?: string | null): string {
   const q = (quemFala ?? "").trim();
   return q ? `${PROMPT}\n\nQUEM ESTÁ FALANDO AGORA\n${q}` : PROMPT;
@@ -808,7 +819,7 @@ export async function conversar(opts: {
 }
 
 /** Issue #9: as ferramentas do JOE que usam um módulo do plano. */
-const RECURSO_DA_FERRAMENTA: Readonly<Record<string, Recurso>> = {
+export const RECURSO_DA_FERRAMENTA: Readonly<Record<string, Recurso>> = {
   criar_proposta: "propostas", enviar_whatsapp: "whatsapp",
   ler_emails: "caixa", ler_email: "caixa", enviar_email: "caixa", resumo_financeiro: "financeiro",
 };

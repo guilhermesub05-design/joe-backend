@@ -125,6 +125,10 @@ export function cotaPrincipalGeminiEsgotadaHoje(): boolean {
  * A chave reserva da plataforma, para o Agente JOE usar do mesmo jeito que
  * este arquivo usa. Fica só no servidor: nenhuma rota devolve o valor.
  */
+/** A chave principal do Gemini da plataforma em vigor (a do ambiente ou a salva pela Matriz): a conversa ao vivo usa esta. */
+export function chavePrincipalGeminiDaPlataforma(): string {
+  return (primaryKey ?? "").trim();
+}
 export function chaveReservaGeminiDaPlataforma(): string {
   return fallbackKey;
 }
