@@ -1,5 +1,7 @@
 import { Router, type IRouter, type Request } from "express";
 import { randomUUID } from "node:crypto";
+import { lerLeitura, gravarLeitura, alertarRiscos } from "../lib/agente/briefing";
+import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
 import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
 import { limparEsquemaGemini } from "../lib/agente/provedores";
@@ -326,6 +328,60 @@ router.post("/agente/conversar", async (req, res): Promise<void> => {
   // quando a pessoa digitou e está com o som ligado. A resposta inteira fica na tela.
   const corpo = r.estado === "pronto" ? { ...r, fala: falaDoTexto(r.texto) } : r;
   res.json(avisos.length ? { ...corpo, avisos } : corpo);
+});
+
+// ── Rodada 2 do Jarvis: o briefing do dia ───────────────────────────────
+// Ao abrir o JOE AI: a primeira abertura do dia traz o briefing completo; as seguintes, só o que mudou desde a
+// última leitura (ou uma linha dizendo que nada mudou, sem gastar IA). Tudo da fonte única, no recorte de quem abre.
+router.post("/agente/briefing", async (req, res): Promise<void> => {
+  const oid = ownerId(req), uid = req.user?.userId ?? null;
+  res.setHeader("Cache-Control", "no-store");
+  // O botão Parar fecha a conexão: aí o briefing não conta na franquia nem fica marcado como lido.
+  let parou = false;
+  const parar = new AbortController();
+  res.on("close", () => { if (!res.writableEnded) { parou = true; parar.abort(); } });
+  const alc = alcance(req);
+  if (alc.tipo === "nada") { res.json({ modo: "sem_vinculo", texto: `Sem números para o seu briefing: ${alc.motivo}` }); return; }
+  if (!uid) { res.status(401).json({ error: "Entre de novo." }); return; }
+  const ia = await iaDoCerebro(req, req.body?.cerebro);
+  if (provedoresDisponiveis(ia.chaves).length === 0) { res.status(400).json(SEM_CHAVE); return; }
+  // Franquia acabada com a IA do JOE: avisa e oferece o pacote extra ou a chave própria (o resto do JOE segue).
+  if (ia.efetivo === "joe" || (!ia.propria && ia.plataforma)) {
+    const c = await carteiraDaEmpresa(oid).catch(() => null);
+    if (c && !c.isenta && c.nivel === "esgotado") {
+      res.status(402).json({ error: `${recadoDaCarteira(c)} O briefing de hoje fica para quando houver conversas: compre o pacote extra em Minha IA ou conecte a conta de IA da empresa.`, iaSemSaldo: true, carteira: carteiraParaTela(c) });
+      return;
+    }
+  }
+  // O alerta de risco da empresa roda junto (uma vez por entrada em risco; o sino recebe).
+  await alertarRiscos(oid).catch(() => 0);
+  const dados = await carregarContextoVivo(oid, alc).catch(() => null);
+  if (!dados || dados.tipo !== "ok") { res.json({ modo: "sem_vinculo", texto: "Sem números para o seu briefing agora." }); return; }
+  const agora = new Date();
+  const foto = fotoDoBriefing(dados, agora);
+  const leitura = await lerLeitura(oid, uid);
+  const mesmoDia = leitura?.dia === foto.dia;
+  const delta = deltaDoBriefing(leitura?.foto ?? null, foto);
+  if (mesmoDia && deltaVazio(delta)) {
+    await gravarLeitura(oid, uid, foto).catch(() => undefined);
+    const hora = leitura!.lidoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+    res.json({ modo: "nada", texto: `Nada mudou desde a sua última leitura, às ${hora}.` }); return;
+  }
+  const pedido = PEDIDO_DO_BRIEFING(mesmoDia ? dadosDoDelta(delta) : dadosDoBriefingCompleto(foto, leitura ? delta : null), mesmoDia);
+  const avisos: string[] = [];
+  const origem: { v: "empresa" | "plataforma" | null } = { v: null };
+  const r = await conversar({
+    ownerId: oid, chaves: ia.chaves, preferido: preferidoDoCerebro(ia.efetivo, req.body?.provedor), origem, chaveDaEmpresa: !!ia.efetivo && ia.efetivo !== "joe",
+    operador: req.user?.name ?? "Usuário", alcance: alc, quemFala: await quemEstaFalando(req),
+    usuarioId: uid, desativadas: CATALOGO.map((f) => f.nome), abortar: parar.signal, // só escrever: os números já vieram da fonte única
+    mensagem: pedido, historico: [], modo: MODO, avisos,
+  });
+  if (parou) { req.log?.info?.({ ownerId: oid }, "[briefing] parado pela pessoa: não conta nem marca como lido"); return; }
+  if (r.estado !== "pronto") { res.status(502).json({ error: r.estado === "erro" ? r.texto : "O briefing não saiu agora." }); return; }
+  // Conta na franquia como qualquer resposta, quando quem respondeu foi a IA do JOE.
+  if (origem.v === "plataforma" || (origem.v === null && !ia.propria)) await contarPerguntaDeIa(oid).catch(() => undefined);
+  await gravarLeitura(oid, uid, foto).catch(() => undefined);
+  res.json({ modo: mesmoDia ? "delta" : "completo", texto: r.texto, historico: r.historico, ...(avisos.length ? { avisos } : {}) });
 });
 
 // ── A conversa por voz ao vivo (Gemini Live) ────────────────────────────
