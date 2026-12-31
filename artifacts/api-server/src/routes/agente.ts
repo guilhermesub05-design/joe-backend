@@ -13,7 +13,7 @@ import { carteiraDaEmpresa, recadoDaCarteira, carteiraParaTela, ehEmpresaCliente
 import { RECADO_SEM_CONTA, contaDaChave, NOME_DA_CONTA } from "../lib/ia-assinatura-regras";
 import { CATALOGO, leadDoDono } from "../lib/agente/ferramentas";
 import { carregarContextoVivo } from "../lib/agente/contexto-vivo";
-import { consumoDoMes } from "./ia-conta";
+import { consumoDoMes, totaisDoConsumo } from "./ia-conta";
 import { textoDoContextoVivo, comandoDa, pedidoDoComando } from "../lib/agente/contexto-vivo-regras";
 import { alcance } from "../lib/alcance";
 import type { ModoDeConfirmacao } from "../lib/agente/politica";
@@ -22,7 +22,7 @@ import { comATela, lerTela } from "../lib/agente/tela"; // melhorias-113: o JOE 
 import { modeloDoCerebro } from "../lib/ia-cerebro-regras"; // melhorias-117: o cérebro escolhido (o Muse)
 import { enderecoGemini } from "../lib/gemini-endereco";
 import { encaixarContaDaEmpresa } from "../lib/agente/provedores";
-import { opcoesDeCerebro, cerebroEmVigor, lerCerebro, PROVEDOR_DO_CEREBRO, type Cerebro, type OpcaoDeCerebro } from "../lib/agente/cerebro-regras";
+import { opcoesDeCerebro, cerebroEmVigor, lerCerebro, PROVEDOR_DO_CEREBRO, NOME_DO_CEREBRO, type Cerebro, type OpcaoDeCerebro } from "../lib/agente/cerebro-regras";
 import { chaveReservaGeminiDaPlataforma } from "../lib/gemini";
 import {
   provedoresDisponiveis,
@@ -133,10 +133,16 @@ async function iaDoCerebro(req: Request, pedido?: unknown): Promise<IaDoCerebro>
   const p = chavesDaPlataforma(base.chaves);
   const chaves: Chaves = { ...base.chaves };
   if (joeDisponivel) {
-    if (PROVEDOR_DO_CEREBRO[efetivo] === "gemini") chaves.geminiReserva = p.gemini;
+    // A reserva da própria empresa (se ela cadastrou uma) vem antes; a IA do JOE só entra quando não há.
+    if (PROVEDOR_DO_CEREBRO[efetivo] === "gemini") { if (!(chaves.geminiReserva ?? "").trim()) chaves.geminiReserva = p.gemini; }
     else if (!(chaves.gemini ?? "").trim()) { chaves.gemini = p.gemini; chaves.geminiReserva = p.geminiReserva; }
   }
   return { chaves, plataforma: true, propria: true, escolhido, efetivo, opcoes };
+}
+/** O cérebro em vigor para a tela (Minha IA e rodapé contam a mesma história do seletor). */
+export async function cerebroParaTela(req: Request): Promise<{ escolhido: Cerebro | null; em_vigor: Cerebro | null; nome: string | null }> {
+  const ia = await iaDoCerebro(req);
+  return { escolhido: ia.escolhido, em_vigor: ia.efetivo, nome: ia.efetivo ? NOME_DO_CEREBRO[ia.efetivo] : null };
 }
 const preferidoDoCerebro = (e: Cerebro | null, corpo: unknown): Provedor | null =>
   e && e !== "joe" ? PROVEDOR_DO_CEREBRO[e] : preferidoDoCorpo(corpo);
@@ -244,10 +250,8 @@ router.get("/agente/uso", async (req, res): Promise<void> => {
     // Validação do Jarvis 1: o rodapé conta a mesma história da tabela da Minha IA (o que saiu pela conta da empresa).
     // A conta da Minha IA pode ter ido para o lugar do provedor dela (encaixarContaDaEmpresa).
     const conta = contaDaChave(chaves.openai || chaves.gemini || chaves.anthropic);
-    const linhas = await consumoDoMes(oid).catch(() => [] as Awaited<ReturnType<typeof consumoDoMes>>);
-    const daEmpresa = linhas.filter((l) => l.origem === "empresa");
-    res.json({ propria: true, cerebro: efetivo, conta: conta ? NOME_DA_CONTA[conta] : null,
-      consumo_empresa: { conversas: daEmpresa.reduce((s, l) => s + l.conversas, 0), chamadas: daEmpresa.reduce((s, l) => s + l.chamadas, 0) } });
+    const { linhas } = await consumoDoMes(oid);
+    res.json({ propria: true, cerebro: efetivo, conta: conta ? NOME_DA_CONTA[conta] : null, consumo_empresa: totaisDoConsumo(linhas).empresa });
     return;
   }
   res.json({ propria: false, cerebro: efetivo, carteira: carteiraParaTela(await carteiraDaEmpresa(oid)) });

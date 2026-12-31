@@ -9353,9 +9353,13 @@ async function minhaIaAbrir(){
 function miDesenharTopo(){
   const topo=document.getElementById('mi-topo');if(!topo)return;
   const d=MIA_TELA.dados,c=d.carteira,conta=d.conta||{};
-  if(conta.conectada){
+  // O "em uso agora" é o cérebro que está valendo no JOE AI (o mesmo do seletor e do rodapé), não só a chave conectada.
+  const emVigor=d.cerebro&&d.cerebro.em_vigor;
+  const usaEmpresa=conta.conectada&&(!emVigor||emVigor!=='joe');
+  if(usaEmpresa){
+    const te=(d.totais&&d.totais.empresa)||{conversas:0};
     topo.innerHTML=`<p class="mi-k">Em uso agora</p><p class="mi-grande">A conta de IA da empresa: ${esc(conta.nome||'')} <span class="mi-masc">${esc(conta.mascara||'')}</span></p>
-      <p class="mi-p">${conta.modelo?`Modelo: ${esc(conta.modelo)}. `:''}O consumo é cobrado direto no provedor; nada desconta da franquia do JOE.</p>
+      <p class="mi-p"><b class="mi-num">${te.conversas.toLocaleString('pt-BR')}</b> conversa${te.conversas===1?'':'s'} este mês pela conta da empresa. ${conta.modelo?`Modelo: ${esc(conta.modelo)}. `:''}O consumo é cobrado direto no provedor; nada desconta da franquia do JOE.</p>
       ${conta.pode_conectar?'<button type="button" class="btn-g btn-s" onclick="miDesconectar()">Desconectar e voltar à IA do JOE</button>':''}`;
     miNavUso(null);return;
   }
@@ -9363,7 +9367,8 @@ function miDesenharTopo(){
   if(!v||!v.franquia){topo.innerHTML=`<p class="mi-k">Em uso agora</p><p class="mi-grande">${c&&c.plano==='free'?'O plano Gratuito não inclui a IA do JOE':'IA do JOE'}</p><p class="mi-p">${c&&c.plano==='free'?'A IA vem do Essential em diante, ou pela conta de IA da empresa (caminhos 2 e 3).':'Sem franquia neste plano agora.'}</p>`;miNavUso(null);return;}
   const pct=Math.min(100,Math.round(v.usadas/Math.max(1,v.franquia+(v.avulsas||0))*100));
   const nivel=pct>=100?'risco':pct>=80?'atencao':'ok';
-  topo.innerHTML=`<p class="mi-k">Consumo do ciclo · IA do JOE</p>
+  const notaEmpresa=conta.conectada?`<p class="mi-p">A conta da empresa (${esc(conta.nome||'')}) está conectada, mas o cérebro escolhido no JOE AI agora é a IA do JOE. Troque no seletor do JOE AI quando quiser.</p>`:'';
+  topo.innerHTML=`<p class="mi-k">Em uso agora · IA do JOE</p>${notaEmpresa}
     <p class="mi-grande"><b class="mi-num">${v.usadas.toLocaleString('pt-BR')}</b> de ${v.franquia.toLocaleString('pt-BR')} conversas${v.avulsas?` <span class="mi-masc">+${v.avulsas.toLocaleString('pt-BR')} do pacote extra</span>`:''}</p>
     <div class="mi-barra ${nivel}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Consumo do ciclo"><span style="width:${pct}%"></span></div>
     ${miComposicao(v,c)}
