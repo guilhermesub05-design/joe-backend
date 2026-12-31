@@ -13,11 +13,11 @@ export type DadosDoContexto =
     metricas: Metricas;
     funil: { etapa: string; n: number; valor: number }[];
     parados: Parado[];
-    followups: { vencidos: number; itens: { titulo: string; dias: number }[] };
+    followups: { vencidos: number; itens: { titulo: string; dias: number }[]; hoje?: { titulo: string; hora: string }[] };
     /** Só na gestão: as propostas com follow-up esperando aprovação. */
     propostasAguardando: number | null;
     /** Só na gestão: os negócios abertos sem dono (a linha "Sem dono" do Ranking). */
-    semDono: { nome: string; valor: number; etapa: string }[] | null;
+    semDono: { id?: number; nome: string; valor: number; etapa: string }[] | null;
     margem: MargemDoMes | null;
     baseVazia: boolean;
   };

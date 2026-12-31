@@ -25483,7 +25483,8 @@ async function joeProactiveBrief() {
   // Recarregou a página dentro dos quinze minutos: repõe o brief que já foi
   // pago. Sem animação de digitação, de propósito — fingir que está pensando de
   // novo custaria três segundos e seria mentira.
-  const c = joeBriefLer();
+  // Rodada 2 do Jarvis: o servidor decide (completo na primeira abertura do dia; depois, só o que mudou).
+  const c = null;
   if (c) {
     wrap.style.display = 'block';
     term.textContent = '';
@@ -25505,13 +25506,11 @@ async function joeProactiveBrief() {
   if (typeof joeState === 'function') joeState('processing');
 
   try {
-    const r = await api('POST', '/api/agente/conversar', {
-      mensagem: JOE_BRIEF_PEDIDO,
-      automatico: true,
-      historico: [],
+    const r = await api('POST', '/api/agente/briefing', {
       cerebro: window.agCerebro || null, provedor: (typeof agProvedor !== 'undefined' ? agProvedor : null),
     });
     term.textContent = '';
+    if (r && r.avisos && window.joeMostrarAvisosIa) window.joeMostrarAvisosIa(r.avisos);
 
     // Quando o brief não roda, diz por quê — em uma linha discreta.
     //
@@ -25522,6 +25521,7 @@ async function joeProactiveBrief() {
     // tela muda faz abrir chamado.
     if (r && r.error) {
       joeTermEscrever(r.error, 'var(--text-muted)');
+      if ((r.limiteIa || r.iaSemSaldo) && window.joeMostrarLimiteIa) window.joeMostrarLimiteIa(r);
       window.joeBusy = false;
       if (typeof joeState === 'function') joeState('idle');
       return;
@@ -25538,6 +25538,7 @@ async function joeProactiveBrief() {
 
     const texto = stripJoeCommandTags((r && r.texto) || '') || 'Sem novidades críticas agora.';
     window.joeHistorico = (r && r.historico) || [];
+    if (window.joeAtualizarUsoIa) window.joeAtualizarUsoIa();
     joeBriefGuardar({ texto, historico: window.joeHistorico, quando: Date.now() });
     joeTermAcoes(r && r.acoes);
     if (typeof joeState === 'function') joeState('speaking');
