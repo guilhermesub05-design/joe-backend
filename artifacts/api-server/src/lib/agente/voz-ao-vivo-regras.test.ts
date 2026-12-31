@@ -16,6 +16,8 @@ test("setup: modelo, voz, instrução, ferramentas, transcrição, interrupção
   assert.equal(s.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Charon");
   assert.equal(s.tools[0]!.functionDeclarations[0]!.name, "ler_funil");
   assert.equal(s.realtimeInputConfig.activityHandling, "START_OF_ACTIVITY_INTERRUPTS");
+  assert.equal(s.realtimeInputConfig.automaticActivityDetection.startOfSpeechSensitivity, "START_SENSITIVITY_LOW");
+  assert.equal(s.realtimeInputConfig.automaticActivityDetection.silenceDurationMs, 800);
   assert.deepEqual(s.sessionResumption, { handle: "h1" });
   assert.ok(s.inputAudioTranscription && s.outputAudioTranscription);
 });

@@ -38,7 +38,11 @@ export function setupDaConversa(o: { modelo: string; voz: string; instrucao: str
       tools: o.ferramentas.length ? [{ functionDeclarations: o.ferramentas }] : [],
       inputAudioTranscription: {},
       outputAudioTranscription: {},
-      realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: 600 }, activityHandling: "START_OF_ACTIVITY_INTERRUPTS" },
+      // Menos falso "você me interrompeu" (ruído, eco da própria voz) e sem cortar quem faz uma pausa curta.
+      realtimeInputConfig: {
+        automaticActivityDetection: { startOfSpeechSensitivity: "START_SENSITIVITY_LOW", endOfSpeechSensitivity: "END_SENSITIVITY_LOW", prefixPaddingMs: 120, silenceDurationMs: 800 },
+        activityHandling: "START_OF_ACTIVITY_INTERRUPTS",
+      },
       sessionResumption: o.retomar ? { handle: o.retomar } : {},
       contextWindowCompression: { slidingWindow: {} },
     },
