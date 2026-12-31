@@ -2,13 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { corpoDoToken, setupDaConversa, tokensDoUso, enderecosAoVivo } from "./voz-ao-vivo-regras.ts";
 
-test("token efêmero: uma conversa, 30 min de ligação, 2 min para abrir, travado no modelo e em áudio", () => {
+test("token efêmero: uma conversa, 30 min de ligação, 2 min para abrir, sem travar o setup (o JOE vai no setup)", () => {
   const c = corpoDoToken("gemini-3.8-live", Date.parse("2026-12-31T00:00:00Z"));
   assert.equal(c.uses, 1);
   assert.equal(c.expireTime, "2026-12-31T00:30:00.000Z");
   assert.equal(c.newSessionExpireTime, "2026-12-31T00:02:00.000Z");
-  assert.equal(c.liveConnectConstraints.model, "models/gemini-3.8-live");
-  assert.deepEqual(c.liveConnectConstraints.config.responseModalities, ["AUDIO"]);
+  assert.deepEqual(Object.keys(c).sort(), ["expireTime", "newSessionExpireTime", "uses"]);
+  assert.match(enderecosAoVivo({}, "v1alpha").ws, /v1alpha\.GenerativeService\.BidiGenerateContentConstrained$/);
 });
 test("setup: modelo, voz, instrução, ferramentas, transcrição, interrupção e retomada", () => {
   const s = setupDaConversa({ modelo: "m", voz: "Charon", instrucao: "oi", ferramentas: [{ name: "ler_funil", description: "d", parameters: {} }], retomar: "h1" }).setup;

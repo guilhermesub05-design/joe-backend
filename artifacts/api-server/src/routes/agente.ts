@@ -351,22 +351,29 @@ router.post("/agente/voz/sessao", async (req, res): Promise<void> => {
     if (ia.efetivo && ia.efetivo !== "joe") aviso = `A conversa ao vivo usa o Gemini: com o ${NOME_DO_CEREBRO[ia.efetivo]} escolhido, ela vai pela IA do JOE e desconta da franquia.`;
   }
   if (!chave) { res.status(503).json({ error: "A conversa ao vivo ainda não está configurada no servidor." }); return; }
-  const end = enderecosAoVivo();
-  let token: string | null = null, status = 0;
-  try {
-    const r = await fetch(end.token, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": chave }, body: JSON.stringify(corpoDoToken(modelo)), signal: AbortSignal.timeout(15_000) });
-    status = r.status;
-    const j = (await r.json().catch(() => null)) as { name?: string } | null;
-    if (r.ok && j?.name) token = j.name;
-  } catch { status = 0; }
+  // O token: primeiro na v1beta (a da documentação); se o Google recusar o pedido (400/404), tenta a v1alpha. A
+  // conexão usa a mesma versão do token. O erro do Google vai para o log (sem a chave) e para a tela, resumido.
+  let end = enderecosAoVivo(), token: string | null = null, status = 0, detalhe = "";
+  for (const versao of ["v1beta", "v1alpha"] as const) {
+    end = enderecosAoVivo(process.env, versao);
+    try {
+      const r = await fetch(end.token, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": chave }, body: JSON.stringify(corpoDoToken(modelo)), signal: AbortSignal.timeout(15_000) });
+      status = r.status;
+      const j = (await r.json().catch(() => null)) as { name?: string; error?: { message?: string; status?: string } } | null;
+      if (r.ok && j?.name) { token = j.name; break; }
+      detalhe = String(j?.error?.message ?? j?.error?.status ?? "").replace(/AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9._-]{10,}/g, "[chave]").slice(0, 300);
+    } catch (e) { status = 0; detalhe = (e as Error)?.name ?? "erro de rede"; }
+    req.log?.warn({ versao, status, detalhe }, `[voz ao vivo] o Google não criou o token (${versao}): HTTP ${status} ${detalhe}`);
+    if (status !== 400 && status !== 404) break;
+  }
   if (!token) {
     const msg = status === 401 || status === 403 ? "O Google recusou a chave para a conversa ao vivo. Confira em Minha IA."
       : status === 429 ? "O Google pediu para esperar (limite). Tente de novo em instantes."
-      : status === 404 ? "Esta chave do Google não tem acesso ao modelo de voz ao vivo."
-      : "Não consegui abrir a conversa ao vivo com o Google agora. Tente de novo em instantes.";
-    anotarIa({ provedor: "gemini", modelo, origem, ok: false, erro: `Live: HTTP ${status}` });
+      : `Não consegui abrir a conversa ao vivo com o Google agora (HTTP ${status || "sem resposta"}${detalhe ? `: ${detalhe}` : ""}).`;
+    anotarIa({ provedor: "gemini", modelo, origem, ok: false, erro: `Live: HTTP ${status} ${detalhe}` });
     res.status(502).json({ error: msg }); return;
   }
+  req.log?.info({ origem, modelo }, "[voz ao vivo] conversa aberta");
   const alc = alcance(req);
   const vivo = await carregarContextoVivo(oid, alc).then(textoDoContextoVivo).catch(() => "");
   const quemFala = [comATela(await quemEstaFalando(req), lerTela(req.body?.tela)), vivo].filter(Boolean).join("\n\n");
@@ -409,6 +416,7 @@ router.post("/agente/voz/ferramenta", async (req, res): Promise<void> => {
 router.post("/agente/voz/uso", async (req, res): Promise<void> => {
   const s0 = sessoesDeVoz.get(String(req.body?.sessao ?? ""));
   if (!s0 || s0.oid !== ownerId(req) || s0.uid !== (req.user?.userId ?? null)) { res.status(404).json({ error: "Conversa encerrada." }); return; }
+  if (typeof req.body?.erro === "string" && req.body.erro) req.log?.warn({ erro: req.body.erro.slice(0, 300) }, `[voz ao vivo] o Google fechou a conversa: ${req.body.erro.slice(0, 300)}`);
   // O navegador manda o total acumulado da ligação; aqui entra só o que ainda não foi lançado.
   const t = tokensDoUso(req.body);
   const total = t.entrada + t.saida, novo = Math.max(0, total - s0.uso);

@@ -5,21 +5,25 @@ export const VOZ_AO_VIVO_PADRAO = "Charon";
 /** O token vale para abrir UMA conversa em até 2 minutos, e a conversa dura até 30 minutos (o Live reconecta com o mesmo). */
 export const MINUTOS_DO_TOKEN = 30;
 
-export function enderecosAoVivo(env: Record<string, string | undefined> = process.env) {
+export function enderecosAoVivo(env: Record<string, string | undefined> = process.env, versao: "v1beta" | "v1alpha" = "v1beta") {
   const base = (env.IA_LIVE_BASE ?? "https://generativelanguage.googleapis.com").trim().replace(/\/+$/, "");
   const ws = (env.IA_LIVE_WS ?? base.replace(/^http/, "ws")).trim().replace(/\/+$/, "");
   return {
-    token: `${base}/v1beta/auth_tokens`,
-    ws: `${ws}/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained`,
+    token: `${base}/${versao}/auth_tokens`,
+    ws: `${ws}/ws/google.ai.generativelanguage.${versao}.GenerativeService.BidiGenerateContentConstrained`,
   };
 }
 
-export function corpoDoToken(modelo: string, agora: number = Date.now()) {
+/**
+ * O pedido do token efêmero. Sem travar a configuração no token: na API REST, mandar a configuração no token
+ * (bidiGenerateContentSetup) faz o Google ignorar o setup da conversa — e é no setup que vão o JOE, a voz e as
+ * ferramentas. O token vale uma conversa, aberta em até 2 minutos, com até 30 minutos de ligação.
+ */
+export function corpoDoToken(_modelo: string, agora: number = Date.now()) {
   return {
     uses: 1,
     expireTime: new Date(agora + MINUTOS_DO_TOKEN * 60_000).toISOString(),
     newSessionExpireTime: new Date(agora + 2 * 60_000).toISOString(),
-    liveConnectConstraints: { model: `models/${modelo}`, config: { responseModalities: ["AUDIO"], sessionResumption: {} } },
   };
 }
 

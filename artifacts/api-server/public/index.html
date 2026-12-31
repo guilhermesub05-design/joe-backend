@@ -24695,7 +24695,10 @@ window.JOE_AO_VIVO={ativo:false};
     AV.ws=new WebSocket(AV.url);
     AV.ws.onopen=()=>{const st=JSON.parse(JSON.stringify(AV.setup));if(AV.retomar)st.setup.sessionResumption={handle:AV.retomar};AV.ws.send(JSON.stringify(st));};
     AV.ws.onmessage=mensagem;
-    AV.ws.onclose=()=>{if(AV.ativo&&AV.reabrir){AV.reabrir=false;abrir();return;}if(AV.ativo){linha('joe','A conversa ao vivo caiu.');window.joeAoVivo();}};
+    AV.ws.onclose=(e)=>{if(AV.ativo&&AV.reabrir){AV.reabrir=false;abrir();return;}
+      // O motivo do Google (quando ele fecha) vai para a tela e para o log do servidor: é o que diz o que corrigir.
+      if(AV.ativo){const motivo=(e&&e.reason?e.reason:'')+(e&&e.code?' (código '+e.code+')':'');linha('joe','A conversa ao vivo caiu'+(motivo?': '+motivo:'.'));
+        if(AV.sessao)api('POST','/api/agente/voz/uso',{sessao:AV.sessao,entrada:(AV.uso||{}).entrada||0,saida:(AV.uso||{}).saida||0,erro:motivo.slice(0,300)}).catch(()=>{});window.joeAoVivo();}};
   }
   window.joeAoVivo=async function(){
     if(AV.ativo){
