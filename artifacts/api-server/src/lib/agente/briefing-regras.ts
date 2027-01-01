@@ -6,11 +6,18 @@ export type FotoDoBriefing = {
   dia: string; recorte: "gestao" | "vendedor";
   meta: { rotulo: string; valor: number | null; realizado: number; falta: number; diasRestantes: number; ritmoDiario: number | null };
   risco: { id: number; nome: string; valor: number; dias: number; etapa: string; dono: string }[];
-  vencidos: { titulo: string; dias: number }[];
+  vencidos: { id?: number; titulo: string; dias: number }[];
   hoje: { titulo: string; hora: string }[];
   semDono: { id: number; nome: string; valor: number; etapa: string }[];
-  acoes: { acao: string; porque: string; valor: number }[];
+  acoes: { acao: string; porque: string; valor: number; exec?: ExecDaAcao }[];
+  /** Só na gestão: quem pode receber um negócio sem dono (a sugestão primeiro: quem vendeu menos no mês). */
+  equipe?: { id: number; nome: string }[];
 };
+/** Rodada 3 do Jarvis: o que o JOE pode fazer por uma ação do briefing (sempre com o ok de quem abriu). */
+export type ExecDaAcao =
+  | { tipo: "retomar"; leadId: number; nome: string }
+  | { tipo: "dono"; leadId: number; nome: string }
+  | { tipo: "remarcar"; meetingId: number; titulo: string };
 
 const brl = (v: number) => "R$ " + (Math.round(v * 100) / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const nomeDe = (n: string | null, e: string | null) => e || n || "Negócio sem nome";
@@ -26,6 +33,14 @@ export function diasRestantesNoMes(agora: Date): number {
   return ultimo - d.getUTCDate() + 1;
 }
 
+/** O próximo dia útil (segunda a sexta) à hora dada no horário de Brasília. */
+export function proximoDiaUtilAs(agora: Date, hora: number): Date {
+  const d = new Date(agora.getTime() - 3 * 3_600_000);
+  const alvo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, hora + 3, 0, 0));
+  while ([0, 6].includes(new Date(alvo.getTime() - 3 * 3_600_000).getUTCDay())) alvo.setUTCDate(alvo.getUTCDate() + 1);
+  return alvo;
+}
+
 /** A foto do dia a partir do contexto vivo (escopado por empresa e papel). */
 export function fotoDoBriefing(d: Extract<DadosDoContexto, { tipo: "ok" }>, agora: Date): FotoDoBriefing {
   const m = d.metricas;
@@ -39,14 +54,18 @@ export function fotoDoBriefing(d: Extract<DadosDoContexto, { tipo: "ok" }>, agor
   // As 3 ações de maior valor hoje: retomar o parado que mais vale (valor × dias), dar dono ao maior sem dono, e o
   // follow-up vencido mais antigo. O "porquê" em uma linha e o valor envolvido.
   const cand: FotoDoBriefing["acoes"] = [];
-  for (const r of risco.slice(0, 3)) cand.push({ acao: `Retomar ${r.nome} (${r.etapa})`, porque: `parado há ${r.dias} dias — é dinheiro esfriando`, valor: r.valor });
-  if (d.recorte === "gestao") for (const s of semDono.slice(0, 2)) cand.push({ acao: `Dar dono a ${s.nome}`, porque: "negócio aberto sem ninguém cuidando", valor: s.valor });
+  for (const r of risco.slice(0, 3)) cand.push({ acao: `Retomar ${r.nome} (${r.etapa})`, porque: `parado há ${r.dias} dias — é dinheiro esfriando`, valor: r.valor, exec: { tipo: "retomar", leadId: r.id, nome: r.nome } });
+  if (d.recorte === "gestao") for (const s of semDono.slice(0, 2)) cand.push({ acao: `Dar dono a ${s.nome}`, porque: "negócio aberto sem ninguém cuidando", valor: s.valor, ...(s.id ? { exec: { tipo: "dono" as const, leadId: s.id, nome: s.nome } } : {}) });
   const acoes = cand.sort((a, b) => b.valor - a.valor).slice(0, 3);
-  if (acoes.length < 3 && d.followups.itens[0]) acoes.push({ acao: `Fazer o follow-up "${d.followups.itens[0].titulo}"`, porque: `vencido há ${d.followups.itens[0].dias} dia(s)`, valor: 0 });
+  const fu = d.followups.itens[0];
+  if (acoes.length < 3 && fu) acoes.push({ acao: `Fazer o follow-up "${fu.titulo}"`, porque: `vencido há ${fu.dias} dia(s)`, valor: 0, ...(fu.id ? { exec: { tipo: "remarcar" as const, meetingId: fu.id, titulo: fu.titulo } } : {}) });
+  const equipe = d.recorte === "gestao"
+    ? m.por_vendedor.filter((v) => v.id != null).sort((a, b) => a.receita_mes - b.receita_mes).map((v) => ({ id: v.id as number, nome: v.nome }))
+    : undefined;
   return {
     dia: diaBr(agora), recorte: d.recorte,
     meta: { rotulo: m.meta.rotulo, valor: meta, realizado: m.receita_mes, falta, diasRestantes: dias, ritmoDiario: meta ? Math.ceil(falta / Math.max(1, dias)) : null },
-    risco, vencidos: d.followups.itens, hoje: d.followups.hoje ?? [], semDono, acoes,
+    risco, vencidos: d.followups.itens, hoje: d.followups.hoje ?? [], semDono, acoes, ...(equipe ? { equipe } : {}),
   };
 }
 

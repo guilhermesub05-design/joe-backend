@@ -31,3 +31,9 @@ test("valor relevante (80º percentil, mínimo R$ 1.000) e entradas/saídas de r
   const a = textoDoAlerta({ nome: "Acme", valor: 47000, dias: 15, dono: "Rui", etapa: "Proposta" });
   assert.match(a.titulo, /Acme \(R\$ 47\.000\)/); assert.match(a.mensagem, /parado há 15 dias em Proposta\. Dono: Rui\. Ação sugerida/);
 });
+test("rodada 3: o próximo dia útil às 10h (Brasília), pulando o fim de semana", async () => {
+  const { proximoDiaUtilAs } = await import("./briefing-regras.ts");
+  assert.equal(proximoDiaUtilAs(new Date("2026-12-31T15:00:00Z"), 10).toISOString(), "2027-01-01T13:00:00.000Z"); // qui → sex
+  assert.equal(proximoDiaUtilAs(new Date("2027-01-01T15:00:00Z"), 10).toISOString(), "2027-01-04T13:00:00.000Z"); // sex → seg
+  assert.equal(proximoDiaUtilAs(new Date("2027-01-02T02:00:00Z"), 14).toISOString(), "2027-01-04T17:00:00.000Z"); // sex 23h → seg
+});

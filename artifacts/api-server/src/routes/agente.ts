@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request } from "express";
 import { randomUUID } from "node:crypto";
 import { lerLeitura, gravarLeitura, alertarRiscos } from "../lib/agente/briefing";
+import { executarAcaoDoBriefing } from "../lib/agente/briefing-acoes";
 import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
 import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
@@ -9,7 +10,7 @@ import { anotarIa } from "../lib/consumo-ia";
 import { MODELO_AO_VIVO_PADRAO, VOZ_AO_VIVO_PADRAO, MINUTOS_DO_TOKEN, enderecosAoVivo, corpoDoToken, setupDaConversa, tokensDoUso } from "../lib/agente/voz-ao-vivo-regras";
 
 import { eq, desc } from "drizzle-orm";
-import { db, pool, settingsTable, sellersTable, usersTable, leadHistoryTable } from "@workspace/db";
+import { db, pool, settingsTable, sellersTable, usersTable, leadHistoryTable, boardListsTable } from "@workspace/db";
 import { ownerId, isAdmin } from "../lib/tenant";
 import { empresaTemRecurso } from "../lib/plano";
 import type { Recurso } from "../lib/plano-regras";
@@ -365,7 +366,7 @@ router.post("/agente/briefing", async (req, res): Promise<void> => {
   if (mesmoDia && deltaVazio(delta)) {
     await gravarLeitura(oid, uid, foto).catch(() => undefined);
     const hora = leitura!.lidoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
-    res.json({ modo: "nada", texto: `Nada mudou desde a sua última leitura, às ${hora}.` }); return;
+    res.json({ modo: "nada", texto: `Nada mudou desde a sua última leitura, às ${hora}.`, ...(await proximasDoBriefing(oid, foto)) }); return;
   }
   const pedido = PEDIDO_DO_BRIEFING(mesmoDia ? dadosDoDelta(delta) : dadosDoBriefingCompleto(foto, leitura ? delta : null), mesmoDia);
   const avisos: string[] = [];
@@ -381,7 +382,26 @@ router.post("/agente/briefing", async (req, res): Promise<void> => {
   // Conta na franquia como qualquer resposta, quando quem respondeu foi a IA do JOE.
   if (origem.v === "plataforma" || (origem.v === null && !ia.propria)) await contarPerguntaDeIa(oid).catch(() => undefined);
   await gravarLeitura(oid, uid, foto).catch(() => undefined);
-  res.json({ modo: mesmoDia ? "delta" : "completo", texto: r.texto, historico: r.historico, ...(avisos.length ? { avisos } : {}) });
+  res.json({ modo: mesmoDia ? "delta" : "completo", texto: r.texto, historico: r.historico, ...(avisos.length ? { avisos } : {}), ...(await proximasDoBriefing(oid, foto)) });
+});
+
+// Rodada 3: as ações do briefing com o que o JOE pode fazer por cada uma (a tela pede o ok antes de chamar /acao).
+async function proximasDoBriefing(oid: number, foto: ReturnType<typeof fotoDoBriefing>) {
+  const proximas = foto.acoes.filter((a) => a.exec);
+  if (!proximas.length) return {};
+  const etapas = proximas.some((a) => a.exec?.tipo === "retomar")
+    ? (await db.select({ id: boardListsTable.id, titulo: boardListsTable.title, ganho: boardListsTable.isWon, perdido: boardListsTable.isLost, pos: boardListsTable.position })
+      .from(boardListsTable).where(eq(boardListsTable.ownerId, oid))).filter((l) => !l.ganho && !l.perdido).sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)).map((l) => ({ id: l.id, titulo: l.titulo }))
+    : [];
+  return { proximas, etapas, ...(foto.equipe ? { equipe: foto.equipe } : {}) };
+}
+
+router.post("/agente/briefing/acao", async (req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.body?.confirmado !== true) { res.status(400).json({ error: "Confirme a ação antes." }); return; }
+  const r = await executarAcaoDoBriefing(ownerId(req), alcance(req), req.user?.name ?? "Usuário", req.body ?? {});
+  if (!r.ok) { res.status(r.status).json({ error: r.erro }); return; }
+  res.json({ ok: true, texto: r.texto });
 });
 
 // ── A conversa por voz ao vivo (Gemini Live) ────────────────────────────

@@ -25561,11 +25561,12 @@ async function joeProactiveBrief() {
     if (typeof joeState === 'function') joeState('speaking');
     const span = joeTermEscrever('');
     if (typeof joeType === 'function' && span) {
-      joeType(span, texto, () => { if (typeof joeState === 'function') joeState('idle'); window.joeBusy = false; });
+      joeType(span, texto, () => { if (typeof joeState === 'function') joeState('idle'); window.joeBusy = false; joeBriefProximas(r); });
     } else {
       if (span) span.textContent = texto;
       if (typeof joeState === 'function') joeState('idle');
       window.joeBusy = false;
+      joeBriefProximas(r);
     }
   } catch (e) {
     joeBriefTirarParar();
@@ -25575,6 +25576,56 @@ async function joeProactiveBrief() {
     window.joeBusy = false;
   }
 }
+// Rodada 3 do Jarvis: embaixo do briefing, o que o JOE pode fazer por cada ação — sempre com o seu ok antes.
+// Marcar follow-up, mover etapa, dar dono, remarcar: dentro do CRM. A mensagem ao cliente vai pelo cartão de envio.
+function joeBriefProximas(r) {
+  const term = document.getElementById('joe-term');
+  const lista = r && Array.isArray(r.proximas) ? r.proximas.filter((a) => a && a.exec) : [];
+  if (!term || !lista.length) return;
+  const esc = (t) => { const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
+  const brl = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+  const box = document.createElement('div');
+  box.className = 'joe-prox';
+  box.innerHTML = '<div class="joe-prox-topo">O JOE pode fazer agora (pede o seu ok antes)</div>';
+  lista.forEach((a) => {
+    const e = a.exec, linha = document.createElement('div');
+    linha.className = 'joe-prox-item';
+    const botoes = e.tipo === 'retomar'
+      ? '<button type="button" data-f="retomar"><i class="fa-regular fa-calendar-plus"></i> Marcar follow-up</button><button type="button" data-f="mover"><i class="fa-solid fa-arrow-right"></i> Mover etapa</button><button type="button" data-f="zap"><i class="fa-brands fa-whatsapp"></i> Rascunhar mensagem</button>'
+      : e.tipo === 'dono' ? '<button type="button" data-f="dono"><i class="fa-solid fa-user-plus"></i> Dar dono</button>'
+      : '<button type="button" data-f="remarcar"><i class="fa-regular fa-clock"></i> Remarcar</button>';
+    linha.innerHTML = '<div class="joe-prox-txt"><b>' + esc(a.acao) + '</b>' + (a.valor ? ' · ' + brl(a.valor) : '') + '</div><div class="joe-prox-bts">' + botoes + '</div><div class="joe-prox-ok"></div>';
+    linha.querySelectorAll('button[data-f]').forEach((b) => { b.onclick = () => joeBriefPedirOk(linha, a, b.dataset.f, r); });
+    box.appendChild(linha);
+  });
+  term.appendChild(box);
+  const wrap = document.getElementById('joe-term-wrap'); if (wrap) wrap.scrollTop = wrap.scrollHeight;
+}
+function joeBriefPedirOk(linha, a, f, r) {
+  const e = a.exec, ok = linha.querySelector('.joe-prox-ok');
+  const esc = (t) => { const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
+  if (f === 'zap') {
+    const inp = document.getElementById('joe-inp'); if (!inp || window.joeBusy) return;
+    inp.value = 'Escreva a mensagem de WhatsApp para retomar o negócio #' + e.leadId + ' (' + e.nome + '), curta e no tom da empresa. Mostre para eu aprovar antes de enviar.';
+    window.joeAsk(); return;
+  }
+  let pergunta = '', extra = '';
+  if (f === 'retomar') pergunta = 'Marcar o follow-up de <b>' + esc(e.nome) + '</b> na Agenda para o próximo dia útil, às 10h?';
+  if (f === 'remarcar') pergunta = 'Remarcar <b>' + esc(e.titulo) + '</b> para o próximo dia útil, no mesmo horário?';
+  if (f === 'mover') { pergunta = 'Mover <b>' + esc(e.nome) + '</b> para a etapa:'; extra = '<select data-c="listId">' + (r.etapas || []).map((x) => '<option value="' + x.id + '">' + esc(x.titulo) + '</option>').join('') + '</select>'; }
+  if (f === 'dono') { pergunta = 'Passar <b>' + esc(e.nome) + '</b> para:'; extra = '<select data-c="sellerId">' + (r.equipe || []).map((x) => '<option value="' + x.id + '">' + esc(x.nome) + '</option>').join('') + '</select>'; }
+  ok.innerHTML = '<div class="joe-prox-card"><span>' + pergunta + '</span>' + extra + '<button type="button" class="ag-sim" data-s>Confirmar</button><button type="button" class="ag-nao" data-n>Cancelar</button></div>';
+  ok.querySelector('[data-n]').onclick = () => { ok.innerHTML = ''; };
+  ok.querySelector('[data-s]').onclick = async (ev) => {
+    ev.target.disabled = true;
+    const corpo = { confirmado: true, tipo: f, leadId: e.leadId, meetingId: e.meetingId };
+    ok.querySelectorAll('select[data-c]').forEach((s) => { corpo[s.dataset.c] = Number(s.value); });
+    const res = await api('POST', '/api/agente/briefing/acao', corpo);
+    if (res && res.ok) { linha.classList.add('feito'); linha.querySelector('.joe-prox-bts').remove(); ok.innerHTML = '<div class="ag-feito"><i class="fa-solid fa-check"></i><span>' + esc(res.texto) + '</span></div>'; }
+    else { ev.target.disabled = false; ok.insertAdjacentHTML('beforeend', '<div class="joe-prox-erro">' + esc((res && res.error) || 'Não deu certo agora.') + '</div>'); }
+  };
+}
+
 // O botão Parar fica no canto do terminal só enquanto o briefing pensa.
 function joeBriefPorParar() {
   const wrap = document.getElementById('joe-term-wrap'); if (!wrap) return;
@@ -39691,6 +39742,19 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 
 <!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
 <style>
+  .joe-prox{margin-top:14px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px;display:flex;flex-direction:column;gap:10px}
+  .joe-prox-topo{font:600 10px/1.2 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#67e8f9}
+  .joe-prox-item{display:flex;flex-direction:column;gap:6px}
+  .joe-prox-txt{font-size:13px;color:#e5e7eb}
+  .joe-prox-bts{display:flex;flex-wrap:wrap;gap:6px}
+  .joe-prox-bts button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;border:1px solid rgba(103,232,249,.35);background:rgba(103,232,249,.08);color:#a5f3fc;font-size:12px;cursor:pointer}
+  .joe-prox-bts button:hover{background:rgba(103,232,249,.18)}
+  .joe-prox-bts button:focus-visible,.joe-prox-card select:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
+  .joe-prox-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:12.5px;color:#e5e7eb}
+  .joe-prox-card select{background:#0f1720;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:4px 6px;font-size:12px}
+  .joe-prox-card .ag-sim,.joe-prox-card .ag-nao{flex:0 0 auto;padding:6px 12px}
+  .joe-prox-erro{margin-top:6px;font-size:12px;color:#fca5a5}
+  .joe-prox-item.feito .joe-prox-txt{opacity:.7}
   #joe-brief-parar{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.12);color:#fca5a5;font:600 11px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;cursor:pointer}
   #joe-brief-parar:hover{background:rgba(248,113,113,.22);color:#fee2e2}
   #joe-brief-parar:focus-visible{outline:2px solid #fca5a5;outline-offset:2px}
