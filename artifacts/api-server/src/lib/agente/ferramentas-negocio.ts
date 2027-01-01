@@ -26,6 +26,7 @@ import { cotasComSobMedida, sobMedidaDaEmpresa } from "../licenca-sob-medida";
 import { condDoAlcance, vendedorDoQueSeCria, type Alcance } from "../alcance";
 import { ehGanho, noMesDe, ritmoDoMes } from "../painel";
 import { notificar } from "../push";
+import { guardarMemoria, apagarMemoria } from "./memoria";
 import { resolverPeriodo, resumoPorRegras, descreverPeriodo } from "../painel-regras";
 import { calcularPainel } from "../../routes/painel-financeiro";
 import { agendarReuniao } from "../../routes/meetings";
@@ -68,6 +69,35 @@ const SITUACAO_DO_RITMO: Record<string, string> = {
 };
 
 export const FERRAMENTAS_DO_NEGOCIO: FerramentaCompleta[] = [
+  // ── Rodada 4 do Jarvis: a memória do JOE ───────────────────────────────
+  {
+    nome: "lembrar",
+    nivel: "escrita" as Nivel,
+    descricao: "Guarda uma lembrança para as próximas conversas (preferência, decisão, cliente-chave, tom). Use quando a pessoa pedir para lembrar.",
+    parametros: {
+      type: "object",
+      properties: {
+        texto: { type: "string", description: "A lembrança, curta e completa (ex.: A Acme decide só com o diretor financeiro)." },
+        para_empresa: { type: "boolean", description: "true só se a pessoa disser que vale para a empresa toda (só a gestão pode)." },
+      },
+      required: ["texto"],
+    },
+    executar: async (dono, args, ctx) => {
+      const r = await guardarMemoria({ oid: dono, uid: ctx.usuarioId ?? null, gestao: ctx.alcance.tipo === "todos", empresa: args.para_empresa === true, texto: args.texto, operador: ctx.operador });
+      return r.ok ? { ok: true, mensagem: `Guardado (#${r.item.id}${r.item.empresa ? ", para a empresa" : ", só para você"}). Dá para ver e apagar em Minha IA.` } : { erro: r.erro };
+    },
+  },
+  {
+    nome: "esquecer",
+    nivel: "escrita" as Nivel,
+    descricao: "Apaga uma lembrança da memória do JOE pelo número (#) que aparece na MEMÓRIA DO JOE.",
+    parametros: { type: "object", properties: { id: { type: "integer", description: "O número da lembrança." } }, required: ["id"] },
+    executar: async (dono, args, ctx) => {
+      const r = await apagarMemoria({ oid: dono, uid: ctx.usuarioId ?? null, gestao: ctx.alcance.tipo === "todos", id: args.id });
+      return r.ok ? { ok: true, mensagem: `Esqueci: "${r.texto}".` } : { erro: r.erro };
+    },
+  },
+
   // ── O lead ──────────────────────────────────────────────────────────
   {
     nome: "cadastrar_lead",
