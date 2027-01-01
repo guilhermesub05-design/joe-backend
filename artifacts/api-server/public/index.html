@@ -24730,6 +24730,9 @@ window.JOE_AO_VIVO={ativo:false};
   async function ferramenta(fc){
     const r=await api('POST','/api/agente/voz/ferramenta',{sessao:AV.sessao,nome:fc.name,args:fc.args||{}}).catch(()=>null);
     const res=r&&!r.error?{result:r.result}:{error:(r&&r.error)||'Falhou.'};
+    // Voz executando: o que grava espera o "pode"; feito, aparece na tela também.
+    if(r&&r.pendente){const t=document.querySelector('#joe-av-flutuante .jav-txt');if(t)t.textContent='Esperando o seu ok: '+r.pendente;}
+    if(r&&r.feito&&typeof toast==='function')toast('✔ '+r.feito,'success');
     if(r&&r.result&&r.result.comando&&typeof window.joeExecutarComandos==='function')window.joeExecutarComandos([r.result.comando]);
     return {id:fc.id,name:fc.name,response:res};
   }
