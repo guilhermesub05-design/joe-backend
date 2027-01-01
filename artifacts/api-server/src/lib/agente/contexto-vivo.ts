@@ -27,7 +27,7 @@ export async function carregarContextoVivo(oid: number, alc: Alcance, agora: Dat
   const [historico, reunioes, propostas, margem, hoje] = await Promise.all([
     ids.length ? db.select({ leadId: leadHistoryTable.leadId, createdAt: leadHistoryTable.createdAt }).from(leadHistoryTable)
       .where(and(eq(leadHistoryTable.ownerId, oid), inArray(leadHistoryTable.leadId, ids))) : Promise.resolve([]),
-    db.select({ titulo: meetingsTable.titulo, quando: meetingsTable.scheduledAt }).from(meetingsTable)
+    db.select({ id: meetingsTable.id, titulo: meetingsTable.titulo, quando: meetingsTable.scheduledAt }).from(meetingsTable)
       .where(and(eq(meetingsTable.ownerId, oid), eq(meetingsTable.status, "agendada"), lt(meetingsTable.scheduledAt, agora), condDoAlcance(alc, meetingsTable.sellerId))),
     gestao ? db.select({ id: propostaFollowupsTable.id }).from(propostaFollowupsTable)
       .where(and(eq(propostaFollowupsTable.ownerId, oid), eq(propostaFollowupsTable.status, "aguardando"))) : Promise.resolve(null),
@@ -49,7 +49,7 @@ export async function carregarContextoVivo(oid: number, alc: Alcance, agora: Dat
       .map((l) => ({ id: l.id, nome: l.empresa || l.nome || `Negócio #${l.id}`, valor: parseFloat(String(l.valor)) || 0, etapa: titulo.get(l.listId!) ?? "" }))
       .sort((a, b) => b.valor - a.valor)
     : null;
-  const vencidos = reunioes.map((r) => ({ titulo: r.titulo, dias: Math.max(0, Math.floor((agora.getTime() - new Date(r.quando).getTime()) / 86_400_000)) }))
+  const vencidos = reunioes.map((r) => ({ id: r.id, titulo: r.titulo, dias: Math.max(0, Math.floor((agora.getTime() - new Date(r.quando).getTime()) / 86_400_000)) }))
     .sort((a, b) => b.dias - a.dias);
   return {
     tipo: "ok", recorte: gestao ? "gestao" : "vendedor", metricas, funil,
