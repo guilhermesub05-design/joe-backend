@@ -5603,6 +5603,16 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     <h3 id="mi-cons-t" class="mi-h">Consumo do mês por provedor</h3>
     <div id="mi-consumo"></div>
   </section>
+  <section class="card mi-card" aria-labelledby="mi-mem-t" style="margin-top:13px">
+    <h3 id="mi-mem-t" class="mi-h">O que o JOE lembra</h3>
+    <p class="mi-mem-dica">Diga ao JOE "lembre que…" ou "esquece…" na conversa, ou escreva aqui. Ele usa isso nas respostas, no briefing e na voz. Senha, documento e cartão ele não guarda.</p>
+    <form id="mi-mem-form" class="mi-mem-form" onsubmit="event.preventDefault();miMemGuardar()">
+      <input id="mi-mem-txt" maxlength="300" placeholder="Ex.: a Acme só decide com o diretor financeiro" aria-label="Nova lembrança">
+      <label id="mi-mem-emp-l" class="mi-mem-emp" style="display:none"><input type="checkbox" id="mi-mem-emp"> Para a empresa toda</label>
+      <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+    </form>
+    <div id="mi-memoria" role="list"></div>
+  </section>
 </div>
 <div id="tab-b2bai" class="tab-section">
   <div style="background:linear-gradient(120deg,#5b21b6 0%,#4c1d95 55%,#0f2327 130%);border:1px solid #3a2a6b;border-radius:14px;padding:16px 18px;margin-bottom:14px;color:#fff;display:flex;align-items:center;gap:13px;box-shadow:0 8px 22px rgba(124,58,237,.22)">
@@ -9349,12 +9359,33 @@ async function minhaIaAbrir(){
   const topo=document.getElementById('mi-topo');
   if(!r||r.error){if(topo)topo.innerHTML=`<p class="mi-res erro">${esc((r&&r.error)||'Não consegui carregar a Minha IA agora.')}</p>`;return;}
   MIA_TELA.dados=r;
-  miDesenharTopo();miDesenharProvedores();miDesenharConsumo();
+  miDesenharTopo();miDesenharProvedores();miDesenharConsumo();miMemCarregar();
   // O cartão da IA do JOE (a frase, o pacote extra e o teto) e a linha de uso.
   try{if(typeof window.miaCarregar==='function')await window.miaCarregar();}catch(_){}
   try{if(typeof window.joeAtualizarUsoIa==='function')await window.joeAtualizarUsoIa();}catch(_){}
   // Veio do aviso de 80%/100% (?pacote=1): direto na opção do pacote.
   if(new URLSearchParams(location.search).get('pacote')==='1'){const b=document.getElementById('cfg-ia-pacote-btn');if(b&&b.offsetParent){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus();}}
+}
+// Rodada 4 do Jarvis: a memória do JOE, para ver, acrescentar e apagar.
+async function miMemCarregar(){
+  const box=document.getElementById('mi-memoria');if(!box)return;
+  const r=await api('GET','/api/agente/memoria');
+  if(!r||r.error){box.innerHTML='<p class="mi-res erro">'+esc((r&&r.error)||'Não consegui carregar a memória agora.')+'</p>';return;}
+  const l=document.getElementById('mi-mem-emp-l');if(l)l.style.display=r.gestao?'':'none';
+  const itens=r.itens||[];
+  box.innerHTML=itens.length?itens.map(i=>'<div class="mi-mem-item" role="listitem"><span class="mi-mem-selo'+(i.empresa?' emp':'')+'">'+(i.empresa?'Empresa':'Só você')+'</span><span class="mi-mem-t">'+esc(i.texto)+'</span>'
+    +(i.podeApagar?'<button type="button" class="mi-mem-x" title="Apagar esta lembrança" aria-label="Apagar esta lembrança" onclick="miMemApagar('+i.id+')"><i class="fa-solid fa-xmark"></i></button>':'')+'</div>').join('')
+    :'<p class="mi-mem-vazio">Nada guardado ainda.</p>';
+}
+async function miMemGuardar(){
+  const t=document.getElementById('mi-mem-txt'),e=document.getElementById('mi-mem-emp');if(!t||!t.value.trim())return;
+  const r=await api('POST','/api/agente/memoria',{texto:t.value,empresa:!!(e&&e.checked)});
+  if(r&&r.ok){t.value='';if(e)e.checked=false;toast('Guardado na memória do JOE.','success');miMemCarregar();}
+  else toast((r&&r.error)||'Não consegui guardar.','error');
+}
+async function miMemApagar(id){
+  const r=await api('DELETE','/api/agente/memoria/'+id);
+  if(r&&r.ok){toast('Lembrança apagada.','success');miMemCarregar();}else toast((r&&r.error)||'Não consegui apagar.','error');
 }
 function miDesenharTopo(){
   const topo=document.getElementById('mi-topo');if(!topo)return;
@@ -39742,6 +39773,18 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 
 <!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
 <style>
+  .mi-mem-dica{margin:0 0 10px;font-size:12.5px;color:var(--text-muted)}
+  .mi-mem-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .mi-mem-form input[type=text],.mi-mem-form #mi-mem-txt{flex:1;min-width:220px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:13px}
+  .mi-mem-emp{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-secondary)}
+  .mi-mem-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+  .mi-mem-selo{flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--bg-surface);color:var(--text-secondary);border:1px solid var(--border-strong)}
+  .mi-mem-selo.emp{color:#0e7490;border-color:#67e8f9;background:rgba(103,232,249,.12)}
+  .mi-mem-t{flex:1;font-size:13px;color:var(--text-primary);line-height:1.45}
+  .mi-mem-x{flex:0 0 auto;border:none;background:none;color:var(--text-muted);cursor:pointer;padding:2px 6px;border-radius:6px}
+  .mi-mem-x:hover{color:#ef4444;background:rgba(239,68,68,.1)}
+  .mi-mem-x:focus-visible{outline:2px solid #67e8f9}
+  .mi-mem-vazio{font-size:12.5px;color:var(--text-muted);margin:0}
   .joe-prox{margin-top:14px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px;display:flex;flex-direction:column;gap:10px}
   .joe-prox-topo{font:600 10px/1.2 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#67e8f9}
   .joe-prox-item{display:flex;flex-direction:column;gap:6px}
