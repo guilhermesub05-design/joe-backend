@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { lerLeitura, gravarLeitura, alertarRiscos } from "../lib/agente/briefing";
 import { executarAcaoDoBriefing, acoesFeitasHoje } from "../lib/agente/briefing-acoes";
 import { jaFeitaHoje } from "../lib/agente/briefing-regras";
+import { blocoDaMemoria, lerMemorias, guardarMemoria, apagarMemoria } from "../lib/agente/memoria";
 import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
 import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
@@ -197,7 +198,9 @@ async function quemEstaFalando(req: Request): Promise<string | null> {
       .from(sellersTable)
       .where(eq(sellersTable.ownerId, oid));
     const vendedor = acharVendedor(req.user?.email, equipe);
-    return descreverQuemFala({ nome, papel, foco: focoDoUsuario({ papel, vendedor, visita }) });
+    // Rodada 4: a memória do JOE (da empresa e desta pessoa) entra em toda conversa, no briefing e na voz.
+    const memoria = await blocoDaMemoria(oid, req.user?.userId ?? null);
+    return [descreverQuemFala({ nome, papel, foco: focoDoUsuario({ papel, vendedor, visita }) }), memoria].filter(Boolean).join("\n\n");
   } catch {
     return null;
   }
@@ -397,6 +400,24 @@ async function proximasDoBriefing(oid: number, foto: ReturnType<typeof fotoDoBri
     : [];
   return { proximas, etapas, ...(foto.equipe ? { equipe: foto.equipe } : {}) };
 }
+
+// ── Rodada 4: o que o JOE lembra (Minha IA › O que o JOE lembra) ──────────
+router.get("/agente/memoria", async (req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+  const uid = req.user?.userId ?? null, gestao = alcance(req).tipo === "todos";
+  const itens = await lerMemorias(ownerId(req), uid);
+  res.json({ gestao, itens: itens.map((i) => ({ id: i.id, texto: i.texto, empresa: i.empresa, criadoPor: i.criadoPor, criadoEm: i.criadoEm, podeApagar: i.empresa ? gestao : true })) });
+});
+router.post("/agente/memoria", async (req, res): Promise<void> => {
+  const r = await guardarMemoria({ oid: ownerId(req), uid: req.user?.userId ?? null, gestao: alcance(req).tipo === "todos", empresa: req.body?.empresa === true, texto: req.body?.texto, operador: req.user?.name ?? "Usuário" });
+  if (!r.ok) { res.status(400).json({ error: r.erro }); return; }
+  res.json({ ok: true, item: r.item });
+});
+router.delete("/agente/memoria/:id", async (req, res): Promise<void> => {
+  const r = await apagarMemoria({ oid: ownerId(req), uid: req.user?.userId ?? null, gestao: alcance(req).tipo === "todos", id: req.params.id });
+  if (!r.ok) { res.status(404).json({ error: r.erro }); return; }
+  res.json({ ok: true });
+});
 
 router.post("/agente/briefing/acao", async (req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");

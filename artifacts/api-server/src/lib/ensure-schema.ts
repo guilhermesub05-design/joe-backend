@@ -2153,6 +2153,15 @@ CREATE TABLE IF NOT EXISTS "ia_alerta_risco" (
         "entrou_em" timestamp with time zone DEFAULT now() NOT NULL,
         PRIMARY KEY ("owner_id", "lead_id")
 );--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "ia_memoria" (
+        "id" serial PRIMARY KEY,
+        "owner_id" integer NOT NULL,
+        "user_id" integer,
+        "texto" text NOT NULL,
+        "criado_por" text,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "ia_memoria_owner_idx" ON "ia_memoria" ("owner_id");--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_cerebro_escolha" (
         "owner_id" integer NOT NULL,
         "user_id" integer NOT NULL,
