@@ -2,6 +2,7 @@ import { Router, type IRouter, type Request } from "express";
 import { randomUUID } from "node:crypto";
 import { lerLeitura, gravarLeitura, alertarRiscos } from "../lib/agente/briefing";
 import { executarAcaoDoBriefing } from "../lib/agente/briefing-acoes";
+import { NA_VOZ_QUE_GRAVA, decidirNaVoz } from "../lib/agente/voz-confirmacao";
 import { blocoDaMemoria, lerMemorias, guardarMemoria, apagarMemoria } from "../lib/agente/memoria";
 import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
@@ -428,7 +429,8 @@ router.post("/agente/briefing/acao", async (req, res): Promise<void> => {
 // ── A conversa por voz ao vivo (Gemini Live) ────────────────────────────
 // O navegador fala direto com o Google por um token efêmero (a chave nunca sai do servidor); as ferramentas, só de
 // leitura, rodam aqui com o alcance de quem fala; o uso volta para a carteira e a tabela por provedor.
-type SessaoDeVoz = { oid: number; uid: number | null; origem: "empresa" | "plataforma"; modelo: string; fim: number; uso: number; desativadas: string[] };
+type SessaoDeVoz = { oid: number; uid: number | null; origem: "empresa" | "plataforma"; modelo: string; fim: number; uso: number; desativadas: string[]; pendencias: Map<string, number> };
+const GRAVA_NA_VOZ = new Set<string>(NA_VOZ_QUE_GRAVA);
 const sessoesDeVoz = new Map<string, SessaoDeVoz>();
 const TOKENS_MINIMOS_DA_CONVERSA = 4000; // uma conversa: o mínimo que uma ligação da IA do JOE desconta
 
@@ -475,10 +477,16 @@ router.post("/agente/voz/sessao", async (req, res): Promise<void> => {
   const vivo = await carregarContextoVivo(oid, alc).then(textoDoContextoVivo).catch(() => "");
   const quemFala = [comATela(await quemEstaFalando(req), lerTela(req.body?.tela)), vivo].filter(Boolean).join("\n\n");
   const desativadas = await ferramentasForaDoAlcance(req);
-  const ferramentas = FERRAMENTAS.filter((f) => f.nivel === "leitura" && !desativadas.includes(f.nome))
-    .map((f) => ({ name: f.nome, description: f.descricao, parameters: limparEsquemaGemini(f.parametros) }));
+  // Leitura, mais o que grava dentro do CRM com o "pode" falado (nada que saia para o cliente).
+  const ferramentas = FERRAMENTAS.filter((f) => (f.nivel === "leitura" || GRAVA_NA_VOZ.has(f.nome)) && !desativadas.includes(f.nome))
+    .map((f) => {
+      const esquema = limparEsquemaGemini(f.parametros) as { properties?: Record<string, unknown> };
+      if (!GRAVA_NA_VOZ.has(f.nome)) return { name: f.nome, description: f.descricao, parameters: esquema };
+      return { name: f.nome, description: `${f.descricao} GRAVA: pergunte antes e só mande confirmado=true depois do sim da pessoa.`,
+        parameters: { ...esquema, properties: { ...(esquema.properties ?? {}), confirmado: { type: "boolean", description: "true só depois que a pessoa disse sim à sua pergunta." } } } };
+    });
   const id = randomUUID();
-  sessoesDeVoz.set(id, { oid, uid: req.user?.userId ?? null, origem, modelo, fim: Date.now() + (MINUTOS_DO_TOKEN + 2) * 60_000, uso: 0, desativadas });
+  sessoesDeVoz.set(id, { oid, uid: req.user?.userId ?? null, origem, modelo, fim: Date.now() + (MINUTOS_DO_TOKEN + 2) * 60_000, uso: 0, desativadas, pendencias: new Map() });
   // A IA do JOE desconta ao menos uma conversa por ligação, mesmo se o navegador não mandar o uso (a ligação caiu).
   const sessao = sessoesDeVoz.get(id)!;
   setTimeout(() => {
@@ -499,12 +507,26 @@ router.post("/agente/voz/ferramenta", async (req, res): Promise<void> => {
   const s0 = sessoesDeVoz.get(String(req.body?.sessao ?? ""));
   if (!s0 || s0.oid !== ownerId(req) || s0.uid !== (req.user?.userId ?? null) || s0.fim < Date.now()) { res.status(404).json({ error: "Conversa encerrada." }); return; }
   const f = acharFerramenta(String(req.body?.nome ?? ""));
-  // Só leitura na conversa ao vivo (o que muda dado ou sai para o cliente é no JOE AI escrito, com o "Enviar").
-  if (!f || f.nivel !== "leitura" || s0.desativadas.includes(f.nome)) { res.json({ error: "Isso não está disponível na conversa ao vivo." }); return; }
+  // Na ligação: leitura, e o que grava dentro do CRM com o "pode" falado. O que sai para o cliente é no JOE AI escrito.
+  const grava = !!f && GRAVA_NA_VOZ.has(f.nome);
+  if (!f || (f.nivel !== "leitura" && !grava) || s0.desativadas.includes(f.nome)) { res.json({ error: "Isso não está disponível na conversa ao vivo." }); return; }
   const recurso = RECURSO_DA_FERRAMENTA[f.nome];
   if (recurso && !(await empresaTemRecurso(s0.oid, recurso).catch(() => false))) { res.json({ error: "O plano desta empresa não inclui isso." }); return; }
   try {
     const args = req.body?.args && typeof req.body.args === "object" ? (req.body.args as Record<string, unknown>) : {};
+    if (grava) {
+      const { confirmado: _c, ...limpo } = args;
+      const resumo = f.resumir ? f.resumir(limpo) : `${f.descricao} (${JSON.stringify(limpo).slice(0, 120)})`;
+      const d = decidirNaVoz(s0.pendencias, f.nome, args, Date.now());
+      if (d !== "executar") {
+        res.json({ pendente: resumo, result: { precisa_confirmar: true, resumo,
+          diga: `Ainda não fiz. Pergunte em uma frase: "${resumo}, posso?" e espere o sim. Com o sim, chame de novo com os mesmos dados e confirmado=true. Com o não, deixe pra lá.` } });
+        return;
+      }
+      const saida = await f.executar(s0.oid, limpo, { operador: `${req.user?.name ?? "Usuário"}, por voz`, alcance: alcance(req), usuarioId: req.user?.userId ?? null });
+      res.json({ result: saida, ...((saida as { ok?: boolean })?.ok ? { feito: (saida as { mensagem?: string }).mensagem ?? resumo } : {}) });
+      return;
+    }
     const saida = await f.executar(s0.oid, args, { operador: req.user?.name ?? "Usuário", alcance: alcance(req), usuarioId: req.user?.userId ?? null });
     res.json({ result: saida });
   } catch { res.json({ error: "Não consegui ler isso agora." }); }
