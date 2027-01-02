@@ -31,6 +31,16 @@ export const productsTable = pgTable("products", {
   unidade: text("unidade").notNull().default("un"),
   ficha: jsonb("ficha"),
   porcoes: jsonb("porcoes"),
+  // Estoque e código de barras (melhorias-153): o código (EAN/UPC/Code-128), o SKU, se controla estoque, o saldo,
+  // o mínimo para o alerta, se aceita ficar negativo, a unidade do estoque e a praça de impressão (restaurante).
+  codigoBarras: text("codigo_barras"),
+  sku: text("sku"),
+  controlaEstoque: boolean("controla_estoque").notNull().default(false),
+  estoque: numeric("estoque", { precision: 15, scale: 3 }).notNull().default("0"),
+  estoqueMinimo: numeric("estoque_minimo", { precision: 15, scale: 3 }),
+  permiteNegativo: boolean("permite_negativo").notNull().default(false),
+  unidadeEstoque: text("unidade_estoque").notNull().default("UN"),
+  praca: text("praca"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
