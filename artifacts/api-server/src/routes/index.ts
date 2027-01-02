@@ -27,6 +27,7 @@ import notificationsRouter from "./notifications";
 import usersRouter from "./users";
 import perfisRouter from "./perfis";
 import productsRouter from "./products";
+import estoqueRouter from "./estoque"; // melhorias-153
 import servicosRouter from "./servicos";
 import barbeariaRouter from "./barbearia"; // melhorias-97: Produtos › Serviços › Barbearia
 import barbeariaCaixaRouter from "./barbearia-caixa"; // melhorias-102: a comanda e o caixa da barbearia
@@ -395,6 +396,7 @@ router.use(meetingsRouter);
 router.use(notificationsRouter);
 router.use(usersRouter);
 router.use(perfisRouter);
+router.use(estoqueRouter); // antes de productsRouter: /products/estoque/* não cai em /products/:id
 router.use(productsRouter);
 router.use(barbeariaRouter); // antes do de Serviços: /servicos/barbearia/... não cai no /servicos/:id
 router.use(barbeariaCaixaRouter); // melhorias-102: idem

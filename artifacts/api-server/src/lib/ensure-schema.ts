@@ -2132,6 +2132,34 @@ CREATE TABLE IF NOT EXISTS "ia_consumo_provedor" (
 );--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "prioridade" text;--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "etiquetas" text[];--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "codigo_barras" text;--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "sku" text;--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "controla_estoque" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "estoque" numeric(15, 3) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "estoque_minimo" numeric(15, 3);--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "permite_negativo" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "unidade_estoque" text DEFAULT 'UN' NOT NULL;--> statement-breakpoint
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "praca" text;--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "products_owner_codigo_uidx" ON "products" ("owner_id", "codigo_barras") WHERE "codigo_barras" IS NOT NULL;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "estoque_movimentos" (
+        "id" serial PRIMARY KEY,
+        "owner_id" integer NOT NULL,
+        "product_id" integer NOT NULL,
+        "tipo" text NOT NULL,
+        "quantidade" numeric(15, 3) NOT NULL,
+        "saldo_antes" numeric(15, 3) NOT NULL,
+        "saldo_depois" numeric(15, 3) NOT NULL,
+        "custo_unit" numeric(15, 2),
+        "motivo" text,
+        "referencia" text,
+        "operador" text,
+        "user_id" integer,
+        "estorno_de" integer,
+        "estornado_por" integer,
+        "lancamento_id" integer,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "estoque_mov_produto_idx" ON "estoque_movimentos" ("owner_id", "product_id", "criado_em");--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_busca_cache" (
         "chave" text PRIMARY KEY,
         "resultado" jsonb NOT NULL,
