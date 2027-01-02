@@ -2130,6 +2130,14 @@ CREATE TABLE IF NOT EXISTS "ia_consumo_provedor" (
         "atualizado_em" timestamp with time zone DEFAULT now() NOT NULL,
         PRIMARY KEY ("owner_id", "mes", "provedor", "modelo", "origem")
 );--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "ia_acoes_executadas" (
+        "owner_id" integer NOT NULL,
+        "chave" text NOT NULL,
+        "dia" text NOT NULL,
+        "resultado" text,
+        "em" timestamp with time zone DEFAULT now() NOT NULL,
+        PRIMARY KEY ("owner_id", "chave", "dia")
+);--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_briefing_leitura" (
         "owner_id" integer NOT NULL,
         "user_id" integer NOT NULL,

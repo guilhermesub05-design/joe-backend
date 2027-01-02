@@ -442,13 +442,15 @@ export const FERRAMENTAS: FerramentaCompleta[] = [
       if (!(await leadDoDono(ownerId, id, ctx.alcance))) return NAO_ACHEI("negócio", args.lead_id);
 
       const listas = await db
-        .select({ id: boardListsTable.id, titulo: boardListsTable.title })
+        .select({ id: boardListsTable.id, titulo: boardListsTable.title, ganho: boardListsTable.isWon, perdido: boardListsTable.isLost })
         .from(boardListsTable).where(eq(boardListsTable.ownerId, ownerId));
       const alvo = texto(args.coluna, 80).toLowerCase();
       const destino = listas.find((l) => l.titulo.toLowerCase() === alvo);
       if (!destino) {
-        return { erro: `Não existe a coluna "${args.coluna}". As colunas são: ${listas.map((l) => l.titulo).join(", ")}.` };
+        return { erro: `Não existe a coluna "${args.coluna}". As colunas são: ${listas.filter((l) => !l.ganho && !l.perdido).map((l) => l.titulo).join(", ")}.` };
       }
+      // Fechar como ganho ou perdido é na tela do Kanban (com o valor e o Financeiro): o agente não fecha negócio.
+      if (destino.ganho || destino.perdido) return { erro: "Fechar como ganho ou perdido é pela tela do Kanban. Eu só movo entre as etapas abertas." };
       const ok = await moverLeadParaLista(ownerId, id, destino.id);
       return ok
         ? { ok: true, mensagem: `Negócio ${id} movido para "${destino.titulo}".` }

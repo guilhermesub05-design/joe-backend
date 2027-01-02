@@ -1,7 +1,8 @@
 import { Router, type IRouter, type Request } from "express";
 import { randomUUID } from "node:crypto";
 import { lerLeitura, gravarLeitura, alertarRiscos } from "../lib/agente/briefing";
-import { executarAcaoDoBriefing } from "../lib/agente/briefing-acoes";
+import { executarAcaoDoBriefing, acoesFeitasHoje } from "../lib/agente/briefing-acoes";
+import { jaFeitaHoje } from "../lib/agente/briefing-regras";
 import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
 import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
@@ -387,7 +388,8 @@ router.post("/agente/briefing", async (req, res): Promise<void> => {
 
 // Rodada 3: as ações do briefing com o que o JOE pode fazer por cada uma (a tela pede o ok antes de chamar /acao).
 async function proximasDoBriefing(oid: number, foto: ReturnType<typeof fotoDoBriefing>) {
-  const proximas = foto.acoes.filter((a) => a.exec);
+  const feitas = await acoesFeitasHoje(oid).catch(() => new Set<string>());
+  const proximas = foto.acoes.filter((a) => a.exec && !jaFeitaHoje(a.exec, feitas));
   if (!proximas.length) return {};
   const etapas = proximas.some((a) => a.exec?.tipo === "retomar")
     ? (await db.select({ id: boardListsTable.id, titulo: boardListsTable.title, ganho: boardListsTable.isWon, perdido: boardListsTable.isLost, pos: boardListsTable.position })
@@ -400,8 +402,8 @@ router.post("/agente/briefing/acao", async (req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");
   if (req.body?.confirmado !== true) { res.status(400).json({ error: "Confirme a ação antes." }); return; }
   const r = await executarAcaoDoBriefing(ownerId(req), alcance(req), req.user?.name ?? "Usuário", req.body ?? {});
-  if (!r.ok) { res.status(r.status).json({ error: r.erro }); return; }
-  res.json({ ok: true, texto: r.texto });
+  if (!r.ok) { res.status(r.status).json({ error: r.erro, ...(r.trocarDono ? { trocarDono: r.trocarDono } : {}) }); return; }
+  res.json({ ok: true, texto: r.texto, ...(r.jaFeito ? { jaFeito: true } : {}) });
 });
 
 // ── A conversa por voz ao vivo (Gemini Live) ────────────────────────────

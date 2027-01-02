@@ -25616,13 +25616,23 @@ function joeBriefPedirOk(linha, a, f, r) {
   if (f === 'dono') { pergunta = 'Passar <b>' + esc(e.nome) + '</b> para:'; extra = '<select data-c="sellerId">' + (r.equipe || []).map((x) => '<option value="' + x.id + '">' + esc(x.nome) + '</option>').join('') + '</select>'; }
   ok.innerHTML = '<div class="joe-prox-card"><span>' + pergunta + '</span>' + extra + '<button type="button" class="ag-sim" data-s>Confirmar</button><button type="button" class="ag-nao" data-n>Cancelar</button></div>';
   ok.querySelector('[data-n]').onclick = () => { ok.innerHTML = ''; };
-  ok.querySelector('[data-s]').onclick = async (ev) => {
-    ev.target.disabled = true;
+  const enviar = async (corpo, botao) => {
+    botao.disabled = true;
+    const res = await api('POST', '/api/agente/briefing/acao', corpo);
+    if (res && res.ok) { linha.classList.add('feito'); const bts = linha.querySelector('.joe-prox-bts'); if (bts) bts.remove(); ok.innerHTML = '<div class="ag-feito"><i class="fa-solid fa-check"></i><span>' + esc(res.texto) + '</span></div>'; return; }
+    // Dar dono a quem já tem dono: pede a confirmação da troca, explícita.
+    if (res && res.trocarDono) {
+      ok.innerHTML = '<div class="joe-prox-card"><span>' + esc(res.error) + '</span><button type="button" class="ag-sim" data-t>Trocar de ' + esc(res.trocarDono.de) + ' para ' + esc(res.trocarDono.para) + '</button><button type="button" class="ag-nao" data-n>Cancelar</button></div>';
+      ok.querySelector('[data-n]').onclick = () => { ok.innerHTML = ''; };
+      ok.querySelector('[data-t]').onclick = (ev2) => enviar({ ...corpo, trocarDono: true }, ev2.target);
+      return;
+    }
+    botao.disabled = false; ok.insertAdjacentHTML('beforeend', '<div class="joe-prox-erro">' + esc((res && res.error) || 'Não deu certo agora.') + '</div>');
+  };
+  ok.querySelector('[data-s]').onclick = (ev) => {
     const corpo = { confirmado: true, tipo: f, leadId: e.leadId, meetingId: e.meetingId };
     ok.querySelectorAll('select[data-c]').forEach((s) => { corpo[s.dataset.c] = Number(s.value); });
-    const res = await api('POST', '/api/agente/briefing/acao', corpo);
-    if (res && res.ok) { linha.classList.add('feito'); linha.querySelector('.joe-prox-bts').remove(); ok.innerHTML = '<div class="ag-feito"><i class="fa-solid fa-check"></i><span>' + esc(res.texto) + '</span></div>'; }
-    else { ev.target.disabled = false; ok.insertAdjacentHTML('beforeend', '<div class="joe-prox-erro">' + esc((res && res.error) || 'Não deu certo agora.') + '</div>'); }
+    return enviar(corpo, ev.target);
   };
 }
 

@@ -33,6 +33,20 @@ export function diasRestantesNoMes(agora: Date): number {
   return ultimo - d.getUTCDate() + 1;
 }
 
+/** A chave de idempotência da ação (tipo + alvo). Retomar e mover contam pelo negócio; remarcar pela reunião. */
+export function chaveDaAcao(tipo: string, alvo: number, destino = 0): string | null {
+  if (!Number.isSafeInteger(alvo) || alvo <= 0) return tipo === "retomar" || tipo === "mover" || tipo === "dono" || tipo === "remarcar" ? `${tipo}:0` : null;
+  if (tipo === "mover") return `mover:lead:${alvo}:etapa:${destino}`;
+  if (tipo === "retomar" || tipo === "dono") return `${tipo}:lead:${alvo}`;
+  if (tipo === "remarcar") return `remarcar:reuniao:${alvo}`;
+  return null;
+}
+/** A ação do briefing já feita hoje não é oferecida de novo (qualquer ação no mesmo negócio conta). */
+export function jaFeitaHoje(exec: ExecDaAcao, feitas: Set<string>): boolean {
+  if (exec.tipo === "remarcar") return feitas.has(`remarcar:reuniao:${exec.meetingId}`);
+  return [...feitas].some((k) => k === `retomar:lead:${exec.leadId}` || k === `dono:lead:${exec.leadId}` || k.startsWith(`mover:lead:${exec.leadId}:`));
+}
+
 /** O próximo dia útil (segunda a sexta) à hora dada no horário de Brasília. */
 export function proximoDiaUtilAs(agora: Date, hora: number): Date {
   const d = new Date(agora.getTime() - 3 * 3_600_000);
