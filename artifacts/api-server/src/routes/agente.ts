@@ -2,6 +2,7 @@ import { Router, type IRouter, type Request } from "express";
 import { randomUUID } from "node:crypto";
 import { lerLeitura, gravarLeitura, alertarRiscos } from "../lib/agente/briefing";
 import { executarAcaoDoBriefing } from "../lib/agente/briefing-acoes";
+import { painelDoJoe } from "../lib/agente/painel";
 import { linhaDaMetaNoBriefing } from "../lib/meta";
 import { NA_VOZ_QUE_GRAVA, decidirNaVoz } from "../lib/agente/voz-confirmacao";
 import { blocoDaMemoria, lerMemorias, guardarMemoria, apagarMemoria } from "../lib/agente/memoria";
@@ -419,6 +420,12 @@ router.delete("/agente/memoria/:id", async (req, res): Promise<void> => {
   const r = await apagarMemoria({ oid: ownerId(req), uid: req.user?.userId ?? null, gestao: alcance(req).tipo === "todos", id: req.params.id });
   if (!r.ok) { res.status(404).json({ error: r.erro }); return; }
   res.json({ ok: true });
+});
+
+// ── Painel do Jarvis: o que o JOE fez no período e o que deu resultado ─────
+router.get("/agente/painel", async (req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await painelDoJoe(ownerId(req), alcance(req), req.user?.userId ?? null, Number(req.query.dias) || 7));
 });
 
 router.post("/agente/briefing/acao", async (req, res): Promise<void> => {
