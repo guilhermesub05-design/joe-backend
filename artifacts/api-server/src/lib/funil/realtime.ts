@@ -115,7 +115,7 @@ export function ligarRegras(servidor: SocketIOServer): void {
   });
 }
 
-function getIo(): SocketIOServer | null {
+export function getIo(): SocketIOServer | null {
   return io;
 }
 

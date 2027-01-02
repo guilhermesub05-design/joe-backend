@@ -1,0 +1,9 @@
+{
+  "name": "joe-print-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JOE Print Bridge: liga as impressoras térmicas do restaurante ao JOE",
+  "main": "joe-print-agent.js",
+  "scripts": { "start": "node joe-print-agent.js" },
+  "dependencies": { "socket.io-client": "^4.8.1" }
+}

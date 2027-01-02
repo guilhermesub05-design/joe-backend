@@ -42,10 +42,10 @@ test("nome repetido não passa; editando, o código fica o mesmo mesmo trocando 
 
 test("quem vê: o Master Admin vê todos; a empresa só os prontos e liberados da categoria dela", () => {
   const todos = segmentosDaTela(lerSegmentosGuardados([{ codigo: "delivery", nome: "Delivery", icone: "fa-motorcycle", descricao: "Pedidos", liberado: true }]));
-  assert.deepEqual(todos.map((s) => [s.codigo, s.pronto, s.liberado, s.fixo]), [["barbearia", true, true, true], ["delivery", false, false, false]]);
-  assert.deepEqual(segmentosQueVe(todos, null, true).map((s) => s.codigo), ["barbearia", "delivery"]);
-  assert.equal(segmentosQueVe(todos, null, true)[1].descricao, "Pedidos");
-  assert.deepEqual(segmentosQueVe(todos, null, false).map((s) => s.codigo), ["barbearia"]);
+  assert.deepEqual(todos.map((s) => [s.codigo, s.pronto, s.liberado, s.fixo]), [["barbearia", true, true, true], ["restaurante", true, true, true], ["delivery", false, false, false]]);
+  assert.deepEqual(segmentosQueVe(todos, null, true).map((s) => s.codigo), ["barbearia", "restaurante", "delivery"]);
+  assert.equal(segmentosQueVe(todos, null, true)[2].descricao, "Pedidos");
+  assert.deepEqual(segmentosQueVe(todos, null, false).map((s) => s.codigo), ["barbearia", "restaurante"]);
   assert.deepEqual(segmentosQueVe(todos, { servicos: ["produtos", "delivery"] }, false).map((s) => s.codigo), []);
   assert.deepEqual(segmentosQueVe(todos, { servicos: ["barbearia"] }, false).map((s) => s.codigo), ["barbearia"]);
 });
@@ -53,14 +53,14 @@ test("quem vê: o Master Admin vê todos; a empresa só os prontos e liberados d
 test("as categorias do segmento: ele entra e sai da lista de abas de cada uma; apagar tira de todas", () => {
   const cfg = configComSegmento({}, ramosComConfig({}), "delivery", ["alimentacao", "geral"]);
   assert.deepEqual(Object.keys(cfg).sort(), ["alimentacao", "geral"]);
-  assert.deepEqual(cfg.alimentacao.servicos, ["produtos", "delivery"]);
+  assert.deepEqual(cfg.alimentacao.servicos, ["produtos", "restaurante", "delivery"]);
   assert.deepEqual(categoriasDoSegmento(ramosComConfig(cfg), "delivery"), ["alimentacao", "geral"]);
   // Gravado, ele passa na leitura como aba extra; sem ele na lista, cai fora sem derrubar a categoria.
-  assert.deepEqual(lerConfigDosRamos(cfg, { extras: ["delivery"] }).config.alimentacao.servicos, ["produtos", "delivery"]);
-  assert.deepEqual(lerConfigDosRamos(cfg, { tolerante: true }).config.alimentacao.servicos, ["produtos"]);
+  assert.deepEqual(lerConfigDosRamos(cfg, { extras: ["delivery"] }).config.alimentacao.servicos, ["produtos", "restaurante", "delivery"]);
+  assert.deepEqual(lerConfigDosRamos(cfg, { tolerante: true }).config.alimentacao.servicos, ["produtos", "restaurante"]);
   assert.match(lerConfigDosRamos(cfg).erros[0], /"delivery" não existe/);
   const menos = configComSegmento(cfg, ramosComConfig(cfg), "delivery", ["geral"]);
-  assert.deepEqual(menos.alimentacao.servicos, ["produtos"]);
+  assert.deepEqual(menos.alimentacao.servicos, ["produtos", "restaurante"]);
   assert.deepEqual(configSemSegmento(menos, "delivery").geral.servicos, ["produtos", "preco", "orcamento"]);
 });
 

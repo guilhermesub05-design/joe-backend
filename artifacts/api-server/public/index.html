@@ -3694,6 +3694,14 @@ html[data-theme="light"] .stat-mini[style*="cursor:pointer"]:hover{box-shadow:in
 .est-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.est-campo{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary,#a1a1aa)}.est-campo input,.est-campo select{padding:8px 10px;border-radius:8px;border:1px solid var(--border,#27272a);background:var(--bg-input,#111);color:var(--text-primary,#e4e4e7)}
 .est-check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px}.est-sub{color:var(--text-secondary,#a1a1aa);font-size:12.5px;margin:0 0 10px}.est-aviso{color:#fbbf24;font-size:12.5px}.est-ajuste{display:flex;align-items:flex-end;gap:8px;margin-top:12px}
 .est-cam video,.est-cam #est-cam-lib{width:100%;border-radius:10px;background:#000;max-height:50vh}
+.imp-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.imp-saude{font-size:12px;font-weight:700;border:1px solid var(--border,#27272a);border-radius:99px;padding:4px 10px}.imp-saude.ok{color:#2fe08a;border-color:#2fe08a55}.imp-saude.pend{color:#fbbf24;border-color:#fbbf2455}.imp-saude.erro{color:#ff5470;border-color:#ff547055}.imp-saude.off{color:var(--text-secondary,#a1a1aa)}
+.imp-auto{font-size:12px;display:flex;align-items:center;gap:6px;color:var(--text-secondary,#a1a1aa)}.imp-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.imp-card{border:1px solid var(--border,#27272a);border-radius:12px;padding:12px 14px;margin-bottom:12px}.imp-card h4{margin:0 0 10px;font-size:13px}
+.imp-praca{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border,#27272a)}.imp-praca small{display:block;color:var(--text-secondary,#a1a1aa);font-size:11.5px;margin-top:2px}.imp-chip{font-size:10px;border:1px solid #8b5cf6;color:#c4b5fd;border-radius:99px;padding:0 6px}
+.imp-acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}.imp-form{margin-top:10px;border-top:1px dashed var(--border,#27272a);padding-top:10px}
+.imp-passos{margin:0 0 10px;padding-left:18px;font-size:12.5px;line-height:1.6}.imp-token{font-size:12px;word-break:break-all}.imp-pedido{display:grid;gap:8px}.imp-pedido input,.imp-pedido textarea{padding:8px 10px;border-radius:8px;border:1px solid var(--border,#27272a);background:var(--bg-input,#111);color:var(--text-primary,#e4e4e7);font:inherit}
+.imp-fila{display:grid;gap:6px}.imp-job{border:1px solid var(--border,#27272a);border-radius:10px;padding:6px 10px}.imp-job summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:12.5px;flex-wrap:wrap}.imp-job time{margin-left:auto;color:var(--text-secondary,#a1a1aa);font-variant-numeric:tabular-nums}.imp-job em{color:#ff5470;font-size:11.5px;width:100%}
+.imp-st{font-size:11px;font-weight:700;border:1px solid;border-radius:99px;padding:1px 8px}.imp-previa{background:#fff;color:#111;font:12px/1.35 'Courier New',monospace;padding:10px 12px;border-radius:6px;max-width:400px;overflow-x:auto;margin:8px 0}.imp-previa b.t{font-size:16px}
 .kb-card-title{color:var(--text-primary);font-weight:700;font-size:13.5px;margin:0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .kb-card-score{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;flex-shrink:0;white-space:nowrap;margin-top:1px}
 .kb-card-meta{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
@@ -29286,6 +29294,110 @@ window.joeMostrarParcial = function (texto) {
   }
 })();
 
+// ── Serviços › Restaurantes & Impressão (melhorias-154): praças, token do agente, saúde ao vivo, fila, teste,
+// reimpressão, prévia térmica e a impressão pelo navegador (80 mm) quando a praça é "pelo navegador". ──
+(function(){
+  const IMP={d:null,alvo:null,token:null,edit:null,sock:null};
+  const e=s=>typeof esc==='function'?esc(s):String(s==null?'':s);
+  const ST={QUEUED:['Na fila','#fbbf24'],SENT_TO_AGENT:['Enviado ao agente','#38bdf8'],PRINTED:['Impresso','#2fe08a'],ERROR:['Erro','#ff5470']};
+  const CONX={LAN_TCP_9100:'Rede (IP:9100)',LOCAL_USB_SPOOLER:'USB (impressora compartilhada)',BROWSER_CSS_THERMAL:'Pelo navegador (80 mm)'};
+  function ligarSocket(){
+    if(IMP.sock||typeof io==='undefined')return;
+    const token=localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token');if(!token)return;
+    IMP.sock=io({auth:{token,portal:(typeof currentPortalId!=='undefined'&&currentPortalId)||null}});
+    IMP.sock.on('impressao:fila',()=>{if(IMP.alvo&&IMP.alvo.isConnected){clearTimeout(IMP.t);IMP.t=setTimeout(carregar,300);}});
+  }
+  async function carregar(){
+    const r=await api('GET','/api/servicos/impressao');
+    if(!r||r.error){if(IMP.alvo)IMP.alvo.innerHTML='<p class="srv-vazio">'+e((r&&r.error)||'Não consegui carregar.')+'</p>';return;}
+    IMP.d=r;desenhar();
+    // Praça "pelo navegador": se a tela está aberta, imprime sozinha o que chegou na fila.
+    const nav=new Set(r.estacoes.filter(x=>x.conexao==='BROWSER_CSS_THERMAL').map(x=>x.nome));
+    const pend=r.fila.filter(j=>j.status==='QUEUED'&&nav.has(j.praca));
+    if(pend.length&&document.getElementById('imp-auto')&&document.getElementById('imp-auto').checked)pend.reverse().forEach(j=>imprimirNavegador(j.id));
+  }
+  function saude(a){
+    if(!a.pareado)return '<span class="imp-saude off">⚪ Agente não pareado</span>';
+    if(!a.online)return '<span class="imp-saude erro">🔴 Agente desligado</span>';
+    const pend=(a.fila.QUEUED||0)+(a.fila.SENT_TO_AGENT||0),err=a.fila.ERROR||0;
+    return `<span class="imp-saude ok">🟢 Agente online${a.latenciaMs!=null?' · '+a.latenciaMs+' ms':''}</span>${pend?`<span class="imp-saude pend">🟡 ${pend} na fila</span>`:''}${err?`<span class="imp-saude erro">🔴 ${err} com erro hoje</span>`:''}`;
+  }
+  function previa(linhas){return '<pre class="imp-previa">'+linhas.map(l=>l.tipo==='titulo'?'<b class="t">'+e(l.texto)+'</b>':l.tipo==='item'?'<b>'+e(l.texto)+'</b>':e(l.texto)).join('\n')+'</pre>';}
+  function desenhar(){
+    const d=IMP.d,v=IMP.alvo;if(!v||!d)return;
+    const ests=d.estacoes.filter(x=>x.ativo);
+    v.innerHTML=`<div class="imp-topo">${saude(d.agente)}
+        <button type="button" class="btn-s btn-g" onclick="impReimprimir()"><i class="fa-solid fa-rotate-right"></i> Reimprimir última comanda</button>
+        <label class="imp-auto"><input type="checkbox" id="imp-auto" checked> Imprimir pelo navegador o que for das praças "pelo navegador"</label></div>
+      <div class="imp-grade">
+      <section class="imp-card"><h4>Praças de impressão</h4>
+        ${ests.length?ests.map(x=>`<div class="imp-praca"><div><b>${e(x.nome)}</b>${x.padrao?' <span class="imp-chip">padrão</span>':''}<small>${e(CONX[x.conexao]||x.conexao)}${x.ip?' · '+e(x.ip)+(x.conexao==='LAN_TCP_9100'?':'+x.porta:''):''} · ${x.largura} mm · ${x.vias} via(s)${x.categorias&&x.categorias.length?' · categorias: '+e(x.categorias.join(', ')):''}</small></div>
+          <div class="imp-acoes"><button type="button" class="btn-s btn-g" onclick="impTeste(${x.id})">Imprimir teste</button>${d.gestao?`<button type="button" class="btn-s btn-g" onclick="impEditar(${x.id})">Editar</button>`:''}</div></div>`).join(''):'<p class="srv-vazio">Nenhuma praça ainda. Crie a Cozinha, o Bar, a Parrilla, o Caixa…</p>'}
+        ${d.gestao?`<button type="button" class="btn-s btn-p" onclick="impEditar(0)"><i class="fa-solid fa-plus"></i> Nova praça</button>`:''}
+        ${IMP.edit!==null?formHtml():''}
+      </section>
+      <section class="imp-card"><h4>JOE Print Bridge (o programa do caixa)</h4>
+        <ol class="imp-passos"><li>No PC do caixa (na mesma rede das impressoras), instale o Node.js 18 ou mais novo.</li>
+          <li>Baixe os dois arquivos: <a href="/joe-print-agent/joe-print-agent.js" download>joe-print-agent.js</a> e <a href="/joe-print-agent/package.json" download>package.json</a>, numa pasta só, e rode <code>npm install</code> nela.</li>
+          <li>Gere o token abaixo e rode <code>node joe-print-agent.js --token SEU_TOKEN</code>. Pronto: o selo acima fica 🟢.</li></ol>
+        ${d.gestao?`<button type="button" class="btn-s btn-p" onclick="impToken()">${d.agente.pareado?'Gerar token novo (o antigo para de valer)':'Gerar token de pareamento'}</button>`:''}
+        ${IMP.token?`<p class="imp-token">Token (aparece só agora): <code id="imp-token">${e(IMP.token)}</code> <button type="button" class="btn-s btn-g" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('imp-token').textContent);toast('Copiado.','success')">Copiar</button></p>`:''}
+      </section>
+      <section class="imp-card"><h4>Lançar um pedido</h4>
+        <div class="imp-pedido"><input id="imp-mesa" placeholder="Mesa / comanda (ex.: Mesa 5)" autocomplete="off">
+          <textarea id="imp-itens" rows="4" placeholder="Um item por linha: 2x Picanha > ao ponto&#10;3 Cerveja&#10;(o item vai para a praça do produto ou da categoria)"></textarea>
+          <button type="button" class="btn-s btn-p" onclick="impPedido()">Mandar para as praças</button></div>
+      </section>
+      </div>
+      <section class="imp-card"><h4>Fila ao vivo</h4>
+        ${d.fila.length?`<div class="imp-fila">${d.fila.map(j=>{const s=ST[j.status]||[j.status,'#a1a1aa'];return `<details class="imp-job"><summary><span class="imp-st" style="color:${s[1]};border-color:${s[1]}55">${s[0]}</span><b>${e(j.titulo||'')}</b><span>${e(j.praca||'')}</span><time>${new Date(j.criadoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time>${j.erro?`<em>${e(j.erro)}</em>`:''}</summary>
+          ${previa(j.linhas)}<div class="imp-acoes"><button type="button" class="btn-s btn-g" onclick="impImprimirNav(${j.id})">Imprimir pelo navegador</button><button type="button" class="btn-s btn-g" onclick="impReimprimir(${j.id})">Reimprimir</button></div></details>`;}).join('')}</div>`:'<p class="srv-vazio">Nenhum ticket ainda. Use "Imprimir teste" numa praça.</p>'}
+      </section>`;
+  }
+  function formHtml(){
+    const x=(IMP.d.estacoes.find(s=>s.id===IMP.edit))||{nome:'',largura:80,conexao:'LAN_TCP_9100',ip:'',porta:9100,vias:1,corte:true,categorias:[],padrao:false};
+    return `<div class="imp-form"><div class="est-grade">
+      <label class="est-campo"><span>Nome da praça</span><input id="impf-nome" value="${e(x.nome)}" placeholder="Cozinha Quente"></label>
+      <label class="est-campo"><span>Conexão</span><select id="impf-conx">${Object.entries(CONX).map(([k,t])=>`<option value="${k}"${x.conexao===k?' selected':''}>${t}</option>`).join('')}</select></label>
+      <label class="est-campo"><span>IP da impressora (ou nome compartilhado no USB)</span><input id="impf-ip" value="${e(x.ip||'')}" placeholder="192.168.1.200"></label>
+      <label class="est-campo"><span>Porta</span><input id="impf-porta" inputmode="numeric" value="${x.porta||9100}"></label>
+      <label class="est-campo"><span>Bobina</span><select id="impf-larg"><option value="80"${x.largura!==58?' selected':''}>80 mm (48 colunas)</option><option value="58"${x.largura===58?' selected':''}>58 mm (32 colunas)</option></select></label>
+      <label class="est-campo"><span>Vias</span><input id="impf-vias" inputmode="numeric" value="${x.vias||1}"></label>
+      <label class="est-campo"><span>Categorias que vêm para cá</span><input id="impf-cats" value="${e((x.categorias||[]).join(', '))}" placeholder="Bebidas, Cervejas"></label></div>
+      <label class="est-check"><input type="checkbox" id="impf-corte"${x.corte!==false?' checked':''}> Cortar o papel no fim</label>
+      <label class="est-check"><input type="checkbox" id="impf-padrao"${x.padrao?' checked':''}> Praça padrão (recebe o que não tem praça)</label>
+      <div class="imp-acoes">${IMP.edit?`<button type="button" class="btn-s btn-g" onclick="impDesativar(${IMP.edit})">Desativar</button>`:''}<button type="button" class="btn-s btn-g" onclick="impEditar(null)">Cancelar</button><button type="button" class="btn-s btn-p" onclick="impSalvar()">Salvar praça</button></div></div>`;
+  }
+  window.impEditar=id=>{IMP.edit=id;desenhar();};
+  window.impSalvar=async()=>{
+    const v=i=>(document.getElementById(i)||{}).value||'';
+    const r=await api('POST','/api/servicos/impressao/estacoes',{id:IMP.edit||undefined,nome:v('impf-nome'),conexao:v('impf-conx'),ip:v('impf-ip'),porta:v('impf-porta'),largura:v('impf-larg'),vias:v('impf-vias'),categorias:v('impf-cats'),corte:document.getElementById('impf-corte').checked,padrao:document.getElementById('impf-padrao').checked});
+    if(!r||r.error){toast((r&&r.error)||'Não consegui salvar.','error');return;}
+    IMP.edit=null;toast('Praça salva.','success');carregar();
+  };
+  window.impDesativar=async id=>{await api('DELETE','/api/servicos/impressao/estacoes/'+id);IMP.edit=null;carregar();};
+  window.impToken=async()=>{const r=await api('POST','/api/servicos/impressao/token',{});if(!r||r.error){toast((r&&r.error)||'Não consegui gerar.','error');return;}IMP.token=r.token;desenhar();};
+  window.impTeste=async id=>{const r=await api('POST','/api/servicos/impressao/teste',{estacaoId:id});if(!r||r.error){toast((r&&r.error)||'Não consegui.','error');return;}toast('Ticket de teste na fila.','success');carregar();};
+  window.impReimprimir=async id=>{const r=await api('POST','/api/servicos/impressao/reimprimir',{jobId:id||null});if(!r||r.error){toast((r&&r.error)||'Nada para reimprimir.','error');return;}toast('Reimpressão na fila.','success');carregar();};
+  window.impPedido=async()=>{
+    const mesa=(document.getElementById('imp-mesa')||{}).value||'Pedido';
+    const itens=((document.getElementById('imp-itens')||{}).value||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=/^(\d+(?:[.,]\d+)?)\s*x?\s+(.+)$/i.exec(l);const [nome,obs]=(m?m[2]:l).split('>').map(s=>s.trim());
+      const p=(window.products||[]).find(y=>String(y.name||'').toLowerCase()===String(nome||'').toLowerCase());return {qtd:m?Number(m[1].replace(',','.')):1,nome,obs:obs||null,produtoId:p?p.id:undefined};});
+    if(!itens.length){toast('Escreva os itens do pedido.','error');return;}
+    const r=await api('POST','/api/servicos/impressao/pedido',{titulo:mesa,itens});
+    if(!r||r.error){toast((r&&r.error)||'Não consegui mandar.','error');return;}
+    toast('Enviado para: '+r.pracas.join(', '),'success');document.getElementById('imp-itens').value='';carregar();
+  };
+  function imprimirNavegador(id){
+    const j=IMP.d&&IMP.d.fila.find(x=>x.id===id);if(!j)return;
+    const w=window.open('','_blank','width=420,height=640');if(!w){toast('O navegador bloqueou a janela de impressão.','error');return;}
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${e(j.titulo||'Ticket')}</title><style>@page{size:80mm auto;margin:0}body{width:72mm;margin:4mm;font:12px/1.35 'Courier New',monospace;color:#000}pre{margin:0;white-space:pre-wrap}b.t{font-size:18px}</style></head><body>${previa(j.linhas)}</body></html>`);
+    w.document.close();w.focus();setTimeout(()=>{try{w.print();}catch(_){}api('POST','/api/servicos/impressao/jobs/'+id+'/impresso',{ok:true});setTimeout(()=>{try{w.close();}catch(_){}},800);},250);
+  }
+  window.impImprimirNav=imprimirNavegador;
+  window.impAbrir=function(alvo){IMP.alvo=alvo;alvo.innerHTML='<p class="srv-vazio">Carregando…</p>';ligarSocket();carregar();};
+})();
+
 // ─── PRODUTOS › SERVIÇOS: OS SEGMENTOS (melhorias-104) ───
 // Serviços tem vários segmentos: a Barbearia (pronta) e os que o dono da plataforma cria no botão "+ Novo
 // segmento" (o Delivery, que ele ainda vai construir, e os outros). Segmento novo nasce em construção: só o
@@ -29296,8 +29408,8 @@ window.joeMostrarParcial = function (texto) {
   const $ = (id) => document.getElementById(id);
   const e = (s) => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
   /** Os módulos que a tela sabe abrir (o código do segmento → quem desenha). */
-  const MODULOS = { barbearia: (alvo) => { if (typeof window.brbAbrir === 'function') window.brbAbrir(alvo); } };
-  const INTRO = { barbearia: 'Os serviços por <b>tempo de cadeira</b>: o preço de cada serviço, a equipe, a agenda, a comanda e as comissões.' };
+  const MODULOS = { barbearia: (alvo) => { if (typeof window.brbAbrir === 'function') window.brbAbrir(alvo); }, restaurante: (alvo) => { if (typeof window.impAbrir === 'function') window.impAbrir(alvo); } };
+  const INTRO = { barbearia: 'Os serviços por <b>tempo de cadeira</b>: o preço de cada serviço, a equipe, a agenda, a comanda e as comissões.', restaurante: 'As <b>impressoras das praças</b> (cozinha, parrilla, bar, caixa): cada item do pedido sai só na praça dele.' };
   const NOME_DO_ICONE = {
     'fa-motorcycle': 'Moto de entrega', 'fa-utensils': 'Talheres', 'fa-burger': 'Lanche', 'fa-pizza-slice': 'Pizza', 'fa-mug-hot': 'Café',
     'fa-store': 'Loja', 'fa-shirt': 'Roupa', 'fa-spa': 'Estética', 'fa-paw': 'Pet', 'fa-car': 'Carro', 'fa-dumbbell': 'Academia',
