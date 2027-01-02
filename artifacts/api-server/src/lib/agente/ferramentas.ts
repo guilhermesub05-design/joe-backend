@@ -48,6 +48,7 @@ import { TELAS_DO_JOE } from "./voz";
 const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("agente", () => sendWppTextBruto(...a));
 
 import { FERRAMENTAS_DO_NEGOCIO } from "./ferramentas-negocio"; // melhorias-114
+import { aplicarEdicao, type PedidoDeEdicao, type Resultado as ResultadoDaEdicao } from "./edicao-card"; // melhorias-151
 
 /** Quanto cabe numa resposta de ferramenta antes de virar desperdício. */
 const LIMITE_LINHAS = 40;
@@ -94,6 +95,29 @@ export async function leadDoDono(ownerId: number, leadId: number, alcance: Alcan
     .where(and(eq(leadsTable.id, leadId), eq(leadsTable.ownerId, ownerId), condDoAlcance(alcance, leadsTable.sellerId)));
   return l ?? null;
 }
+
+/** O resultado de uma edição de card para o modelo e para a tela (o botão Desfazer vem no `comando`). */
+const saidaDaEdicao = (r: ResultadoDaEdicao) => !r.ok ? { erro: r.erro }
+  : { ok: true, mensagem: r.texto, ...(r.edicao ? { comando: { acao: "desfazer", edicoes: [r.edicao], texto: r.texto } } : {}) };
+const pedidoDosArgs = (a: Record<string, unknown>): PedidoDeEdicao => ({
+  empresa: a.empresa, nome: a.contato ?? a.nome, valor: a.valor, coluna: a.coluna, vendedor: a.vendedor, trocarDono: a.trocar_dono === true,
+  prioridade: a.prioridade, etiquetasAdd: a.adicionar_etiquetas, etiquetasRemove: a.remover_etiquetas,
+  telefone: a.telefone, email: a.email, decisor: a.decisor, segmento: a.segmento, origem: a.origem, obs: a.obs, nota: a.anotacao,
+});
+const CAMPOS_DE_EDICAO = {
+  empresa: { type: "string", description: "Novo nome da empresa (o título do card)." },
+  contato: { type: "string", description: "Novo nome do contato." },
+  valor: { type: "number", description: "Novo valor do negócio em reais (ex.: 4800)." },
+  coluna: { type: "string", description: "Etapa aberta de destino (título da coluna). Nunca Ganho nem Perdido." },
+  vendedor: { type: "string", description: "Novo dono (nome do vendedor). Só a gestão." },
+  trocar_dono: { type: "boolean", description: "true só se o negócio já tem dono e a pessoa confirmou a TROCA." },
+  prioridade: { type: "string", enum: ["baixa", "media", "alta"] },
+  adicionar_etiquetas: { type: "array", items: { type: "string" }, description: "Etiquetas a acrescentar (ex.: [\"Prioridade\"])." },
+  remover_etiquetas: { type: "array", items: { type: "string" } },
+  telefone: { type: "string" }, email: { type: "string" }, decisor: { type: "string" }, segmento: { type: "string" }, origem: { type: "string" },
+  obs: { type: "string", description: "Observações do negócio (substitui)." },
+  anotacao: { type: "string", description: "Texto para acrescentar ao histórico do negócio." },
+};
 
 const NAO_ACHEI = (o: string, id: unknown) =>
   ({ erro: `Não existe ${o} com id ${id} ao alcance de quem está conversando. Confira o id — ele pode ser de outra empresa, de outro vendedor ou não existir.` });
@@ -364,27 +388,33 @@ export const FERRAMENTAS: FerramentaCompleta[] = [
   {
     nome: "buscar_leads",
     nivel: "leitura" as Nivel,
-    descricao: "Procura negócios por nome, empresa, e-mail ou telefone. Use antes de agir quando o usuário citar alguém pelo nome.",
+    descricao: "Procura negócios por nome, empresa, e-mail ou telefone (e, se quiser, numa etapa ou de um vendedor). Use antes de editar quando o usuário citar alguém pelo nome; se vier mais de um, pergunte qual antes de mexer.",
     parametros: {
       type: "object",
-      properties: { termo: { type: "string", description: "Parte do nome, empresa, e-mail ou telefone." } },
+      properties: { termo: { type: "string", description: "Parte do nome, empresa, e-mail ou telefone." },
+        coluna: { type: "string", description: "Só os desta etapa (título da coluna)." }, vendedor: { type: "string", description: "Só os deste vendedor." } },
       required: ["termo"],
     },
     executar: async (ownerId, args, ctx) => {
       const termo = texto(args.termo, 80).toLowerCase();
-      if (termo.length < 2) return { erro: "Informe ao menos 2 caracteres para buscar." };
-      const todos = await db
+      if (termo.length < 2 && !args.coluna && !args.vendedor) return { erro: "Informe ao menos 2 caracteres para buscar." };
+      const todos0 = await db
         .select({ id: leadsTable.id, nome: leadsTable.nome, empresa: leadsTable.empresa,
-                  email: leadsTable.email, telefone: leadsTable.telefone, valor: leadsTable.valor })
+                  email: leadsTable.email, telefone: leadsTable.telefone, valor: leadsTable.valor,
+                  etapa: boardListsTable.title, vendedor: sellersTable.name, prioridade: leadsTable.prioridade, etiquetas: leadsTable.etiquetas })
         .from(leadsTable)
+        .leftJoin(boardListsTable, eq(boardListsTable.id, leadsTable.listId))
+        .leftJoin(sellersTable, eq(sellersTable.id, leadsTable.sellerId))
         .where(and(eq(leadsTable.ownerId, ownerId), condDoAlcance(ctx.alcance, leadsTable.sellerId)));
+      const fil = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      const todos = todos0.filter((l) => (!args.coluna || fil(l.etapa) === fil(args.coluna)) && (!args.vendedor || fil(l.vendedor).startsWith(fil(args.vendedor))));
       const so = (v: unknown) => String(v ?? "").toLowerCase();
       // O telefone só entra na busca quando o termo TEM número: um termo só de
       // letras virava "" depois de tirar o que não é dígito, e "".includes("")
       // é sempre verdade — qualquer busca devolvia o funil inteiro.
       const digitos = termo.replace(/\D/g, "");
       const achados = todos
-        .filter((l) => so(l.nome).includes(termo) || so(l.empresa).includes(termo) ||
+        .filter((l) => termo.length < 2 || so(l.nome).includes(termo) || so(l.empresa).includes(termo) ||
                        so(l.email).includes(termo) || (digitos.length >= 3 && so(l.telefone).replace(/\D/g, "").includes(digitos)))
         .slice(0, LIMITE_LINHAS)
         .map((l) => ({ ...l, valor: Number(l.valor) }));
@@ -436,26 +466,7 @@ export const FERRAMENTAS: FerramentaCompleta[] = [
       },
       required: ["lead_id", "coluna"],
     },
-    executar: async (ownerId, args, ctx) => {
-      const id = inteiro(args.lead_id);
-      if (id === null) return { erro: "lead_id precisa ser um número." };
-      if (!(await leadDoDono(ownerId, id, ctx.alcance))) return NAO_ACHEI("negócio", args.lead_id);
-
-      const listas = await db
-        .select({ id: boardListsTable.id, titulo: boardListsTable.title, ganho: boardListsTable.isWon, perdido: boardListsTable.isLost })
-        .from(boardListsTable).where(eq(boardListsTable.ownerId, ownerId));
-      const alvo = texto(args.coluna, 80).toLowerCase();
-      const destino = listas.find((l) => l.titulo.toLowerCase() === alvo);
-      if (!destino) {
-        return { erro: `Não existe a coluna "${args.coluna}". As colunas são: ${listas.filter((l) => !l.ganho && !l.perdido).map((l) => l.titulo).join(", ")}.` };
-      }
-      // Fechar como ganho ou perdido é na tela do Kanban (com o valor e o Financeiro): o agente não fecha negócio.
-      if (destino.ganho || destino.perdido) return { erro: "Fechar como ganho ou perdido é pela tela do Kanban. Eu só movo entre as etapas abertas." };
-      const ok = await moverLeadParaLista(ownerId, id, destino.id);
-      return ok
-        ? { ok: true, mensagem: `Negócio ${id} movido para "${destino.titulo}".` }
-        : { erro: "Não consegui mover o negócio. Ele pode ter sido apagado." };
-    },
+    executar: async (ownerId, args, ctx) => saidaDaEdicao(await aplicarEdicao(ownerId, args.lead_id, { coluna: args.coluna }, ctx)),
   },
 
   {
@@ -472,21 +483,40 @@ export const FERRAMENTAS: FerramentaCompleta[] = [
       },
       required: ["lead_id"],
     },
+    executar: async (ownerId, args, ctx) => saidaDaEdicao(await aplicarEdicao(ownerId, args.lead_id, pedidoDosArgs(args), ctx)),
+  },
+
+  {
+    nome: "editar_negocio",
+    nivel: "escrita" as Nivel,
+    descricao: "Edita um card do Kanban de uma vez: empresa, contato, valor, etapa (só as abertas), dono, prioridade, etiquetas, contato e uma anotação no histórico. A pessoa pode desfazer depois. Não fecha como ganho/perdido.",
+    parametros: { type: "object", properties: { lead_id: { type: "integer" }, ...CAMPOS_DE_EDICAO }, required: ["lead_id"] },
+    resumir: (a) => `Editar o negócio #${a.lead_id}`,
+    executar: async (ownerId, args, ctx) => saidaDaEdicao(await aplicarEdicao(ownerId, args.lead_id, pedidoDosArgs(args), ctx)),
+  },
+
+  {
+    nome: "editar_negocios_em_lote",
+    nivel: "escrita" as Nivel,
+    sempreConfirmar: true,
+    descricao: "Aplica a MESMA alteração em vários negócios (até 50): etapa, dono, prioridade ou etiquetas. Sempre pede o ok antes.",
+    parametros: { type: "object", properties: { lead_ids: { type: "array", items: { type: "integer" } }, coluna: CAMPOS_DE_EDICAO.coluna, vendedor: CAMPOS_DE_EDICAO.vendedor,
+      trocar_dono: CAMPOS_DE_EDICAO.trocar_dono, prioridade: CAMPOS_DE_EDICAO.prioridade, adicionar_etiquetas: CAMPOS_DE_EDICAO.adicionar_etiquetas,
+      remover_etiquetas: CAMPOS_DE_EDICAO.remover_etiquetas }, required: ["lead_ids"] },
+    resumir: (a) => `Alterar ${Array.isArray(a.lead_ids) ? a.lead_ids.length : 0} negócios de uma vez`,
     executar: async (ownerId, args, ctx) => {
-      const id = inteiro(args.lead_id);
-      if (id === null) return { erro: "lead_id precisa ser um número." };
-      if (!(await leadDoDono(ownerId, id, ctx.alcance))) return NAO_ACHEI("negócio", args.lead_id);
-
-      const mudancas: Record<string, unknown> = {};
-      if (args.valor !== undefined) mudancas.valor = String(Number(args.valor) || 0);
-      for (const c of ["telefone", "email", "decisor", "segmento", "origem", "obs"] as const) {
-        if (args[c] !== undefined) mudancas[c] = texto(args[c], 500) || null;
+      const ids = [...new Set((Array.isArray(args.lead_ids) ? args.lead_ids : []).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 50);
+      if (!ids.length) return { erro: "Informe os lead_ids." };
+      const pedido = pedidoDosArgs({ coluna: args.coluna, vendedor: args.vendedor, trocar_dono: args.trocar_dono, prioridade: args.prioridade,
+        adicionar_etiquetas: args.adicionar_etiquetas, remover_etiquetas: args.remover_etiquetas });
+      const feitos: string[] = [], erros: string[] = [], edicoes: number[] = [];
+      for (const id of ids) {
+        const r = await aplicarEdicao(ownerId, id, pedido, ctx);
+        if (r.ok) { feitos.push(r.texto); if (r.edicao) edicoes.push(r.edicao); } else erros.push(`#${id}: ${r.erro}`);
       }
-      if (Object.keys(mudancas).length === 0) return { erro: "Informe ao menos um campo para alterar." };
-
-      await db.update(leadsTable).set(mudancas)
-        .where(and(eq(leadsTable.id, id), eq(leadsTable.ownerId, ownerId), condDoAlcance(ctx.alcance, leadsTable.sellerId)));
-      return { ok: true, alterados: Object.keys(mudancas), mensagem: `Negócio ${id} atualizado.` };
+      if (!feitos.length) return { erro: erros.join(" ") };
+      return { ok: true, mensagem: `${feitos.length} negócio(s) alterado(s).${erros.length ? " Não alterados: " + erros.join(" ") : ""}`,
+        ...(edicoes.length ? { comando: { acao: "desfazer", edicoes, texto: `${edicoes.length} negócio(s) alterado(s)` } } : {}) };
     },
   },
 
@@ -570,7 +600,7 @@ export const FERRAMENTAS: FerramentaCompleta[] = [
 ];
 
 /** Só o que a política precisa saber — nome, nível e descrição. */
-export const CATALOGO: Ferramenta[] = FERRAMENTAS.map(({ nome, nivel, descricao }) => ({ nome, nivel, descricao }));
+export const CATALOGO: Ferramenta[] = FERRAMENTAS.map(({ nome, nivel, descricao, sempreConfirmar }) => ({ nome, nivel, descricao, ...(sempreConfirmar ? { sempreConfirmar } : {}) }));
 
 export function acharFerramenta(nome: string): FerramentaCompleta | undefined {
   return FERRAMENTAS.find((f) => f.nome === nome);

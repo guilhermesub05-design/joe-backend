@@ -56,6 +56,8 @@ export type Ferramenta = {
   nivel: Nivel;
   /** Uma frase, na voz do agente, para o card de confirmação. */
   descricao: string;
+  /** Pede o ok sempre (alteração em lote): mesmo no modo que executa as escritas direto. */
+  sempreConfirmar?: boolean;
 };
 
 /**
@@ -96,6 +98,8 @@ export function decidir(opts: {
   }
 
   if (opts.modo === "nenhum") return { acao: "executar" };
+
+  if (f.sempreConfirmar) return { acao: "confirmar", motivo: `Isto altera vários negócios de uma vez. ${f.descricao}` };
 
   if (opts.modo === "escrita" && f.nivel !== "leitura") {
     return { acao: "confirmar", motivo: `Esta conta confirma toda ação que grava algo. ${f.descricao}` };

@@ -80,6 +80,9 @@ export const leadsTable = pgTable("leads", {
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   placeId: text("place_id"),
+  // O JOE edita o card (melhorias-151): prioridade (baixa/media/alta) e etiquetas livres, mostradas no card do Kanban.
+  prioridade: text("prioridade"),
+  etiquetas: text("etiquetas").array(),
 },
 (t) => [
   // ── Índices ────────────────────────────────────────────────────────

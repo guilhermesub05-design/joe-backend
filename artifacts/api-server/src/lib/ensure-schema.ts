@@ -2130,6 +2130,21 @@ CREATE TABLE IF NOT EXISTS "ia_consumo_provedor" (
         "atualizado_em" timestamp with time zone DEFAULT now() NOT NULL,
         PRIMARY KEY ("owner_id", "mes", "provedor", "modelo", "origem")
 );--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "prioridade" text;--> statement-breakpoint
+ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "etiquetas" text[];--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "ia_edicoes_card" (
+        "id" serial PRIMARY KEY,
+        "owner_id" integer NOT NULL,
+        "lead_id" integer NOT NULL,
+        "antes" jsonb NOT NULL,
+        "depois" jsonb NOT NULL,
+        "operador" text,
+        "usuario_id" integer,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL,
+        "desfeito_em" timestamp with time zone,
+        "desfeito_por" text
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "ia_edicoes_card_lead_idx" ON "ia_edicoes_card" ("owner_id", "lead_id");--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_acoes_executadas" (
         "owner_id" integer NOT NULL,
         "chave" text NOT NULL,

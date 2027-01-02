@@ -2,7 +2,7 @@
 // 1ª chamada (sem confirmado) → fica pendente e o JOE pergunta. 2ª chamada (confirmado=true, mesmos dados, em até
 // 2 min) só executa se, DEPOIS da pergunta, a transcrição da fala da pessoa (que vem do áudio dela, não do modelo)
 // tiver um "sim/pode" sem "não". O modelo sozinho nunca se autoconfirma. Apagar memória pede confirmação reforçada.
-export const NA_VOZ_QUE_GRAVA = ["marcar_followup", "mover_card", "dar_dono", "anotar_lead", "criar_lembrete", "lembrar", "esquecer"] as const;
+export const NA_VOZ_QUE_GRAVA = ["marcar_followup", "mover_card", "editar_negocio", "dar_dono", "anotar_lead", "criar_lembrete", "lembrar", "esquecer"] as const;
 export const REFORCADAS = new Set(["esquecer"]);
 export const MIN_MS = 1_200, MAX_MS = 120_000;
 

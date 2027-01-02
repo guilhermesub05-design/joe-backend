@@ -3677,6 +3677,8 @@ html[data-theme="light"] .stat-mini[style*="cursor:pointer"]:hover{box-shadow:in
 .kb-card{background:var(--bg-surface);border:1px solid var(--card-border-color);border-left:3px solid transparent;border-radius:10px;padding:13px 14px;cursor:grab;display:flex;flex-direction:column;gap:7px;transition:box-shadow .15s,border-color .15s;box-shadow:var(--shadow-surface)}
 .kb-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.32);border-color:#333}
 .kb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.kb-etiquetas{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.kb-etq{font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px solid var(--border,#2a2f3a);color:var(--text-secondary,#a1a1aa);background:transparent}
+.joe-desfazer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:1px solid #8b5cf655;border-radius:10px;font-size:12.5px;color:var(--text-primary,#e4e4e7)}.joe-desfazer.feito{opacity:.6}.joe-desfazer-btn{background:transparent;border:1px solid #8b5cf6;color:#c4b5fd;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}.joe-desfazer-btn:disabled{cursor:default;opacity:.7}
 .kb-card-title{color:var(--text-primary);font-weight:700;font-size:13.5px;margin:0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .kb-card-score{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;flex-shrink:0;white-space:nowrap;margin-top:1px}
 .kb-card-meta{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
@@ -13232,6 +13234,7 @@ async function saveMetrics(){
 // do card. Vem junto com o quadro, sem o padrão do funil (?padrao=0, leve).
 let kbObjecoes={};
 async function loadKanban(){
+  try{kbConectarTempoReal();}catch(_){}
   semDonoAlerta();exemplosAviso();
   histContar();
   ppCarregar('kanban');
@@ -13472,6 +13475,26 @@ function kbCardVM(l){
   const avatar=vendedor?`<div class="kb-card-avatar" style="background:${avatarCor}" title="${esc(vendedor.name)}">${esc(vendedor.name[0].toUpperCase())}</div>`:'';
   return{score,scoreBadge,dataCurta,titulo,nomeDiferente,vendedor,avatarCor,avatar};
 }
+// melhorias-151: a prioridade e as etiquetas do card (o JOE edita; aparecem no card).
+function kbEtiquetas(l){
+  const P={alta:['Alta','#ff5470'],media:['Média','#fbbf24'],baixa:['Baixa','#94a3b8']};
+  const p=P[l.prioridade];
+  const et=Array.isArray(l.etiquetas)?l.etiquetas.slice(0,4):[];
+  if(!p&&!et.length)return '';
+  return '<div class="kb-etiquetas">'+(p?`<span class="kb-etq kb-prio" style="color:${p[1]};border-color:${p[1]}55" title="Prioridade">▲ ${p[0]}</span>`:'')
+    +et.map(e=>`<span class="kb-etq">${esc(e)}</span>`).join('')+'</div>';
+}
+// O card mudou (o JOE editou ou alguém desfez): o Kanban aberto recarrega, de no máximo 1 em 1 s.
+window.kbAtualizarAoVivo=function(){
+  if(typeof currentTab==='undefined'||currentTab!=='kanban'||typeof loadKanban!=='function')return;
+  clearTimeout(window.__kbAoVivo);window.__kbAoVivo=setTimeout(()=>{try{loadKanban();}catch(_){}} ,400);
+};
+function kbConectarTempoReal(){
+  if(window.kbSocket||typeof io==='undefined')return;
+  const token=localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token');if(!token)return;
+  window.kbSocket=io({auth:{token,portal:(typeof currentPortalId!=='undefined'&&currentPortalId)||null}});
+  window.kbSocket.on('kanban:card_atualizado',()=>window.kbAtualizarAoVivo());
+}
 function kbDateShort(iso){
   if(!iso)return'';
   const d=new Date(iso);if(isNaN(d.getTime()))return'';
@@ -13557,6 +13580,7 @@ function renderKanban(list,searchActive,sortMode){
                 ${vm.scoreBadge}
               </div>
               ${kbTambemEm(l)}
+              ${kbEtiquetas(l)}
               ${(vm.nomeDiferente||vm.dataCurta)?`<div class="kb-card-meta">
                 ${vm.nomeDiferente?`<span class="kb-card-meta-item" title="${esc(l.nome)}"><i class="fa-solid fa-user"></i>${esc(l.nome)}</span>`:''}
                 ${vm.dataCurta?`<span class="kb-card-meta-item"><i class="fa-solid fa-calendar"></i>${vm.dataCurta}</span>`:''}
@@ -25861,7 +25885,7 @@ function joeAplicarResposta(r){
   }
 
   window.joePendencia = null;
-  if(typeof window.joeExecutarComandos === 'function') window.joeExecutarComandos(r.comandos_ui);
+  if(typeof window.joeExecutarComandos === 'function') window.joeExecutarComandos(r.comandos_ui, document.getElementById('joe-term'));
   const span = joeTermEscrever('');
   // Pedido feito por voz: ele fala enquanto o texto aparece (e o microfone decide depois se reabre).
   if(window.joeMic && window.joeMic.porVoz && typeof window.joeSpeak === 'function'){
@@ -27097,9 +27121,29 @@ window.joeEhEco = function (ouvido, falaDoJoe) {
 };
 // Os comandos na tela (o JOE abre o que você pediu): só as telas que a pessoa
 // pode abrir — a mesma regra do menu (pshAbrir confere o acesso e o plano).
-window.joeExecutarComandos = function (lista) {
-    (Array.isArray(lista) ? lista : []).slice(0, 3).forEach(function (c) {
-        if (!c || typeof c !== 'object' || c.acao !== 'abrir_tela') return;
+window.joeBotaoDesfazer = function (c, alvo) {
+    const box = alvo || document.getElementById('joe-term'); if (!box) return;
+    const d = document.createElement('div'); d.className = 'joe-desfazer';
+    const t = document.createElement('span'); t.textContent = '✎ ' + String(c.texto || 'Alteração feita').slice(0, 220);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'joe-desfazer-btn'; b.textContent = '↺ Desfazer alteração';
+    b.onclick = async function () {
+        b.disabled = true; b.textContent = 'Desfazendo…';
+        const r = await api('POST', '/api/agente/edicoes/desfazer', { edicoes: c.edicoes });
+        if (!r || r.error) { b.disabled = false; b.textContent = '↺ Desfazer alteração'; toast((r && r.error) || 'Não consegui desfazer agora.', 'error'); return; }
+        b.textContent = '✓ Desfeito'; d.classList.add('feito');
+        toast(r.naoDesfeitos ? r.texto + ' Alguns não deu: ' + r.naoDesfeitos.join(' ') : 'Alteração desfeita.', r.naoDesfeitos ? 'info' : 'success');
+        if (typeof window.kbAtualizarAoVivo === 'function') window.kbAtualizarAoVivo();
+    };
+    d.appendChild(t); d.appendChild(b); box.appendChild(d); box.scrollTop = box.scrollHeight;
+};
+window.joeExecutarComandos = function (lista, alvo) {
+    const todos = Array.isArray(lista) ? lista : [];
+    // melhorias-151: o JOE editou um card — o botão Desfazer aparece na conversa, e o Kanban aberto se atualiza.
+    todos.filter(function (c) { return c && c.acao === 'desfazer' && Array.isArray(c.edicoes) && c.edicoes.length; }).slice(0, 12).forEach(function (c) {
+        if (typeof window.joeBotaoDesfazer === 'function') window.joeBotaoDesfazer(c, alvo);
+    });
+    if (todos.some(function (c) { return c && c.acao === 'desfazer'; }) && typeof window.kbAtualizarAoVivo === 'function') window.kbAtualizarAoVivo();
+    todos.filter(function (c) { return c && c.acao === 'abrir_tela'; }).slice(0, 3).forEach(function (c) {
         const d = { aba: String(c.destino || ''), lead: c.negocio ? Number(c.negocio) : null, conversa: c.conversa ? String(c.conversa) : null };
         if (d.lead && typeof window.joeIniciarAnalise === 'function') window.joeIniciarAnalise(d.lead, typeof currentTab !== 'undefined' ? currentTab : null);
         if (typeof pshAbrir === 'function') pshAbrir(d);
@@ -32373,7 +32417,7 @@ window.joeMostrarParcial = function (texto) {
       return;
     }
     JT.pendencia = null;
-    if (typeof window.joeExecutarComandos === 'function') window.joeExecutarComandos(r.comandos_ui);
+    if (typeof window.joeExecutarComandos === 'function') window.joeExecutarComandos(r.comandos_ui, $('jts-conversa'));
     const texto = (typeof stripJoeCommandTags === 'function' ? stripJoeCommandTags(r.texto || '') : r.texto) || '(sem resposta)';
     bolha('joe', texto);
     if (porVoz || JT.som) falar(r.fala || texto);

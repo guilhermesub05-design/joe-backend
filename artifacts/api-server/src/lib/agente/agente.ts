@@ -284,7 +284,7 @@ export type Pendencia = {
 export type PendenciaParaTela = Omit<Pendencia, "historico" | "ownerId" | "resultadosAntes" | "restantes">;
 
 /** O que a tela de quem conversa executa (abrir_tela): o JOE navega pela pessoa. */
-export type ComandoUi = { acao: "abrir_tela"; destino: string; negocio?: number };
+export type ComandoUi = { acao: "abrir_tela"; destino: string; negocio?: number } | { acao: "desfazer"; edicoes: number[]; texto: string };
 
 export type Resposta =
   | { estado: "pronto"; texto: string; historico: Mensagem[]; acoes: string[]; provedor: Provedor; comandos_ui?: ComandoUi[] }
@@ -861,7 +861,8 @@ async function executar(
     // Só entra no "fiz" o que deu certo: `{ erro }` é a ferramenta dizendo que não fez (melhorias-70).
     if (f.nivel !== "leitura" && deuCerto(saida)) acoes.push(f.resumir?.(pedido.input ?? {}) ?? resumirChamada(f.nome, pedido.input ?? {}));
     const cmd = (saida as { comando?: ComandoUi } | null)?.comando;
-    if (cmd && cmd.acao === "abrir_tela" && comandos.length < 3) comandos.push(cmd);
+    if (cmd && cmd.acao === "abrir_tela" && comandos.filter((c) => c.acao === "abrir_tela").length < 3) comandos.push(cmd);
+    if (cmd && cmd.acao === "desfazer" && Array.isArray(cmd.edicoes) && cmd.edicoes.length && comandos.length < 12) comandos.push(cmd);
     return { type: "tool_result", tool_use_id: pedido.id, content: JSON.stringify(saida) };
   } catch (err) {
     logger.error({ err, ownerId, ferramenta: f.nome }, "[agente] ferramenta falhou");
@@ -902,11 +903,12 @@ export async function responderConfirmacao(opts: {
   pendencias.delete(p.id);
 
   const acoes: string[] = [];
+  const comandosAprovados: ComandoUi[] = [];
   let resultado: Bloco;
 
   if (opts.aprovado) {
     resultado = await executar(opts.ownerId, { operador: opts.operador, alcance: opts.alcance, usuarioId: opts.usuarioId },
-      { type: "tool_use", id: p.toolUseId, name: p.ferramenta, input: p.argumentos }, acoes);
+      { type: "tool_use", id: p.toolUseId, name: p.ferramenta, input: p.argumentos }, acoes, comandosAprovados);
     logger.info({ ownerId: opts.ownerId, ferramenta: p.ferramenta, operador: opts.operador },
       "[agente] ação externa APROVADA e executada");
   } else {
@@ -935,7 +937,7 @@ export async function responderConfirmacao(opts: {
         acoes, provedor: p.provedor ?? opts.preferido ?? "gemini", comandos: [],
       });
     }
-    resultados.push(await executar(opts.ownerId, { operador: opts.operador, alcance: opts.alcance, usuarioId: opts.usuarioId }, pedido, acoes));
+    resultados.push(await executar(opts.ownerId, { operador: opts.operador, alcance: opts.alcance, usuarioId: opts.usuarioId }, pedido, acoes, comandosAprovados));
   }
 
   const seguinte = await conversar({
@@ -944,7 +946,10 @@ export async function responderConfirmacao(opts: {
     historico: [...p.historico, { role: "user", content: resultados }],
     modo: opts.modo, desativadas: opts.desativadas, avisos: opts.avisos, feitos: acoes, origem: opts.origem, chaveDaEmpresa: opts.chaveDaEmpresa,
   });
-  if (seguinte.estado !== "erro") seguinte.acoes = [...acoes, ...seguinte.acoes];
+  if (seguinte.estado !== "erro") {
+    seguinte.acoes = [...acoes, ...seguinte.acoes];
+    if (comandosAprovados.length) seguinte.comandos_ui = [...comandosAprovados, ...(seguinte.comandos_ui ?? [])];
+  }
   return seguinte;
 }
 
