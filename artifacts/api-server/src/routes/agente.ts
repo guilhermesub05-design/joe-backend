@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { lerLeitura, gravarLeitura, alertarRiscos } from "../lib/agente/briefing";
 import { executarAcaoDoBriefing, acoesFeitasHoje } from "../lib/agente/briefing-acoes";
 import { jaFeitaHoje } from "../lib/agente/briefing-regras";
-import { blocoDaMemoria, lerMemorias, guardarMemoria, apagarMemoria } from "../lib/agente/memoria";
+import { blocoDaMemoria, lerMemorias, guardarMemoria, apagarMemoria, podeApagar, tokensDaMemoria, TETO_EMPRESA, TETO_PESSOAL } from "../lib/agente/memoria";
 import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
 import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
@@ -406,7 +406,11 @@ router.get("/agente/memoria", async (req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");
   const uid = req.user?.userId ?? null, gestao = alcance(req).tipo === "todos";
   const itens = await lerMemorias(ownerId(req), uid);
-  res.json({ gestao, itens: itens.map((i) => ({ id: i.id, texto: i.texto, empresa: i.empresa, criadoPor: i.criadoPor, criadoEm: i.criadoEm, podeApagar: i.empresa ? gestao : true })) });
+  // O custo da memória em cada conversa (vai junto no consumo de quem responde), e os tetos.
+  const emp = itens.filter((i) => i.empresa), pes = itens.filter((i) => !i.empresa);
+  res.json({ gestao, tokensPorConversa: tokensDaMemoria(itens),
+    uso: { empresa: emp.reduce((s, i) => s + i.texto.length, 0), tetoEmpresa: TETO_EMPRESA, pessoal: pes.reduce((s, i) => s + i.texto.length, 0), tetoPessoal: TETO_PESSOAL },
+    itens: itens.map((i) => ({ id: i.id, texto: i.texto, empresa: i.empresa, criadoPor: i.criadoPor, criadoEm: i.criadoEm, podeApagar: podeApagar(i, uid, gestao) })) });
 });
 router.post("/agente/memoria", async (req, res): Promise<void> => {
   const r = await guardarMemoria({ oid: ownerId(req), uid: req.user?.userId ?? null, gestao: alcance(req).tipo === "todos", empresa: req.body?.empresa === true, texto: req.body?.texto, operador: req.user?.name ?? "Usuário" });

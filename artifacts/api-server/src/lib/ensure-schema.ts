@@ -2162,6 +2162,7 @@ CREATE TABLE IF NOT EXISTS "ia_memoria" (
         "criado_em" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "ia_memoria_owner_idx" ON "ia_memoria" ("owner_id");--> statement-breakpoint
+ALTER TABLE "ia_memoria" ADD COLUMN IF NOT EXISTS "criado_por_uid" integer;--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_cerebro_escolha" (
         "owner_id" integer NOT NULL,
         "user_id" integer NOT NULL,

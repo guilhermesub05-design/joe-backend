@@ -9373,9 +9373,11 @@ async function miMemCarregar(){
   if(!r||r.error){box.innerHTML='<p class="mi-res erro">'+esc((r&&r.error)||'Não consegui carregar a memória agora.')+'</p>';return;}
   const l=document.getElementById('mi-mem-emp-l');if(l)l.style.display=r.gestao?'':'none';
   const itens=r.itens||[];
-  box.innerHTML=itens.length?itens.map(i=>'<div class="mi-mem-item" role="listitem"><span class="mi-mem-selo'+(i.empresa?' emp':'')+'">'+(i.empresa?'Empresa':'Só você')+'</span><span class="mi-mem-t">'+esc(i.texto)+'</span>'
+  const u=r.uso||{};
+  const custo='<p class="mi-mem-custo">Cada conversa leva cerca de <b>'+(r.tokensPorConversa||0).toLocaleString('pt-BR')+' tokens</b> da memória (contam no consumo de quem responde). Empresa: '+(u.empresa||0)+' de '+(u.tetoEmpresa||0)+' caracteres · Sua: '+(u.pessoal||0)+' de '+(u.tetoPessoal||0)+'.</p>';
+  box.innerHTML=custo+(itens.length?itens.map(i=>'<div class="mi-mem-item" role="listitem"><span class="mi-mem-selo'+(i.empresa?' emp':'')+'">'+(i.empresa?'Empresa':'Só você')+'</span><span class="mi-mem-t">'+esc(i.texto)+'</span>'
     +(i.podeApagar?'<button type="button" class="mi-mem-x" title="Apagar esta lembrança" aria-label="Apagar esta lembrança" onclick="miMemApagar('+i.id+')"><i class="fa-solid fa-xmark"></i></button>':'')+'</div>').join('')
-    :'<p class="mi-mem-vazio">Nada guardado ainda.</p>';
+    :'<p class="mi-mem-vazio">Nada guardado ainda.</p>');
 }
 async function miMemGuardar(){
   const t=document.getElementById('mi-mem-txt'),e=document.getElementById('mi-mem-emp');if(!t||!t.value.trim())return;
@@ -39794,6 +39796,7 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
   .mi-mem-x{flex:0 0 auto;border:none;background:none;color:var(--text-muted);cursor:pointer;padding:2px 6px;border-radius:6px}
   .mi-mem-x:hover{color:#ef4444;background:rgba(239,68,68,.1)}
   .mi-mem-x:focus-visible{outline:2px solid #67e8f9}
+  .mi-mem-custo{font-size:12px;color:var(--text-muted);margin:0 0 8px}
   .mi-mem-vazio{font-size:12.5px;color:var(--text-muted);margin:0}
   .joe-prox{margin-top:14px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px;display:flex;flex-direction:column;gap:10px}
   .joe-prox-topo{font:600 10px/1.2 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#67e8f9}
