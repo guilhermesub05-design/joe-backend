@@ -27,6 +27,7 @@ import { condDoAlcance, vendedorDoQueSeCria, type Alcance } from "../alcance";
 import { ehGanho, noMesDe, ritmoDoMes } from "../painel";
 import { notificar } from "../push";
 import { guardarMemoria, apagarMemoria } from "./memoria";
+import { executarAcaoDoBriefing } from "./briefing-acoes";
 import { resolverPeriodo, resumoPorRegras, descreverPeriodo } from "../painel-regras";
 import { calcularPainel } from "../../routes/painel-financeiro";
 import { agendarReuniao } from "../../routes/meetings";
@@ -69,6 +70,33 @@ const SITUACAO_DO_RITMO: Record<string, string> = {
 };
 
 export const FERRAMENTAS_DO_NEGOCIO: FerramentaCompleta[] = [
+  // ── Rodada 3/voz: as ações do briefing também como ferramentas (conversa escrita e ligação ao vivo) ──
+  {
+    nome: "marcar_followup",
+    nivel: "escrita" as Nivel,
+    descricao: "Marca o follow-up de um negócio na Agenda do dono, no próximo dia útil às 10h.",
+    parametros: { type: "object", properties: { lead_id: { type: "integer" } }, required: ["lead_id"] },
+    resumir: (a) => `Marcar o follow-up do negócio #${a.lead_id} para o próximo dia útil, às 10h`,
+    executar: async (dono, args, ctx) => {
+      const r = await executarAcaoDoBriefing(dono, ctx.alcance, ctx.operador, { tipo: "retomar", leadId: args.lead_id });
+      return r.ok ? { ok: true, mensagem: r.texto } : { erro: r.erro };
+    },
+  },
+  {
+    nome: "dar_dono",
+    nivel: "escrita" as Nivel,
+    descricao: "Passa um negócio para um vendedor da equipe (só a gestão). O vendedor recebe o aviso.",
+    parametros: { type: "object", properties: { lead_id: { type: "integer" }, vendedor: { type: "string", description: "O nome do vendedor." } }, required: ["lead_id", "vendedor"] },
+    resumir: (a) => `Passar o negócio #${a.lead_id} para ${a.vendedor}`,
+    executar: async (dono, args, ctx) => {
+      if (ctx.alcance.tipo !== "todos") return { erro: "Só a gestão passa um negócio para um vendedor." };
+      const vendedores = await db.select({ id: sellersTable.id, nome: sellersTable.name }).from(sellersTable).where(eq(sellersTable.ownerId, dono));
+      const v = acharPorNome(vendedores, (x) => x.nome, args.vendedor, "vendedor");
+      if ("erro" in v) return v;
+      const r = await executarAcaoDoBriefing(dono, ctx.alcance, ctx.operador, { tipo: "dono", leadId: args.lead_id, sellerId: v.item.id });
+      return r.ok ? { ok: true, mensagem: r.texto } : { erro: r.erro };
+    },
+  },
   // ── Rodada 4 do Jarvis: a memória do JOE ───────────────────────────────
   {
     nome: "lembrar",
