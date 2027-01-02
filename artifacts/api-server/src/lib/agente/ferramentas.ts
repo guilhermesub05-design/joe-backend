@@ -48,6 +48,7 @@ import { TELAS_DO_JOE } from "./voz";
 const sendWppText = (...a: Parameters<typeof sendWppTextBruto>) => comTipoDeEnvio("agente", () => sendWppTextBruto(...a));
 
 import { FERRAMENTAS_DO_NEGOCIO } from "./ferramentas-negocio"; // melhorias-114
+import { pesquisarNaInternet, lerPaginaPublica } from "./pesquisa-web"; // melhorias-152
 import { aplicarEdicao, type PedidoDeEdicao, type Resultado as ResultadoDaEdicao } from "./edicao-card"; // melhorias-151
 
 /** Quanto cabe numa resposta de ferramenta antes de virar desperdício. */
@@ -517,6 +518,42 @@ export const FERRAMENTAS: FerramentaCompleta[] = [
       if (!feitos.length) return { erro: erros.join(" ") };
       return { ok: true, mensagem: `${feitos.length} negócio(s) alterado(s).${erros.length ? " Não alterados: " + erros.join(" ") : ""}`,
         ...(edicoes.length ? { comando: { acao: "desfazer", edicoes, texto: `${edicoes.length} negócio(s) alterado(s)` } } : {}) };
+    },
+  },
+
+  {
+    nome: "pesquisar_internet",
+    nivel: "leitura" as Nivel,
+    descricao: "Pesquisa na internet o que NÃO está no CRM: lei e norma, fornecedor, preço médio de mercado, ficha técnica, notícia, dúvida geral. Responda com o que veio e cite as fontes. Não use para dados da empresa (esses estão nas outras ferramentas).",
+    parametros: { type: "object", properties: {
+      consulta: { type: "string", description: "O que pesquisar, em poucas palavras (ex.: \"preço médio picanha atacado São Paulo\")." },
+      dias: { type: "integer", description: "Só resultados recentes: dos últimos N dias (notícia, preço do dia). Omita para qualquer data." },
+      max: { type: "integer", description: "Quantas fontes (1 a 8, padrão 5)." } }, required: ["consulta"] },
+    executar: async (_dono, args) => {
+      const q = texto(args.consulta, 300);
+      if (q.length < 3) return { erro: "Diga o que pesquisar." };
+      const dias = inteiro(args.dias), max = inteiro(args.max) ?? 5;
+      try {
+        const r = await pesquisarNaInternet(q, dias && dias > 0 ? Math.min(dias, 365) : null, max);
+        if (!r.resposta && !r.fontes.length) return { aviso: "A pesquisa não trouxe resultado. Tente com outras palavras." };
+        return { resposta: r.resposta, fontes: r.fontes.map((f) => ({ titulo: f.titulo, dominio: f.dominio, url: f.url, trecho: f.trecho, data: f.data })),
+          instrucao: "Responda com base nisso, em poucas linhas; as fontes aparecem sozinhas embaixo da resposta.",
+          ...(r.fontes.length ? { comando: { acao: "fontes", fontes: r.fontes.map((f) => ({ titulo: f.titulo, url: f.url, dominio: f.dominio })) } } : {}) };
+      } catch (err) {
+        logger.warn({ err: String((err as Error)?.message ?? err).slice(0, 160) }, "[pesquisa] falhou");
+        return { erro: "A pesquisa na internet não respondeu agora. Tente de novo em instantes." };
+      }
+    },
+  },
+
+  {
+    nome: "ler_pagina",
+    nivel: "leitura" as Nivel,
+    descricao: "Lê o texto de uma página pública da internet (um link que a pessoa mandou ou uma fonte da pesquisa) para responder com detalhe.",
+    parametros: { type: "object", properties: { url: { type: "string", description: "O endereço completo (https://…)." } }, required: ["url"] },
+    executar: async (_dono, args) => {
+      const r = await lerPaginaPublica(texto(args.url, 2000));
+      return r.ok ? { titulo: r.titulo, url: r.url, texto: r.texto, comando: { acao: "fontes", fontes: [{ titulo: r.titulo || r.url, url: r.url, dominio: new URL(r.url).hostname.replace(/^www\./, "") }] } } : { erro: r.erro };
     },
   },
 

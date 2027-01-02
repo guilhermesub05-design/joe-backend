@@ -284,7 +284,7 @@ export type Pendencia = {
 export type PendenciaParaTela = Omit<Pendencia, "historico" | "ownerId" | "resultadosAntes" | "restantes">;
 
 /** O que a tela de quem conversa executa (abrir_tela): o JOE navega pela pessoa. */
-export type ComandoUi = { acao: "abrir_tela"; destino: string; negocio?: number } | { acao: "desfazer"; edicoes: number[]; texto: string };
+export type ComandoUi = { acao: "abrir_tela"; destino: string; negocio?: number } | { acao: "desfazer"; edicoes: number[]; texto: string } | { acao: "fontes"; fontes: { titulo: string; url: string; dominio: string }[] };
 
 export type Resposta =
   | { estado: "pronto"; texto: string; historico: Mensagem[]; acoes: string[]; provedor: Provedor; comandos_ui?: ComandoUi[] }
@@ -863,6 +863,7 @@ async function executar(
     const cmd = (saida as { comando?: ComandoUi } | null)?.comando;
     if (cmd && cmd.acao === "abrir_tela" && comandos.filter((c) => c.acao === "abrir_tela").length < 3) comandos.push(cmd);
     if (cmd && cmd.acao === "desfazer" && Array.isArray(cmd.edicoes) && cmd.edicoes.length && comandos.length < 12) comandos.push(cmd);
+    if (cmd && cmd.acao === "fontes" && Array.isArray(cmd.fontes) && cmd.fontes.length && comandos.length < 12) comandos.push(cmd);
     return { type: "tool_result", tool_use_id: pedido.id, content: JSON.stringify(saida) };
   } catch (err) {
     logger.error({ err, ownerId, ferramenta: f.nome }, "[agente] ferramenta falhou");
