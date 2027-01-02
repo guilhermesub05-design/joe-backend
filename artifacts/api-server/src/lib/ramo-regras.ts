@@ -19,10 +19,10 @@ import { RECURSOS, type Recurso } from "./plano-regras.ts";
  * Produtos (o catálogo e a precificação), Obras (o preço por m² e o orçamento por cliente) e
  * Serviços (a barbearia). O nome continua "servicos" no banco e na tela (é a mesma lista).
  */
-export const ABAS_DE_SERVICOS = ["produtos", "preco", "orcamento", "barbearia"] as const;
+export const ABAS_DE_SERVICOS = ["produtos", "preco", "orcamento", "barbearia", "restaurante"] as const;
 export type AbaDeServicos = (typeof ABAS_DE_SERVICOS)[number];
 export const NOME_DA_ABA: Record<AbaDeServicos, string> = {
-  produtos: "Produtos (catálogo e precificação)", preco: "Obras › Preço por m²", orcamento: "Obras › Orçamento por cliente", barbearia: "Serviços › Barbearia",
+  produtos: "Produtos (catálogo e precificação)", preco: "Obras › Preço por m²", orcamento: "Obras › Orçamento por cliente", barbearia: "Serviços › Barbearia", restaurante: "Serviços › Restaurantes & Impressão",
 };
 
 /** O que toda categoria vê (não dá para tirar): a casa de quem usa o JOE. */
@@ -66,7 +66,7 @@ export const RAMOS: readonly Ramo[] = [
   {
     codigo: "alimentacao", nome: "Restaurante, delivery, empório e varejo", icone: "fa-utensils", cnaes: ["10", "47", "56"],
     ve: ["caixa", "whatsapp", "b2bai", "ranking", "produtos", "chat", "funil", "integracoes", "financeiro", "governanca", "marketing", "marca_propria"],
-    servicos: ["produtos"],
+    servicos: ["produtos", "restaurante"],
   },
   {
     codigo: "b2b", nome: "Agência, consultoria, eventos e tecnologia", icone: "fa-building", cnaes: ["62", "63", "70", "73", "74", "82"],

@@ -23,7 +23,8 @@ import { localDasSessoes } from "./lib/whatsapp-pasta-disco";
 import { pastaParaListar } from "./lib/whatsapp-pasta";
 import { iniciarProcessos } from "./lib/processos";
 import { ligarPonteDoWhatsapp } from "./lib/whatsapp-ponte";
-import { initFunilSocket, soltarClientesDoTempoReal } from "./lib/funil/realtime";
+import { initFunilSocket, soltarClientesDoTempoReal, getIo } from "./lib/funil/realtime";
+import { ligarAgentesDeImpressao } from "./lib/impressao";
 import { startFunilScheduler } from "./lib/funil/engine";
 import { startResumoSemanalScheduler } from "./lib/resumo-envio";
 import { startLembretesDoTesteScheduler } from "./lib/teste-ativacao-banco";
@@ -126,6 +127,7 @@ const httpServer = app.listen(port, async (err) => {
   // Tempo real do Funil de Vendas: painel do vendedor atualiza sem F5 (mesmo
   // servidor HTTP, sem porta nova) + varredura da memória temporal ("volto às 14h").
   initFunilSocket(httpServer);
+  ligarAgentesDeImpressao(getIo()); // melhorias-154: o JOE Print Bridge (namespace /print-agent)
 
   // Um dono só para o WhatsApp (lib/processos.ts). A hospedagem roda mais de
   // um processo do JOE ao mesmo tempo; o WhatsApp aceita uma conexão por

@@ -2141,6 +2141,47 @@ ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "permite_negativo" boolean DEFAU
 ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "unidade_estoque" text DEFAULT 'UN' NOT NULL;--> statement-breakpoint
 ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "praca" text;--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "products_owner_codigo_uidx" ON "products" ("owner_id", "codigo_barras") WHERE "codigo_barras" IS NOT NULL;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "imp_estacoes" (
+        "id" serial PRIMARY KEY,
+        "owner_id" integer NOT NULL,
+        "nome" text NOT NULL,
+        "largura" integer DEFAULT 80 NOT NULL,
+        "conexao" text DEFAULT 'LAN_TCP_9100' NOT NULL,
+        "ip" text,
+        "porta" integer DEFAULT 9100 NOT NULL,
+        "vias" integer DEFAULT 1 NOT NULL,
+        "corte" boolean DEFAULT true NOT NULL,
+        "categorias" text[],
+        "padrao" boolean DEFAULT false NOT NULL,
+        "ativo" boolean DEFAULT true NOT NULL,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "imp_agentes" (
+        "owner_id" integer PRIMARY KEY,
+        "token_hash" text NOT NULL,
+        "pareado_em" timestamp with time zone DEFAULT now() NOT NULL,
+        "ultimo_sinal" timestamp with time zone,
+        "latencia_ms" integer,
+        "versao" text,
+        "online" boolean DEFAULT false NOT NULL
+);--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "imp_agentes_token_uidx" ON "imp_agentes" ("token_hash");--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "imp_jobs" (
+        "id" serial PRIMARY KEY,
+        "owner_id" integer NOT NULL,
+        "estacao_id" integer NOT NULL,
+        "status" text DEFAULT 'QUEUED' NOT NULL,
+        "titulo" text,
+        "ticket" jsonb NOT NULL,
+        "referencia" text,
+        "tentativas" integer DEFAULT 0 NOT NULL,
+        "erro" text,
+        "criado_por" text,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL,
+        "enviado_em" timestamp with time zone,
+        "impresso_em" timestamp with time zone
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "imp_jobs_fila_idx" ON "imp_jobs" ("owner_id", "status", "id");--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "estoque_movimentos" (
         "id" serial PRIMARY KEY,
         "owner_id" integer NOT NULL,

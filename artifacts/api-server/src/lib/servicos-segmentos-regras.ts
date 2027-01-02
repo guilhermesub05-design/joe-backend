@@ -12,6 +12,7 @@ import { ABAS_DE_SERVICOS, RAMOS, type ConfigDosRamos, type Ramo } from "./ramo-
 /** Os segmentos que já têm módulo no JOE (a tela sabe abrir). A Barbearia vem com o JOE. */
 export const MODULOS_PRONTOS: Readonly<Record<string, { nome: string; icone: string }>> = {
   barbearia: { nome: "Barbearia", icone: "fa-scissors" },
+  restaurante: { nome: "Restaurantes & Impressão", icone: "fa-print" },
 };
 export const ehPronto = (codigo: string): boolean => Object.prototype.hasOwnProperty.call(MODULOS_PRONTOS, codigo);
 
