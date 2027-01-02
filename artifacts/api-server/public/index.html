@@ -5677,6 +5677,11 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
     </div>
       <div id="joe-hud"><p>&gt; SYSTEM_OVERRIDE: <span id="joe-hud-cmd"></span></p></div>
     </div>
+    <section class="card jp-card" id="joe-painel" aria-labelledby="jp-t" style="margin-top:12px">
+      <div class="jp-topo"><h3 id="jp-t">O que o JOE fez por você</h3>
+        <div class="jp-per" role="group" aria-label="Período"><button type="button" data-d="7" class="on" onclick="joePainel(7)">7 dias</button><button type="button" data-d="30" onclick="joePainel(30)">30 dias</button></div></div>
+      <div id="jp-corpo"><p class="jp-vazio">Carregando…</p></div>
+    </section>
   </div>
 
   <!-- CONSULTOR -->
@@ -9371,6 +9376,29 @@ async function minhaIaAbrir(){
   // Veio do aviso de 80%/100% (?pacote=1): direto na opção do pacote.
   if(new URLSearchParams(location.search).get('pacote')==='1'){const b=document.getElementById('cfg-ia-pacote-btn');if(b&&b.offsetParent){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus();}}
 }
+// Painel do Jarvis: o que o JOE fez no período e o que deu resultado.
+window.joePainel = async function(dias){
+  window.joePainelDias=dias;
+  document.querySelectorAll('#joe-painel .jp-per button').forEach(b=>b.classList.toggle('on',Number(b.dataset.d)===dias));
+  const box=document.getElementById('jp-corpo');if(!box)return;
+  const r=await api('GET','/api/agente/painel?dias='+dias);
+  if(!r||r.error){box.innerHTML='<p class="jp-vazio">'+esc((r&&r.error)||'Não consegui carregar agora.')+'</p>';return;}
+  if(r.semVinculo){box.innerHTML='<p class="jp-vazio">Sem números: '+esc(r.motivo)+'</p>';return;}
+  const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
+  const res=r.resultado||{};
+  let h='<div class="jp-kpis">'
+    +'<div><b>'+r.total+'</b><span>ações do JOE</span></div>'
+    +'<div><b>'+r.negociosTocados+'</b><span>negócios tocados</span></div>'
+    +'<div class="ok"><b>'+(res.ganhos||0)+'</b><span>viraram venda · '+brl(res.valorGanho)+'</span></div>'
+    +'<div><b>'+r.alertas+'</b><span>alertas de risco</span></div>'
+    +'<div><b>'+r.lembrancas+'</b><span>lembranças guardadas</span></div></div>';
+  if(!r.total){box.innerHTML=h+'<p class="jp-vazio">Nos últimos '+r.dias+' dias o JOE ainda não fez nada por você'+(r.recorte==='seus negócios'?' nos seus negócios':'')+'. Use os botões embaixo do briefing ou peça na conversa.</p>';return;}
+  h+='<div class="jp-feitos">'+r.feitos.map(f=>'<span>'+esc(f.nome)+': <b>'+f.n+'</b></span>').join('')+'</div>';
+  h+='<p class="jp-res">Dos '+r.negociosTocados+' negócios que o JOE tocou: '+(res.ganhos||0)+' ganhos, '+(res.perdidos||0)+' perdidos e '+(res.abertos||0)+' ainda abertos.</p>';
+  h+='<ul class="jp-lista">'+r.recentes.map(x=>'<li><time>'+new Date(x.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</time><b>'+esc(x.negocio)+'</b><span>'+esc(x.texto)+'</span></li>').join('')+'</ul>';
+  box.innerHTML=h;
+};
+
 // A conexão com a Meta (Configurações): status, conectar/desconectar, permissões por área, ações e auditoria.
 window.metaCarregar = async function(){
   const card=document.getElementById('meta-card'),corpo=document.getElementById('meta-corpo'),selo=document.getElementById('meta-selo');if(!card||!corpo)return;
@@ -38169,7 +38197,7 @@ function aprCopiar(){
         const showTabAntes = window.showTab;
         window.showTab = function (aba) {
             const r = showTabAntes.apply(this, arguments);
-            try { desenharFab(); if ((aba === 'b2bai' || aba === 'settings') && window.joeAtualizarUsoIa) window.joeAtualizarUsoIa(); if (aba === 'settings' && window.metaCarregar) window.metaCarregar(); } catch (e) {}
+            try { desenharFab(); if ((aba === 'b2bai' || aba === 'settings') && window.joeAtualizarUsoIa) window.joeAtualizarUsoIa(); if (aba === 'settings' && window.metaCarregar) window.metaCarregar(); if (aba === 'b2bai' && window.joePainel) window.joePainel(window.joePainelDias || 7); } catch (e) {}
             return r;
         };
     }
@@ -39831,6 +39859,24 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 
 <!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
 <style>
+  .jp-card{padding:16px 18px}
+  .jp-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .jp-topo h3{margin:0;font-size:14px;color:var(--text-primary)}
+  .jp-per{display:inline-flex;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden}
+  .jp-per button{border:none;background:none;padding:5px 12px;font-size:12px;color:var(--text-secondary);cursor:pointer}
+  .jp-per button.on{background:var(--bg-surface);color:var(--text-primary);font-weight:700}
+  .jp-per button:focus-visible{outline:2px solid #67e8f9}
+  .jp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+  .jp-kpis div{display:flex;flex-direction:column;gap:2px;padding:10px;border:1px solid var(--border);border-radius:10px}
+  .jp-kpis b{font-size:20px;color:var(--text-primary);font-variant-numeric:tabular-nums}
+  .jp-kpis span{font-size:11.5px;color:var(--text-muted)}
+  .jp-kpis .ok b{color:#16a34a}
+  .jp-feitos{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--text-secondary);margin-bottom:8px}
+  .jp-res{font-size:12.5px;color:var(--text-secondary);margin:0 0 10px}
+  .jp-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .jp-lista li{display:grid;grid-template-columns:96px minmax(0,180px) 1fr;gap:10px;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;align-items:baseline}
+  .jp-lista time{color:var(--text-muted);font-variant-numeric:tabular-nums}.jp-lista b{color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jp-lista span{color:var(--text-secondary)}
+  .jp-vazio{font-size:12.5px;color:var(--text-muted);margin:0}
   .meta-ok{font-size:11px;font-weight:700;color:#22c55e;margin-left:6px}
   .meta-aviso{font-size:12px;color:#f59e0b;margin:0 0 10px}
   .meta-linha{font-size:12.5px;color:var(--text-secondary);margin:0 0 8px}
