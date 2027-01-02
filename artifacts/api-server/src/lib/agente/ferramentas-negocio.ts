@@ -86,14 +86,16 @@ export const FERRAMENTAS_DO_NEGOCIO: FerramentaCompleta[] = [
     nome: "dar_dono",
     nivel: "escrita" as Nivel,
     descricao: "Passa um negócio para um vendedor da equipe (só a gestão). O vendedor recebe o aviso.",
-    parametros: { type: "object", properties: { lead_id: { type: "integer" }, vendedor: { type: "string", description: "O nome do vendedor." } }, required: ["lead_id", "vendedor"] },
-    resumir: (a) => `Passar o negócio #${a.lead_id} para ${a.vendedor}`,
+    parametros: { type: "object", properties: { lead_id: { type: "integer" }, vendedor: { type: "string", description: "O nome do vendedor." },
+      trocar_dono: { type: "boolean", description: "true só se o negócio já tem dono e a pessoa confirmou a TROCA." } }, required: ["lead_id", "vendedor"] },
+    resumir: (a) => a.trocar_dono === true ? `Trocar o dono do negócio #${a.lead_id} para ${a.vendedor}` : `Passar o negócio #${a.lead_id} para ${a.vendedor}`,
     executar: async (dono, args, ctx) => {
       if (ctx.alcance.tipo !== "todos") return { erro: "Só a gestão passa um negócio para um vendedor." };
       const vendedores = await db.select({ id: sellersTable.id, nome: sellersTable.name }).from(sellersTable).where(eq(sellersTable.ownerId, dono));
       const v = acharPorNome(vendedores, (x) => x.nome, args.vendedor, "vendedor");
       if ("erro" in v) return v;
-      const r = await executarAcaoDoBriefing(dono, ctx.alcance, ctx.operador, { tipo: "dono", leadId: args.lead_id, sellerId: v.item.id });
+      const r = await executarAcaoDoBriefing(dono, ctx.alcance, ctx.operador, { tipo: "dono", leadId: args.lead_id, sellerId: v.item.id, trocarDono: args.trocar_dono === true });
+      if (!r.ok && r.trocarDono) return { erro: `${r.erro} Pergunte se é para trocar de ${r.trocarDono.de} para ${r.trocarDono.para}; com o sim, chame de novo com trocar_dono=true.` };
       return r.ok ? { ok: true, mensagem: r.texto } : { erro: r.erro };
     },
   },

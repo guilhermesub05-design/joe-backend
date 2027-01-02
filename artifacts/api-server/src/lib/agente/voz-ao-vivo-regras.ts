@@ -2,8 +2,15 @@
 // que o servidor cria; as ferramentas (só leitura) rodam no servidor, com o alcance de quem fala. Puro.
 export const MODELO_AO_VIVO_PADRAO = "gemini-3.8-live";
 export const VOZ_AO_VIVO_PADRAO = "Charon";
-/** O token vale para abrir UMA conversa em até 2 minutos, e a conversa dura até 30 minutos (o Live reconecta com o mesmo). */
-export const MINUTOS_DO_TOKEN = 30;
+/** O token vale para abrir UMA conversa em até 1 minuto, e a conversa dura até 15 minutos. */
+export const MINUTOS_DO_TOKEN = 15;
+/** Consumo medido no servidor pelo relógio da ligação (não pelo que o navegador declara): tokens de áudio por segundo. */
+export const TOKENS_POR_SEGUNDO = { entrada: 25, saida: 12 };
+/** Tokens de uma ligação pelo tempo que ela durou (segundos, no relógio do servidor). */
+export function tokensPeloTempo(segundos: number) {
+  const s = Math.max(0, Math.min(segundos, MINUTOS_DO_TOKEN * 60));
+  return { entrada: Math.round(s * TOKENS_POR_SEGUNDO.entrada), saida: Math.round(s * TOKENS_POR_SEGUNDO.saida) };
+}
 
 export function enderecosAoVivo(env: Record<string, string | undefined> = process.env, versao: "v1beta" | "v1alpha" = "v1beta") {
   const base = (env.IA_LIVE_BASE ?? "https://generativelanguage.googleapis.com").trim().replace(/\/+$/, "");
@@ -15,15 +22,19 @@ export function enderecosAoVivo(env: Record<string, string | undefined> = proces
 }
 
 /**
- * O pedido do token efêmero. Sem travar a configuração no token: na API REST, mandar a configuração no token
- * (bidiGenerateContentSetup) faz o Google ignorar o setup da conversa — e é no setup que vão o JOE, a voz e as
- * ferramentas. O token vale uma conversa, aberta em até 2 minutos, com até 30 minutos de ligação.
+ * O pedido do token efêmero, com a configuração TRAVADA no token (bidiGenerateContentSetup + fieldMask): quem recebe
+ * o token não troca o modelo, a instrução, as ferramentas nem a voz. Só a retomada da conversa fica livre. O token vale
+ * uma conversa, aberta em até 1 minuto, com até MINUTOS_DO_TOKEN de ligação.
  */
-export function corpoDoToken(_modelo: string, agora: number = Date.now()) {
+export const CAMPOS_TRAVADOS = ["model", "generationConfig", "systemInstruction", "tools", "inputAudioTranscription", "outputAudioTranscription", "realtimeInputConfig", "contextWindowCompression"];
+export function corpoDoToken(setup: Record<string, unknown>, agora: number = Date.now()) {
+  const travado = Object.fromEntries(Object.entries(setup).filter(([k]) => CAMPOS_TRAVADOS.includes(k)));
   return {
     uses: 1,
     expireTime: new Date(agora + MINUTOS_DO_TOKEN * 60_000).toISOString(),
-    newSessionExpireTime: new Date(agora + 2 * 60_000).toISOString(),
+    newSessionExpireTime: new Date(agora + 60_000).toISOString(),
+    bidiGenerateContentSetup: travado,
+    fieldMask: Object.keys(travado).join(","),
   };
 }
 

@@ -24726,13 +24726,16 @@ window.JOE_AO_VIVO={ativo:false};
     AV.ultimo=t;
     clearTimeout(AV.tUso);AV.tUso=setTimeout(()=>enviarUso(false),3000);
   }
-  function enviarUso(fim){if(!AV.sessao)return;const u=AV.uso||{entrada:0,saida:0};return api('POST','/api/agente/voz/uso',{sessao:AV.sessao,entrada:u.entrada,saida:u.saida,fim:!!fim}).catch(()=>{});}
+  function enviarUso(fim){if(!AV.sessao)return;const u=AV.uso||{entrada:0,saida:0};return api('POST','/api/agente/voz/uso',{sessao:AV.sessao,entrada:u.entrada,saida:u.saida,fim:!!fim}).then(r=>{if(!fim&&r&&r.encerrar){linha('joe',r.encerrar);window.joeAoVivo();}}).catch(()=>{});}
+  // A fala da pessoa (transcrição do áudio dela) vai ao servidor: é a prova do "pode" antes de gravar qualquer coisa.
+  function enviarFala(){const t=(AV.falaPend||'').trim();AV.falaPend='';if(t&&AV.sessao)api('POST','/api/agente/voz/fala',{sessao:AV.sessao,texto:t}).catch(()=>{});}
   async function ferramenta(fc){
     const r=await api('POST','/api/agente/voz/ferramenta',{sessao:AV.sessao,nome:fc.name,args:fc.args||{}}).catch(()=>null);
     const res=r&&!r.error?{result:r.result}:{error:(r&&r.error)||'Falhou.'};
     // Voz executando: o que grava espera o "pode"; feito, aparece na tela também.
     if(r&&r.pendente){const t=document.querySelector('#joe-av-flutuante .jav-txt');if(t)t.textContent='Esperando o seu ok: '+r.pendente;}
     if(r&&r.feito&&typeof toast==='function')toast('✔ '+r.feito,'success');
+    if(r&&r.encerrar){linha('joe',r.error);setTimeout(()=>window.joeAoVivo(),300);}
     if(r&&r.result&&r.result.comando&&typeof window.joeExecutarComandos==='function')window.joeExecutarComandos([r.result.comando]);
     return {id:fc.id,name:fc.name,response:res};
   }
@@ -24742,10 +24745,10 @@ window.JOE_AO_VIVO={ativo:false};
     if(m.usageMetadata)uso(m.usageMetadata);
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.newHandle)AV.retomar=m.sessionResumptionUpdate.newHandle;
     if(m.goAway){AV.reabrir=true;try{AV.ws.close();}catch(_){}return;}
-    if(m.toolCall&&m.toolCall.functionCalls){const respostas=await Promise.all(m.toolCall.functionCalls.map(ferramenta));if(AV.ws&&AV.ws.readyState===1)AV.ws.send(JSON.stringify({toolResponse:{functionResponses:respostas}}));return;}
+    if(m.toolCall&&m.toolCall.functionCalls){clearTimeout(AV.tFala);enviarFala();await new Promise(r=>setTimeout(r,150));const respostas=await Promise.all(m.toolCall.functionCalls.map(ferramenta));if(AV.ws&&AV.ws.readyState===1)AV.ws.send(JSON.stringify({toolResponse:{functionResponses:respostas}}));return;}
     const sc=m.serverContent;if(!sc)return;
     if(sc.interrupted){pararAudio();AV.falaJoe=null;}
-    if(sc.inputTranscription&&sc.inputTranscription.text){if(!AV.falaEu)AV.falaEu=linha('eu','');if(AV.falaEu)AV.falaEu.textContent+=sc.inputTranscription.text;AV.falaJoe=null;estado('Você: '+(AV.falaEu?AV.falaEu.textContent.replace(/^> /,''):''));}
+    if(sc.inputTranscription&&sc.inputTranscription.text){AV.falaPend=(AV.falaPend||'')+sc.inputTranscription.text;clearTimeout(AV.tFala);AV.tFala=setTimeout(enviarFala,500);if(!AV.falaEu)AV.falaEu=linha('eu','');if(AV.falaEu)AV.falaEu.textContent+=sc.inputTranscription.text;AV.falaJoe=null;estado('Você: '+(AV.falaEu?AV.falaEu.textContent.replace(/^> /,''):''));}
     if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data)tocar(p.inlineData.data);}
     if(sc.outputTranscription&&sc.outputTranscription.text){AV.falaEu=null;if(!AV.falaJoe)AV.falaJoe=linha('joe','');if(AV.falaJoe)AV.falaJoe.textContent+=sc.outputTranscription.text;estado('JOE: '+(AV.falaJoe?AV.falaJoe.textContent:''));}
     if(sc.turnComplete){AV.falaJoe=null;AV.falaEu=null;}
@@ -24762,7 +24765,7 @@ window.JOE_AO_VIVO={ativo:false};
   }
   window.joeAoVivo=async function(){
     if(AV.ativo){
-      AV.ativo=false;botao();clearTimeout(AV.tUso);
+      AV.ativo=false;botao();clearTimeout(AV.tUso);clearInterval(AV.hb);
       try{AV.ws&&AV.ws.close();}catch(_){}
       try{AV.stream&&AV.stream.getTracks().forEach(t=>t.stop());}catch(_){}
       try{AV.inp&&AV.inp.close();}catch(_){}pararAudio();try{AV.out&&AV.out.close();}catch(_){}
@@ -24778,6 +24781,7 @@ window.JOE_AO_VIVO={ativo:false};
     AV.out=new AudioContext({sampleRate:24000});AV.fontes=[];AV.fila=0;
     Object.assign(AV,{ativo:true,sessao:r.sessao,setup:r.setup,url:r.ws,retomar:null,uso:{entrada:0,saida:0}});botao();
     linha('joe','Conversa ao vivo aberta: pode falar. Toque no fone de novo para encerrar.'+(r.aviso?' '+r.aviso:''));
+    clearInterval(AV.hb);AV.hb=setInterval(()=>{if(AV.ativo)enviarUso(false);},20000); // o sinal da ligação (o servidor mede o tempo)
     abrir();
   };
 })();
