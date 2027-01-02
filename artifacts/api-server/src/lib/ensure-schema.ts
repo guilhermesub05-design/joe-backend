@@ -2153,6 +2153,58 @@ CREATE TABLE IF NOT EXISTS "ia_alerta_risco" (
         "entrou_em" timestamp with time zone DEFAULT now() NOT NULL,
         PRIMARY KEY ("owner_id", "lead_id")
 );--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_conexoes" (
+        "owner_id" integer PRIMARY KEY,
+        "meta_user_id" text,
+        "nome" text,
+        "token_cifrado" text NOT NULL,
+        "expira_em" timestamp with time zone,
+        "escopos" text,
+        "conectado_por" text,
+        "conectado_em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_oauth_estado" (
+        "estado" text PRIMARY KEY,
+        "owner_id" integer NOT NULL,
+        "user_id" integer NOT NULL,
+        "verificador" text NOT NULL,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_permissoes" (
+        "owner_id" integer NOT NULL,
+        "area" text NOT NULL,
+        "nivel" text NOT NULL,
+        PRIMARY KEY ("owner_id", "area")
+);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_acoes" (
+        "id" serial PRIMARY KEY,
+        "owner_id" integer NOT NULL,
+        "area" text NOT NULL,
+        "tipo" text NOT NULL,
+        "resumo" text NOT NULL,
+        "dados" jsonb,
+        "status" text DEFAULT 'pendente' NOT NULL,
+        "criado_por" text,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL,
+        "decidido_por" text,
+        "decidido_em" timestamp with time zone
+);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_auditoria" (
+        "id" serial PRIMARY KEY,
+        "owner_id" integer,
+        "evento" text NOT NULL,
+        "detalhe" jsonb,
+        "quem" text,
+        "em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_exclusoes" (
+        "codigo" text PRIMARY KEY,
+        "meta_user_id" text,
+        "status" text NOT NULL,
+        "em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "meta_conexoes_user_idx" ON "meta_conexoes" ("meta_user_id");--> statement-breakpoint
+ALTER TABLE "meta_oauth_estado" ADD COLUMN IF NOT EXISTS "vinculo" text;--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_memoria" (
         "id" serial PRIMARY KEY,
         "owner_id" integer NOT NULL,

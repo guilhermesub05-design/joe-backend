@@ -1,0 +1,139 @@
+// A conexão com a Meta: login (OAuth com PKCE), o token no cofre, status e desconectar (revoga na Meta), as
+// permissões por área, as ações que o assistente prepara e a gestão aprova, a auditoria e a exclusão de dados.
+import { randomBytes } from "node:crypto";
+import { pool } from "@workspace/db";
+import { AREAS, aadDaEmpresa, cifrar, configDaMeta, decifrar, hashDoVinculo, novoPkce, permissoesCompletas, type Area, type ConfigMeta, type Nivel } from "./meta-regras";
+
+export class ErroDaMeta extends Error { constructor(public status: number, msg: string, public codigo = "falha") { super(msg); } }
+
+const GRAPH = () => (process.env.META_GRAPH_BASE ?? "https://graph.facebook.com/v21.0").replace(/\/+$/, "");
+const DIALOGO = () => (process.env.META_DIALOG_BASE ?? "https://www.facebook.com/v21.0/dialog/oauth").replace(/\/+$/, "");
+const ESCOPOS = () => (process.env.META_ESCOPOS ?? "public_profile,pages_show_list,pages_read_engagement,instagram_basic,business_management").trim();
+export const config = (): ConfigMeta | null => configDaMeta(process.env);
+const exigir = () => { const c = config(); if (!c) throw new ErroDaMeta(503, "A conexão com a Meta ainda não foi ligada na plataforma.", "desligada"); return c; };
+
+export async function auditar(oid: number | null, evento: string, quem: string | null, detalhe: Record<string, unknown> = {}) {
+  await pool.query(`INSERT INTO meta_auditoria (owner_id, evento, detalhe, quem) VALUES ($1, $2, $3, $4)`, [oid, evento, JSON.stringify(detalhe), quem]).catch(() => undefined);
+}
+
+export async function linkParaConectar(oid: number, uid: number, base: string): Promise<{ url: string; vinculo: string }> {
+  const c = exigir();
+  const estado = randomBytes(24).toString("base64url"), vinculo = randomBytes(24).toString("base64url");
+  const { verificador, desafio } = novoPkce();
+  await pool.query(`DELETE FROM meta_oauth_estado WHERE criado_em < now() - interval '15 minutes'`);
+  await pool.query(`INSERT INTO meta_oauth_estado (estado, owner_id, user_id, verificador, vinculo) VALUES ($1, $2, $3, $4, $5)`, [estado, oid, uid, cifrar(c.chaveDoCofre, verificador, `pkce:${estado}`), hashDoVinculo(vinculo)]);
+  const q = new URLSearchParams({ client_id: c.appId, redirect_uri: `${base}/api/meta/retorno`, state: estado, response_type: "code", scope: ESCOPOS(), code_challenge: desafio, code_challenge_method: "S256" });
+  return { url: `${DIALOGO()}?${q.toString()}`, vinculo };
+}
+
+async function graph(caminho: string, q: Record<string, string>, metodo = "GET") {
+  const url = `${GRAPH()}${caminho}?${new URLSearchParams(q).toString()}`;
+  const r = await fetch(url, { method: metodo, signal: AbortSignal.timeout(15_000) });
+  const j = await r.json().catch(() => ({})) as Record<string, unknown>;
+  if (!r.ok) throw new ErroDaMeta(502, String((j.error as { message?: string })?.message ?? `A Meta respondeu ${r.status}.`).slice(0, 200));
+  return j;
+}
+
+export async function concluirConexao(estado: unknown, code: unknown, base: string, quem: (uid: number) => Promise<string>, vinculo: string | null): Promise<number> {
+  const c = exigir();
+  // O retorno só vale no MESMO navegador que clicou em Conectar (o cookie do vínculo); o state é de uso único.
+  const r = await pool.query(`DELETE FROM meta_oauth_estado WHERE estado = $1 AND criado_em > now() - interval '15 minutes' AND vinculo = $2 RETURNING owner_id, user_id, verificador`,
+    [String(estado ?? ""), vinculo ? hashDoVinculo(vinculo) : "-"]);
+  const e = r.rows[0];
+  if (!e || typeof code !== "string" || !code) throw new ErroDaMeta(400, "O pedido de conexão expirou ou veio de outro navegador. Tente de novo.", "expirou");
+  const verificador = decifrar(c.chaveDoCofre, e.verificador, `pkce:${String(estado)}`);
+  if (!verificador) throw new ErroDaMeta(400, "O pedido de conexão não confere.", "expirou");
+  const curto = await graph("/oauth/access_token", { client_id: c.appId, client_secret: c.appSecret, redirect_uri: `${base}/api/meta/retorno`, code, code_verifier: verificador });
+  const longo = await graph("/oauth/access_token", { grant_type: "fb_exchange_token", client_id: c.appId, client_secret: c.appSecret, fb_exchange_token: String(curto.access_token ?? "") }).catch(() => curto);
+  const token = String(longo.access_token ?? curto.access_token ?? "");
+  if (!token) throw new ErroDaMeta(502, "A Meta não devolveu o acesso.");
+  const eu = await graph("/me", { fields: "id,name", access_token: token });
+  const segundos = Number(longo.expires_in ?? curto.expires_in ?? 0);
+  const nome = await quem(e.user_id);
+  await pool.query(`INSERT INTO meta_conexoes (owner_id, meta_user_id, nome, token_cifrado, expira_em, escopos, conectado_por)
+    VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (owner_id) DO UPDATE SET meta_user_id = EXCLUDED.meta_user_id, nome = EXCLUDED.nome,
+    token_cifrado = EXCLUDED.token_cifrado, expira_em = EXCLUDED.expira_em, escopos = EXCLUDED.escopos, conectado_por = EXCLUDED.conectado_por, conectado_em = now()`,
+    [e.owner_id, String(eu.id ?? ""), String(eu.name ?? "").slice(0, 120), cifrar(c.chaveDoCofre, token, aadDaEmpresa(e.owner_id)), segundos > 0 ? new Date(Date.now() + segundos * 1000) : null, ESCOPOS(), nome]);
+  await auditar(e.owner_id, "conectou", nome, { conta: String(eu.name ?? ""), escopos: ESCOPOS() });
+  return e.owner_id;
+}
+
+export async function permissoes(oid: number): Promise<Record<Area, Nivel>> {
+  const r = await pool.query(`SELECT area, nivel FROM meta_permissoes WHERE owner_id = $1`, [oid]);
+  return permissoesCompletas(Object.fromEntries(r.rows.map((x) => [x.area, x.nivel])));
+}
+export async function salvarPermissoes(oid: number, novas: Record<string, unknown>, quem: string) {
+  const antes = await permissoes(oid);
+  const depois = permissoesCompletas({ ...antes, ...Object.fromEntries(Object.entries(novas ?? {}).filter(([a]) => (AREAS as readonly string[]).includes(a)).map(([a, v]) => [a, String(v)])) });
+  for (const a of AREAS) await pool.query(`INSERT INTO meta_permissoes (owner_id, area, nivel) VALUES ($1, $2, $3) ON CONFLICT (owner_id, area) DO UPDATE SET nivel = EXCLUDED.nivel`, [oid, a, depois[a]]);
+  const mudou = AREAS.filter((a) => antes[a] !== depois[a]).map((a) => `${a}: ${antes[a]} → ${depois[a]}`);
+  if (mudou.length) await auditar(oid, "permissoes", quem, { mudou });
+  return depois;
+}
+
+export async function situacao(oid: number) {
+  const c = config();
+  const r = await pool.query(`SELECT nome, expira_em, escopos, conectado_por, conectado_em FROM meta_conexoes WHERE owner_id = $1`, [oid]);
+  const x = r.rows[0];
+  return {
+    ligada: !!c, conectada: !!x,
+    ...(x ? { conta: x.nome, expiraEm: x.expira_em, escopos: String(x.escopos ?? "").split(",").filter(Boolean), conectadoPor: x.conectado_por, conectadoEm: x.conectado_em } : {}),
+    permissoes: await permissoes(oid),
+  };
+}
+
+export async function desconectar(oid: number, quem: string) {
+  const c = config();
+  const r = await pool.query(`DELETE FROM meta_conexoes WHERE owner_id = $1 RETURNING token_cifrado`, [oid]);
+  const cofre = r.rows[0]?.token_cifrado;
+  let revogou = false;
+  if (c && cofre) {
+    const token = decifrar(c.chaveDoCofre, cofre, aadDaEmpresa(oid));
+    if (token) revogou = await graph("/me/permissions", { access_token: token }, "DELETE").then(() => true).catch(() => false);
+  }
+  await auditar(oid, "desconectou", quem, { revogou_na_meta: revogou });
+  return { revogou };
+}
+
+// ── As ações que o assistente prepara e a gestão aprova ──────────────────────
+export async function prepararAcao(oid: number, o: { area: unknown; tipo: unknown; resumo: unknown; dados?: unknown }, quem: string) {
+  const area = String(o.area ?? "") as Area;
+  if (!(AREAS as readonly string[]).includes(area)) throw new ErroDaMeta(400, "Área desconhecida.");
+  if ((await permissoes(oid))[area] !== "preparar") throw new ErroDaMeta(403, `O assistente não tem permissão para preparar ações em ${area}.`, "sem_permissao");
+  const resumo = String(o.resumo ?? "").trim().slice(0, 300);
+  if (!resumo) throw new ErroDaMeta(400, "Descreva a ação.");
+  const r = await pool.query(`INSERT INTO meta_acoes (owner_id, area, tipo, resumo, dados, criado_por) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [oid, area, String(o.tipo ?? "acao").slice(0, 60), resumo, JSON.stringify(o.dados ?? {}), quem]);
+  await auditar(oid, "acao_preparada", quem, { id: r.rows[0].id, area, resumo });
+  return r.rows[0].id as number;
+}
+export async function listarAcoes(oid: number) {
+  const r = await pool.query(`SELECT id, area, tipo, resumo, status, criado_por, criado_em, decidido_por, decidido_em FROM meta_acoes WHERE owner_id = $1 ORDER BY id DESC LIMIT 30`, [oid]);
+  return r.rows;
+}
+export async function decidirAcao(oid: number, id: unknown, aprovar: boolean, quem: string) {
+  const r = await pool.query(`UPDATE meta_acoes SET status = $3, decidido_por = $4, decidido_em = now() WHERE id = $1 AND owner_id = $2 AND status = 'pendente' RETURNING id, resumo`,
+    [Number(id) || 0, oid, aprovar ? "aprovada" : "recusada", quem]);
+  if (!r.rowCount) throw new ErroDaMeta(404, "Essa ação não está mais esperando decisão.");
+  await auditar(oid, aprovar ? "acao_aprovada" : "acao_recusada", quem, { id: r.rows[0].id, resumo: r.rows[0].resumo });
+}
+export async function auditoria(oid: number) {
+  const r = await pool.query(`SELECT evento, detalhe, quem, em FROM meta_auditoria WHERE owner_id = $1 ORDER BY id DESC LIMIT 20`, [oid]);
+  return r.rows;
+}
+
+// ── Avisos (webhook) e exclusão de dados ───────────────────────────────────
+export async function guardarAviso(objeto: string, entradas: number) {
+  await auditar(null, "aviso_recebido", "Meta", { objeto, entradas });
+}
+export async function excluirDadosDoUsuarioMeta(metaUserId: string, motivo: "exclusao" | "desautorizou") {
+  const r = await pool.query(`DELETE FROM meta_conexoes WHERE meta_user_id = $1 RETURNING owner_id`, [metaUserId]);
+  for (const x of r.rows) await auditar(x.owner_id, motivo === "exclusao" ? "dados_excluidos_pela_meta" : "desautorizado_na_meta", "Meta", {});
+  const codigo = randomBytes(9).toString("base64url");
+  if (motivo === "exclusao") await pool.query(`INSERT INTO meta_exclusoes (codigo, meta_user_id, status) VALUES ($1, $2, 'concluida')`, [codigo, metaUserId]);
+  return { codigo, empresas: r.rowCount ?? 0 };
+}
+export async function situacaoDaExclusao(codigo: unknown) {
+  const r = await pool.query(`SELECT status, em FROM meta_exclusoes WHERE codigo = $1`, [String(codigo ?? "")]);
+  return r.rows[0] ?? null;
+}
