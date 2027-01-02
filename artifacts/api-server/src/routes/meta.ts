@@ -45,10 +45,12 @@ metaPublicoRouter.post("/meta/webhook", async (req, res): Promise<void> => {
   const cru = (req as Request & { corpoCru?: Buffer }).corpoCru;
   if (!c || !assinaturaConfere(cru, req.headers["x-hub-signature-256"], c.appSecret)) { res.status(401).json({ ok: false }); return; }
   const b = req.body as { object?: unknown; entry?: unknown[] };
+  // Primeiro guarda na fila (banco), depois responde: nada se perde num restart; a fila entrega uma vez só.
+  try { await meta.enfileirarAviso(req.body); }
+  catch { res.status(500).json({ ok: false }); return; } // 500: a Meta manda de novo
   await meta.guardarAviso(String(b?.object ?? ""), Array.isArray(b?.entry) ? b.entry.length : 0);
   res.json({ ok: true });
-  // A Meta quer a resposta rápida: as mensagens e comentários viram lead depois.
-  void meta.processarAviso(req.body).catch(() => undefined);
+  meta.acordarFila();
 });
 async function porSignedRequest(req: Request, motivo: "exclusao" | "desautorizou") {
   const c = meta.config();

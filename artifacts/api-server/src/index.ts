@@ -36,6 +36,7 @@ import { iniciarAgendados } from "./lib/emails-agendados";
 import { iniciarLembretes } from "./lib/email-lembretes";
 import { iniciarSequencias } from "./lib/email-sequencias";
 import { ligarAlertasDeRisco } from "./lib/agente/briefing";
+import { ligarFilaDaMeta } from "./lib/meta";
 import { iniciarVarreduraAsaas } from "./lib/asaas-empresa";
 import { resumoDaMensagem } from "./lib/push-regras";
 import { startFlowEngineScheduler, initFlowEngineWhatsappBridge } from "./lib/funil/flow-engine";
@@ -173,6 +174,7 @@ const httpServer = app.listen(port, async (err) => {
     iniciarLembretes();
     iniciarSequencias();
     ligarAlertasDeRisco(); // rodada 2 do Jarvis: o alerta de risco, de hora em hora
+    ligarFilaDaMeta(); // os avisos da Meta guardados no banco (leads), de 30 em 30 s
     iniciarVarreduraAsaas();
     onInboundAviso((empresa, telefone, texto, midia, nome, jid) => {
       void avisarMensagemDoWhatsapp({ empresaId: empresa, telefone, nome, resumo: resumoDaMensagem(texto, midia), conversa: jid }).catch(() => undefined);

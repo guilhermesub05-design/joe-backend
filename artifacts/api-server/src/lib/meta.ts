@@ -168,6 +168,9 @@ export async function escolherPagina(oid: number, pageId: unknown, quem: string)
   const c = exigir();
   const p = (await paginasDaConta(oid)).find((x) => x.id === String(pageId ?? ""));
   if (!p || !p.access_token) throw new ErroDaMeta(404, "Não achei essa página na conta conectada.");
+  // Uma página (e o Instagram dela) só pode estar em UMA empresa: senão os leads poderiam cair na empresa errada.
+  const outra = await pool.query(`SELECT owner_id FROM meta_paginas WHERE owner_id <> $1 AND (page_id = $2 OR ($3::text IS NOT NULL AND ig_id = $3))`, [oid, p.id, p.instagram_business_account?.id ?? null]);
+  if (outra.rowCount) { await auditar(oid, "pagina_recusada", quem, { pagina: p.name, motivo: "ligada a outra empresa" }); throw new ErroDaMeta(409, "Essa página já está ligada a outra empresa no JOE. Desconecte lá antes de usar aqui.", "pagina_em_uso"); }
   await pool.query(`INSERT INTO meta_paginas (owner_id, page_id, nome, ig_id, ig_nome, token_cifrado) VALUES ($1, $2, $3, $4, $5, $6)
     ON CONFLICT (owner_id) DO UPDATE SET page_id = EXCLUDED.page_id, nome = EXCLUDED.nome, ig_id = EXCLUDED.ig_id, ig_nome = EXCLUDED.ig_nome, token_cifrado = EXCLUDED.token_cifrado, metricas = NULL, metricas_em = NULL`,
     [oid, p.id, p.name, p.instagram_business_account?.id ?? null, p.instagram_business_account?.username ?? null, cifrar(c.chaveDoCofre, p.access_token, aadDaEmpresa(oid))]);
@@ -181,50 +184,124 @@ export async function paginaEscolhida(oid: number) {
   return r.rows[0] ? { nome: r.rows[0].nome, instagram: r.rows[0].ig_nome } : null;
 }
 
-/** Um aviso chegou: cada mensagem ou comentário de interesse vira lead (com CRM em "preparar") ou só aviso à gestão. */
-export async function processarAviso(corpo: unknown) {
+/** Um aviso chegou: vai para a fila no banco ANTES de responder à Meta (não se perde num restart). */
+export async function enfileirarAviso(corpo: unknown): Promise<number> {
+  const r = await pool.query(`INSERT INTO meta_avisos (corpo) VALUES ($1) RETURNING id`, [JSON.stringify(corpo ?? {})]);
+  return r.rows[0].id as number;
+}
+const MAX_TENTATIVAS = 5;
+/** Processa a fila: cada aviso uma vez (FOR UPDATE SKIP LOCKED); falhou, tenta de novo; na 5ª falha, avisa a gestão. */
+export async function processarFila(limite = 50): Promise<number> {
   const c = config();
   if (!c) return 0;
   let feitos = 0;
-  for (const ev of eventosDoAviso(corpo)) {
-    try { if (await tratarEvento(c, ev)) feitos++; } catch (err) { logger.warn({ err: String((err as Error)?.message ?? err).slice(0, 200) }, "[meta] aviso não tratado"); }
+  for (let i = 0; i < limite; i++) {
+    const cli = await pool.connect();
+    let linha: { id: number; corpo: unknown; tentativas: number } | undefined;
+    try {
+      await cli.query("BEGIN");
+      const r = await cli.query(`SELECT id, corpo, tentativas FROM meta_avisos WHERE processado_em IS NULL AND tentativas < $1 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`, [MAX_TENTATIVAS]);
+      linha = r.rows[0];
+      if (!linha) { await cli.query("COMMIT"); break; }
+      try {
+        for (const ev of eventosDoAviso(linha.corpo)) await tratarEvento(c, ev);
+        await cli.query(`UPDATE meta_avisos SET processado_em = now(), erro = NULL WHERE id = $1`, [linha.id]);
+        feitos++;
+      } catch (err) {
+        const msg = String((err as Error)?.message ?? err).slice(0, 300);
+        await cli.query(`UPDATE meta_avisos SET tentativas = tentativas + 1, erro = $2 WHERE id = $1`, [linha.id, msg]);
+        logger.warn({ id: linha.id, err: msg }, "[meta] aviso não tratado (vai tentar de novo)");
+        if (linha.tentativas + 1 >= MAX_TENTATIVAS) await avisarFalha(linha.corpo, msg).catch(() => undefined);
+      }
+      await cli.query("COMMIT");
+    } catch (err) { await cli.query("ROLLBACK").catch(() => undefined); throw err; }
+    finally { cli.release(); }
   }
   return feitos;
 }
+async function avisarFalha(corpo: unknown, msg: string) {
+  const contas = [...new Set(eventosDoAviso(corpo).map((e) => e.contaId))];
+  for (const conta of contas) {
+    const r = await pool.query(`SELECT owner_id FROM meta_paginas WHERE page_id = $1 OR ig_id = $1`, [conta]);
+    for (const x of r.rows) {
+      await notificar({ empresaId: x.owner_id, sellerId: null, paraDiretoria: true, tipo: "meta_falha", titulo: "Um aviso da Meta não foi processado", mensagem: "Uma mensagem ou comentário da página não virou lead depois de 5 tentativas. Confira a conexão em Configurações › Meta." }).catch(() => undefined);
+      await auditar(x.owner_id, "aviso_falhou", "JOE (Meta)", { erro: msg.slice(0, 160) });
+    }
+  }
+}
+let filaLigada = false;
+export function ligarFilaDaMeta() {
+  if (filaLigada) return; filaLigada = true;
+  const rodar = () => {
+    void pool.query(`DELETE FROM meta_eventos_vistos WHERE em < now() - interval '30 days'; DELETE FROM meta_avisos WHERE processado_em < now() - interval '7 days'`).catch(() => undefined);
+    void processarFila().catch((err) => logger.warn({ err: String((err as Error)?.message ?? err).slice(0, 200) }, "[meta] fila"));
+  };
+  setTimeout(rodar, 20_000).unref?.();
+  setInterval(rodar, 30_000).unref?.();
+}
+export const acordarFila = () => { void processarFila().catch(() => undefined); };
+
 async function tratarEvento(c: ConfigMeta, ev: EventoDaMeta): Promise<boolean> {
-  const r = await pool.query(`SELECT owner_id, token_cifrado FROM meta_paginas WHERE page_id = $1 OR ig_id = $1 LIMIT 1`, [ev.contaId]);
-  const pg = r.rows[0];
-  if (!pg) return false;
+  // A página precisa ser de UMA empresa só; em duas (não deveria acontecer), não entrega para nenhuma e avisa.
+  const r = await pool.query(`SELECT owner_id, token_cifrado FROM meta_paginas WHERE page_id = $1 OR ig_id = $1`, [ev.contaId]);
+  if (!r.rowCount) return false;
+  if (r.rowCount > 1) {
+    for (const x of r.rows) await auditar(x.owner_id, "pagina_em_duas_empresas", "JOE (Meta)", { conta: ev.contaId });
+    logger.warn({ conta: ev.contaId, empresas: r.rows.map((x) => x.owner_id) }, "[meta] página ligada a mais de uma empresa: aviso não entregue");
+    return false;
+  }
+  // Cada evento uma vez só (a Meta reenvia; a fila pode reprocessar).
+  const visto = await pool.query(`INSERT INTO meta_eventos_vistos (chave) VALUES ($1) ON CONFLICT DO NOTHING RETURNING chave`, [ev.chave]);
+  if (!visto.rowCount) return false;
+  try { return await entregarEvento(c, ev, r.rows[0]); }
+  catch (err) { await pool.query(`DELETE FROM meta_eventos_vistos WHERE chave = $1`, [ev.chave]).catch(() => undefined); throw err; }
+}
+async function entregarEvento(c: ConfigMeta, ev: EventoDaMeta, pg: { owner_id: number; token_cifrado: string }): Promise<boolean> {
   const oid = pg.owner_id as number;
   const perm = await permissoes(oid);
   if (perm.crm === "nada") return false;
   if (ev.tipo === "comentario" && !ehInteresse(ev.texto)) return false;
   const rede = ev.canal === "instagram" ? "Instagram" : "Facebook";
-  const ja = await pool.query(`SELECT lead_id FROM meta_contatos WHERE owner_id = $1 AND canal = $2 AND remetente_id = $3`, [oid, ev.canal, ev.remetenteId]);
-  const leadId = ja.rows[0]?.lead_id as number | undefined;
-  if (leadId) {
-    await db.insert(leadHistoryTable).values({ ownerId: oid, leadId, tipo: "nota", titulo: `${ev.tipo === "mensagem" ? "Mensagem" : "Comentário"} no ${rede}`, descricao: ev.texto, operador: "JOE (Meta)" });
-    return true;
-  }
+  const tituloEv = `${ev.tipo === "mensagem" ? "Mensagem" : "Comentário"} no ${rede}`;
   let nome = ev.nome;
-  if (!nome) {
+  const buscarNome = async () => {
+    if (nome) return nome;
     const token = decifrar(c.chaveDoCofre, pg.token_cifrado, aadDaEmpresa(oid));
     if (token) nome = await graph(`/${ev.remetenteId}`, { fields: ev.canal === "instagram" ? "username,name" : "name", access_token: token }).then((j) => String(j.name ?? j.username ?? "") || null).catch(() => null);
-  }
-  nome = (nome || `Contato do ${rede}`).slice(0, 120);
+    return (nome || `Contato do ${rede}`).slice(0, 120);
+  };
   if (perm.crm !== "preparar") {
-    await notificar({ empresaId: oid, sellerId: null, tipo: "lead_meta", titulo: `${ev.tipo === "mensagem" ? "Mensagem" : "Comentário"} no ${rede}: ${nome}`, mensagem: ev.texto.slice(0, 300) }).catch(() => undefined);
-    await auditar(oid, "interesse_avisado", "JOE (Meta)", { rede, nome });
+    const n = await buscarNome();
+    await notificar({ empresaId: oid, sellerId: null, tipo: "lead_meta", titulo: `${tituloEv}: ${n}`, mensagem: ev.texto.slice(0, 300) }).catch(() => undefined);
+    await auditar(oid, "interesse_avisado", "JOE (Meta)", { rede, nome: n });
     return true;
   }
-  const [lista] = await db.select({ id: boardListsTable.id }).from(boardListsTable)
-    .where(e_(igual(boardListsTable.ownerId, oid), igual(boardListsTable.isWon, false), igual(boardListsTable.isLost, false))).orderBy(asc(boardListsTable.position)).limit(1);
-  const [novo] = await db.insert(leadsTable).values({ ownerId: oid, nome, empresa: nome, origem: rede, listId: lista?.id ?? null, estagio: "prospeccao", obs: `Chegou pelo ${rede} (${ev.tipo === "mensagem" ? "mensagem" : "comentário"}).` }).returning({ id: leadsTable.id });
-  await pool.query(`INSERT INTO meta_contatos (owner_id, canal, remetente_id, lead_id) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [oid, ev.canal, ev.remetenteId, novo.id]);
-  await db.insert(leadHistoryTable).values({ ownerId: oid, leadId: novo.id, tipo: "nota", titulo: `${ev.tipo === "mensagem" ? "Mensagem" : "Comentário"} no ${rede}`, descricao: ev.texto, operador: "JOE (Meta)" });
-  await notificar({ empresaId: oid, sellerId: null, tipo: "lead_meta", titulo: `Lead novo pelo ${rede}: ${nome}`, mensagem: ev.texto.slice(0, 300), dados: { aba: "kanban", lead: novo.id } }).catch(() => undefined);
-  await auditar(oid, "lead_criado", "JOE (Meta)", { rede, nome, lead: novo.id });
-  return true;
+  // Reivindica o contato antes de criar o lead (dois avisos juntos da mesma pessoa não viram dois leads).
+  const claim = await pool.query(`INSERT INTO meta_contatos (owner_id, canal, remetente_id, lead_id) VALUES ($1, $2, $3, 0) ON CONFLICT DO NOTHING RETURNING remetente_id`, [oid, ev.canal, ev.remetenteId]);
+  if (!claim.rowCount) {
+    let leadId = 0;
+    for (let i = 0; i < 10 && !leadId; i++) {
+      leadId = Number((await pool.query(`SELECT lead_id FROM meta_contatos WHERE owner_id = $1 AND canal = $2 AND remetente_id = $3`, [oid, ev.canal, ev.remetenteId])).rows[0]?.lead_id ?? 0);
+      if (!leadId) await new Promise((x) => setTimeout(x, 300));
+    }
+    if (!leadId) throw new Error("o lead desse contato ainda está sendo criado");
+    await db.insert(leadHistoryTable).values({ ownerId: oid, leadId, tipo: "nota", titulo: tituloEv, descricao: ev.texto, operador: "JOE (Meta)" });
+    return true;
+  }
+  try {
+    const n = await buscarNome();
+    const [lista] = await db.select({ id: boardListsTable.id }).from(boardListsTable)
+      .where(e_(igual(boardListsTable.ownerId, oid), igual(boardListsTable.isWon, false), igual(boardListsTable.isLost, false))).orderBy(asc(boardListsTable.position)).limit(1);
+    const [novo] = await db.insert(leadsTable).values({ ownerId: oid, nome: n, empresa: n, origem: rede, listId: lista?.id ?? null, estagio: "prospeccao", obs: `Chegou pelo ${rede} (${ev.tipo === "mensagem" ? "mensagem" : "comentário"}).` }).returning({ id: leadsTable.id });
+    await pool.query(`UPDATE meta_contatos SET lead_id = $4 WHERE owner_id = $1 AND canal = $2 AND remetente_id = $3`, [oid, ev.canal, ev.remetenteId, novo.id]);
+    await db.insert(leadHistoryTable).values({ ownerId: oid, leadId: novo.id, tipo: "nota", titulo: tituloEv, descricao: ev.texto, operador: "JOE (Meta)" });
+    await notificar({ empresaId: oid, sellerId: null, tipo: "lead_meta", titulo: `Lead novo pelo ${rede}: ${n}`, mensagem: ev.texto.slice(0, 300), dados: { aba: "kanban", lead: novo.id } }).catch(() => undefined);
+    await auditar(oid, "lead_criado", "JOE (Meta)", { rede, nome: n, lead: novo.id });
+    return true;
+  } catch (err) {
+    await pool.query(`DELETE FROM meta_contatos WHERE owner_id = $1 AND canal = $2 AND remetente_id = $3 AND lead_id = 0`, [oid, ev.canal, ev.remetenteId]).catch(() => undefined);
+    throw err;
+  }
 }
 
 /** A linha da Meta no briefing (marketing em "ler" ou mais): seguidores e leads que chegaram pela Meta nas últimas 24 h. */
