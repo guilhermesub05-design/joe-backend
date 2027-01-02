@@ -2195,6 +2195,26 @@ CREATE TABLE IF NOT EXISTS "meta_exclusoes" (
         "status" text NOT NULL,
         "em" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_paginas" (
+        "owner_id" integer PRIMARY KEY,
+        "page_id" text NOT NULL,
+        "nome" text,
+        "ig_id" text,
+        "ig_nome" text,
+        "token_cifrado" text NOT NULL,
+        "metricas" jsonb,
+        "metricas_em" timestamp with time zone
+);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "meta_paginas_page_idx" ON "meta_paginas" ("page_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "meta_paginas_ig_idx" ON "meta_paginas" ("ig_id");--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "meta_contatos" (
+        "owner_id" integer NOT NULL,
+        "canal" text NOT NULL,
+        "remetente_id" text NOT NULL,
+        "lead_id" integer NOT NULL,
+        "criado_em" timestamp with time zone DEFAULT now() NOT NULL,
+        PRIMARY KEY ("owner_id", "canal", "remetente_id")
+);--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "meta_conexoes_user_idx" ON "meta_conexoes" ("meta_user_id");--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_memoria" (
         "id" serial PRIMARY KEY,

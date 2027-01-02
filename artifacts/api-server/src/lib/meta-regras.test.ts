@@ -38,3 +38,13 @@ test("meta: permissões com padrão e valor estranho fechado", () => {
   assert.equal(permissoesCompletas({ financeiro: "preparar", crm: "tudo" }).crm, "nada");
   assert.equal(permissoesCompletas({ financeiro: "preparar" }).financeiro, "preparar");
 });
+test("meta: avisos viram eventos (mensagem e comentário, sem eco nem a própria página) e o filtro de interesse", async () => {
+  const { eventosDoAviso, ehInteresse } = await import("./meta-regras.ts");
+  const ev = eventosDoAviso({ object: "page", entry: [{ id: "555", messaging: [{ sender: { id: "psid-1" }, message: { text: "Oi, quanto custa?" } }, { sender: { id: "555" }, message: { text: "eco" } }, { sender: { id: "x" }, message: { text: "oi", is_echo: true } }],
+    changes: [{ field: "feed", value: { item: "comment", verb: "add", from: { id: "u9", name: "João" }, message: "Tem disponível?" } }, { field: "feed", value: { item: "like", verb: "add", from: { id: "u8" } } }] }] });
+  assert.deepEqual(ev.map((e) => [e.canal, e.tipo, e.remetenteId, e.nome]), [["facebook", "mensagem", "psid-1", null], ["facebook", "comentario", "u9", "João"]]);
+  const ig = eventosDoAviso({ object: "instagram", entry: [{ id: "777", changes: [{ field: "comments", value: { from: { id: "ig1", username: "ana" }, text: "preço?" } }] }] });
+  assert.deepEqual(ig.map((e) => [e.canal, e.tipo, e.nome]), [["instagram", "comentario", "ana"]]);
+  assert.deepEqual(eventosDoAviso({ object: "user", entry: [] }), []);
+  assert.ok(ehInteresse("Qual o valor?")); assert.ok(ehInteresse("tenho interesse")); assert.ok(!ehInteresse("Que foto linda 😍"));
+});
