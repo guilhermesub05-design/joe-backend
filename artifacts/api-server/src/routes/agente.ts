@@ -7,6 +7,7 @@ import { jaFeitaHoje } from "../lib/agente/briefing-regras";
 import { blocoDaMemoria, lerMemorias, guardarMemoria, apagarMemoria, podeApagar, tokensDaMemoria, TETO_EMPRESA, TETO_PESSOAL } from "../lib/agente/memoria";
 import { NA_VOZ_QUE_GRAVA, decidirNaVoz, REFORCADAS } from "../lib/agente/voz-confirmacao";
 import { painelDoJoe } from "../lib/agente/painel";
+import { desfazerEdicao } from "../lib/agente/edicao-card";
 import { linhaDaMetaNoBriefing } from "../lib/meta";
 import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
@@ -445,6 +446,22 @@ router.post("/agente/briefing/acao", async (req, res): Promise<void> => {
   const r = await executarAcaoDoBriefing(ownerId(req), alcance(req), req.user?.name ?? "Usuário", req.body ?? {});
   if (!r.ok) { res.status(r.status).json({ error: r.erro, ...(r.trocarDono ? { trocarDono: r.trocarDono } : {}) }); return; }
   res.json({ ok: true, texto: r.texto, ...(r.jaFeito ? { jaFeito: true } : {}) });
+});
+
+// O Desfazer das edições de card feitas pelo JOE (melhorias-151): uma ou várias (as de um lote).
+router.post("/agente/edicoes/desfazer", async (req, res): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+  const ids = (Array.isArray(req.body?.edicoes) ? req.body.edicoes : []).map(Number).filter((n: number) => Number.isSafeInteger(n) && n > 0).slice(0, 50);
+  if (!ids.length) { res.status(400).json({ error: "Nada para desfazer." }); return; }
+  const quem = { operador: req.user?.name ?? "Usuário", alcance: alcance(req), usuarioId: req.user?.userId ?? null };
+  const feitos: string[] = [], erros: string[] = [];
+  let status = 200;
+  for (const id of ids) {
+    const r = await desfazerEdicao(ownerId(req), id, quem);
+    if (r.ok) feitos.push(r.texto); else { erros.push(r.erro); status = r.status ?? 400; }
+  }
+  if (!feitos.length) { res.status(status).json({ error: erros.join(" ") }); return; }
+  res.json({ ok: true, desfeitos: feitos.length, texto: feitos.length === 1 ? feitos[0] : `${feitos.length} alterações desfeitas.`, ...(erros.length ? { naoDesfeitos: erros } : {}) });
 });
 
 // ── A conversa por voz ao vivo (Gemini Live) ────────────────────────────
