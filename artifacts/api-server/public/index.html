@@ -9382,6 +9382,7 @@ window.joePainel = async function(dias){
   document.querySelectorAll('#joe-painel .jp-per button').forEach(b=>b.classList.toggle('on',Number(b.dataset.d)===dias));
   const box=document.getElementById('jp-corpo');if(!box)return;
   const r=await api('GET','/api/agente/painel?dias='+dias);
+  if(r&&r.plano){box.innerHTML='<p class="jp-vazio">'+esc(r.error)+(ehGestao()?' <button class="jp-plano" onclick="showTab(\'planos\')">Ver planos</button>':' Quem muda o plano é o diretor.')+'</p>';return;}
   if(!r||r.error){box.innerHTML='<p class="jp-vazio">'+esc((r&&r.error)||'Não consegui carregar agora.')+'</p>';return;}
   if(r.semVinculo){box.innerHTML='<p class="jp-vazio">Sem números: '+esc(r.motivo)+'</p>';return;}
   const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
@@ -9394,7 +9395,7 @@ window.joePainel = async function(dias){
     +'<div><b>'+r.lembrancas+'</b><span>lembranças guardadas</span></div></div>';
   if(!r.total){box.innerHTML=h+'<p class="jp-vazio">Nos últimos '+r.dias+' dias o JOE ainda não fez nada por você'+(r.recorte==='seus negócios'?' nos seus negócios':'')+'. Use os botões embaixo do briefing ou peça na conversa.</p>';return;}
   h+='<div class="jp-feitos">'+r.feitos.map(f=>'<span>'+esc(f.nome)+': <b>'+f.n+'</b></span>').join('')+'</div>';
-  h+='<p class="jp-res">Dos '+r.negociosTocados+' negócios que o JOE tocou: '+(res.ganhos||0)+' ganhos, '+(res.perdidos||0)+' perdidos e '+(res.abertos||0)+' ainda abertos.</p>';
+  h+='<p class="jp-res">Dos '+r.negociosTocados+' negócios que o JOE tocou: '+(res.ganhos||0)+' viraram venda depois da ação dele, '+(res.perdidos||0)+' perdidos e '+(res.abertos||0)+' ainda abertos'+(res.jaFechados?'; '+res.jaFechados+' já estavam ganhos antes e não contam':'')+'.</p>';
   h+='<ul class="jp-lista">'+r.recentes.map(x=>'<li><time>'+new Date(x.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</time><b>'+esc(x.negocio)+'</b><span>'+esc(x.texto)+'</span></li>').join('')+'</ul>';
   box.innerHTML=h;
 };

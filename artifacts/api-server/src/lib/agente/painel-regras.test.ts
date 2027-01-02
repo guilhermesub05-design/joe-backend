@@ -13,6 +13,13 @@ test("painel: classifica o que o JOE fez pelo histórico e ignora o que foi gent
   assert.equal(tipoDoRegistro(null, null), null);
 });
 test("painel: resultado dos negócios tocados", () => {
-  assert.deepEqual(resultadoDosTocados([{ ganho: true, perdido: false, valor: 1000 }, { ganho: false, perdido: true, valor: 5 }, { ganho: false, perdido: false, valor: 9 }, { ganho: true, perdido: false, valor: 500 }]),
-    { ganhos: 2, valorGanho: 1500, perdidos: 1, abertos: 1 });
+  const t0 = new Date("2027-01-01T10:00:00Z"), antes = new Date("2026-12-20T10:00:00Z"), depois = new Date("2027-01-02T10:00:00Z");
+  assert.deepEqual(resultadoDosTocados([
+    { ganho: true, perdido: false, valor: 1000, fechadoEm: depois, primeiraAcao: t0 },
+    { ganho: false, perdido: true, valor: 5, fechadoEm: null, primeiraAcao: t0 },
+    { ganho: false, perdido: false, valor: 9, fechadoEm: null, primeiraAcao: t0 },
+    { ganho: true, perdido: false, valor: 500, fechadoEm: depois, primeiraAcao: t0 },
+    { ganho: true, perdido: false, valor: 7777, fechadoEm: antes, primeiraAcao: t0 }, // já estava ganho: não é do JOE
+    { ganho: true, perdido: false, valor: 8888, fechadoEm: null, primeiraAcao: t0 }, // ganho sem data: não credita
+  ]), { ganhos: 2, valorGanho: 1500, perdidos: 1, abertos: 1, jaFechados: 2 });
 });

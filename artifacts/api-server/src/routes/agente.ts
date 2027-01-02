@@ -432,6 +432,10 @@ router.delete("/agente/memoria/:id", async (req, res): Promise<void> => {
 // ── Painel do Jarvis: o que o JOE fez no período e o que deu resultado ─────
 router.get("/agente/painel", async (req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");
+  // O painel só onde o plano libera o JOE AI, como na tela de Planos.
+  if (!isAdmin(req) && !(await empresaTemRecurso(ownerId(req), "b2bai").catch(() => false))) {
+    res.status(403).json({ error: "O painel do JOE faz parte do Módulo JOE AI, que não está no plano da sua empresa.", plano: true }); return;
+  }
   res.json(await painelDoJoe(ownerId(req), alcance(req), req.user?.userId ?? null, Number(req.query.dias) || 7));
 });
 

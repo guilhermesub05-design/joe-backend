@@ -15,12 +15,16 @@ export function tipoDoRegistro(operador: string | null, titulo: string | null): 
   if (/^Dono:/i.test(t)) return "dono";
   return "nota";
 }
-export type Resultado = { ganhos: number; valorGanho: number; perdidos: number; abertos: number };
-/** O resultado dos negócios que o JOE tocou: situação atual de cada um (ganho, perdido ou aberto). */
-export function resultadoDosTocados(negocios: { ganho: boolean; perdido: boolean; valor: number }[]): Resultado {
-  const r: Resultado = { ganhos: 0, valorGanho: 0, perdidos: 0, abertos: 0 };
+export type Resultado = { ganhos: number; valorGanho: number; perdidos: number; abertos: number; jaFechados: number };
+export type NegocioTocado = { ganho: boolean; perdido: boolean; valor: number; fechadoEm: Date | null; primeiraAcao: Date };
+/** O resultado dos negócios que o JOE tocou. "Virou venda" só conta se o negócio está ganho E a data de fechamento é
+ *  DEPOIS da primeira ação do JOE nele: venda fechada antes (ou sem data) não é creditada ao JOE (vai em jaFechados). */
+export function resultadoDosTocados(negocios: NegocioTocado[]): Resultado {
+  const r: Resultado = { ganhos: 0, valorGanho: 0, perdidos: 0, abertos: 0, jaFechados: 0 };
   for (const n of negocios) {
-    if (n.ganho) { r.ganhos++; r.valorGanho += n.valor; } else if (n.perdido) r.perdidos++; else r.abertos++;
+    if (n.ganho) {
+      if (n.fechadoEm && n.fechadoEm.getTime() > n.primeiraAcao.getTime()) { r.ganhos++; r.valorGanho += n.valor; } else r.jaFechados++;
+    } else if (n.perdido) r.perdidos++; else r.abertos++;
   }
   return r;
 }
