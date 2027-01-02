@@ -3679,6 +3679,7 @@ html[data-theme="light"] .stat-mini[style*="cursor:pointer"]:hover{box-shadow:in
 .kb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .kb-etiquetas{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.kb-etq{font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px solid var(--border,#2a2f3a);color:var(--text-secondary,#a1a1aa);background:transparent}
 .joe-desfazer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:1px solid #8b5cf655;border-radius:10px;font-size:12.5px;color:var(--text-primary,#e4e4e7)}.joe-desfazer.feito{opacity:.6}.joe-desfazer-btn{background:transparent;border:1px solid #8b5cf6;color:#c4b5fd;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}.joe-desfazer-btn:disabled{cursor:default;opacity:.7}
+.joe-fontes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;font-size:11.5px}.joe-fontes-rot{color:var(--text-secondary,#a1a1aa);font-weight:600}.joe-fonte{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;border:1px solid #22d3ee55;color:#67e8f9;text-decoration:none;font-weight:600}.joe-fonte:hover{background:#22d3ee18}
 .kb-card-title{color:var(--text-primary);font-weight:700;font-size:13.5px;margin:0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .kb-card-score{font-size:9px;font-weight:700;padding:2px 6px;border-radius:99px;flex-shrink:0;white-space:nowrap;margin-top:1px}
 .kb-card-meta{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
@@ -27136,6 +27137,17 @@ window.joeBotaoDesfazer = function (c, alvo) {
     };
     d.appendChild(t); d.appendChild(b); box.appendChild(d); box.scrollTop = box.scrollHeight;
 };
+window.joeMostrarFontes = function (fontes, alvo) {
+    const box = alvo || document.getElementById('joe-term'); if (!box) return;
+    const d = document.createElement('div'); d.className = 'joe-fontes';
+    const r = document.createElement('span'); r.className = 'joe-fontes-rot'; r.textContent = 'Fontes consultadas:'; d.appendChild(r);
+    fontes.forEach(function (f) {
+        const a = document.createElement('a'); a.className = 'joe-fonte'; a.href = String(f.url); a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+        a.title = String(f.titulo || f.url).slice(0, 160); a.textContent = String(f.dominio || f.titulo || 'fonte').slice(0, 40);
+        d.appendChild(a);
+    });
+    box.appendChild(d); box.scrollTop = box.scrollHeight;
+};
 window.joeExecutarComandos = function (lista, alvo) {
     const todos = Array.isArray(lista) ? lista : [];
     // melhorias-151: o JOE editou um card — o botão Desfazer aparece na conversa, e o Kanban aberto se atualiza.
@@ -27143,6 +27155,10 @@ window.joeExecutarComandos = function (lista, alvo) {
         if (typeof window.joeBotaoDesfazer === 'function') window.joeBotaoDesfazer(c, alvo);
     });
     if (todos.some(function (c) { return c && c.acao === 'desfazer'; }) && typeof window.kbAtualizarAoVivo === 'function') window.kbAtualizarAoVivo();
+    // melhorias-152: as fontes da pesquisa na internet, em chips clicáveis embaixo da resposta.
+    const fontes = [];
+    todos.filter(function (c) { return c && c.acao === 'fontes' && Array.isArray(c.fontes); }).forEach(function (c) { c.fontes.forEach(function (f) { if (f && /^https?:\/\//.test(String(f.url || '')) && !fontes.some(function (x) { return x.url === f.url; })) fontes.push(f); }); });
+    if (fontes.length) setTimeout(function () { window.joeMostrarFontes(fontes.slice(0, 8), alvo); }, 50);
     todos.filter(function (c) { return c && c.acao === 'abrir_tela'; }).slice(0, 3).forEach(function (c) {
         const d = { aba: String(c.destino || ''), lead: c.negocio ? Number(c.negocio) : null, conversa: c.conversa ? String(c.conversa) : null };
         if (d.lead && typeof window.joeIniciarAnalise === 'function') window.joeIniciarAnalise(d.lead, typeof currentTab !== 'undefined' ? currentTab : null);

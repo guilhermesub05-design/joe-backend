@@ -2132,6 +2132,11 @@ CREATE TABLE IF NOT EXISTS "ia_consumo_provedor" (
 );--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "prioridade" text;--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN IF NOT EXISTS "etiquetas" text[];--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "ia_busca_cache" (
+        "chave" text PRIMARY KEY,
+        "resultado" jsonb NOT NULL,
+        "em" timestamp with time zone DEFAULT now() NOT NULL
+);--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_edicoes_card" (
         "id" serial PRIMARY KEY,
         "owner_id" integer NOT NULL,
