@@ -6,6 +6,7 @@ import { executarAcaoDoBriefing, acoesFeitasHoje } from "../lib/agente/briefing-
 import { jaFeitaHoje } from "../lib/agente/briefing-regras";
 import { blocoDaMemoria, lerMemorias, guardarMemoria, apagarMemoria, podeApagar, tokensDaMemoria, TETO_EMPRESA, TETO_PESSOAL } from "../lib/agente/memoria";
 import { NA_VOZ_QUE_GRAVA, decidirNaVoz, REFORCADAS } from "../lib/agente/voz-confirmacao";
+import { linhaDaMetaNoBriefing } from "../lib/meta";
 import { fotoDoBriefing, deltaDoBriefing, deltaVazio, dadosDoBriefingCompleto, dadosDoDelta, PEDIDO_DO_BRIEFING } from "../lib/agente/briefing-regras";
 import { FERRAMENTAS, acharFerramenta } from "../lib/agente/ferramentas";
 import { promptDaVozAoVivo, RECURSO_DA_FERRAMENTA } from "../lib/agente/agente";
@@ -374,7 +375,9 @@ router.post("/agente/briefing", async (req, res): Promise<void> => {
     const hora = leitura!.lidoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
     res.json({ modo: "nada", texto: `Nada mudou desde a sua última leitura, às ${hora}.`, ...(await proximasDoBriefing(oid, foto)) }); return;
   }
-  const pedido = PEDIDO_DO_BRIEFING(mesmoDia ? dadosDoDelta(delta) : dadosDoBriefingCompleto(foto, leitura ? delta : null), mesmoDia);
+  // O JOE usa a Meta: no briefing completo, os seguidores e os leads que chegaram pela Meta (marketing em "ler").
+  const daMeta = mesmoDia ? null : await linhaDaMetaNoBriefing(oid).catch(() => null);
+  const pedido = PEDIDO_DO_BRIEFING([mesmoDia ? dadosDoDelta(delta) : dadosDoBriefingCompleto(foto, leitura ? delta : null), daMeta].filter(Boolean).join("\n"), mesmoDia);
   const avisos: string[] = [];
   const origem: { v: "empresa" | "plataforma" | null } = { v: null };
   const r = await conversar({

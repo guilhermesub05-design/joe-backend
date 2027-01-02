@@ -3,6 +3,11 @@
 import { randomBytes } from "node:crypto";
 import { pool } from "@workspace/db";
 import { AREAS, aadDaEmpresa, cifrar, configDaMeta, decifrar, hashDoVinculo, novoPkce, permissoesCompletas, type Area, type ConfigMeta, type Nivel } from "./meta-regras";
+import { db, leadsTable, boardListsTable, leadHistoryTable } from "@workspace/db";
+import { and as e_, asc, eq as igual } from "drizzle-orm";
+import { notificar } from "./push";
+import { logger } from "./logger";
+import { ehInteresse, eventosDoAviso, type EventoDaMeta } from "./meta-regras";
 
 export class ErroDaMeta extends Error { constructor(public status: number, msg: string, public codigo = "falha") { super(msg); } }
 
@@ -85,6 +90,7 @@ export async function situacao(oid: number) {
 export async function desconectar(oid: number, quem: string) {
   const c = config();
   const r = await pool.query(`DELETE FROM meta_conexoes WHERE owner_id = $1 RETURNING token_cifrado`, [oid]);
+  await pool.query(`DELETE FROM meta_paginas WHERE owner_id = $1`, [oid]);
   const cofre = r.rows[0]?.token_cifrado;
   let revogou = false;
   if (c && cofre) {
@@ -126,8 +132,10 @@ export async function auditoria(oid: number) {
 export async function guardarAviso(objeto: string, entradas: number) {
   await auditar(null, "aviso_recebido", "Meta", { objeto, entradas });
 }
+export async function situacaoCompleta(oid: number) { return { ...(await situacao(oid)), pagina: await paginaEscolhida(oid) }; }
 export async function excluirDadosDoUsuarioMeta(metaUserId: string, motivo: "exclusao" | "desautorizou") {
   const r = await pool.query(`DELETE FROM meta_conexoes WHERE meta_user_id = $1 RETURNING owner_id`, [metaUserId]);
+  for (const x of r.rows) await pool.query(`DELETE FROM meta_paginas WHERE owner_id = $1`, [x.owner_id]);
   for (const x of r.rows) await auditar(x.owner_id, motivo === "exclusao" ? "dados_excluidos_pela_meta" : "desautorizado_na_meta", "Meta", {});
   const codigo = randomBytes(9).toString("base64url");
   if (motivo === "exclusao") await pool.query(`INSERT INTO meta_exclusoes (codigo, meta_user_id, status) VALUES ($1, $2, 'concluida')`, [codigo, metaUserId]);
@@ -136,4 +144,111 @@ export async function excluirDadosDoUsuarioMeta(metaUserId: string, motivo: "exc
 export async function situacaoDaExclusao(codigo: unknown) {
   const r = await pool.query(`SELECT status, em FROM meta_exclusoes WHERE codigo = $1`, [String(codigo ?? "")]);
   return r.rows[0] ?? null;
+}
+
+// ── O JOE usa a Meta: a página escolhida, os leads que chegam e os números no briefing ──
+
+async function tokenDoUsuario(oid: number): Promise<string> {
+  const c = exigir();
+  const r = await pool.query(`SELECT token_cifrado FROM meta_conexoes WHERE owner_id = $1`, [oid]);
+  const t = r.rows[0] ? decifrar(c.chaveDoCofre, r.rows[0].token_cifrado, aadDaEmpresa(oid)) : null;
+  if (!t) throw new ErroDaMeta(409, "Conecte a conta da Meta primeiro.", "sem_conexao");
+  return t;
+}
+type PaginaDaMeta = { id: string; name: string; access_token?: string; instagram_business_account?: { id?: string; username?: string } };
+async function paginasDaConta(oid: number): Promise<PaginaDaMeta[]> {
+  const j = await graph("/me/accounts", { fields: "id,name,access_token,instagram_business_account{id,username}", access_token: await tokenDoUsuario(oid) });
+  return Array.isArray(j.data) ? (j.data as PaginaDaMeta[]) : [];
+}
+/** As páginas da conta, sem os tokens (eles nunca vão para a tela). */
+export async function listarPaginas(oid: number) {
+  return (await paginasDaConta(oid)).map((p) => ({ id: p.id, nome: p.name, instagram: p.instagram_business_account?.username ?? null }));
+}
+export async function escolherPagina(oid: number, pageId: unknown, quem: string) {
+  const c = exigir();
+  const p = (await paginasDaConta(oid)).find((x) => x.id === String(pageId ?? ""));
+  if (!p || !p.access_token) throw new ErroDaMeta(404, "Não achei essa página na conta conectada.");
+  await pool.query(`INSERT INTO meta_paginas (owner_id, page_id, nome, ig_id, ig_nome, token_cifrado) VALUES ($1, $2, $3, $4, $5, $6)
+    ON CONFLICT (owner_id) DO UPDATE SET page_id = EXCLUDED.page_id, nome = EXCLUDED.nome, ig_id = EXCLUDED.ig_id, ig_nome = EXCLUDED.ig_nome, token_cifrado = EXCLUDED.token_cifrado, metricas = NULL, metricas_em = NULL`,
+    [oid, p.id, p.name, p.instagram_business_account?.id ?? null, p.instagram_business_account?.username ?? null, cifrar(c.chaveDoCofre, p.access_token, aadDaEmpresa(oid))]);
+  // Os avisos de mensagens e comentários desta página passam a chegar no webhook do JOE.
+  const inscreveu = await graph(`/${p.id}/subscribed_apps`, { subscribed_fields: "messages,feed", access_token: p.access_token }, "POST").then(() => true).catch(() => false);
+  await auditar(oid, "pagina_escolhida", quem, { pagina: p.name, instagram: p.instagram_business_account?.username ?? null, avisos: inscreveu });
+  return { pagina: p.name, instagram: p.instagram_business_account?.username ?? null, avisos: inscreveu };
+}
+export async function paginaEscolhida(oid: number) {
+  const r = await pool.query(`SELECT nome, ig_nome FROM meta_paginas WHERE owner_id = $1`, [oid]);
+  return r.rows[0] ? { nome: r.rows[0].nome, instagram: r.rows[0].ig_nome } : null;
+}
+
+/** Um aviso chegou: cada mensagem ou comentário de interesse vira lead (com CRM em "preparar") ou só aviso à gestão. */
+export async function processarAviso(corpo: unknown) {
+  const c = config();
+  if (!c) return 0;
+  let feitos = 0;
+  for (const ev of eventosDoAviso(corpo)) {
+    try { if (await tratarEvento(c, ev)) feitos++; } catch (err) { logger.warn({ err: String((err as Error)?.message ?? err).slice(0, 200) }, "[meta] aviso não tratado"); }
+  }
+  return feitos;
+}
+async function tratarEvento(c: ConfigMeta, ev: EventoDaMeta): Promise<boolean> {
+  const r = await pool.query(`SELECT owner_id, token_cifrado FROM meta_paginas WHERE page_id = $1 OR ig_id = $1 LIMIT 1`, [ev.contaId]);
+  const pg = r.rows[0];
+  if (!pg) return false;
+  const oid = pg.owner_id as number;
+  const perm = await permissoes(oid);
+  if (perm.crm === "nada") return false;
+  if (ev.tipo === "comentario" && !ehInteresse(ev.texto)) return false;
+  const rede = ev.canal === "instagram" ? "Instagram" : "Facebook";
+  const ja = await pool.query(`SELECT lead_id FROM meta_contatos WHERE owner_id = $1 AND canal = $2 AND remetente_id = $3`, [oid, ev.canal, ev.remetenteId]);
+  const leadId = ja.rows[0]?.lead_id as number | undefined;
+  if (leadId) {
+    await db.insert(leadHistoryTable).values({ ownerId: oid, leadId, tipo: "nota", titulo: `${ev.tipo === "mensagem" ? "Mensagem" : "Comentário"} no ${rede}`, descricao: ev.texto, operador: "JOE (Meta)" });
+    return true;
+  }
+  let nome = ev.nome;
+  if (!nome) {
+    const token = decifrar(c.chaveDoCofre, pg.token_cifrado, aadDaEmpresa(oid));
+    if (token) nome = await graph(`/${ev.remetenteId}`, { fields: ev.canal === "instagram" ? "username,name" : "name", access_token: token }).then((j) => String(j.name ?? j.username ?? "") || null).catch(() => null);
+  }
+  nome = (nome || `Contato do ${rede}`).slice(0, 120);
+  if (perm.crm !== "preparar") {
+    await notificar({ empresaId: oid, sellerId: null, tipo: "lead_meta", titulo: `${ev.tipo === "mensagem" ? "Mensagem" : "Comentário"} no ${rede}: ${nome}`, mensagem: ev.texto.slice(0, 300) }).catch(() => undefined);
+    await auditar(oid, "interesse_avisado", "JOE (Meta)", { rede, nome });
+    return true;
+  }
+  const [lista] = await db.select({ id: boardListsTable.id }).from(boardListsTable)
+    .where(e_(igual(boardListsTable.ownerId, oid), igual(boardListsTable.isWon, false), igual(boardListsTable.isLost, false))).orderBy(asc(boardListsTable.position)).limit(1);
+  const [novo] = await db.insert(leadsTable).values({ ownerId: oid, nome, empresa: nome, origem: rede, listId: lista?.id ?? null, estagio: "prospeccao", obs: `Chegou pelo ${rede} (${ev.tipo === "mensagem" ? "mensagem" : "comentário"}).` }).returning({ id: leadsTable.id });
+  await pool.query(`INSERT INTO meta_contatos (owner_id, canal, remetente_id, lead_id) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [oid, ev.canal, ev.remetenteId, novo.id]);
+  await db.insert(leadHistoryTable).values({ ownerId: oid, leadId: novo.id, tipo: "nota", titulo: `${ev.tipo === "mensagem" ? "Mensagem" : "Comentário"} no ${rede}`, descricao: ev.texto, operador: "JOE (Meta)" });
+  await notificar({ empresaId: oid, sellerId: null, tipo: "lead_meta", titulo: `Lead novo pelo ${rede}: ${nome}`, mensagem: ev.texto.slice(0, 300), dados: { aba: "kanban", lead: novo.id } }).catch(() => undefined);
+  await auditar(oid, "lead_criado", "JOE (Meta)", { rede, nome, lead: novo.id });
+  return true;
+}
+
+/** A linha da Meta no briefing (marketing em "ler" ou mais): seguidores e leads que chegaram pela Meta nas últimas 24 h. */
+export async function linhaDaMetaNoBriefing(oid: number): Promise<string | null> {
+  const c = config();
+  if (!c || (await permissoes(oid)).marketing === "nada") return null;
+  const r = await pool.query(`SELECT page_id, ig_id, nome, ig_nome, token_cifrado, metricas, metricas_em FROM meta_paginas WHERE owner_id = $1`, [oid]);
+  const p = r.rows[0];
+  if (!p) return null;
+  type Met = { fb: number | null; ig: number | null; ontem?: { fb: number | null; ig: number | null } | null; dia?: string };
+  let m = p.metricas as Met | null;
+  if (!m || !p.metricas_em || Date.now() - new Date(p.metricas_em).getTime() > 6 * 3_600_000) {
+    const token = decifrar(c.chaveDoCofre, p.token_cifrado, aadDaEmpresa(oid));
+    if (token) {
+      const fb = await graph(`/${p.page_id}`, { fields: "fan_count,followers_count", access_token: token }).then((j) => Number(j.followers_count ?? j.fan_count ?? NaN)).catch(() => NaN);
+      const ig = p.ig_id ? await graph(`/${p.ig_id}`, { fields: "followers_count", access_token: token }).then((j) => Number(j.followers_count ?? NaN)).catch(() => NaN) : NaN;
+      const dia = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+      const ontem = m && m.dia && m.dia !== dia ? { fb: m.fb, ig: m.ig } : (m?.ontem ?? null);
+      m = { fb: Number.isFinite(fb) ? fb : null, ig: Number.isFinite(ig) ? ig : null, ontem, dia };
+      await pool.query(`UPDATE meta_paginas SET metricas = $2, metricas_em = now() WHERE owner_id = $1`, [oid, JSON.stringify(m)]);
+    }
+  }
+  const novos = Number((await pool.query(`SELECT count(*)::int AS n FROM meta_contatos WHERE owner_id = $1 AND criado_em > now() - interval '24 hours'`, [oid])).rows[0].n);
+  const fmt = (v: number | null | undefined, antes: number | null | undefined) => v == null ? null : `${v.toLocaleString("pt-BR")}${antes != null ? ` (${v - antes >= 0 ? "+" : ""}${v - antes} desde ontem)` : ""}`;
+  const partes = [fmt(m?.fb, m?.ontem?.fb) && `Facebook (${p.nome}): ${fmt(m?.fb, m?.ontem?.fb)} seguidores`, p.ig_nome && fmt(m?.ig, m?.ontem?.ig) && `Instagram (@${p.ig_nome}): ${fmt(m?.ig, m?.ontem?.ig)} seguidores`, `leads que chegaram pela Meta nas últimas 24 h: ${novos}`].filter(Boolean);
+  return `Meta: ${partes.join("; ")}.`;
 }

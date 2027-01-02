@@ -47,6 +47,8 @@ metaPublicoRouter.post("/meta/webhook", async (req, res): Promise<void> => {
   const b = req.body as { object?: unknown; entry?: unknown[] };
   await meta.guardarAviso(String(b?.object ?? ""), Array.isArray(b?.entry) ? b.entry.length : 0);
   res.json({ ok: true });
+  // A Meta quer a resposta rápida: as mensagens e comentários viram lead depois.
+  void meta.processarAviso(req.body).catch(() => undefined);
 });
 async function porSignedRequest(req: Request, motivo: "exclusao" | "desautorizou") {
   const c = meta.config();
@@ -82,7 +84,7 @@ const diretoria = (req: Request, res: import("express").Response) => {
 router.get("/meta", async (req, res): Promise<void> => {
   if (!ehGestao(req.user?.role as never)) { res.status(403).json({ error: "Só a gestão vê a conexão com a Meta." }); return; }
   res.setHeader("Cache-Control", "no-store");
-  res.json({ ...(await meta.situacao(ownerId(req))), podeMexer: ehDiretoria(req.user?.role as never) });
+  res.json({ ...(await meta.situacaoCompleta(ownerId(req))), podeMexer: ehDiretoria(req.user?.role as never) });
 });
 router.post("/meta/conectar", async (req, res): Promise<void> => {
   if (!diretoria(req, res)) return;
@@ -97,6 +99,14 @@ router.delete("/meta", async (req, res): Promise<void> => {
   if (!diretoria(req, res)) return;
   const r = await meta.desconectar(ownerId(req), req.user?.name ?? "Usuário");
   res.json({ ok: true, ...r });
+});
+router.get("/meta/paginas", async (req, res): Promise<void> => {
+  if (!diretoria(req, res)) return;
+  try { res.json({ paginas: await meta.listarPaginas(ownerId(req)) }); } catch (e) { erro(res, e); }
+});
+router.post("/meta/pagina", async (req, res): Promise<void> => {
+  if (!diretoria(req, res)) return;
+  try { res.json({ ok: true, ...(await meta.escolherPagina(ownerId(req), req.body?.pageId, req.user?.name ?? "Usuário")) }); } catch (e) { erro(res, e); }
 });
 router.put("/meta/permissoes", async (req, res): Promise<void> => {
   if (!diretoria(req, res)) return;

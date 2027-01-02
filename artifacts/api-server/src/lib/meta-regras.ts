@@ -87,3 +87,36 @@ export function permissoesCompletas(salvas: Partial<Record<string, string>>): Re
   for (const a of AREAS) { const v = salvas[a]; if (v !== undefined) r[a] = (NIVEIS as readonly string[]).includes(v) ? (v as Nivel) : "nada"; }
   return r;
 }
+
+// ── O JOE usa a Meta: o que chega pelos avisos (mensagens e comentários) ──────
+export type EventoDaMeta = { canal: "facebook" | "instagram"; tipo: "mensagem" | "comentario"; contaId: string; remetenteId: string; nome: string | null; texto: string };
+
+/** Lê o corpo do aviso da Meta (página ou Instagram) e devolve mensagens e comentários de outras pessoas. */
+export function eventosDoAviso(corpo: unknown): EventoDaMeta[] {
+  const b = corpo as { object?: string; entry?: unknown[] };
+  const canal = b?.object === "instagram" ? "instagram" : b?.object === "page" ? "facebook" : null;
+  if (!canal || !Array.isArray(b.entry)) return [];
+  const saida: EventoDaMeta[] = [];
+  for (const e of b.entry as { id?: unknown; messaging?: unknown[]; changes?: unknown[] }[]) {
+    const contaId = String(e?.id ?? "");
+    for (const m of (Array.isArray(e?.messaging) ? e.messaging : []) as { sender?: { id?: unknown }; message?: { text?: unknown; is_echo?: unknown } }[]) {
+      const rem = String(m?.sender?.id ?? ""), texto = String(m?.message?.text ?? "").trim();
+      if (!rem || rem === contaId || m?.message?.is_echo || !texto) continue;
+      saida.push({ canal, tipo: "mensagem", contaId, remetenteId: rem, nome: null, texto: texto.slice(0, 1000) });
+    }
+    for (const c of (Array.isArray(e?.changes) ? e.changes : []) as { field?: string; value?: Record<string, unknown> }[]) {
+      const v = c?.value ?? {};
+      const de = (v.from ?? {}) as { id?: unknown; name?: unknown; username?: unknown };
+      const ehComentario = (c?.field === "feed" && v.item === "comment" && v.verb === "add") || c?.field === "comments";
+      const texto = String(v.message ?? v.text ?? "").trim(), rem = String(de.id ?? "");
+      if (!ehComentario || !rem || rem === contaId || !texto) continue;
+      saida.push({ canal, tipo: "comentario", contaId, remetenteId: rem, nome: String(de.name ?? de.username ?? "").trim() || null, texto: texto.slice(0, 1000) });
+    }
+  }
+  return saida;
+}
+
+/** Comentário com cara de interesse (mensagem direta sempre conta). */
+export function ehInteresse(texto: string): boolean {
+  return /\?|pre[çc]o|valor|quanto|or[çc]amento|interess|comprar|contratar|agendar|hor[áa]rio|dispon[íi]vel|info|whats|zap|contato|entrega|card[áa]pio/i.test(texto);
+}
