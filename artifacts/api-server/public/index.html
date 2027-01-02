@@ -9383,7 +9383,7 @@ window.metaCarregar = async function(){
   const p=new URLSearchParams(location.search).get('meta');
   let h='';
   if(p==='erro')h+='<p class="meta-aviso">A conexão com a Meta não foi concluída. Tente de novo.</p>';
-  if(!r.ligada)h+='<p class="meta-aviso">A conexão com a Meta ainda não foi ligada na plataforma (falta o app da Meta).</p>';
+  if(!r.ligada)h+='<p class="meta-aviso">A conexão com a Meta ainda não está liberada na plataforma.</p>';
   else if(r.conectada)h+='<p class="meta-linha">Conta: <b>'+esc(r.conta||'')+'</b> · conectada por '+esc(r.conectadoPor||'')+(r.expiraEm?' · vale até '+new Date(r.expiraEm).toLocaleDateString('pt-BR'):'')+'</p>'+(r.podeMexer?'<button type="button" class="btn btn-secondary btn-sm" onclick="metaDesconectar()">Desconectar</button>':'');
   else h+=r.podeMexer?'<button type="button" class="btn btn-primary btn-sm" onclick="metaConectar()"><i class="fa-brands fa-meta"></i> Conectar com a Meta</button>':'<p class="meta-linha">A diretoria conecta a conta da empresa.</p>';
   h+='<div class="meta-perm" role="group" aria-label="O que o assistente pode fazer em cada área">'+Object.keys(AREAS).map(a=>'<label><span>'+AREAS[a]+'</span><select data-area="'+a+'"'+(r.podeMexer?'':' disabled')+'>'+Object.keys(NIV).map(n=>'<option value="'+n+'"'+(r.permissoes[a]===n?' selected':'')+'>'+NIV[n]+'</option>').join('')+'</select></label>').join('')+'</div>';

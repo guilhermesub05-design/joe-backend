@@ -12,7 +12,7 @@ import { db, usersTable } from "@workspace/db";
 import { ownerId } from "../lib/tenant";
 import { enderecoDoLink } from "../lib/esqueci-senha";
 import { ehDiretoria, ehGestao } from "../lib/permissoes";
-import { assinaturaConfere, lerSignedRequest } from "../lib/meta-regras";
+import { assinaturaConfere, lerCookie, lerSignedRequest } from "../lib/meta-regras";
 import * as meta from "../lib/meta";
 
 const base = (req: Request) => enderecoDoLink({ appUrl: process.env.APP_URL, host: req.get("host"), protocolo: req.protocol }).replace(/\/+$/, "");
@@ -24,7 +24,11 @@ metaPublicoRouter.get("/meta/retorno", async (req, res): Promise<void> => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Referrer-Policy", "no-referrer");
   if (typeof req.query.error === "string") { res.redirect(302, voltar(req, { meta: "erro", motivo: "negado" })); return; }
-  try { await meta.concluirConexao(req.query.state, req.query.code, base(req), nomeDe); res.redirect(302, voltar(req, { meta: "conectado" })); }
+  try {
+    await meta.concluirConexao(req.query.state, req.query.code, base(req), nomeDe, lerCookie(req.headers.cookie, "joe_meta_v"));
+    res.setHeader("Set-Cookie", "joe_meta_v=; Path=/api/meta; Max-Age=0; HttpOnly; SameSite=Lax");
+    res.redirect(302, voltar(req, { meta: "conectado" }));
+  }
   catch (err) {
     const motivo = err instanceof meta.ErroDaMeta ? err.codigo : "falha";
     req.log?.warn?.({ msg: String((err as Error)?.message ?? "").slice(0, 200) }, "[meta] a conexão não foi concluída");
@@ -82,7 +86,12 @@ router.get("/meta", async (req, res): Promise<void> => {
 });
 router.post("/meta/conectar", async (req, res): Promise<void> => {
   if (!diretoria(req, res)) return;
-  try { res.json({ url: await meta.linkParaConectar(ownerId(req), req.user!.userId, base(req)) }); } catch (e) { erro(res, e); }
+  try {
+    const { url, vinculo } = await meta.linkParaConectar(ownerId(req), req.user!.userId, base(req));
+    const seguro = req.secure || String(req.headers["x-forwarded-proto"] ?? "").startsWith("https");
+    res.setHeader("Set-Cookie", `joe_meta_v=${encodeURIComponent(vinculo)}; Path=/api/meta; Max-Age=900; HttpOnly; SameSite=Lax${seguro ? "; Secure" : ""}`);
+    res.json({ url });
+  } catch (e) { erro(res, e); }
 });
 router.delete("/meta", async (req, res): Promise<void> => {
   if (!diretoria(req, res)) return;
@@ -98,6 +107,8 @@ router.get("/meta/acoes", async (req, res): Promise<void> => {
   res.json({ acoes: await meta.listarAcoes(ownerId(req)) });
 });
 router.post("/meta/acoes", async (req, res): Promise<void> => {
+  // Preparar ação também exige papel no servidor (a gestão), com a Meta ligada ou não.
+  if (!ehGestao(req.user?.role as never) || req.visitandoPortal) { res.status(403).json({ error: "Só a gestão prepara ações da Meta." }); return; }
   try { res.json({ ok: true, id: await meta.prepararAcao(ownerId(req), req.body ?? {}, `${req.user?.name ?? "Usuário"} (assistente)`) }); } catch (e) { erro(res, e); }
 });
 router.post("/meta/acoes/:id/:decisao", async (req, res): Promise<void> => {

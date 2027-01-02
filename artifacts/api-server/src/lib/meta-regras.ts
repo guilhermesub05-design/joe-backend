@@ -14,6 +14,9 @@ export type ConfigMeta = { appId: string; appSecret: string; chaveDoCofre: Buffe
 /** Lê o ambiente. Sem META_APP_ID e META_APP_SECRET a conexão fica desligada. A chave do cofre vem de
  *  META_COFRE_CHAVE (32 bytes em hex ou base64) ou, sem ela, é derivada do segredo do app (HKDF). */
 export function configDaMeta(env: Record<string, string | undefined>): ConfigMeta | null {
+  // Desligada até a liberação explícita (META_CONEXAO=ligada): as credenciais da Meta já existem no servidor por causa
+  // do WhatsApp oficial, e isso NÃO pode ligar esta conexão sozinho.
+  if ((env.META_CONEXAO ?? "").trim().toLowerCase() !== "ligada") return null;
   const appId = (env.META_APP_ID ?? "").trim(), appSecret = (env.META_APP_SECRET ?? "").trim();
   if (!appId || !appSecret) return null;
   const bruta = (env.META_COFRE_CHAVE ?? "").trim();
@@ -43,6 +46,13 @@ export function decifrar(chave: Buffer, cofre: string, aad: string): string | nu
   } catch { return null; }
 }
 export const aadDaEmpresa = (oid: number) => `joe-meta:empresa:${oid}`;
+
+/** O vínculo do retorno do login com o navegador de quem clicou em Conectar (cookie HttpOnly; no banco, só o hash). */
+export const hashDoVinculo = (v: string) => createHash("sha256").update(`joe-meta-vinculo:${v}`).digest("hex");
+export function lerCookie(cabecalho: unknown, nome: string): string | null {
+  for (const parte of String(cabecalho ?? "").split(";")) { const [k, ...v] = parte.trim().split("="); if (k === nome) return decodeURIComponent(v.join("=")); }
+  return null;
+}
 
 /** PKCE (S256): o verificador fica no servidor; só o desafio vai no endereço. */
 export function novoPkce(): { verificador: string; desafio: string } {

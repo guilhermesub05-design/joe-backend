@@ -5,10 +5,13 @@ import { configDaMeta, cifrar, decifrar, aadDaEmpresa, novoPkce, assinaturaConfe
 
 test("meta: desligada sem o app; chave do cofre pelo ambiente ou derivada do segredo", () => {
   assert.equal(configDaMeta({}), null);
-  const c = configDaMeta({ META_APP_ID: "1", META_APP_SECRET: "s" })!;
+  // As credenciais sozinhas não ligam (elas existem por causa do WhatsApp oficial): precisa META_CONEXAO=ligada.
+  assert.equal(configDaMeta({ META_APP_ID: "1", META_APP_SECRET: "s" }), null);
+  const L = { META_CONEXAO: "ligada" };
+  const c = configDaMeta({ ...L, META_APP_ID: "1", META_APP_SECRET: "s" })!;
   assert.equal(c.chaveDoCofre.length, 32);
-  assert.deepEqual(configDaMeta({ META_APP_ID: "1", META_APP_SECRET: "s" })!.chaveDoCofre, c.chaveDoCofre);
-  assert.equal(configDaMeta({ META_APP_ID: "1", META_APP_SECRET: "s", META_COFRE_CHAVE: "ab".repeat(32) })!.chaveDoCofre.toString("hex"), "ab".repeat(32));
+  assert.deepEqual(configDaMeta({ ...L, META_APP_ID: "1", META_APP_SECRET: "s" })!.chaveDoCofre, c.chaveDoCofre);
+  assert.equal(configDaMeta({ ...L, META_APP_ID: "1", META_APP_SECRET: "s", META_COFRE_CHAVE: "ab".repeat(32) })!.chaveDoCofre.toString("hex"), "ab".repeat(32));
 });
 test("meta: cofre AES-GCM abre só com a mesma chave e a mesma empresa (AAD)", () => {
   const k = randomBytes(32), c = cifrar(k, "EAAtoken", aadDaEmpresa(7));

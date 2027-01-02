@@ -2,7 +2,7 @@
 // permissões por área, as ações que o assistente prepara e a gestão aprova, a auditoria e a exclusão de dados.
 import { randomBytes } from "node:crypto";
 import { pool } from "@workspace/db";
-import { AREAS, aadDaEmpresa, cifrar, configDaMeta, decifrar, novoPkce, permissoesCompletas, type Area, type ConfigMeta, type Nivel } from "./meta-regras";
+import { AREAS, aadDaEmpresa, cifrar, configDaMeta, decifrar, hashDoVinculo, novoPkce, permissoesCompletas, type Area, type ConfigMeta, type Nivel } from "./meta-regras";
 
 export class ErroDaMeta extends Error { constructor(public status: number, msg: string, public codigo = "falha") { super(msg); } }
 
@@ -16,14 +16,14 @@ export async function auditar(oid: number | null, evento: string, quem: string |
   await pool.query(`INSERT INTO meta_auditoria (owner_id, evento, detalhe, quem) VALUES ($1, $2, $3, $4)`, [oid, evento, JSON.stringify(detalhe), quem]).catch(() => undefined);
 }
 
-export async function linkParaConectar(oid: number, uid: number, base: string): Promise<string> {
+export async function linkParaConectar(oid: number, uid: number, base: string): Promise<{ url: string; vinculo: string }> {
   const c = exigir();
-  const estado = randomBytes(24).toString("base64url");
+  const estado = randomBytes(24).toString("base64url"), vinculo = randomBytes(24).toString("base64url");
   const { verificador, desafio } = novoPkce();
   await pool.query(`DELETE FROM meta_oauth_estado WHERE criado_em < now() - interval '15 minutes'`);
-  await pool.query(`INSERT INTO meta_oauth_estado (estado, owner_id, user_id, verificador) VALUES ($1, $2, $3, $4)`, [estado, oid, uid, cifrar(c.chaveDoCofre, verificador, `pkce:${estado}`)]);
+  await pool.query(`INSERT INTO meta_oauth_estado (estado, owner_id, user_id, verificador, vinculo) VALUES ($1, $2, $3, $4, $5)`, [estado, oid, uid, cifrar(c.chaveDoCofre, verificador, `pkce:${estado}`), hashDoVinculo(vinculo)]);
   const q = new URLSearchParams({ client_id: c.appId, redirect_uri: `${base}/api/meta/retorno`, state: estado, response_type: "code", scope: ESCOPOS(), code_challenge: desafio, code_challenge_method: "S256" });
-  return `${DIALOGO()}?${q.toString()}`;
+  return { url: `${DIALOGO()}?${q.toString()}`, vinculo };
 }
 
 async function graph(caminho: string, q: Record<string, string>, metodo = "GET") {
@@ -34,11 +34,13 @@ async function graph(caminho: string, q: Record<string, string>, metodo = "GET")
   return j;
 }
 
-export async function concluirConexao(estado: unknown, code: unknown, base: string, quem: (uid: number) => Promise<string>): Promise<number> {
+export async function concluirConexao(estado: unknown, code: unknown, base: string, quem: (uid: number) => Promise<string>, vinculo: string | null): Promise<number> {
   const c = exigir();
-  const r = await pool.query(`DELETE FROM meta_oauth_estado WHERE estado = $1 AND criado_em > now() - interval '15 minutes' RETURNING owner_id, user_id, verificador`, [String(estado ?? "")]);
+  // O retorno só vale no MESMO navegador que clicou em Conectar (o cookie do vínculo); o state é de uso único.
+  const r = await pool.query(`DELETE FROM meta_oauth_estado WHERE estado = $1 AND criado_em > now() - interval '15 minutes' AND vinculo = $2 RETURNING owner_id, user_id, verificador`,
+    [String(estado ?? ""), vinculo ? hashDoVinculo(vinculo) : "-"]);
   const e = r.rows[0];
-  if (!e || typeof code !== "string" || !code) throw new ErroDaMeta(400, "O pedido de conexão expirou. Tente de novo.", "expirou");
+  if (!e || typeof code !== "string" || !code) throw new ErroDaMeta(400, "O pedido de conexão expirou ou veio de outro navegador. Tente de novo.", "expirou");
   const verificador = decifrar(c.chaveDoCofre, e.verificador, `pkce:${String(estado)}`);
   if (!verificador) throw new ErroDaMeta(400, "O pedido de conexão não confere.", "expirou");
   const curto = await graph("/oauth/access_token", { client_id: c.appId, client_secret: c.appSecret, redirect_uri: `${base}/api/meta/retorno`, code, code_verifier: verificador });

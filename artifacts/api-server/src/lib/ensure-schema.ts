@@ -2204,6 +2204,7 @@ CREATE TABLE IF NOT EXISTS "meta_exclusoes" (
         "em" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "meta_conexoes_user_idx" ON "meta_conexoes" ("meta_user_id");--> statement-breakpoint
+ALTER TABLE "meta_oauth_estado" ADD COLUMN IF NOT EXISTS "vinculo" text;--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ia_memoria" (
         "id" serial PRIMARY KEY,
         "owner_id" integer NOT NULL,
