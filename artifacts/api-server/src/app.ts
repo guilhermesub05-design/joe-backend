@@ -108,7 +108,8 @@ app.use(cors());
 const jsonPadrao = express.json({
   limit: "10mb",
   verify: (req, _res, buf) => {
-    if (((req as { url?: string }).url ?? "").startsWith("/api/webhooks/whatsapp/")) (req as { corpoCru?: Buffer }).corpoCru = Buffer.from(buf);
+    const u = (req as { url?: string }).url ?? "";
+    if (u.startsWith("/api/webhooks/whatsapp/") || u.startsWith("/api/meta/webhook")) (req as { corpoCru?: Buffer }).corpoCru = Buffer.from(buf);
   },
 });
 // O e-mail com anexos (aba E-mail, melhorias-55): até 18 MB de arquivos, que viajam

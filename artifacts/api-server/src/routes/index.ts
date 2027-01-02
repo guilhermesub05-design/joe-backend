@@ -21,6 +21,7 @@ import followupsRouter from "./followups";
 import cobrancaAsaasRouter, { webhookAsaasEmpresaRouter } from "./cobranca-asaas";
 import anunciosRouter, { anunciosPublicoRouter } from "./anuncios";
 import googleAgendaRouter, { googleAgendaPublicoRouter } from "./google-agenda";
+import metaRouter, { metaPublicoRouter } from "./meta";
 import meetingsRouter from "./meetings";
 import notificationsRouter from "./notifications";
 import usersRouter from "./users";
@@ -116,6 +117,7 @@ router.use(capturaRouter);
 router.use(anunciosPublicoRouter);
 // A volta do consentimento do Google Agenda (pública: quem é vem no "state" assinado).
 router.use(googleAgendaPublicoRouter);
+router.use(metaPublicoRouter); // a Meta: volta do login, avisos assinados e exclusão de dados
 // A volta da OpenRouter (melhorias-101; pública: quem pediu vem no cookie assinado do navegador).
 router.use(iaContaPublicoRouter);
 // A vitrine pública dos planos (a landing): sem login.
@@ -387,6 +389,7 @@ router.use(followupsRouter); // antes das propostas: /proposals/:id pegaria "fol
 router.use(cobrancaAsaasRouter); // a cobrança da proposta aceita pelo Asaas da empresa
 router.use(anunciosRouter); // o endereço de captura dos anúncios (Integrações)
 router.use(googleAgendaRouter); // o Google Agenda + Meet de cada pessoa
+router.use(metaRouter); // a conexão com a Meta (Facebook e Instagram)
 router.use(proposalsRouter);
 router.use(meetingsRouter);
 router.use(notificationsRouter);

@@ -6539,6 +6539,11 @@ try{if((localStorage.getItem('b2b_token')||sessionStorage.getItem('b2b_token')||
       <div><label class="lbl">Meta de Reuniões / mês</label><input id="cfg-meta-reunioes" type="number" class="inp" placeholder="0"></div>
     </div>
   </div>
+  <div class="card" id="meta-card" style="margin-bottom:13px;display:none" aria-labelledby="meta-t">
+    <p id="meta-t" style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-brands fa-meta" style="margin-right:6px;color:#1877f2"></i>Meta (Facebook e Instagram) <span id="meta-selo"></span></p>
+    <p style="color:#8a8a8a;font-size:11px;margin:0 0 12px">Conecte a conta Meta da empresa. Você decide o que o assistente lê ou prepara em cada área, e toda ação preparada espera a aprovação da diretoria. O token fica guardado cifrado.</p>
+    <div id="meta-corpo"></div>
+  </div>
   <div class="card" style="margin-bottom:13px">
     <p style="color:#ededed;font-weight:700;font-size:13px;margin:0 0 4px"><i class="fa-solid fa-envelope" style="margin-right:6px;color:#14b8a6"></i>Integração de E-mail</p>
     <p style="color:#8a8a8a;font-size:11px;margin:0 0 13px">Conecte sua conta Gmail ou Outlook para enviar propostas, comissões e avisos de reunião a partir do seu próprio e-mail. <span id="email-status-badge"></span></p>
@@ -9366,6 +9371,36 @@ async function minhaIaAbrir(){
   // Veio do aviso de 80%/100% (?pacote=1): direto na opção do pacote.
   if(new URLSearchParams(location.search).get('pacote')==='1'){const b=document.getElementById('cfg-ia-pacote-btn');if(b&&b.offsetParent){b.scrollIntoView({behavior:'smooth',block:'center'});b.focus();}}
 }
+// A conexão com a Meta (Configurações): status, conectar/desconectar, permissões por área, ações e auditoria.
+window.metaCarregar = async function(){
+  const card=document.getElementById('meta-card'),corpo=document.getElementById('meta-corpo'),selo=document.getElementById('meta-selo');if(!card||!corpo)return;
+  const r=await api('GET','/api/meta');
+  if(!r||r.error){card.style.display='none';return;}
+  card.style.display='';
+  const AREAS={crm:'CRM e clientes',agenda:'Serviços e agenda',precificacao:'Precificação',financeiro:'Financeiro',marketing:'Marketing'};
+  const NIV={nada:'Nada',ler:'Ler',preparar:'Ler e preparar ações'};
+  selo.innerHTML=r.conectada?'<span class="meta-ok"><i class="fa-solid fa-check"></i> Conectado</span>':'';
+  const p=new URLSearchParams(location.search).get('meta');
+  let h='';
+  if(p==='erro')h+='<p class="meta-aviso">A conexão com a Meta não foi concluída. Tente de novo.</p>';
+  if(!r.ligada)h+='<p class="meta-aviso">A conexão com a Meta ainda não foi ligada na plataforma (falta o app da Meta).</p>';
+  else if(r.conectada)h+='<p class="meta-linha">Conta: <b>'+esc(r.conta||'')+'</b> · conectada por '+esc(r.conectadoPor||'')+(r.expiraEm?' · vale até '+new Date(r.expiraEm).toLocaleDateString('pt-BR'):'')+'</p>'+(r.podeMexer?'<button type="button" class="btn btn-secondary btn-sm" onclick="metaDesconectar()">Desconectar</button>':'');
+  else h+=r.podeMexer?'<button type="button" class="btn btn-primary btn-sm" onclick="metaConectar()"><i class="fa-brands fa-meta"></i> Conectar com a Meta</button>':'<p class="meta-linha">A diretoria conecta a conta da empresa.</p>';
+  h+='<div class="meta-perm" role="group" aria-label="O que o assistente pode fazer em cada área">'+Object.keys(AREAS).map(a=>'<label><span>'+AREAS[a]+'</span><select data-area="'+a+'"'+(r.podeMexer?'':' disabled')+'>'+Object.keys(NIV).map(n=>'<option value="'+n+'"'+(r.permissoes[a]===n?' selected':'')+'>'+NIV[n]+'</option>').join('')+'</select></label>').join('')+'</div>';
+  if(r.podeMexer)h+='<button type="button" class="btn btn-secondary btn-sm" onclick="metaSalvarPerm()">Salvar permissões</button>';
+  h+='<div id="meta-acoes"></div><details class="meta-aud"><summary>Histórico da conexão</summary><div id="meta-aud"></div></details>';
+  corpo.innerHTML=h;
+  const [a,u]=await Promise.all([api('GET','/api/meta/acoes'),api('GET','/api/meta/auditoria')]);
+  const pend=(a&&a.acoes||[]).filter(x=>x.status==='pendente');
+  document.getElementById('meta-acoes').innerHTML=pend.length?'<p class="meta-sub">Esperando aprovação</p>'+pend.map(x=>'<div class="meta-acao"><span>'+esc(AREAS[x.area]||x.area)+': '+esc(x.resumo)+'</span>'+(r.podeMexer?'<button type="button" class="ag-sim" onclick="metaDecidir('+x.id+',true)">Aprovar</button><button type="button" class="ag-nao" onclick="metaDecidir('+x.id+',false)">Recusar</button>':'')+'</div>').join(''):'';
+  const EV={conectou:'Conectou',desconectou:'Desconectou',permissoes:'Mudou permissões',acao_preparada:'Ação preparada',acao_aprovada:'Ação aprovada',acao_recusada:'Ação recusada',dados_excluidos_pela_meta:'Dados excluídos a pedido da Meta',desautorizado_na_meta:'App removido na Meta'};
+  document.getElementById('meta-aud').innerHTML=(u&&u.eventos||[]).map(e=>'<div class="meta-ev">'+new Date(e.em).toLocaleString('pt-BR')+' · '+esc(EV[e.evento]||e.evento)+(e.quem?' · '+esc(e.quem):'')+'</div>').join('')||'<div class="meta-ev">Nada ainda.</div>';
+};
+window.metaConectar=async function(){const r=await api('POST','/api/meta/conectar');if(r&&r.url)location.href=r.url;else toast((r&&r.error)||'Não deu para conectar agora.','error');};
+window.metaDesconectar=async function(){const r=await api('DELETE','/api/meta');if(r&&r.ok){toast(r.revogou?'Desconectado e acesso revogado na Meta.':'Desconectado do JOE.','success');metaCarregar();}else toast((r&&r.error)||'Não consegui desconectar.','error');};
+window.metaSalvarPerm=async function(){const p={};document.querySelectorAll('#meta-corpo select[data-area]').forEach(s=>p[s.dataset.area]=s.value);const r=await api('PUT','/api/meta/permissoes',{permissoes:p});if(r&&r.ok){toast('Permissões salvas.','success');metaCarregar();}else toast((r&&r.error)||'Não consegui salvar.','error');};
+window.metaDecidir=async function(id,ok){const r=await api('POST','/api/meta/acoes/'+id+'/'+(ok?'aprovar':'recusar'));if(r&&r.ok){toast(ok?'Ação aprovada.':'Ação recusada.','success');metaCarregar();}else toast((r&&r.error)||'Não deu.','error');};
+
 // Rodada 4 do Jarvis: a memória do JOE, para ver, acrescentar e apagar.
 async function miMemCarregar(){
   const box=document.getElementById('mi-memoria');if(!box)return;
@@ -38130,7 +38165,7 @@ function aprCopiar(){
         const showTabAntes = window.showTab;
         window.showTab = function (aba) {
             const r = showTabAntes.apply(this, arguments);
-            try { desenharFab(); if ((aba === 'b2bai' || aba === 'settings') && window.joeAtualizarUsoIa) window.joeAtualizarUsoIa(); } catch (e) {}
+            try { desenharFab(); if ((aba === 'b2bai' || aba === 'settings') && window.joeAtualizarUsoIa) window.joeAtualizarUsoIa(); if (aba === 'settings' && window.metaCarregar) window.metaCarregar(); } catch (e) {}
             return r;
         };
     }
@@ -39792,6 +39827,17 @@ function ccPausaDetectada(){setTimeout(ccConferirPausas,50);}
 
 <!-- 1. ESTILOS VISUAIS (ARRUMA OS BOTÕES E O MENU) -->
 <style>
+  .meta-ok{font-size:11px;font-weight:700;color:#22c55e;margin-left:6px}
+  .meta-aviso{font-size:12px;color:#f59e0b;margin:0 0 10px}
+  .meta-linha{font-size:12.5px;color:var(--text-secondary);margin:0 0 8px}
+  .meta-perm{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:12px 0 10px}
+  .meta-perm label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}
+  .meta-perm select{padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:12.5px}
+  .meta-sub{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin:12px 0 6px}
+  .meta-acao{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px}
+  .meta-acao span{flex:1;min-width:200px}.meta-acao .ag-sim,.meta-acao .ag-nao{flex:0 0 auto;padding:6px 12px}
+  .meta-aud{margin-top:12px;font-size:12px;color:var(--text-secondary)}.meta-aud summary{cursor:pointer}
+  .meta-ev{padding:3px 0;color:var(--text-muted)}
   .mi-mem-dica{margin:0 0 10px;font-size:12.5px;color:var(--text-muted)}
   .mi-mem-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
   .mi-mem-form input[type=text],.mi-mem-form #mi-mem-txt{flex:1;min-width:220px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:13px}
